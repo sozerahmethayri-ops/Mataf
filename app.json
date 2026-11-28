@@ -33,9 +33,6 @@
         "RECEIVE_BOOT_COMPLETED",
         "VIBRATE"
       ],
-      "blockedPermissions": [
-        "android.permission.RECORD_AUDIO"
-      ],
       "versionCode": 39
     },
     "web": {
@@ -70,6 +67,18 @@
         {
           "microphonePermission": false,
           "enableBackgroundPlayback": true
+        }
+      ],
+      [
+        "expo-speech-recognition",
+        {
+          "microphonePermission": "MATAF, hutbeyi dinleyip canlı çevirmek için mikrofonu yalnız siz Dinle'ye bastığınızda kullanır; ses kaydedilmez.",
+          "speechRecognitionPermission": "MATAF, hutbeyi yazıya dökmek ve çevirmek için konuşma tanımayı kullanır.",
+          "androidSpeechServicePackages": [
+            "com.google.android.googlequicksearchbox",
+            "com.google.android.tts",
+            "com.google.android.as"
+          ]
         }
       ],
       [
