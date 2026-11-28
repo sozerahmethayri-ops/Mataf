@@ -179,8 +179,10 @@ ongoing() { adb shell dumpsys notification | grep -cE "NotificationRecord\(.*pkg
 echo "kalıcı bildirim: $(ongoing)" >> smoke/status.txt
 open "bildirimler?deneme=1"; sleep 5
 adb shell input keyevent KEYCODE_HOME; sleep 2
-adb shell am kill "$PKG"; sleep 1
-killed=evet; alive && killed=hayır
+# Arka planda kutu yenilemesi sürerken (0.25.1'den beri eşitleme kökte; tema değişince kutular hemen yenilenir)
+# Android am kill'i reddeder: süreç kapanana dek birkaç kez dene
+killed=hayır
+for i in 1 2 3 4 5 6; do adb shell am kill "$PKG"; sleep 1; if ! alive; then killed=evet; break; fi; sleep 3; done
 k1=0
 for s in 1 2 3 4 5 6; do k1=$(notifs); [ "$k1" -ge 1 ] && break; sleep 5; done
 adb shell cmd statusbar expand-notifications; sleep 3; shot "60-kildim-bildirim"
