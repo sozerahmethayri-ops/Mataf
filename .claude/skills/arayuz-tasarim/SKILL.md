@@ -67,7 +67,7 @@ Renkleri `C` nesnesinden çizim anında oku. Tema değişince `applyTheme` aynı
   - kısa arayüz metninde uzun tire (—) yok;
   - veri canlı değilse "canlı" yazılmaz;
   - Menü gruplu liste, ana sayfa kısayolları iki sütun.
-- **Ana sayfa:** Üstte resimli, hareketli gökyüzü: Mekke'de Kâbe, Saat Kulesi ve tavaf eden kalabalık; Medine'de Yeşil Kubbe; başka yerde cami.
+- **Ana sayfa:** Üstte yakındaki İslam eserinin gerçek fotoğrafı (0.26.0, proje sahibinin isteği; `components/HomeHero.tsx`): güneş batınca gece fotoğrafı, altta yapının adı (dokununca hikâyesi) ve fotoğraf atfı; üstte ve altta koyulaşma, çipler sabit koyu cam. Atıf hiç kaldırılmaz (lisans şartı). Ayarlardan ya da fotoğraf gelmezse resimli, hareketli gökyüzü: Mekke'de Kâbe, Saat Kulesi ve tavaf eden kalabalık; Medine'de Yeşil Kubbe; başka yerde cami.
   - Gökyüzünün rengi güneşin yüksekliğine göre değişir; güneş ve ay gerçek yerinde durur.
   - Animasyon yerel sürücüyle çalışır; yalnız ekran öndeyken ve "Hareketleri azalt" kapalıyken oynar.
 - **Harita:**

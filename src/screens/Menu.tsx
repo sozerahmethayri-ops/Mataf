@@ -16,7 +16,7 @@ type Lang = 'tr' | 'en' | 'ar';
 // sos: kırmızı yazılır (Acil durum); öbürlerinin simgesi tek renk (renkli simge zeminleri şablon gibi duruyordu, 0.13.5)
 type Item = { icon: IconName; title: { tr: string; en: string; ar: string }; to?: string; url?: string; sos?: boolean };
 // Sade menü: her ekran bir kez, grup başına en çok sekiz satır; başka ekranlardan açılanlar (kapı bildir, Ravza 360°, okuma
-// ayarları, veri kaynakları, yol tarifi, ezan bildirimleri) yalnız aramada çıkar.
+// ayarları, veri kaynakları, yol tarifi, ezan bildirimleri, ana sayfa fotoğrafından açılan İslam eserleri) yalnız aramada çıkar.
 const GROUPS: { title: { tr: string; en: string; ar: string }; items: Item[] }[] = [
   {
     title: { tr: 'İbadet', en: 'Worship', ar: 'العبادة' },
@@ -78,6 +78,7 @@ const EXTRA: Item[] = [
   { icon: 'text', title: { tr: 'Tecvid kuralları (renkli Kur’an)', en: 'Tajweed rules', ar: 'أحكام التجويد' }, to: '/tecvid' },
   { icon: 'layers', title: { tr: 'İnternetsiz paket (çevrimdışı)', en: 'Offline pack', ar: 'الحزمة دون اتصال' }, to: '/cevrimdisi' },
   { icon: 'data', title: { tr: 'Veri kaynakları', en: 'Data sources', ar: 'مصادر البيانات' }, to: '/veriler' },
+  { icon: 'globe', title: { tr: 'İslam eserleri (ana sayfa fotoğrafları)', en: 'Islamic landmarks (home photos)', ar: 'معالم إسلامية (صور الرئيسية)' }, to: '/yapilar' },
   { icon: 'nav', title: { tr: 'Yol tarifi (mescit içi)', en: 'Directions (in the mosque)', ar: 'الاتجاهات' }, to: '/navigasyon' },
   { icon: 'train', title: { tr: 'Haremeyn treni (Mekke–Cidde–Medine)', en: 'Haramain train', ar: 'قطار الحرمين' }, to: '/tren' },
   { icon: 'wheel', title: { tr: 'Tekerlekli sandalye, golf arabası (yaşlı ve engelli)', en: 'Wheelchairs and golf carts (elderly, disabled)', ar: 'الكراسي المتحركة وعربات القولف' }, to: '/erisim' },

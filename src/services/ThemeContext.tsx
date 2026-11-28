@@ -35,6 +35,8 @@ export type ThemePrefs = {
   widgetClear: number;
   /** Alt çubuğun 1., 2. ve 4. sekmesindeki bölümler (0.25.0; yoksa Harita, Kur'an, Ulaşım): services/tabs.ts */
   tabs?: TabId[];
+  /** Ana sayfanın üstü: yakındaki İslam eserinin fotoğrafı ya da gökyüzü çizimi (0.26.0; yoksa fotoğraf) */
+  hero?: 'photo' | 'art';
 };
 const DEFAULTS: ThemePrefs = { mode: 'system', palette: 'kabe', text: 1, arabic: 1, home: 'vakit', map3d: true, reduceMotion: false, haptics: true, swipeTabs: true, widget: 'dark', widgetClear: 40 };
 type Ctx = { prefs: ThemePrefs; dark: boolean; key: string; setTheme: (p: Partial<ThemePrefs>) => void };

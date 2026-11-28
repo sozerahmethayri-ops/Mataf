@@ -12,6 +12,8 @@ import { MECCAN_COUNT, NUZUL_EPISODES, NUZUL_ORDER, nuzulRank } from '../src/dat
 import { MODES, isPageMode } from '../src/data/quranModes';
 import { normTabs, resolveTabPath, routeFor, setSlot } from '../src/services/tabs';
 import { distText, legText, offRoute, progress, spokenText, stepText } from '../src/services/navigation';
+import { COUNTRIES, LANDMARKS } from '../src/data/landmarks';
+import { NEAR_KM, byDistance, creditText, groupByCountry, kmText, landmarkFor, shotFor, thumbUrl } from '../src/services/landmarks';
 import { DUA_LIB, isQuranRef } from '../src/data/duas';
 import { TAWAF_DHIKR, type DuaText } from '../src/data/tawaf';
 import { OVERPASS_ENDPOINTS, bearingDeg, distanceM, findMosques, parseOverpass, parsePhotonMosques, pickMosques, type El, type Fetcher } from '../src/services/mosques';
@@ -1171,6 +1173,42 @@ mosqueChecks().then(transitChecks).then(() => process.exit(fails ? 1 : 0));
   ok(setSlot(['harita', 'kuran', 'ulasim'], 0, 'ulasim').join() === 'ulasim,kuran,harita', 'sekmeler: başka yuvadaki bölüm seçilince yer değiştirir');
   ok(routeFor('kuran', ['hac', 'kuran', 'ulasim']) === '/s2' && routeFor('harita', ['hac', 'kuran', 'ulasim']) === '/harita', 'sekmeler: bölüm sekmedeyse sekmeye, değilse kendi ekranına');
   ok(resolveTabPath('/ulasim?to=1,2', ['hac', 'kuran', 'ulasim']) === '/s4?to=1,2' && resolveTabPath('/harita', ['hac', 'kuran', 'ulasim']) === '/harita' && resolveTabPath('/umre', null) === '/umre', 'sekmeler: eski yollar bugünkü yere');
+}
+
+{
+  // İslam eserleri (0.26.0): veri, ana sayfada yakındaki yapı, gece fotoğrafı, atıf
+  const ids = new Set(LANDMARKS.map((l) => l.id));
+  const full = (m?: { tr: string; en: string; ar: string }) => !!m && !!m.tr.trim() && !!m.en.trim() && !!m.ar.trim();
+  const arabic = (s: string) => /[\u0600-\u06FF]/.test(s);
+  ok(ids.size === LANDMARKS.length && LANDMARKS.length >= 30, `İslam eserleri: ${LANDMARKS.length} yapı, kimlikler tekil`);
+  ok(LANDMARKS.every((l) => full(l.name) && full(l.city) && full(l.story) && (!l.by || full(l.by)) && !!COUNTRIES[l.country]), 'İslam eserleri: ad, şehir, hikâye ve mimar üç dilde, ülke tanımlı');
+  ok(LANDMARKS.every((l) => arabic(l.name.ar) && arabic(l.story.ar) && !arabic(l.story.tr) && !arabic(l.story.en)), 'İslam eserleri: Arapça metin Arapça harfle, diğerleri değil');
+  ok(LANDMARKS.every((l) => Math.abs(l.lat) <= 90 && Math.abs(l.lng) <= 180 && /^Q\d+$/.test(l.qid)), 'İslam eserleri: konum ve Wikidata kimliği geçerli');
+  const photos = LANDMARKS.flatMap((l) => (l.night ? [l.day, l.night] : [l.day]));
+  const LIC = /^(CC BY(-SA)? [1-4]\.0( [a-z]{2})?|CC BY(-SA)? 2\.5|CC0|Public domain|FAL)$/;
+  ok(photos.every((p) => p.url.startsWith('https://upload.wikimedia.org/wikipedia/commons/thumb/') && p.url.includes('/960px-') && LIC.test(p.license) && (p.artist !== '' || /^Public domain$/.test(p.license))),
+    `İslam eserleri: ${photos.length} fotoğraf Commons'un 960 px kopyası, serbest lisanslı (GFDL yok), çekeni yazılı`);
+  ok(photos.every((p) => thumbUrl(p).includes('/250px-')), 'İslam eserleri: listede 250 px küçük resim');
+  const fatih = { lat: 41.0122, lng: 28.9760 };
+  const nearIst = byDistance(fatih).filter((x) => x.km <= NEAR_KM).map((x) => x.lm.id);
+  const days = Array.from({ length: 10 }, (_, i) => landmarkFor(fatih, new Date(2026, 10, 20 + i)).id);
+  ok(days.every((id) => nearIst.includes(id)) && new Set(days).size >= 3 && landmarkFor(fatih, new Date(2026, 10, 20, 8)).id === landmarkFor(fatih, new Date(2026, 10, 20, 22)).id,
+    `İslam eserleri: İstanbul'da yakındaki yapılar günden güne değişir, gün içinde sabit (${[...new Set(days)].join(', ')})`);
+  const mk = { lat: 21.4225, lng: 39.8262 };
+  ok(Array.from({ length: 6 }, (_, i) => landmarkFor(mk, new Date(2026, 10, 20 + i), true).id).every((id) => id === 'haram') && new Set(Array.from({ length: 6 }, (_, i) => landmarkFor(mk, new Date(2026, 10, 20 + i)).id)).size === 2,
+    'İslam eserleri: Mekke\'de gündüz Harem ve Nur Dağı sırayla, gece hep Mescid-i Haram (gece fotoğrafı olan)');
+  ok(['haram', 'nur'].includes(landmarkFor({ lat: 21.4225, lng: 39.8262 }, new Date(2026, 10, 28)).id) && ['nebevi', 'kuba', 'kibleteyn'].includes(landmarkFor({ lat: 24.4672, lng: 39.6111 }, new Date(2026, 10, 28)).id),
+    'İslam eserleri: Mekke ve Medine kendi yapılarını gösterir');
+  const izmir = { lat: 38.4237, lng: 27.1428 };
+  const reg = byDistance(izmir).slice(0, 6).map((x) => x.lm.id);
+  ok(reg.includes(landmarkFor(izmir, new Date(2026, 10, 28)).id) && byDistance(izmir)[0].km > NEAR_KM, 'İslam eserleri: yakında yapı yoksa en yakın altı yapıdan biri');
+  const ay = LANDMARKS.find((l) => l.id === 'ayasofya')!, kb = LANDMARKS.find((l) => l.id === 'kuba')!;
+  const dn = shotFor(ay, -10), dd = shotFor(ay, 20), kn = shotFor(kb, -10);
+  ok(dn.key === 'ayasofya-n' && !dn.dim && dd.key === 'ayasofya-d' && !dd.night && kn.key === 'kuba-d' && kn.dim && kn.night, 'İslam eserleri: güneş batınca gece fotoğrafı, yoksa gündüz fotoğrafı karartılır');
+  ok(creditText(ay.day, 'tr') === `Foto: ${ay.day.artist} · ${ay.day.license}` && creditText({ ...ay.day, artist: '', license: 'Public domain' }, 'tr') === 'Foto: Wikimedia Commons · kamu malı', 'İslam eserleri: fotoğraf atfı');
+  ok(kmText(0.33, 'tr') === '350 m' && kmText(3.44, 'tr') === '3,4 km' && kmText(1240.4, 'tr') === '1.240 km' && kmText(1240.4, 'en') === '1,240 km', 'İslam eserleri: uzaklık yazısı');
+  const gr = groupByCountry(fatih);
+  ok(gr[0].country === 'TR' && gr.reduce((n, g) => n + g.items.length, 0) === LANDMARKS.length && new Set(gr.map((g) => g.country)).size === gr.length, 'İslam eserleri: ülke ülke liste, en yakın ülke önce');
 }
 
 {

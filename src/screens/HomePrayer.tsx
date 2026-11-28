@@ -1,6 +1,8 @@
-// Ana sayfa (varsayılan): üstte resimli, hareketli gökyüzü sahnesi (güneş ve ay gerçek yerlerinde; Mekke'de Kâbe,
-// Medine'de Yeşil Kubbe, başka yerde bir cami), üstüne binen vakit kartı (sonraki vakte geri sayım ve günün altı
-// vakti), yaklaşan mübarek gün ve kısayollar. Geri sayım kendi bileşeninde saniyede bir güncellenir.
+// Ana sayfa (varsayılan): üstte yakındaki İslam eserinin gerçek fotoğrafı (0.26.0; gece fotoğrafı güneş batınca,
+// dokununca hikâyesi) ya da Ayarlar'dan seçilirse resimli, hareketli gökyüzü (güneş ve ay gerçek yerlerinde; Mekke'de
+// Kâbe, Medine'de Yeşil Kubbe, başka yerde bir cami); fotoğraf gelene dek de gökyüzü görünür (components/HomeHero).
+// Üstüne binen vakit kartı (sonraki vakte geri sayım ve günün altı vakti), yaklaşan mübarek gün ve kısayollar.
+// Geri sayım kendi bileşeninde saniyede bir güncellenir.
 import { router, useIsFocused } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useMemo, useState } from 'react';
@@ -12,7 +14,7 @@ import { FridayCard } from '@/components/FridayCard';
 import { HatimCard } from '@/components/HatimCard';
 import { Icon, type IconName } from '@/components/Icon';
 import { PrayerLogCard } from '@/components/PrayerLogCard';
-import { SkyScene } from '@/components/SkyScene';
+import { HomeHero } from '@/components/HomeHero';
 import { TesrikNote, tesrikActive } from '@/components/TesrikNote';
 import { ZikirCard } from '@/components/ZikirCard';
 import { C, fs, getTextScale, isDark, shadow } from '@/constants/theme';
@@ -24,6 +26,7 @@ import { PRAYERS, fmtTime, nextPrayer, shownDay, times, type PrayerKey } from '@
 import { altitudeText, directionText, moonPhaseName, skyNow } from '@/services/sky';
 import { hajjSoon, type HajjPhase } from '@/services/hac';
 import { sceneKind } from '@/services/skyScene';
+import { NIGHT_ALT, landmarkFor, shotFor } from '@/services/landmarks';
 import { kmTo } from '@/services/location';
 import { usePrayerPlace, type PlaceId } from '@/services/prayerPlace';
 import { useUpdate } from '@/services/update';
@@ -114,13 +117,18 @@ export default function HomePrayer() {
   const focused = useIsFocused();
   // Büyük yazıda altı vakit iki satıra (3 + 3) iner; tek satırda saatler kesiliyordu ("02:…")
   const twoRows = getTextScale() > 1.1;
+  // Üstteki fotoğraf: konum alınırken gösterilmez (önce Mekke, sonra asıl yer gelip fotoğraf iki kez değişmesin)
+  const heroPhoto = (theme.hero ?? 'photo') === 'photo' && !(place === 'auto' && waiting);
+  const night = sky.sun.alt < NIGHT_ALT;
+  const lm = useMemo(() => (heroPhoto ? landmarkFor({ lat: loc.lat, lng: loc.lng }, new Date(dayKey), night) : null), [heroPhoto, loc.lat, loc.lng, dayKey, night]);
+  const shot = lm ? shotFor(lm, sky.sun.alt) : null;
   const skyLabel = `${pick(L.sunWord, lg)}: ${altitudeText(sky.sun.alt, lg)}, ${directionText(sky.sun.az, lg)}. ${pick(L.moonWord, lg)}: ${moonPhaseName(sky.moon.phase, lg)}, ${pct(sky.moon.fraction, lg)}${sky.moon.alt < 0 ? `, ${pick(L.moonDown, lg)}` : ''}.`;
   return (
     <ScrollView style={{ flex: 1, backgroundColor: C.bg }} contentContainerStyle={{ paddingBottom: 28 }}>
       {focused && <StatusBar style="light" />}
-      {/* Resimli gökyüzü: yer seçimi ve tarih üstünde */}
-      <SkyScene now={now} lat={loc.lat} lng={loc.lng} kind={sceneKind(loc.lat, loc.lng)} height={320 + insets.top} label={skyLabel}
-        style={{ borderBottomLeftRadius: 32, borderBottomRightRadius: 32 }}>
+      {/* Fotoğraf ya da resimli gökyüzü: yer seçimi ve tarih üstünde */}
+      <HomeHero key={shot?.key ?? 'sky'} lm={lm} shot={shot} lang={lg} now={now} lat={loc.lat} lng={loc.lng} kind={sceneKind(loc.lat, loc.lng)}
+        height={320 + insets.top} label={skyLabel} overlap={34} style={{ borderBottomLeftRadius: 32, borderBottomRightRadius: 32 }}>
         {(sp) => (
           <View style={{ paddingTop: insets.top + 10, paddingHorizontal: 16, gap: 8 }} pointerEvents="box-none">
             {/* Yer ve tarih çipleri: sığmazsa tarih alt satıra iner (kesilmez) */}
@@ -156,7 +164,7 @@ export default function HomePrayer() {
             )}
           </View>
         )}
-      </SkyScene>
+      </HomeHero>
 
       <View style={{ paddingHorizontal: 16, gap: 16 }}>
         {/* Vakit kartı: sonraki vakte geri sayım ve günün altı vakti (sahnenin üstüne biner) */}

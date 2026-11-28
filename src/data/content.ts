@@ -56,5 +56,6 @@ export const SOURCES = [
   { id: 'prayer', title: 'Namaz vakitleri', meta: 'Telefonda hesaplanır (adhan)', live: false },
   { id: 'fiqh', title: 'Umre ve hac rehberleri', meta: 'Diyanet Hac İlmihali (Hanefî) · TDV İslâm Ansiklopedisi · her adımda dayanak', live: false },
   { id: 'duas', title: 'Dualar ve zikirler', meta: 'Kur’an ve hadis (sunnah.com numaraları) · her duada kaynak', live: false },
+  { id: 'landmarks', title: 'İslam eserleri (ana sayfa fotoğrafı)', meta: 'Wikimedia Commons (her fotoğrafta çeken ve lisans) · Wikidata (CC0)', live: false },
   { id: 'hacsites', title: 'Hac yerleri ve sınırlar', meta: 'OpenStreetMap (ODbL) · Arafat, Mina, Harem sınırı yaklaşık · 26 Kasım 2026', live: false },
 ];

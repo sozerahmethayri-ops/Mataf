@@ -86,6 +86,10 @@ const L = {
   home: { tr: 'Ana sayfa', en: 'Home screen', ar: 'الصفحة الرئيسية' },
   tabs: { tr: 'Alt sekmeler', en: 'Bottom tabs', ar: 'التبويبات السفلية' },
   tabsSub: { tr: 'Alttaki 1., 2. ve 4. sekmeye istediğiniz bölümü koyun. Ana sayfa ortada, Menü sonda kalır.', en: 'Choose what tabs 1, 2 and 4 show. Home stays in the middle, Menu at the end.', ar: 'اختر ما تعرضه التبويبات 1 و2 و4. تبقى الرئيسية في الوسط والقائمة في الآخر.' },
+  hero: { tr: 'Üstteki görsel', en: 'Picture at the top', ar: 'الصورة في الأعلى' },
+  heroPhoto: { tr: 'Yakındaki İslam eserinin fotoğrafı', en: 'Photo of a nearby Islamic landmark', ar: 'صورة معلم إسلامي قريب' },
+  heroPhotoSub: { tr: 'Gece fotoğrafı güneş batınca; dokununca hikâyesi', en: 'Night photo after sunset; tap for its story', ar: 'صورة ليلية بعد الغروب؛ المس لقصته' },
+  heroArt: { tr: 'Gökyüzü çizimi (güneş ve ay)', en: 'Sky drawing (sun and moon)', ar: 'رسم السماء (الشمس والقمر)' },
   homeNote: { tr: 'Alttaki ortadaki düğme bu ekranı açar.', en: 'The middle button at the bottom opens this screen.', ar: 'الزر الأوسط في الأسفل يفتح هذه الشاشة.' },
   behaviour: { tr: 'Kullanım', en: 'Behaviour', ar: 'الاستخدام' },
   map3d: { tr: 'Haram/Nebevî haritası 3D açılsın', en: 'Open the Haram/Nabawi map in 3D', ar: 'فتح الخريطة ثلاثية الأبعاد' },
@@ -197,6 +201,9 @@ export default function Settings() {
       <SectionTitle>{l('home')}</SectionTitle>
       <SelectRow<HomeId> title={l('homeScreen')} value={theme.home} options={HOMES.map((h) => ({ value: h.id, label: pick(h.l, lg) }))}
         onChange={(id) => setTheme({ home: id })} left={<Icon name="home" color={C.accent} />} />
+      <SelectRow<'photo' | 'art'> title={l('hero')} value={theme.hero ?? 'photo'}
+        options={[{ value: 'photo', label: l('heroPhoto'), sub: l('heroPhotoSub') }, { value: 'art', label: l('heroArt') }]}
+        onChange={(v) => setTheme({ hero: v })} left={<Icon name="camera" color={C.accent} />} />
 
       <SectionTitle>{l('tabs')}</SectionTitle>
       <Text style={T.small}>{l('tabsSub')}</Text>
