@@ -3,6 +3,7 @@
 // OSM'deki konum, yükseklik ve çatı biçimleriyle çizilir; Kâbe ayrıntılı kendi modelimizdir (tavaf asistanıyla ortak).
 import { GATES, type Pt } from '@/data/sites';
 import { HARAM_3D } from '@/data/osm/haram3d';
+import { MARWA, SAFA } from '@/services/say';
 import { KAABA_POLY, MAQAM, hijrBand } from '@/services/tawaf';
 import { buildKaaba } from './kaaba';
 import { contextPrims } from './context';
@@ -120,6 +121,9 @@ export const MAKKAH_CORE: Pt[] = [[-262, -345], [185, -345], [185, 212], [-262, 
 
 export const MAKKAH_LABELS = [
   { key: 'kaaba', pos: [0, 0] as Pt, h: 13.1, text: { tr: 'Kâbe · 13,1 m', en: 'Kaaba · 13.1 m', ar: 'الكعبة' } },
-  { key: 'masa', pos: [112, -110] as Pt, h: 30, text: { tr: "Mes'a · Safâ–Merve", en: "Mas'a · Safa–Marwah", ar: 'المسعى' } },
+  { key: 'masa', pos: [112, -110] as Pt, h: 30, text: { tr: "Mes'a", en: "Mas'a", ar: 'المسعى' } },
+  // Sa'y'ın iki ucu (0.25.x): services/say.ts'teki uç noktalar
+  { key: 'safa', pos: SAFA, h: 22, text: { tr: 'Safâ', en: 'Safa', ar: 'الصفا' } },
+  { key: 'marwa', pos: MARWA, h: 22, text: { tr: 'Merve', en: 'Marwah', ar: 'المروة' } },
   { key: 'tower', pos: [-66, 486] as Pt, h: 601, text: { tr: 'Saat Kulesi · 601 m', en: 'Clock Tower · 601 m', ar: 'برج الساعة' } },
 ];

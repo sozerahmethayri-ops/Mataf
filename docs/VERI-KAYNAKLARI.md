@@ -58,6 +58,7 @@
 | photon.komoot.io (amenity:hospital/clinic) | Acil durum: en yakın hastaneler | ODbL |
 | tiles.openfreemap.org | Uygulama içi online harita (vektör karolar, liberty/dark stilleri) | Ücretsiz, anahtarsız; © OpenMapTiles © OpenStreetMap — haritanın köşesinde atıf |
 | maplibre-gl 5.24.1 (uygulamaya gömülü: `assets/maplibre/maplibre-gl-5.24.1.html`, `tools/maplibre/build.mjs`; yedek unpkg.com / cdn.jsdelivr.net) | Harita çizim kütüphanesi (WebView içinde, web'de iframe) | BSD-3-Clause (lisans dosyanın başında); 0.24.0'dan beri CDN yalnız yedek |
+| www.turkiye.gov.tr/diyanet-isleri-cuma-ve-bayram-hutbeleri | Cuma ve bayram hutbeleri (Hutbe ekranı, uygulama içi tarayıcı) | Diyanet İşleri Başkanlığı'nın resmî yayını, e-Devlet'te; metin uygulamaya kopyalanmaz, sayfa olduğu gibi açılır |
 | routing.openstreetmap.de | Yaya ve araç rotası; 0.25.0'dan beri adımlarıyla (`steps=true`: uygulama içi navigasyonun talimatları) | FOSSGIS kullanım koşulları; yoğun kullanımda kendi OSRM sunucunuzu kurun |
 | Çevrimdışı paket: tiles.openfreemap.org (planet TileJSON, vektör karolar z0–14, liberty/dark stilleri, yazı tipleri, simgeler) | Mekke/Medine haritası internetsiz | © OpenMapTiles © OpenStreetMap; karolar telefona bir kez indirilir (Mekke ~130, Medine ~80 karo) |
 | Çevrimdışı paket: api.alquran.cloud/v1/quran/<baskı> | Kur'an metni ve seçili mealler internetsiz | Arapça metin Tanzil; meal hakları sahiplerine aittir |

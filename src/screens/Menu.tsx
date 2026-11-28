@@ -28,6 +28,7 @@ const GROUPS: { title: { tr: string; en: string; ar: string }; items: Item[] }[]
       { icon: 'compass', title: { tr: 'Kıble', en: 'Qibla', ar: 'القبلة' }, to: '/kible' },
       { icon: 'beads', title: { tr: 'Zikirmatik', en: 'Dhikr counter', ar: 'المسبحة' }, to: '/zikir' },
       { icon: 'moon', title: { tr: 'Hadis ve dualar', en: 'Hadith and du‘as', ar: 'الحديث والدعاء' }, to: '/hadis-dua' },
+      { icon: 'speaker', title: { tr: 'Cuma hutbesi', en: 'Friday sermon', ar: 'خطبة الجمعة' }, to: '/hutbe' },
       { icon: 'counter', title: { tr: 'Kaza takibi', en: 'Missed prayers', ar: 'قضاء الصلوات' }, to: '/kaza' },
     ],
   },

@@ -3,6 +3,7 @@ import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { AdhanHost } from '@/components/AdhanHost';
+import { WidgetSyncHost } from '@/components/WidgetSyncHost';
 import { ErrorScreen } from '@/components/ErrorScreen';
 import { C } from '@/constants/theme';
 import { I18nProvider } from '@/i18n';
@@ -28,6 +29,7 @@ export default function RootLayout() {
                 <GroupProvider>
                   <AppStack />
                 </GroupProvider>
+                <WidgetSyncHost />
               </ThemeProvider>
               <AdhanHost />
             </QuranPrefsProvider>
