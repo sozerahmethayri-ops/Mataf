@@ -18,6 +18,7 @@ Projenin kararları ve çalışma kuralları burada; bir karar değişince bu do
   - Çizim `react-native-svg` (3D Harem sahnesi, gökyüzü, simgeler); animasyon RN `Animated` (yerel sürücü) ve `react-native-reanimated`.
   - Harita: `react-native-webview` içinde MapLibre GL JS 5.24.1 (uygulamaya gömülü: `assets/maplibre`, `tools/maplibre/build.mjs`, `services/mapLib`; yedek unpkg/jsdelivr) + OpenFreeMap karoları; web'de aynı sayfa iframe'de (`OnlineMap.web.tsx`); açılmazsa `PlainMap` (kaydırılır, iki parmakla ve +/− ile yakınlaşır). `react-native-maps` yalnız `GOOGLE_MAPS_API_KEY` verilirse.
   - `expo-notifications` (ezan), `expo-task-manager` (bildirimdeki "Kıldım" arka planda), `expo-audio` ve `expo-speech` (ses), `expo-location`.
+  - Canlı hutbe çevirisi: `expo-speech-recognition` (konuşma tanıma) ve yerel modül `modules/mataf-translate` (Google ML Kit Translate, telefonda çeviri; Kotlin, yalnız Android).
   - Ana ekran kutuları: `expo-widgets` + `@expo/ui` (Android Glance), `patch-package` yamasıyla.
   - Kayıt `@react-native-async-storage/async-storage`; sunucu `@supabase/supabase-js`.
 - Dış servisler: Photon (adres ve yer arama), OSRM (yürüme ve araç rotası), Transitous/MOTIS (toplu taşıma), api.alquran.cloud ve cdn.islamic.network (Kur'an metni ve sesi), OpenFreeMap (karo), Overpass (yalnız yedek), Supabase.
@@ -26,7 +27,7 @@ Projenin kararları ve çalışma kuralları burada; bir karar değişince bu do
 
 ## Komutlar
 - `npm install`: postinstall `patches/expo-widgets+58.0.29.patch`'i uygular.
-- Her değişiklikten sonra üçü de temiz olmalı: `npm run typecheck`, `npm run lint`, `npm run check` (356 test, her satır `OK`). CI typecheck ve check çalıştırır.
+- Her değişiklikten sonra üçü de temiz olmalı: `npm run typecheck`, `npm run lint`, `npm run check` (362 test, her satır `OK`). CI typecheck ve check çalıştırır.
 - `npx expo start`: Expo Go'da kutular, özel ezan sesleri ve tam zamanlı alarm yok; yerel davranışı APK ya da duman testinde gör.
 - Web görüntüsü: `web-goruntu` skilli (`npx expo export -p web`, `tools/web-shots/shoot.py` + spec).
 - Emülatör duman testi (~25 dk): `duman-testi` skilli. Tek komut, arka planda: `python3 -I .claude/skills/duman-testi/scripts/smoke_check.py --start main` (başlatır, bekler, ölçütleri denetler, görüntüleri birleştirir).
@@ -56,6 +57,7 @@ Projenin kararları ve çalışma kuralları burada; bir karar değişince bu do
 | `src/i18n/` | `strings.ts` (ortak metinler, `t('…')`), dil seçimi ve RTL |
 | `src/constants/theme.ts` | Renkler, paletler, yazı ölçeği, aralıklar |
 | `scripts/` | `check-logic.ts` (testler), `smoke.sh` (emülatör), OSM dönüştürücüleri (`ist_rail.py`, `makkah_bus.py`, `hac_sites.py`, `osm3d_encode.py`), `make-sounds.py` |
+| `modules/` | Yerel Expo modülleri: `mataf-translate` (ML Kit çeviri; `isReady`, `prepare`, `translate`; web'de ve Expo Go'da `null`) |
 | `tools/` | `web-shots/` (web ekran görüntüsü), `icon/` (simge: three.js ile işlenmiş Kâbe), `supabase-test/` (RLS kurallarını yerel Postgres'te deneme) |
 | `supabase/schema.sql`, `docs/` | Veritabanı şeması; `MIMARI.md` (katmanlar, kapı durumu kuralları), `SUPABASE.md` (kurulum), `VERI-KAYNAKLARI.md` (her verinin kaynağı ve lisansı), `OZELLIKLER.md` (özellik envanteri ve dosya yerleri) |
 | `.github/workflows/` | `android-apk`, `ci`, `web-pages` (main'e her gönderimde); `android-smoke`, `osm-fetch` (elle); `supabase-keepalive` (3 günde bir) |
@@ -105,6 +107,7 @@ Ayrıntı (renk tablosu, paletler, yazı ölçeği, aralıklar, hazır parçalar
 16. **Alt sekmeler değiştirilebilir (0.25.0):** 1., 2. ve 4. sekme yuvadır (`s1`, `s2`, `s4`); bölüm `theme:prefs.tabs`'ta, Ana sayfa ve Menü sabit. Bölümlerin yığın rotaları (`/harita`, `/kuran`, `/ulasim`, …) her zaman o bölümü açar, böylece eski bağlantılar kırılmaz; Menü bölüm sekmedeyse sekmeye gider.
 17. **Navigasyon uygulamanın içinde (0.25.0):** telefonun harita uygulamasına yönlendirme yok (proje sahibinin isteği); yürüme ve araçta OSRM adımları, toplu taşımada seçilen tarifin bacakları (`/rota`). Uber ve şoföre gösterme kartı kalır.
 18. **Ana sayfada gerçek fotoğraf (0.26.0):** yakındaki İslam eserinin fotoğrafı Wikimedia Commons'tan (yalnız serbest lisans, GFDL yok; çeken ve lisans ekranda yazar), bilgiler Wikidata'dan (CC0). Mekke ve Medine fotoğrafları uygulamaya gömülü, diğerleri ağdan ve diskte saklanır; gelmezse gökyüzü çizimi. Gece gece fotoğrafı olan yapı seçilir (Mekke'de gece hep Mescid-i Haram).
+19. **Canlı hutbe çevirisi (0.27.0):** mikrofon yalnız "Dinlemeye başla"ya basınca açılır; tanıma telefonun konuşma hizmetiyle (Android'de Google; internet ister, yoksa telefondaki dil modeliyle denenir), çeviri telefonda ML Kit'le (dil modeli bir kez iner, ~30 MB). Ses ve yazı kaydedilmez. Hazır paket yerine kendi yerel modülümüz: `@react-native-ml-kit/translate-text` üretimde kullanılmamasını söylüyor.
 
 ## Tamamlanan özellikler (0.26.0)
 Envanter, dosya yerleri ve özellik başına kararlar `docs/OZELLIKLER.md`'de; bir özelliğe dokunmadan önce oradaki maddesine bak, değişince güncelle. Sürüm sırasıyla kullanıcıya dönük ayrıntı README.md'nin başında. Gruplar: ana sayfa ve vakitler; namaz takibi, hatim, cuma, zikir (bağlılık); bildirimler ve "Kıldım"; ana ekran kutuları (Android); Harem haritası (3D/2D) ve navigasyon; hac ve umre; ulaşım (yürüme, araç, toplu taşıma, tren); yer (cami, şehir, otel, acil, aile); Kur'an okuma (mushaf, tecvid, hatlar, sayfa numaraları); ibadet içerikleri; genel (dil, tema, çevrimdışı, yedek, güncelleme, web).
@@ -121,7 +124,7 @@ Envanter, dosya yerleri ve özellik başına kararlar `docs/OZELLIKLER.md`'de; b
 2. Supabase'i bağla (canlı kapı bildirimleri, aile konumu): `docs/SUPABASE.md`.
 3. Dinî metinleri hocanın düzeltmeleriyle güncelle (tecvid kuralları sayfası ve secde notu dahil). Diyanet'in mushaf hattı/sayfaları için Diyanet'ten (Mushafları İnceleme ve Kıraat Kurulu) izin: izin gelirse hat olarak eklenir.
 4. Bağlılık (ilke: suçlama yok, yarış ve sıralama yok, veri telefonda): Kur'an dışı günlük içerik (hadis) seçeneği.
-4a. Proje sahibinin istekleri, kaynak ya da izin bekleyenler (0.25.0): kelime kelime Türkçe meal (açık lisanslı kaynak yok; quran.com/Quran Foundation API'si anahtar istiyor ya da Diyanet izni); Türk kâriler (Fatih Çolak, İsmail Biçer, İsmail Coşar ve “Osman Hoca”, tam adı sorulacak: kayıtların izni); hutbe bölümü (resmî haftalık hutbe metni; canlı çeviri için mikrofon izni, konuşma tanıma ve çeviri modülü).
+4a. Proje sahibinin istekleri, kaynak ya da izin bekleyenler (0.25.0): kelime kelime Türkçe meal (açık lisanslı kaynak yok; quran.com/Quran Foundation API'si anahtar istiyor ya da Diyanet izni); Türk kâriler (Fatih Çolak, İsmail Biçer, İsmail Coşar ve “Osman Hoca”, tam adı sorulacak: kayıtların izni).
 5. Ezan sesi: izinli kayıt; uygulama kapalıyken tam ezan için ön plan servisi.
 6. Toplu taşıma: Medine otobüs verisi; İstanbul vapurları (OSM'de durak üyeleri eksik); sefer saatli veri (GTFS); kullanıcı artarsa kendi MOTIS sunucusu.
 7. Kur'an dışı tavaf ve sa'y dualarına kâri kaydı (şimdi cihaz sesi okuyor).
@@ -147,6 +150,7 @@ Envanter, dosya yerleri ve özellik başına kararlar `docs/OZELLIKLER.md`'de; b
 - Harem 3D modeli OSM kadar doğru; mescit içi hizmet noktaları örnek veri.
 - Tecvid renkleri alquran.cloud `quran-tajweed` işaretlemesine dayanır (`[kural[metin]`); bulut oturumundan servis açılmadığı için gerçek metinle görülmedi, telefonda bakılmalı. Ayrıştırıcı tanınmayan işareti renksiz bırakır.
 - GitHub'da kullanılmayan `probe`, `smoke-run`, `widget-test` (0.22.0) ve `surum-023` (0.23.0; ikisi de `main`'e tek commit olarak alındı) dalları duruyor; bulut oturumundan silinemedi, elle silinebilir.
+- Canlı hutbe çevirisi (0.27.0) gerçek telefonda ve camide denenmedi (emülatörde ses yok); Arapça hutbede tanıma ve çevirinin doğruluğu sahada görülmeli. Android 12 ve öncesinde sürekli dinleme yok, her cümleden sonra yeniden başlar (kısa boşluk kaçabilir). Konuşma tanıma için telefonda Google uygulaması ya da "Konuşma Hizmetleri" gerekir.
 - Ana sayfa fotoğrafları (0.26.0) Mekke ve Medine dışında ağdan gelir; Commons bir kopyayı ilk kez üretirken 429 dönebilir, o zaman ve internet yokken gökyüzü çizimi görünür. Hikâyeler hoca kontrolünden geçmedi.
 - Uygulama içi navigasyon (0.25.0) gerçek cihazda ve sahada denenmedi; bulut oturumundan rota sunucusu açılmadığı için web görüntüsünde kuş uçuşu yedeği görüldü. Sesli yönlendirme cihazın metin okuma sesiyle.
 - Kalıcı vakit bildiriminin açık görünümünde çok dar ekranda (320 dp) ilk ve son vakit hücresinin kenarı kesilir; 360 dp ve üstünde sığar.
