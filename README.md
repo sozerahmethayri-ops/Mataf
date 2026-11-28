@@ -2,6 +2,7 @@
 
 Mekke ve Medine'deki ziyaretçiler için iOS ve Android uygulaması:
 
+- **Canlı hutbe çevirisi (0.27.0)** — Menü → Cuma hutbesi → “Hutbeyi dinle ve çevir”: hutbenin dilini (Arapça, Türkçe, İngilizce) ve çeviri dilini seçip “Dinlemeye başla”ya basın; telefon hutbeyi dinler, söylenenleri yazıya döker ve her cümlenin altına çevirisini yazar. Çeviri telefonun içinde yapılır: dil bir kez indirilir (yaklaşık 30 MB, Wi-Fi'da indirin), sonra internetsiz çalışır. Ses ve yazı kaydedilmez, ekran kararmaz, metin istenirse paylaşılır. Makine çevirisidir, dinî ifadelerde hata olabilir; Harem'lerdeki resmî tercüme hizmeti de duruyor. Uygulama bunun için ilk kez mikrofon izni istiyor (yalnız siz başlatınca dinler).
 - **Ana sayfada gerçek fotoğraf: yakınınızdaki İslam eseri (0.26.0)** — Ana sayfanın üstünde artık bulunduğunuz yere yakın bir caminin ya da İslam eserinin gerçek fotoğrafı var: Mekke'de Mescid-i Haram ve Nur Dağı, Medine'de Mescid-i Nebevî, Kuba ve Kıbleteyn, İstanbul'da Ayasofya, Sultanahmet, Süleymaniye, Eyüp Sultan ve Çamlıca; Edirne, Bursa, Konya, Ankara, Divriği; dünyadan Kudüs, Şam, Kahire, Kurtuba, Kazablanka, İsfahan, Semerkant, Saraybosna, Köln, Cakarta ve daha fazlası (34 yapı). Yakında yapı yoksa en yakın yapılardan biri gösterilir, her gün başka biri. Güneş batınca gece fotoğrafına geçer. Fotoğrafa dokununca yapının kısa hikâyesi açılır (üç dilde): ne zaman, kim yaptırdı, neden önemli; yanında uzaklığı ve uygulama içi yol tarifi. Fotoğraflar Wikimedia Commons'tan, her birinde çekenin adı yazar; Mekke ve Medine fotoğrafları uygulamanın içinde, internet yokken de görünür. Eski gökyüzü çizimini isteyen Ayarlar → Ana sayfa → Üstteki görsel'den seçebilir.
 - **“Kıldım” düğmesi gizlenmiyor (0.25.2)** — Ezan bildirimi geldiğinde bildirim panelindeki kalıcı vakit kutusuyla aynı gruba düşüp “MATAF 2” altında kapanabiliyordu; “Kıldım” düğmesi görünmüyordu. Artık kalıcı vakit kutusu ayrı duruyor, ezan bildirimi düğmesiyle açık geliyor.
 - **Cuma hutbesi, Safâ ve Merve haritada, kalıcı vakit kutusu düzeltmesi (0.25.1)** — Menü'de yeni “Cuma hutbesi”: Diyanet'in bu haftaki Cuma ve bayram hutbeleri (metin, Word ve sesli) uygulamanın içinde açılır; Harem'lerdeki resmî tercüme hizmeti için not. 3B Mescid-i Haram haritasında Safâ ve Merve tepeleri adıyla görünüyor. Bildirim panelindeki kalıcı vakit kutusu ve ana ekran kutuları artık uygulama hangi ekrandan açılırsa açılsın güncelleniyor (0.25.0'da harita ya da ulaşım ekranından açılınca kutu panele gelmiyordu).
@@ -71,7 +72,7 @@ Mekke ve Medine'deki ziyaretçiler için iOS ve Android uygulaması:
 - **Ravza rehberi** — ziyaret saatleri, Nusuk izni, resmî 360° sanal tur bağlantısı.
 - **Türkçe, İngilizce, Arapça** (Arapça sağdan sola).
 
-> Durum: **0.26.0 — geliştirme sürümü.** Bina biçimleri ve kapı yerleri OpenStreetMap'ten gelir (doğruluğu bu veri kadardır); mescit içi hizmet noktaları örnektir. Ayrıntı: [docs/VERI-KAYNAKLARI.md](docs/VERI-KAYNAKLARI.md), [scripts/osm-3d.md](scripts/osm-3d.md).
+> Durum: **0.27.0 — geliştirme sürümü.** Bina biçimleri ve kapı yerleri OpenStreetMap'ten gelir (doğruluğu bu veri kadardır); mescit içi hizmet noktaları örnektir. Ayrıntı: [docs/VERI-KAYNAKLARI.md](docs/VERI-KAYNAKLARI.md), [scripts/osm-3d.md](scripts/osm-3d.md).
 
 ## Hızlı başlangıç
 

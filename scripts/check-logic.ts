@@ -13,6 +13,7 @@ import { MODES, isPageMode } from '../src/data/quranModes';
 import { normTabs, resolveTabPath, routeFor, setSlot } from '../src/services/tabs';
 import { distText, legText, offRoute, progress, spokenText, stepText } from '../src/services/navigation';
 import { COUNTRIES, LANDMARKS } from '../src/data/landmarks';
+import { EMPTY_CAPTION, LOCALE, MAX_LINES, captionText, errorAction, needsTranslation, onResult, setTranslation } from '../src/services/liveCaption';
 import { NEAR_KM, byDistance, creditText, groupByCountry, kmText, landmarkFor, shotFor, thumbUrl } from '../src/services/landmarks';
 import { DUA_LIB, isQuranRef } from '../src/data/duas';
 import { TAWAF_DHIKR, type DuaText } from '../src/data/tawaf';
@@ -1173,6 +1174,22 @@ mosqueChecks().then(transitChecks).then(() => process.exit(fails ? 1 : 0));
   ok(setSlot(['harita', 'kuran', 'ulasim'], 0, 'ulasim').join() === 'ulasim,kuran,harita', 'sekmeler: başka yuvadaki bölüm seçilince yer değiştirir');
   ok(routeFor('kuran', ['hac', 'kuran', 'ulasim']) === '/s2' && routeFor('harita', ['hac', 'kuran', 'ulasim']) === '/harita', 'sekmeler: bölüm sekmedeyse sekmeye, değilse kendi ekranına');
   ok(resolveTabPath('/ulasim?to=1,2', ['hac', 'kuran', 'ulasim']) === '/s4?to=1,2' && resolveTabPath('/harita', ['hac', 'kuran', 'ulasim']) === '/harita' && resolveTabPath('/umre', null) === '/umre', 'sekmeler: eski yollar bugünkü yere');
+}
+
+{
+  // Canlı hutbe çevirisi (0.27.0): satırlar, ara sonuç, çeviri, hata
+  let c = onResult(EMPTY_CAPTION, 'الحمد  لله', false, 1);
+  ok(c.interim === 'الحمد لله' && c.lines.length === 0, 'hutbe: ara sonuç altta, boşluk sadeleşir');
+  c = onResult(c, 'الحمد لله رب العالمين', true, 2);
+  c = onResult(c, 'الحمد لله رب العالمين', true, 3);
+  ok(c.lines.length === 1 && c.interim === '' && c.lines[0].id === 1 && c.next === 2, 'hutbe: kesin sonuç satır olur, aynısı iki kez yazılmaz');
+  c = setTranslation(onResult(c, '', true, 4), 1, ' Hamd, âlemlerin Rabbi Allah’adır. ');
+  ok(c.lines[0].tr === 'Hamd, âlemlerin Rabbi Allah’adır.' && captionText(c) === 'الحمد لله رب العالمين\nHamd, âlemlerin Rabbi Allah’adır.', 'hutbe: çeviri satıra yazılır, paylaşma metni');
+  let big = EMPTY_CAPTION;
+  for (let i = 0; i < MAX_LINES + 20; i++) big = onResult(big, `satır ${i}`, true, i);
+  ok(big.lines.length === MAX_LINES && big.lines[0].text === 'satır 20', `hutbe: en çok ${MAX_LINES} satır tutulur`);
+  ok(LOCALE.ar === 'ar-SA' && needsTranslation('ar', 'tr') && !needsTranslation('tr', 'tr'), 'hutbe: dil ve çeviri gereği');
+  ok(errorAction('not-allowed') === 'stop' && errorAction('network') === 'offline' && errorAction('no-speech') === 'restart' && errorAction('client') === 'restart', 'hutbe: hata türüne göre dur, internetsiz dene ya da yeniden başla');
 }
 
 {

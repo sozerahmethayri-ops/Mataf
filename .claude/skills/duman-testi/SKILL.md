@@ -55,6 +55,7 @@ Emülatör ekranı 320×640 dp; gerçek telefonlar daha geniş olduğu için yaz
 | 30–33 | koyu tema, Zümrüt paleti, açık tema, harita teması |
 | 36–37 | Mekke otobüs tarifi ve adımları |
 | 38–39 | mushaf 2. sayfa, kaydırınca 3. sayfa (yön denetimi) |
+| 50–51 | canlı hutbe çevirisi: ekran ve "Dinlemeye başla"dan sonra (emülatörde konuşma hizmeti olmayabilir; ölçüt çökmemesi) |
 | 40–43 | kutu ekleme onayı, ana ekran, kutuya dokununca |
 | 44–47 | kare, uzun, tek satır, namaz takibi kutuları eklendikten sonra |
 | 48-ana-ekran-0…4 | bütün kutular eklendikten sonra ana ekranın sayfaları |

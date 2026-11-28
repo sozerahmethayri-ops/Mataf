@@ -1,7 +1,7 @@
 // Hutbe (0.25.x, proje sahibinin isteği): resmî Cuma ve bayram hutbeleri uygulamanın içinde. Türkiye: Diyanet'in
 // hutbeleri e-Devlet'te (PDF, Word, sesli; perşembe günleri yayımlanır). Telefonda uygulama içi tarayıcıda açılır,
-// web'de yeni sekmede (sayfa çerçeve içinde açılmaya izin vermez). Canlı dinleyip çevirme mikrofon izni ister
-// (app.json'da RECORD_AUDIO kapalı): proje sahibinin kararını bekliyor.
+// web'de yeni sekmede (sayfa çerçeve içinde açılmaya izin vermez). Canlı dinleyip çevirme (0.27.0): /hutbe-canli.
+import { router } from 'expo-router';
 import { useState, type ComponentType } from 'react';
 import { ActivityIndicator, Linking, Platform, Pressable, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -22,8 +22,8 @@ const L = {
   sub: { tr: 'Cuma ve bayram hutbeleri', en: 'Friday and Eid sermons', ar: 'خطب الجمعة والعيد' },
   tr: { tr: 'Bu haftanın Cuma hutbesi (Türkiye)', en: 'This week\'s Friday sermon (Türkiye)', ar: 'خطبة الجمعة لهذا الأسبوع (تركيا)' },
   trSub: { tr: 'Diyanet İşleri Başkanlığı · e-Devlet: metin (PDF, Word) ve sesli hutbe. Perşembe günleri yayımlanır.', en: 'Presidency of Religious Affairs · e-Devlet: text (PDF, Word) and audio. Published on Thursdays.', ar: 'رئاسة الشؤون الدينية التركية · نص (PDF وWord) وصوت. يُنشر يوم الخميس.' },
-  live: { tr: 'Canlı çeviri', en: 'Live translation', ar: 'الترجمة الحية' },
-  liveSub: { tr: 'Hutbeyi dinleyip anında çevirme mikrofon izni ister; bu özellik hazırlanıyor.', en: 'Listening to the sermon and translating it live needs microphone access; this feature is being prepared.', ar: 'الاستماع إلى الخطبة وترجمتها فورًا يحتاج إذن الميكروفون؛ الميزة قيد الإعداد.' },
+  live: { tr: 'Hutbeyi dinle ve çevir', en: 'Listen and translate the sermon', ar: 'استمع إلى الخطبة وترجمها' },
+  liveSub: { tr: 'Mikrofonla dinler, yazıya döker, telefonda çevirir: Arapça, Türkçe, İngilizce.', en: 'Listens with the microphone, transcribes and translates on the phone: Arabic, Turkish, English.', ar: 'يستمع بالميكروفون ويكتب ويترجم على الهاتف: العربية والتركية والإنجليزية.' },
   haram: { tr: 'Mescid-i Haram ve Mescid-i Nebevî', en: 'Masjid al-Haram and the Prophet\'s Mosque', ar: 'المسجد الحرام والمسجد النبوي' },
   haramSub: { tr: 'Harem\'lerde hutbe sırasında resmî tercüme hizmeti vardır: görevlilere ve mescitteki tercüme noktalarına sorun.', en: 'Official translation is offered during sermons at the two Holy Mosques: ask staff or the translation points.', ar: 'تتوفر ترجمة رسمية للخطبة في الحرمين: اسأل الموظفين أو نقاط الترجمة.' },
   back: { tr: 'Geri', en: 'Back', ar: 'رجوع' },
@@ -67,10 +67,16 @@ export default function HutbeScreen() {
         <Text style={T.h3}>{pick(L.haram, lang)}</Text>
         <Text style={T.small}>{pick(L.haramSub, lang)}</Text>
       </Card>
-      <Card style={{ gap: 4 }}>
-        <Text style={T.h3}>{pick(L.live, lang)}</Text>
-        <Text style={T.small}>{pick(L.liveSub, lang)}</Text>
-      </Card>
+      <Pressable onPress={() => router.push('/hutbe-canli')} accessibilityRole="button">
+        <Card tint={C.accentSoft} style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+          <Icon name="speaker" size={24} color={C.accent} />
+          <View style={{ flex: 1, gap: 2 }}>
+            <Text style={T.h3}>{pick(L.live, lang)}</Text>
+            <Text style={T.small}>{pick(L.liveSub, lang)}</Text>
+          </View>
+          <Icon name="chevron" size={18} color={C.muted} />
+        </Card>
+      </Pressable>
     </ScrollView>
   );
 }

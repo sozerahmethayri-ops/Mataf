@@ -2,7 +2,7 @@
   "expo": {
     "name": "MATAF",
     "slug": "mataf",
-    "version": "0.26.0",
+    "version": "0.27.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "mataf",
@@ -33,10 +33,7 @@
         "RECEIVE_BOOT_COMPLETED",
         "VIBRATE"
       ],
-      "blockedPermissions": [
-        "android.permission.RECORD_AUDIO"
-      ],
-      "versionCode": 39
+      "versionCode": 40
     },
     "web": {
       "output": "single",
@@ -70,6 +67,18 @@
         {
           "microphonePermission": false,
           "enableBackgroundPlayback": true
+        }
+      ],
+      [
+        "expo-speech-recognition",
+        {
+          "microphonePermission": "MATAF, hutbeyi dinleyip canlı çevirmek için mikrofonu yalnız siz Dinle'ye bastığınızda kullanır; ses kaydedilmez.",
+          "speechRecognitionPermission": "MATAF, hutbeyi yazıya dökmek ve çevirmek için konuşma tanımayı kullanır.",
+          "androidSpeechServicePackages": [
+            "com.google.android.googlequicksearchbox",
+            "com.google.android.tts",
+            "com.google.android.as"
+          ]
         }
       ],
       [

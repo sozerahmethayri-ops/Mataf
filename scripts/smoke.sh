@@ -161,6 +161,12 @@ open "mushaf?p=2"; step "38-mushaf-2" 10
 adb shell input swipe $(( W * 15 / 100 )) $(( H / 2 )) $(( W * 85 / 100 )) $(( H / 2 )) 250
 step "39-mushaf-cevir" 8
 
+# Canlı hutbe çevirisi (0.27.0): mikrofon izni verilir, ekran açılır, dinleme başlar ve durur. Emülatörde konuşma
+# hizmeti olmayabilir (ekranda uyarı çıkar); ölçüt çökmemesi.
+adb shell pm grant "$PKG" android.permission.RECORD_AUDIO 2>/dev/null || true
+open "hutbe-canli"; step "50-hutbe-canli" 6
+if tapText "Dinlemeye başla|Start listening|ابدأ الاستماع"; then step "51-hutbe-dinle" 10; tapText "Durdur|Stop|إيقاف" || true; sleep 2; fi
+
 # Tema değiştirme (koyu/açık) sonrası uygulama açık kalmalı: Ayarlar'da tema satırına dokun
 open ayarlar; sleep 5
 # Koordinatlar 0.10.0 Ayarlar düzenine göre (Görünüm satırı ~%23, palet ikinci sütun ~%38)
