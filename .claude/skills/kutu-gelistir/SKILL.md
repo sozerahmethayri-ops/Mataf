@@ -60,6 +60,7 @@ Yamanın içeriği:
 - `scheduleWidgetTicks` + `WidgetTicks.kt` (vakit anında yenileme);
 - canlı geri sayım (`countdownTo` → `WidgetCountdown.kt` + `res/layout/expo_widgets_countdown.xml`);
 - `env.width` ve `env.height`.
+- kalıcı (ongoing) bildirime kendi grubu (`CustomNotificationBuilder.kt`, 0.25.2): Android onu ezan bildirimiyle "MATAF 2" diye toplayıp "Kıldım" düğmesini kapalı grupta gizlemesin.
 
 Glance'te internal olan `EmittableAndroidRemoteViews`, dosya başında `@file:Suppress("INVISIBLE_MEMBER", "INVISIBLE_REFERENCE", "RestrictedApiAndroidX")` ile kullanılır.
 

@@ -294,6 +294,20 @@ index 05d6a9c..4b919f2 100644
      Class("Widget", WidgetObject::class) {
        Constructor { name: String, layout: String, initialProps: Map<String, Any?>? ->
          WidgetObject(context, name, layout, initialProps)
+diff --git a/node_modules/expo-widgets/android/src/main/java/expo/modules/widgets/notifications/CustomNotificationBuilder.kt b/node_modules/expo-widgets/android/src/main/java/expo/modules/widgets/notifications/CustomNotificationBuilder.kt
+index 82cabea..e7632f4 100644
+--- a/node_modules/expo-widgets/android/src/main/java/expo/modules/widgets/notifications/CustomNotificationBuilder.kt
++++ b/node_modules/expo-widgets/android/src/main/java/expo/modules/widgets/notifications/CustomNotificationBuilder.kt
+@@ -36,6 +36,9 @@ internal object CustomNotificationBuilder {
+       .setPeekContent(views, decorated = true, ongoing = options.ongoing)
+       .setAutoCancel(options.autoCancel)
+       .setOnlyAlertOnce(options.alertOnlyOnce)
++    // MATAF: kalıcı bildirim kendi grubunda dursun; Android onu uygulamanın öbür bildirimleriyle (ezan) "MATAF 2"
++    // diye toplayıp ezan bildiriminin "Kıldım" düğmesini kapalı grubun içine gizlemesin
++    if (options.ongoing) builder.setGroup("${context.packageName}.ongoing.${state.tag}")
+ 
+     options.title?.let(builder::setContentTitle)
+     options.text?.let(builder::setContentText)
 diff --git a/node_modules/expo-widgets/android/src/main/res/layout/expo_widgets_countdown.xml b/node_modules/expo-widgets/android/src/main/res/layout/expo_widgets_countdown.xml
 new file mode 100644
 index 0000000..d40f6d2
