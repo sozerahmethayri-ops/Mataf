@@ -174,9 +174,11 @@ export default function HutbeCanli() {
         {on && <Text style={{ fontSize: fs(14), fontWeight: '700', color: C.accent }}>{pick(L.listening, lg)}</Text>}
         {!!msg && <Text style={{ fontSize: fs(14), fontWeight: '600', color: C.closed }}>{msg}</Text>}
         {!!modelLine && (
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-            <Text style={[T.small, { flex: 1 }]}>{modelLine}</Text>
-            {translate && (model === 'need' || model === 'failed') && <Btn title={pick(L.mGet, lg)} kind="secondary" icon="data" onPress={() => void download()} />}
+          <View style={{ gap: 8 }}>
+            <Text style={T.small}>{modelLine}</Text>
+            {translate && (model === 'need' || model === 'failed') && (
+              <Btn title={pick(L.mGet, lg)} kind="secondary" icon="data" style={{ alignSelf: 'flex-start' }} onPress={() => void download()} />
+            )}
           </View>
         )}
       </View>
