@@ -81,6 +81,27 @@ def blendpoly(L, pts, fill, outline=None, width=0):
     L.im.alpha_composite(lay, dest=(x0, y0))
 
 
+def blend_draw(L, box, fn):
+    """Kutu (2x koordinat) içinde ayrı katmana çizip karıştırır; fn(draw, ox, oy). Sonradan beliren yazı ve şekiller
+    alttakini silmesin diye (ImageDraw RGBA'da saydam boyayı üzerine yazar, kartta delik açar)."""
+    x0, y0 = int(max(0, box[0])), int(max(0, box[1]))
+    x1, y1 = int(min(L.im.width, box[2])), int(min(L.im.height, box[3]))
+    if x1 <= x0 or y1 <= y0:
+        return
+    lay = Image.new('RGBA', (x1 - x0, y1 - y0), (0, 0, 0, 0))
+    fn(ImageDraw.Draw(lay), x0, y0)
+    L.im.alpha_composite(lay, dest=(x0, y0))
+
+
+def text_blend(L, xy, text, font, fill):
+    """Karıştırarak yazı (2x koordinat)."""
+    if fill[3] <= 2:
+        return
+    x, y = xy
+    tw = font.getlength(text)
+    blend_draw(L, (x - 4, y - 4, x + tw + 8, y + font.size * 1.5), lambda d, ox, oy: d.text((x - ox, y - oy), text, font=font, fill=fill))
+
+
 TAGK = 1.22   # telefonda okunsun diye etiketler biraz büyük
 
 
@@ -635,11 +656,11 @@ def card(t, dur, text, src, bgkey='wide_gold', extra=(), size=50, bg=None):
         b = fade(t, ta, 0.5)
         fE = ft('nunito_b', (34 if big else 28) * 2)
         tw = fE.getlength(txt)
-        d.text((W - tw / 2, y + 24), txt, font=fE, fill=_a(INK, b))
+        text_blend(L, (W - tw / 2, y + 24), txt, fE, _a(INK, b))
         if sub:
             fsb = ft('lora_i', 24 * 2)
             sw = fsb.getlength(sub)
-            d.text((W - sw / 2, y + 24 + 88), sub, font=fsb, fill=_a(BROWN, b))
+            text_blend(L, (W - sw / 2, y + 24 + 88), sub, fsb, _a(BROWN, b))
         y += 110 * 2 if big else 80 * 2
     return L.over(f)
 
@@ -1112,8 +1133,8 @@ def scene_crowd_tip(t, dur):
     d.text((xT, y0 + 260), 'Uzaktan elle işaret etmek yeter.', font=fB, fill=_a(INK, a))
     b = fade(t, cue('crowd_tip', 'sunnet'), 0.5)
     fC = ft('nunito_b', 30 * 2)
-    d.text((xT, y0 + 420), 'Taşa dokunmak sünnet;', font=fC, fill=_a(GREEN, b))
-    d.text((xT, y0 + 520), 'başkasına zarar vermemek vâcip.', font=fC, fill=_a(RED, b))
+    text_blend(L, (xT, y0 + 420), 'Taşa dokunmak sünnet;', fC, _a(GREEN, b))
+    text_blend(L, (xT, y0 + 520), 'başkasına zarar vermemek vâcip.', fC, _a(RED, b))
     source(L, 'TDV İslâm Ansiklopedisi, «Hacerülesved»', b)
     return L.over(f)
 
@@ -1561,7 +1582,10 @@ def scene_interior(t, dur):
     for j, u in enumerate((3.4, 6.43, 9.46)):
         x, y = U(u, Lv / 2)
         b = ease((t - cue('interior', 'direk') - j * 0.35) / 0.4)
-        d.ellipse([(x - 16) * 2, (y - 16) * 2, (x + 16) * 2, (y + 16) * 2], fill=_a((128, 84, 46), b), outline=_a(INK, b), width=5)
+        if b > 0.01:
+            blend_draw(L, ((x - 20) * 2, (y - 20) * 2, (x + 20) * 2, (y + 20) * 2),
+                       lambda dd, ox, oy, x=x, y=y, b=b: dd.ellipse([(x - 16) * 2 - ox, (y - 16) * 2 - oy, (x + 16) * 2 - ox, (y + 16) * 2 - oy],
+                                                                   fill=_a((128, 84, 46), b), outline=_a(INK, b), width=5))
     tag(L, U(Lu / 2, Lv / 2)[0], U(Lu / 2, Lv / 2)[1] + 70, 'üç ağaç direk · İbn Zübeyr dönemi', ad, size=26, anchor='t')
     am = fade(t, cue('interior', 'merdiven'), 0.5)
     if am > 0:
