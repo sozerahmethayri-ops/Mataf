@@ -1,6 +1,6 @@
 # MATAF İslam eserleri videoları: çizim ve kurgu motoru
 
-YouTube Short (9:16) ve uzun videoları (16:9) baştan sona kendi kodumuzla üretir. Dışarıdan yalnız anlatıcı sesi (ElevenLabs) alınır; görsel, hareket ve efekt sesleri bu klasördeki kodla yapılır, yapay zekâ görseli ya da videosu kullanılmaz (proje sahibinin 29.11.2026 kararı). Öncelik sırası, sahne künyeleri ve yapım kuralları claude.ai'deki "MATAF İslam Eserleri: Video Prompt Hazinesi" belgesinde.
+YouTube Short (9:16) ve uzun videoları (16:9) baştan sona kendi kodumuzla üretir. Dışarıdan anlatıcı sesi (ElevenLabs) alınır; görsel, hareket ve efekt sesleri bu klasördeki kodla yapılır. Short'larda yapay zekâ görseli ya da videosu kullanılmaz (proje sahibinin 29.11.2026 kararı). Uzun videolarda (16:9) ElevenLabs'ten az sayıda görsel alınabilir (proje sahibinin aynı günkü izni): yalnız manzara ve nesne; insan, Kâbe ve yazı yok, ekranda «Temsilî görsel» notu. Öncelik sırası, sahne künyeleri ve yapım kuralları claude.ai'deki "MATAF İslam Eserleri: Video Prompt Hazinesi" belgesinde.
 
 ## Parçalar
 
@@ -9,10 +9,13 @@ YouTube Short (9:16) ve uzun videoları (16:9) baştan sona kendi kodumuzla üre
 | `sb/geo.py` | 3B izdüşüm: kamera, ressam sıralaması, kesme düzlemi (su), ayna (yansıma), piksel başına doku, kubbe/silindir için hızlı gölgeleme |
 | `sb/paint.py` | Suluboya: gürültü, bulanıklaştırma, yıkama, mürekkep, boyalı gökyüzü ve dağ, yağmur, hale; kare sonrası suluboya (titrek kenar, kenarda koyulaşma, pigment, granülasyon) |
 | `sb/models.py` | Kâbe (uygulamanın tavaf modeliyle aynı ölçü: 12,86 × 11,03 m, 13,1 m, eksen 151°), örtü, 1614 taşlık diziliş, Hicr, şâzervân, oluk, Osmanlı revakı, kubbe, minare, kandil direkleri, ev, zemin |
-| `scenes_v01.py` | Short 01'in on bir sahnesi (sel, yıkılma, fetva, tahta perde, harita, söküm ve yapım, ilk temeller, Kureyş, İbn Zübeyr, 1614 taş, bugün) |
+| `scenes_v01.py` | Short 01'in on bir sahnesi (sel, yıkılma, fetva, tahta perde, harita, söküm ve yapım, ilk temeller, Kureyş, İbn Zübeyr, 1614 taş, bugün); boyut `SB_SIZE` ortam değişkeninden (Short 1080x1920, uzun 1920x1080) |
+| `scenes_v02.py`, `scenes_v03.py`, `sb/medina.py`, `sb/aqsa.py` | Short 02 (Mescid-i Nebevî) ve Short 03 (Mescid-i Aksâ) |
+| `scenes_k1.py` | Kâbe uzun dizisi 1. bölüm (16:9, 34 sahne): pahalı 3B kareler bir kez 1,25 kat büyük çizilip saklanır, sahnede yavaş kaydırma ve etiket; planlar, kartlar, haritalar, Kâbe'nin içi yalnız plan. Önce `python3 scenes_k1.py prep` |
 | `sfx.py` | Efekt sesleri: gürültü, filtre ve zarfla (yağmur, gök gürültüsü, su, yıkılma, rüzgâr, kuş, tahta, keski, kâğıt, ateş, sözsüz uğultu). Çalgı yok |
 | `coast.py`, `data/coast_v01.json` | Harita kıyıları: Natural Earth 1:50m (kamu malı), world-atlas paketinden bölgeye kırpılmış |
-| `build_v01.py` | Kelime zamanlarından kurgu planı (EDL): sahne sınırları, altyazı, tarih kartları, ses katmanları (`audio_layers.json`) |
+| `build_v01.py` (`_v02`, `_v03`) | Kelime zamanlarından kurgu planı (EDL): sahne sınırları, altyazı, tarih kartları, ses katmanları (`audio_layers.json`) |
+| `build_k1.py` | Uzun video: üç parçalı seslendirmeyi birleştirir, sahne ve ipucu zamanları (`timing.json`), YouTube altyazısı (SRT, görüntüye basılmaz), EDL, ses katmanları. Metin `k1/script.txt`, `{gösterilen|okunan}` ile sayılar altyazıda rakam, seslendirmede yazı |
 | `mix.py` | Ses karışımı: seslendirme ve efektler numpy ile yerleştirilir, sonra −14 LUFS (ffmpeg `amix` anlatımı erken kesiyordu) |
 | `render.py` | Kareleri çizer (4 süreç), kâğıt dokusu, kartlar ve altyazıyla ffmpeg'e verir |
 
@@ -37,4 +40,5 @@ Yazı tipleri npm'den: `npm pack @expo-google-fonts/lora @expo-google-fonts/nuni
 - Peygamberler, sahabe, Ehl-i Beyt ve melekler çizilmez; insanlar yalnız uzaktan, yüzsüz küçük figür.
 - Ekrandaki bütün yazılar gerçek yazı tipiyle; kuşak ve kapı süslemesi soyuttur, yazı taklidi yok.
 - Çalgı ve müzik yok; ortam ve geçiş sesleri `sfx.py`'den.
-- Kredi: ElevenLabs planı ayda 10.000 kredi; yalnız seslendirmeye harcanır.
+- Kredi: seslendirme ≈ 1 kredi/karakter (eleven_v4); Seedream 5 Lite görseli (2K) ≈ 212 kredi. Bir üretim çağrısı yeniden denenmez (ikinci çağrı ikinci kez ücret alır).
+- Uzun videonun son kartında kaynaklar ve «henüz bir ilahiyatçı kontrolünden geçmedi» notu durur.

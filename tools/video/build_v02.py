@@ -33,9 +33,17 @@ def syl(w):
 wpath = f'{V}/audio/words.json'
 if os.path.exists(wpath):
     raw = json.load(open(wpath))['words']
-    ws_ = [w for w in raw if not w['text'].startswith('[')]
-    assert len(ws_) == len(DISP), (len(ws_), len(DISP))
-    words = [{'text': d, 's': w['start'] / TEMPO, 'e': w['end'] / TEMPO} for d, w in zip(DISP, ws_)]
+    toks = [w for w in raw if w.get('type', 'word') == 'word' and not w['text'].startswith('[')]
+    # gösterilen kelimeleri seslendirmedeki kelimelere eşle: yazıyla okunan sayı birden çok kelime olabilir
+    words, k = [], 0
+    for d in DISP:
+        n = 1
+        if any(ch.isdigit() for ch in d) and k < len(toks) and not any(ch.isdigit() for ch in toks[k]['text']):
+            n = len(SPOKEN_SYL.get(d, d).split())
+        grp = toks[k:k + n]
+        words.append({'text': d, 's': grp[0]['start'] / TEMPO, 'e': grp[-1]['end'] / TEMPO})
+        k += n
+    assert k == len(toks), (k, len(toks))
     PREVIEW = False
 else:
     RATE = 6.6   # hece/sn (Short 01 anlatıcısının 1,07 hızdaki ölçülen hızı ≈ 6,9)

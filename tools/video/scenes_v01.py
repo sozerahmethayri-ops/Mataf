@@ -12,7 +12,9 @@ from sb.geo import Cam, Painter, Light, Obj, Face, nrm, bearing_dir, clip_poly  
 from sb import models as M  # noqa: E402
 from sb import paint as PT  # noqa: E402
 
-W, H, FPS = 1080, 1920, 30
+# Boyut render.py'den (SB_SIZE, ör. 1920x1080); verilmezse Short (1080x1920)
+W, H = (int(x) for x in os.environ.get('SB_SIZE', '1080x1920').split('x'))
+FPS = 30
 SS = 2
 
 
@@ -48,6 +50,8 @@ def post():
 
 WORK = os.environ.get('VIDEO_WORK', os.path.expanduser('~/video-work'))
 CACHE = os.environ.get('SB_CACHE') or os.path.join(WORK, 'sb_cache')
+if (W, H) != (1080, 1920):   # başka boyutun arka planları ayrı klasörde
+    CACHE = os.path.join(CACHE, f'{W}x{H}')
 
 
 def cached_img(key, make):

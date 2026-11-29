@@ -16,6 +16,7 @@ if EDL.get('scene_module'):
     import importlib.util
     os.environ.setdefault('SB_FONTS', EDL.get('fonts_dir', ''))
     os.environ.setdefault('SB_CACHE', EDL.get('cache_dir', ''))
+    os.environ.setdefault('SB_SIZE', f'{W}x{H}')
     _spec = importlib.util.spec_from_file_location('scenes', EDL['scene_module'])
     SCN = importlib.util.module_from_spec(_spec)
     _spec.loader.exec_module(SCN)

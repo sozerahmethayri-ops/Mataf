@@ -58,7 +58,7 @@ Projenin kararları ve çalışma kuralları burada; bir karar değişince bu do
 | `src/constants/theme.ts` | Renkler, paletler, yazı ölçeği, aralıklar |
 | `scripts/` | `check-logic.ts` (testler), `smoke.sh` (emülatör), OSM dönüştürücüleri (`ist_rail.py`, `makkah_bus.py`, `hac_sites.py`, `osm3d_encode.py`), `make-sounds.py` |
 | `modules/` | Yerel Expo modülleri: `mataf-translate` (ML Kit çeviri; `isReady`, `prepare`, `translate`; web'de ve Expo Go'da `null`) |
-| `tools/` | `web-shots/` (web ekran görüntüsü), `icon/` (simge: three.js ile işlenmiş Kâbe), `supabase-test/` (RLS kurallarını yerel Postgres'te deneme), `video/` (İslam eserleri YouTube videoları: kendi çizim motoru `sb/` (3B izdüşüm, suluboya, mürekkep), sahneler, kodla efekt sesi, kurgu; dışarıdan yalnız ElevenLabs seslendirmesi, yapay zekâ görseli yok; plan claude.ai belgesinde) |
+| `tools/` | `web-shots/` (web ekran görüntüsü), `icon/` (simge: three.js ile işlenmiş Kâbe), `supabase-test/` (RLS kurallarını yerel Postgres'te deneme), `video/` (İslam eserleri YouTube videoları: kendi çizim motoru `sb/` (3B izdüşüm, suluboya, mürekkep), sahneler, kodla efekt sesi, kurgu; dışarıdan ElevenLabs seslendirmesi; Short'larda yapay zekâ görseli yok, 16:9 uzun videolarda yalnız manzara ve nesne görseli ElevenLabs'ten, ekranda «temsilî»; plan claude.ai belgesinde) |
 | `supabase/schema.sql`, `docs/` | Veritabanı şeması; `MIMARI.md` (katmanlar, kapı durumu kuralları), `SUPABASE.md` (kurulum), `VERI-KAYNAKLARI.md` (her verinin kaynağı ve lisansı), `OZELLIKLER.md` (özellik envanteri ve dosya yerleri) |
 | `.github/workflows/` | `android-apk`, `ci`, `web-pages` (main'e her gönderimde); `android-smoke`, `osm-fetch` (elle); `supabase-keepalive` (3 günde bir) |
 
