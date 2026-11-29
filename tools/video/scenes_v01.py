@@ -375,11 +375,14 @@ SCENES = {
 
 
 # ---------- gündüz ve akşam arka planları ----------
+_OLD_BD = {'dusk', 'morning', 'noon', 'dawn', 'afternoon', 'modern_day', 'golden'}   # Short 01'in önbellekli boyutu
+
+
 def sky_backdrop(key, stops, cloud=None, ridge_cols=None, yaw_deg=20, sun=None, seed=1):
     """stops: gökyüzü renkleri; cloud: (örtü, renk, yoğunluk); ridge_cols: [uzak, yakın]; sun: (x oranı, y oranı, renk)."""
     if key in _BD:
         return _BD[key]
-    Wb, Hb = int(W * 1.6), int(H * 1.5)
+    Wb, Hb = int(W * (1.6 if key in _OLD_BD else 2.4)), int(H * 1.5)
     hy = int(Hb * 0.56)
     c = cached_arr('bd_' + key, lambda: _sky_paint(Wb, Hb, hy, stops, cloud, ridge_cols, sun, seed))
     bd = PT.Backdrop(c, hy, math.radians(yaw_deg))

@@ -238,6 +238,22 @@ def murmur(dur=8.0, seed=20):
     return stereo(acc + bed, 0.7, 16)
 
 
+def coins(dur=4.0, n=70, seed=23):
+    """Sikke şıngırtısı: kısa, sönümlü madenî tınılar (çalgı değil)."""
+    m = int(dur * SR)
+    r = np.random.default_rng(seed)
+    x = np.zeros(m)
+    for _ in range(n):
+        p = int(r.uniform(0.0, dur - 0.3) * SR)
+        L = int(0.25 * SR)
+        t = np.arange(L) / SR
+        f = r.uniform(2600, 5200)
+        k = (np.sin(2 * math.pi * f * t) + 0.6 * np.sin(2 * math.pi * f * 1.48 * t) + 0.3 * np.sin(2 * math.pi * f * 2.3 * t)) * np.exp(-t / 0.05)
+        k += r.normal(0, 1, L) * np.exp(-t / 0.003) * 0.5
+        x[p:p + L] += k * r.uniform(0.2, 0.8)
+    return stereo(x, 0.5, 18)
+
+
 def market(dur=6.0):
     """Liman/şehir: uzak rüzgâr + martı benzeri kuş çığlıkları (çalgı yok)."""
     w = wind(dur, 200, 700, seed=31)[:, 0]
@@ -261,7 +277,8 @@ if __name__ == '__main__':
     items = {'rain': rain(), 'thunder': thunder(), 'flood': flood(), 'collapse': collapse(), 'wind': wind(),
              'wind_soft': wind(14, 300, 700, seed=21), 'birds': birds(), 'birds_dawn': birds(10, 22, seed=40),
              'knocks': knocks(), 'cloth': cloth(), 'chisel': chisel(), 'page': page(), 'whoosh': whoosh(),
-             'scratch': scratch(), 'room': room(), 'stamp': stamp(), 'fire': fire(), 'murmur': murmur(), 'harbor': market()}
+             'scratch': scratch(), 'room': room(), 'stamp': stamp(), 'fire': fire(), 'murmur': murmur(), 'harbor': market(),
+             'coins': coins()}
     for k, v in items.items():
         save(os.path.join(out, k + '.wav'), v)
         print(k, round(len(v) / SR, 2))

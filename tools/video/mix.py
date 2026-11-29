@@ -37,14 +37,16 @@ def main():
     n = int(round(END * SR))
     mix = np.zeros((n, 2), np.float32)
     tmp = tempfile.mkdtemp()
-    # seslendirme: hız ve ses düzeyi ffmpeg ile, tek giriş
-    nar = os.path.join(tmp, 'nar.wav')
-    subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-i', cfg['narration'], '-af',
-                    f"atempo={cfg['tempo']},aresample={SR},aformat=sample_fmts=s16:channel_layouts=stereo,"
-                    f"loudnorm=I=-16:TP=-2:LRA=9,aresample={SR}", '-ar', str(SR), '-ac', '2', '-sample_fmt', 's16', nar], check=True)
-    x = read_wav(nar)
-    m = min(len(x), n)
-    mix[:m] += x[:m]
+    x = np.zeros((0, 2), np.float32)
+    if cfg.get('narration'):
+        # seslendirme: hız ve ses düzeyi ffmpeg ile, tek giriş
+        nar = os.path.join(tmp, 'nar.wav')
+        subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-i', cfg['narration'], '-af',
+                        f"atempo={cfg['tempo']},aresample={SR},aformat=sample_fmts=s16:channel_layouts=stereo,"
+                        f"loudnorm=I=-16:TP=-2:LRA=9,aresample={SR}", '-ar', str(SR), '-ac', '2', '-sample_fmt', 's16', nar], check=True)
+        x = read_wav(nar)
+        m = min(len(x), n)
+        mix[:m] += x[:m]
     for L in cfg['layers']:
         src = read_wav(L['file'])
         g = 10 ** (L['db'] / 20)

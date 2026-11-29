@@ -253,6 +253,7 @@ class Backdrop:
         yaw = _m.atan2(fh[0], fh[1])
         dyaw = (yaw - self.yaw0 + _m.pi) % (2 * _m.pi) - _m.pi
         x0 = Wb / 2 - cam.W / 2 + cam.foc * dyaw
+        x0 = min(max(x0, 0.0), Wb - cam.W)   # kenardan taşmasın (siyah şerit olmasın)
         y0 = self.hy - xy[1]
         T = (1, 0, x0, 0, 1, y0)
         im = self.u8.transform((cam.W, cam.H), Image.AFFINE, T, resample=Image.BILINEAR)
