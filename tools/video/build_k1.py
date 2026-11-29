@@ -181,7 +181,9 @@ for i, n in enumerate(names):
         s['xfade'] = XF
     shots.append(s)
 edl = {'width': W, 'height': H, 'fps': 30, 'duration': round(END, 3), 'scene_module': os.path.join(HERE, 'scenes_k1.py'),
-       'fonts_dir': f'{S}/fonts/package', 'cache_dir': f'{S}/sb_cache', 'shots': shots, 'captions': [], 'cards': [], 'texts': [],
+       'fonts_dir': f'{S}/fonts/package', 'cache_dir': f'{S}/sb_cache', 'shots': shots,
+       'fonts': {'title': f'{S}/fonts/package/700Bold/Lora_700Bold.ttf', 'title_semibold': f'{S}/fonts/package/600SemiBold/Lora_600SemiBold.ttf',
+                 'caption': f'{S}/fonts/package/800ExtraBold/Nunito_800ExtraBold.ttf', 'caption_reg': f'{S}/fonts/package/700Bold/Nunito_700Bold.ttf'}, 'captions': [], 'cards': [], 'texts': [],
        'output_video': f'{K}/out/video_noaudio.mp4', 'crf': 18, 'workers': 4}
 os.makedirs(f'{K}/out', exist_ok=True)
 json.dump(edl, open(f'{K}/edl.json', 'w'), ensure_ascii=False, indent=1)
