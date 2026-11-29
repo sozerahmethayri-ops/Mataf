@@ -83,7 +83,7 @@ caps, cur = [], []
 for i in range(i_q):
     cur.append(i)
     text = ' '.join(words[j]['text'] for j in cur)
-    end_p = words[i]['text'][-1] in '.,;?!:'
+    end_p = words[i]['text'][-1] in '.,;?!:' and words[i]['text'] not in ('Hz.', 'II.')
     nxt_len = len(text) + (len(words[i + 1]['text']) + 1 if i + 1 < i_q else 99)
     if end_p or len(cur) >= 3 or nxt_len > 20:
         caps.append(cur); cur = []
@@ -111,7 +111,7 @@ cards = [
     {'top': '1481', 'bottom': 'Yıldırım ve yangın', 'start': ws(i_fire), 'end': sh_end(5) - 0.05},
     {'top': 'Sultan II. Mahmud', 'bottom': 'Kubbetü’l-hadrâ: Yeşil Kubbe', 'start': ws(i_mah), 'end': sh_end(6) - 0.05},
     {'top': '1851–1861', 'bottom': 'Sultan Abdülmecid', 'start': ws(i_otto), 'end': sh_end(7) - 0.05},
-    {'top': '1.022 m² → 400.000 m²', 'bottom': 'Avlusuyla bugün', 'start': ws(i_today), 'end': sh_end(8) - 0.05},
+    {'top': '1.022 m²’den 400.000 m²’ye', 'bottom': 'Avlusuyla bugün', 'start': ws(i_today), 'end': sh_end(8) - 0.05},
 ]
 texts = [
     {'text': 'Yeşil Kubbe', 'font': 'title', 'size': 128, 'cy': int(H * 0.12), 'start': 0.05, 'end': ws(i_first) - 0.1, 'fin': 0.15},

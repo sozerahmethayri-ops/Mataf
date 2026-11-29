@@ -84,7 +84,7 @@ caps, cur = [], []
 for i in range(i_q):
     cur.append(i)
     text = ' '.join(words[j]['text'] for j in cur)
-    end_p = words[i]['text'][-1] in '.,;?!:'
+    end_p = words[i]['text'][-1] in '.,;?!:' and words[i]['text'] not in ('Hz.', 'II.')
     nxt_len = len(text) + (len(words[i + 1]['text']) + 1 if i + 1 < i_q else 99)
     if end_p or len(cur) >= 3 or nxt_len > 20:
         caps.append(cur); cur = []
