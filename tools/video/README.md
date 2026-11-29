@@ -16,8 +16,9 @@ YouTube Short (9:16) ve uzun videoları (16:9) baştan sona kendi kodumuzla üre
 | `scenes_k1.py` | Kâbe uzun dizisi 1. bölüm (16:9, 34 sahne): pahalı 3B kareler bir kez 1,25 kat büyük çizilip saklanır, sahnede yavaş kaydırma ve etiket; planlar, kartlar, haritalar, Kâbe'nin içi yalnız plan. Önce `python3 scenes_k1.py prep` |
 | `sfx.py` | Efekt sesleri: gürültü, filtre ve zarfla (yağmur, gök gürültüsü, su, yıkılma, rüzgâr, kuş, tahta, keski, kâğıt, ateş, sözsüz uğultu, taş konması, kuyu suyu). Çalgı yok; `python3 -I sfx.py klasör ad…` yalnız adı verilenleri yazar |
 | `coast.py`, `data/coast_v01.json` | Harita kıyıları: Natural Earth 1:50m (kamu malı), world-atlas paketinden bölgeye kırpılmış |
-| `build_v01.py` (`_v02` … `_v06`) | Kelime zamanlarından kurgu planı (EDL): sahne sınırları, altyazı, tarih kartları, ses katmanları (`audio_layers.json`) |
+| `build_v01.py` (`_v02` … `_v07`) | Kelime zamanlarından kurgu planı (EDL): sahne sınırları, altyazı, tarih kartları, ses katmanları (`audio_layers.json`) |
 | `build_k1.py` | Uzun video: üç parçalı seslendirmeyi birleştirir, sahne ve ipucu zamanları (`timing.json`), YouTube altyazısı (SRT, görüntüye basılmaz), EDL, ses katmanları. Metin `k1/script.txt`, `{gösterilen|okunan}` ile sayılar altyazıda rakam, seslendirmede yazı |
+| `scenes_v07.py`, `sb/hira.py` | Short 07 (Nur Dağı ve Hira): radyal ağlı dağ yükseltisi (sivri zirve, mağara önünde dar düzlük, sarnıç sekisi), kaya blokları (mağara yalnız dıştan), Osmanlı sarnıcı kalıntısı, yıldızlı gece ve hilal, Mekke haritası ve tavaf, azık natürmortu |
 | `tighten.py` | Seslendirmedeki uzun duraklamaları (≥ 0,42 sn) kısaltır, kelime zamanlarını yeni sese eşler (Short 06'dan beri) |
 | `mix.py` | Ses karışımı: seslendirme ve efektler numpy ile yerleştirilir, sonra −14 LUFS (ffmpeg `amix` anlatımı erken kesiyordu) |
 | `render.py` | Kareleri çizer (4 süreç), kâğıt dokusu, kartlar ve altyazıyla ffmpeg'e verir |

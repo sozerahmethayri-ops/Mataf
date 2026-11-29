@@ -260,8 +260,8 @@ _RP = np.random.default_rng(91)
 PILE = []
 for _lv, _rmax, _n in ((0, 1.9, 26), (1, 1.3, 14), (2, 0.8, 7), (3, 0.3, 2)):
     for _k in range(_n):
-        _r = _rmax * math.sqrt(_RP.uniform(0, 1)); _a = _RP.uniform(0, 2 * math.pi)
-        PILE.append((-3.0 + _r * math.cos(_a), -18.8 + _r * math.sin(_a) * 0.75, 0.28 * _lv, _RP.uniform(0, 3.1), _lv))
+        _pr = _rmax * math.sqrt(_RP.uniform(0, 1)); _pa = _RP.uniform(0, 2 * math.pi)
+        PILE.append((-3.0 + _pr * math.cos(_pa), -18.8 + _pr * math.sin(_pa) * 0.75, 0.28 * _lv, _RP.uniform(0, 3.1), _lv))
 _ORDER = list(_RP.permutation(len(PILE)))
 COURSE = 0.36
 
