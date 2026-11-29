@@ -1,27 +1,38 @@
-# MATAF İslam eserleri videoları: kurgu motoru
+# MATAF İslam eserleri videoları: çizim ve kurgu motoru
 
-YouTube Short (9:16) ve uzun videoları (16:9) hikâye kitabı görsellerinden kurguya hazır MP4'e çevirir. Prompt hazinesi, öncelik sırası ve yapım kuralları claude.ai'deki "MATAF İslam Eserleri: Video Prompt Hazinesi" belgesinde.
+YouTube Short (9:16) ve uzun videoları (16:9) baştan sona kendi kodumuzla üretir. Dışarıdan yalnız anlatıcı sesi (ElevenLabs) alınır; görsel, hareket ve efekt sesleri bu klasördeki kodla yapılır, yapay zekâ görseli ya da videosu kullanılmaz (proje sahibinin 29.11.2026 kararı). Öncelik sırası, sahne künyeleri ve yapım kuralları claude.ai'deki "MATAF İslam Eserleri: Video Prompt Hazinesi" belgesinde.
 
-## Hat
+## Parçalar
 
-1. Araştırma: TDV İslâm Ansiklopedisi, Diyanet meali (alquran.cloud `tr.diyanet`), UNESCO. Her bilgi belgedeki yapı sekmesine kaynağıyla yazılır.
-2. Görseller: ElevenLabs flow'unda Seedream 5.5 (9:16 2K = 1536×2720), sahne başına dört seçenek. Mimari denetim: Kâbe'de kapı Hacerülesved köşesine yakın, Hatîm karşı yanda olmalı.
-3. Seslendirme: ElevenLabs `eleven_v4`, ses "Sinan – Deep & Clear Turkish Narrator". Kelime zamanları için `eleven_scribe_v1` (ücretsiz).
-4. Hareket: kamera ve hava katmanları `render.py` içinde; doğal hareket gereken sahne Kling 2.5 Turbo ile (5 sn ≈ 2.100 kredi).
-5. Kurgu: `build_v01.py` kelime zamanlarından sahne geçişlerini, altyazıyı, tarih kartlarını ve ses karışımını (−14 LUFS) üretir; `render.py` görüntüyü çizer.
+| Dosya | İş |
+|---|---|
+| `sb/geo.py` | 3B izdüşüm: kamera, ressam sıralaması, kesme düzlemi (su), ayna (yansıma), piksel başına doku, kubbe/silindir için hızlı gölgeleme |
+| `sb/paint.py` | Suluboya: gürültü, bulanıklaştırma, yıkama, mürekkep, boyalı gökyüzü ve dağ, yağmur, hale; kare sonrası suluboya (titrek kenar, kenarda koyulaşma, pigment, granülasyon) |
+| `sb/models.py` | Kâbe (uygulamanın tavaf modeliyle aynı ölçü: 12,86 × 11,03 m, 13,1 m, eksen 151°), örtü, 1614 taşlık diziliş, Hicr, şâzervân, oluk, Osmanlı revakı, kubbe, minare, kandil direkleri, ev, zemin |
+| `scenes_v01.py` | Short 01'in on bir sahnesi (sel, yıkılma, fetva, tahta perde, harita, söküm ve yapım, ilk temeller, Kureyş, İbn Zübeyr, 1614 taş, bugün) |
+| `sfx.py` | Efekt sesleri: gürültü, filtre ve zarfla (yağmur, gök gürültüsü, su, yıkılma, rüzgâr, kuş, tahta, keski, kâğıt, ateş, sözsüz uğultu). Çalgı yok |
+| `coast.py`, `data/coast_v01.json` | Harita kıyıları: Natural Earth 1:50m (kamu malı), world-atlas paketinden bölgeye kırpılmış |
+| `build_v01.py` | Kelime zamanlarından kurgu planı (EDL): sahne sınırları, altyazı, tarih kartları, ses katmanları |
+| `render.py` | Kareleri çizer (4 süreç), kâğıt dokusu, kartlar ve altyazıyla ffmpeg'e verir |
 
 ## Kullanım
 
 ```bash
-export VIDEO_WORK=~/video-work   # fonts/, v01/img, v01/audio, v01/kling_s01
-python3 -I build_v01.py           # edl.json ve audio_cmd.json
-python3 -I render.py $VIDEO_WORK/v01/edl.json
+export VIDEO_WORK=~/video-work     # fonts/, v01/audio (seslendirme ve kelime zamanları)
+python3 -I sfx.py $VIDEO_WORK/v01/sfx
+python3 build_v01.py               # v01/edl.json ve v01/audio_cmd.json
+python3 render.py $VIDEO_WORK/v01/edl.json
 ```
 
-Yazı tipleri npm'den: `npm pack @expo-google-fonts/lora @expo-google-fonts/nunito @expo-google-fonts/amiri` (OFL). İndirme için ortamda `elevenlabsusercontent.com` izinli olmalı.
+Ses karışımı `audio_cmd.json`'daki ffmpeg komutuyla (−14 LUFS); görüntü ve ses `ffmpeg -i video_noaudio.mp4 -i mix.wav -c:v copy -c:a aac` ile birleşir. Tek sahneyi denemek için `scenes_v01.SCENES['flood'](t, süre)` bir kare (0..1 kayan noktalı dizi) döndürür. Pahalı arka planlar `VIDEO_WORK/sb_cache`'te saklanır.
+
+Yazı tipleri npm'den: `npm pack @expo-google-fonts/lora @expo-google-fonts/nunito @expo-google-fonts/amiri` (OFL). Kıyı verisi: `npm pack world-atlas@2.0.2`, sonra `python3 -I coast.py land-50m.json data/coast_v01.json 14 56 6 50`.
 
 ## Kurallar
 
-- Peygamberler, sahabe, Ehl-i Beyt ve melekler çizilmez; ekrandaki bütün yazılar kurguda gerçek yazı tipiyle eklenir, yapay zekâ görsele yazı yazmaz.
-- Çalgı yok; ortam sesi ve geçiş sesleri.
-- Kredi: ElevenLabs planı ayda 10.000 kredi; 66 sn'lik ilk Short ≈ 9.600 kredi tuttu.
+- Kâbe uygulamanın modelinden çizilir: kuzeyden bakınca kapı soldaki (kuzeydoğu) yüzde Hacerülesved köşesine yakın, Hatîm sağda. Tavaf yukarıdan bakınca saat yönünün tersine.
+- Kâbe'nin içi hiçbir karede görünmez: yıkım ve yapım sahneleri göz hizasından, önde tahta çitle; yükselen yapılar çatısıyla birlikte (dolu kütle) çizilir.
+- Peygamberler, sahabe, Ehl-i Beyt ve melekler çizilmez; insanlar yalnız uzaktan, yüzsüz küçük figür.
+- Ekrandaki bütün yazılar gerçek yazı tipiyle; kuşak ve kapı süslemesi soyuttur, yazı taklidi yok.
+- Çalgı ve müzik yok; ortam ve geçiş sesleri `sfx.py`'den.
+- Kredi: ElevenLabs planı ayda 10.000 kredi; yalnız seslendirmeye harcanır.

@@ -1,6 +1,6 @@
 # MATAF video kurgu motoru.
-# Hikaye kitabi gorsellerini yumusak kamera hareketi, kagit dokusu, hava katmanlari,
-# tarih kartlari ve kelime kelime vurgulu altyaziyla videoya cevirir.
+# Kendi çizim motorumuzun (sb/, scenes_*.py) sahnelerini kâğıt dokusu, tarih kartları ve
+# kelime kelime vurgulu altyazıyla videoya çevirir.
 # Kullanim: python3 -I render.py edl.json
 import json, math, os, subprocess, sys
 from concurrent.futures import ProcessPoolExecutor
@@ -9,6 +9,16 @@ from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 EDL = json.load(open(sys.argv[1], encoding='utf-8'))
 W, H, FPS = EDL['width'], EDL['height'], EDL.get('fps', 30)
+
+# kendi çizim motorumuzla çizilen sahneler (scenes_*.py): yapay zekâ görseli yok
+SCN = None
+if EDL.get('scene_module'):
+    import importlib.util
+    os.environ.setdefault('SB_FONTS', EDL.get('fonts_dir', ''))
+    os.environ.setdefault('SB_CACHE', EDL.get('cache_dir', ''))
+    _spec = importlib.util.spec_from_file_location('scenes', EDL['scene_module'])
+    SCN = importlib.util.module_from_spec(_spec)
+    _spec.loader.exec_module(SCN)
 DUR = EDL['duration']
 NF = int(round(DUR * FPS))
 FONTS = EDL['fonts']
@@ -205,7 +215,10 @@ def render(fi):
     act = [s for s in SHOTS if s['start'] - 1e-6 <= t < s['start'] + s['dur'] + 1e-6] or [SHOTS[-1]]
     f = None
     for s in act:
-        fr = np.asarray(cam_frame(s, t), np.float32) / 255.0
+        if 'scene' in s:
+            fr = SCN.SCENES[s['scene']](t - s['start'], s['dur'])
+        else:
+            fr = np.asarray(cam_frame(s, t), np.float32) / 255.0
         fx = s.get('fx', {})
         if 'rain' in fx:
             rl = rain_layer(t, fx['rain'])[..., None]

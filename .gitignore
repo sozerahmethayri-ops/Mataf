@@ -44,3 +44,7 @@ example
 
 # yerel ortam değişkenleri (Supabase anahtarları vb.)
 .env
+
+# Python önbelleği (tools/video)
+__pycache__/
+*.pyc
