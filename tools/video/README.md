@@ -12,7 +12,8 @@ YouTube Short (9:16) ve uzun videoları (16:9) baştan sona kendi kodumuzla üre
 | `scenes_v01.py` | Short 01'in on bir sahnesi (sel, yıkılma, fetva, tahta perde, harita, söküm ve yapım, ilk temeller, Kureyş, İbn Zübeyr, 1614 taş, bugün) |
 | `sfx.py` | Efekt sesleri: gürültü, filtre ve zarfla (yağmur, gök gürültüsü, su, yıkılma, rüzgâr, kuş, tahta, keski, kâğıt, ateş, sözsüz uğultu). Çalgı yok |
 | `coast.py`, `data/coast_v01.json` | Harita kıyıları: Natural Earth 1:50m (kamu malı), world-atlas paketinden bölgeye kırpılmış |
-| `build_v01.py` | Kelime zamanlarından kurgu planı (EDL): sahne sınırları, altyazı, tarih kartları, ses katmanları |
+| `build_v01.py` | Kelime zamanlarından kurgu planı (EDL): sahne sınırları, altyazı, tarih kartları, ses katmanları (`audio_layers.json`) |
+| `mix.py` | Ses karışımı: seslendirme ve efektler numpy ile yerleştirilir, sonra −14 LUFS (ffmpeg `amix` anlatımı erken kesiyordu) |
 | `render.py` | Kareleri çizer (4 süreç), kâğıt dokusu, kartlar ve altyazıyla ffmpeg'e verir |
 
 ## Kullanım
@@ -20,11 +21,12 @@ YouTube Short (9:16) ve uzun videoları (16:9) baştan sona kendi kodumuzla üre
 ```bash
 export VIDEO_WORK=~/video-work     # fonts/, v01/audio (seslendirme ve kelime zamanları)
 python3 -I sfx.py $VIDEO_WORK/v01/sfx
-python3 build_v01.py               # v01/edl.json ve v01/audio_cmd.json
+python3 build_v01.py               # v01/edl.json ve v01/audio_layers.json
 python3 render.py $VIDEO_WORK/v01/edl.json
+python3 -I mix.py $VIDEO_WORK/v01/audio_layers.json $VIDEO_WORK/v01/out/mix.wav
 ```
 
-Ses karışımı `audio_cmd.json`'daki ffmpeg komutuyla (−14 LUFS); görüntü ve ses `ffmpeg -i video_noaudio.mp4 -i mix.wav -c:v copy -c:a aac` ile birleşir. Tek sahneyi denemek için `scenes_v01.SCENES['flood'](t, süre)` bir kare (0..1 kayan noktalı dizi) döndürür. Pahalı arka planlar `VIDEO_WORK/sb_cache`'te saklanır.
+Görüntü ve ses `ffmpeg -i video_noaudio.mp4 -i mix.wav -map 0:v -map 1:a -c:v copy -af alimiter=limit=0.79:level=false -c:a aac -b:a 192k` ile birleşir (AAC'de tepe −1,5 dB altında kalsın diye sınırlayıcı). Tek sahneyi denemek için `scenes_v01.SCENES['flood'](t, süre)` bir kare (0..1 kayan noktalı dizi) döndürür. Pahalı arka planlar `VIDEO_WORK/sb_cache`'te saklanır.
 
 Yazı tipleri npm'den: `npm pack @expo-google-fonts/lora @expo-google-fonts/nunito @expo-google-fonts/amiri` (OFL). Kıyı verisi: `npm pack world-atlas@2.0.2`, sonra `python3 -I coast.py land-50m.json data/coast_v01.json 14 56 6 50`.
 

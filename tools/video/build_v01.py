@@ -1,4 +1,4 @@
-# 01 Kâbe Short (1630 seli): kelime zamanlarından kurgu planı (EDL) ve ses karışımı.
+# 01 Kâbe Short (1630 seli): kelime zamanlarından kurgu planı (EDL) ve ses katmanları (mix.py karıştırır).
 # Görüntü: scenes_v01.py (kendi motorumuz). Ses: ElevenLabs seslendirmesi + sfx.py efektleri.
 import json
 import os
@@ -141,26 +141,8 @@ layers = [
 ]
 for c in cards:
     layers.append(one('whoosh', c['start'] - 0.15, -18))
-inputs = ['-i', f'{V}/audio/take1.mp3']
-fc = [f'[0:a]atempo={TEMPO},aresample=48000,aformat=channel_layouts=stereo,loudnorm=I=-16:TP=-2:LRA=9[nar]']
-labels = ['[nar]']
-for n, L in enumerate(layers, start=1):
-    if L['loop']:
-        inputs += ['-stream_loop', '-1', '-i', L['file']]
-        d = L['t1'] - L['t0']
-        fc.append(f'[{n}:a]aresample=48000,aformat=channel_layouts=stereo,atrim=0:{d:.3f},asetpts=PTS-STARTPTS,'
-                  f'afade=t=in:d={L["fin"]},afade=t=out:st={max(0, d - L["fout"]):.3f}:d={L["fout"]},'
-                  f'volume={L["db"]}dB,adelay={int(L["t0"] * 1000)}|{int(L["t0"] * 1000)}[a{n}]')
-    else:
-        inputs += ['-i', L['file']]
-        fc.append(f'[{n}:a]aresample=48000,aformat=channel_layouts=stereo,volume={L["db"]}dB,'
-                  f'adelay={int(L["t0"] * 1000)}|{int(L["t0"] * 1000)}[a{n}]')
-    labels.append(f'[a{n}]')
-fc.append(''.join(labels) + f'amix=inputs={len(labels)}:normalize=0:duration=longest,atrim=0:{END:.3f},'
-          f'loudnorm=I=-14:TP=-1.5:LRA=11,aresample=48000[mix]')
-cmd = ['ffmpeg', '-y', '-loglevel', 'error'] + inputs + ['-filter_complex', ';'.join(fc), '-map', '[mix]',
-       '-c:a', 'pcm_s16le', f'{V}/out/mix.wav']
-json.dump(cmd, open(f'{V}/audio_cmd.json', 'w'))
+json.dump({'duration': round(END, 3), 'narration': f'{V}/audio/take1.mp3', 'tempo': TEMPO, 'layers': layers},
+          open(f'{V}/audio_layers.json', 'w'), ensure_ascii=False, indent=1)
 print('süre', round(END, 2), 'sahne', len(shots), 'altyazı', len(captions))
 for s in shots:
     print(s['scene'], s['start'], round(s['start'] + s['dur'], 2))
