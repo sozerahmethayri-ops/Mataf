@@ -119,7 +119,7 @@ cards = [
     {'top': '1481', 'bottom': 'Yıldırım ve yangın', 'start': ws(i_fire), 'end': sh_end(5) - 0.05},
     {'top': 'Sultan II. Mahmud', 'bottom': 'Kubbetü’l-hadrâ: Yeşil Kubbe', 'start': ws(i_mah), 'end': sh_end(6) - 0.05},
     {'top': '1851–1861', 'bottom': 'Sultan Abdülmecid', 'start': ws(i_otto), 'end': sh_end(7) - 0.05},
-    {'top': '1.022 m²’den 400.000 m²’ye', 'bottom': 'Avlusuyla bugün', 'start': ws(i_today), 'end': sh_end(8) - 0.05},
+    {'top': '400.000 m²', 'bottom': 'İlk mescit 1.022 m² · bugün avlusuyla', 'start': ws(i_today), 'end': sh_end(8) - 0.05},
 ]
 texts = [
     {'text': 'Yeşil Kubbe', 'font': 'title', 'size': 128, 'cy': int(H * 0.12), 'start': 0.05, 'end': ws(i_first) - 0.1, 'fin': 0.15},
