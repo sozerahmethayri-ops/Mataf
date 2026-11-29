@@ -1,5 +1,5 @@
 # Ses efektleri: tamamen kodla (gürültü, filtre, zarf) üretilir; yapay zekâ ve çalgı yok.
-# Kullanım: python3 -I sfx.py cikti_klasoru
+# Kullanım: python3 -I sfx.py cikti_klasoru [ad ...]
 import math
 import os
 import sys
@@ -271,6 +271,38 @@ def market(dur=6.0):
     return stereo(x, 0.6, 17)
 
 
+def thud(dur=0.9, seed=24):
+    """Taşın yere konması: alçak gümbürtü + kum ve çakıl hışırtısı."""
+    n = int(dur * SR)
+    t = np.arange(n) / SR
+    r = np.random.default_rng(seed)
+    body = np.sin(2 * math.pi * (70 + 25 * np.exp(-t / 0.03)) * t) * np.exp(-t / 0.08) * 1.3
+    crunch = shaped(dur, lambda f, tt: band(f, 600, 5000, 1.4) * math.exp(-tt / 0.09), seed=seed) * 0.5
+    x = body + crunch
+    for _ in range(14):
+        p = int(r.uniform(0.02, 0.35) * SR)
+        L = int(r.uniform(60, 260))
+        if p + L < n:
+            x[p:p + L] += r.normal(0, 1, L) * np.exp(-np.arange(L) / (L / 5)) * r.uniform(0.1, 0.35)
+    return stereo(x, 0.2, 19)
+
+
+def water(dur=10.0, seed=25):
+    """Kuyu: derinden gelen su şırıltısı ve seyrek damla (döngüye uygun)."""
+    lap = shaped(dur, lambda f, t: band(f, 200, 1800, 1.5) * (0.55 + 0.45 * math.sin(t * 2.3) ** 2), seed=seed) * 0.5
+    n = len(lap)
+    r = np.random.default_rng(seed)
+    x = lap
+    for _ in range(int(dur * 2.2)):
+        p = int(r.uniform(0, dur - 0.2) * SR)
+        L = int(0.12 * SR)
+        t = np.arange(L) / SR
+        f0 = r.uniform(900, 1700)
+        drop = np.sin(2 * math.pi * (f0 + 2200 * t) * t) * np.exp(-t / 0.025)
+        x[p:p + L] += drop * r.uniform(0.15, 0.45)
+    return stereo(x, 0.5, 20)
+
+
 if __name__ == '__main__':
     out = sys.argv[1]
     os.makedirs(out, exist_ok=True)
@@ -278,7 +310,10 @@ if __name__ == '__main__':
              'wind_soft': wind(14, 300, 700, seed=21), 'birds': birds(), 'birds_dawn': birds(10, 22, seed=40),
              'knocks': knocks(), 'cloth': cloth(), 'chisel': chisel(), 'page': page(), 'whoosh': whoosh(),
              'scratch': scratch(), 'room': room(), 'stamp': stamp(), 'fire': fire(), 'murmur': murmur(), 'harbor': market(),
-             'coins': coins()}
+             'coins': coins(), 'thud': thud(), 'water': water()}
+    only = set(sys.argv[2:])   # ad verilirse yalnız onlar yazılır
     for k, v in items.items():
+        if only and k not in only:
+            continue
         save(os.path.join(out, k + '.wav'), v)
         print(k, round(len(v) / SR, 2))

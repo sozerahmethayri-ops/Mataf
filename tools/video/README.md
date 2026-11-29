@@ -11,11 +11,14 @@ YouTube Short (9:16) ve uzun videoları (16:9) baştan sona kendi kodumuzla üre
 | `sb/models.py` | Kâbe (uygulamanın tavaf modeliyle aynı ölçü: 12,86 × 11,03 m, 13,1 m, eksen 151°), örtü, 1614 taşlık diziliş, Hicr, şâzervân, oluk, Osmanlı revakı, kubbe, minare, kandil direkleri, ev, zemin |
 | `scenes_v01.py` | Short 01'in on bir sahnesi (sel, yıkılma, fetva, tahta perde, harita, söküm ve yapım, ilk temeller, Kureyş, İbn Zübeyr, 1614 taş, bugün); boyut `SB_SIZE` ortam değişkeninden (Short 1080x1920, uzun 1920x1080) |
 | `scenes_v02.py`, `scenes_v03.py`, `sb/medina.py`, `sb/aqsa.py` | Short 02 (Mescid-i Nebevî) ve Short 03 (Mescid-i Aksâ) |
+| `scenes_v04.py`, `scenes_v05.py`, `sb/damascus.py` | Short 04 (Kubbetü's-Sahre: soyut mozaik kuşak, plan ve kesit) ve Short 05 (Emevî Camii: Roma kuleleri, minareler) |
+| `scenes_v06.py`, `sb/kuba.py` | Short 06 (Kubâ Mescidi): köy (hurma, kuyu, kule-ev), taş taş temel ve duvar, yedi sütunlu gölgelik, Osmanlı ve 1985 yapıları, Medine–Kubâ haritası, soyut kuşak ve 1.400 m sayacı |
 | `scenes_k1.py` | Kâbe uzun dizisi 1. bölüm (16:9, 34 sahne): pahalı 3B kareler bir kez 1,25 kat büyük çizilip saklanır, sahnede yavaş kaydırma ve etiket; planlar, kartlar, haritalar, Kâbe'nin içi yalnız plan. Önce `python3 scenes_k1.py prep` |
-| `sfx.py` | Efekt sesleri: gürültü, filtre ve zarfla (yağmur, gök gürültüsü, su, yıkılma, rüzgâr, kuş, tahta, keski, kâğıt, ateş, sözsüz uğultu). Çalgı yok |
+| `sfx.py` | Efekt sesleri: gürültü, filtre ve zarfla (yağmur, gök gürültüsü, su, yıkılma, rüzgâr, kuş, tahta, keski, kâğıt, ateş, sözsüz uğultu, taş konması, kuyu suyu). Çalgı yok; `python3 -I sfx.py klasör ad…` yalnız adı verilenleri yazar |
 | `coast.py`, `data/coast_v01.json` | Harita kıyıları: Natural Earth 1:50m (kamu malı), world-atlas paketinden bölgeye kırpılmış |
-| `build_v01.py` (`_v02`, `_v03`) | Kelime zamanlarından kurgu planı (EDL): sahne sınırları, altyazı, tarih kartları, ses katmanları (`audio_layers.json`) |
+| `build_v01.py` (`_v02` … `_v06`) | Kelime zamanlarından kurgu planı (EDL): sahne sınırları, altyazı, tarih kartları, ses katmanları (`audio_layers.json`) |
 | `build_k1.py` | Uzun video: üç parçalı seslendirmeyi birleştirir, sahne ve ipucu zamanları (`timing.json`), YouTube altyazısı (SRT, görüntüye basılmaz), EDL, ses katmanları. Metin `k1/script.txt`, `{gösterilen|okunan}` ile sayılar altyazıda rakam, seslendirmede yazı |
+| `tighten.py` | Seslendirmedeki uzun duraklamaları (≥ 0,42 sn) kısaltır, kelime zamanlarını yeni sese eşler (Short 06'dan beri) |
 | `mix.py` | Ses karışımı: seslendirme ve efektler numpy ile yerleştirilir, sonra −14 LUFS (ffmpeg `amix` anlatımı erken kesiyordu) |
 | `render.py` | Kareleri çizer (4 süreç), kâğıt dokusu, kartlar ve altyazıyla ffmpeg'e verir |
 
