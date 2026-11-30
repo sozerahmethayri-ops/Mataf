@@ -34,8 +34,9 @@ def win_fn(base=STONE_W, bay=4.2, rows=((2.0, 4.6), (7.0, 9.4)), lit=0.0, w=0.36
             hole |= (ax < w) & (v > z0) & (v < top)
         n = vnoise(u, v, 0.8, 3)
         alb = base[None] * (0.95 + 0.06 * n)[:, None]
-        band = (np.abs(v - rows[0][0] + 0.35) < 0.12) | (np.abs(v - rows[-1][1] - 0.8) < 0.12)
-        alb = np.where(band[:, None], alb * 0.88, alb)
+        if rows:
+            band = (np.abs(v - rows[0][0] + 0.35) < 0.12) | (np.abs(v - rows[-1][1] - 0.8) < 0.12)
+            alb = np.where(band[:, None], alb * 0.88, alb)
         col = np.where(hole[:, None], SHADE[None] if lit <= 0 else np.array([1.0, 0.82, 0.48])[None], alb)
         if lit > 0:
             return col, (hole * lit).astype(np.float64)
