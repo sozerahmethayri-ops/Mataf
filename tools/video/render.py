@@ -277,16 +277,50 @@ def main():
             for fi, buf in zip(only, ex.map(render, only)):
                 Image.frombytes('RGB', (W, H), buf).save(os.path.join(out, f'f{fi:05d}.jpg'), quality=90)
         print('kareler', out); return
-    cmd = ['ffmpeg', '-y', '-loglevel', 'error', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', f'{W}x{H}',
-           '-r', str(FPS), '-i', '-', '-c:v', 'libx264', '-preset', 'slow', '-crf', str(EDL.get('crf', 19)),
-           '-pix_fmt', 'yuv420p', '-movflags', '+faststart', out]
-    p = subprocess.Popen(cmd, stdin=subprocess.PIPE)
+    # Parça parça kodlar (varsayılan 300 kare): süreç yarıda kesilirse biten parçalar korunur, yeniden çalıştırınca
+    # kalan parçalardan sürer. Parça klasörü kurgu dosyasına ve sahne kodunun kaynağına bağlı: kod değişince eski parçalar kullanılmaz.
+    import hashlib, shutil
+    here = os.path.dirname(os.path.abspath(__file__))
+    hs = hashlib.sha1(json.dumps(EDL, sort_keys=True).encode())
+    if EDL.get('scene_module'):
+        hs.update(open(EDL['scene_module'], 'rb').read())
+    for name in sorted(sys.modules):
+        f = getattr(sys.modules[name], '__file__', None) or ''
+        if f.endswith('.py') and os.path.abspath(f).startswith(here):
+            hs.update(open(f, 'rb').read())
+    parts = out + '.parts_' + hs.hexdigest()[:12]
+    os.makedirs(parts, exist_ok=True)
+    seg = int(EDL.get('segment_frames', 300))
+    nseg = (NF + seg - 1) // seg
     with ProcessPoolExecutor(max_workers=EDL.get('workers', 4)) as ex:
-        for i, buf in enumerate(ex.map(render, range(NF), chunksize=6)):
-            p.stdin.write(buf)
-            if i % 150 == 0:
-                print(f'kare {i}/{NF}', flush=True)
-    p.stdin.close(); p.wait()
+        # işçileri ffmpeg borusu açılmadan başlat: yoksa çatallanan işçiler borunun yazma ucunu miras alır, ffmpeg kapanmaz
+        list(ex.map(abs, range(EDL.get('workers', 4) * 2)))
+        for k in range(nseg):
+            path = os.path.join(parts, f'seg_{k:04d}.mp4')
+            if os.path.exists(path):
+                print(f'parça {k + 1}/{nseg} hazır', flush=True)
+                continue
+            f0, f1 = k * seg, min(NF, (k + 1) * seg)
+            tmp = path + '.tmp.mp4'
+            cmd = ['ffmpeg', '-y', '-loglevel', 'error', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', f'{W}x{H}',
+                   '-r', str(FPS), '-i', '-', '-c:v', 'libx264', '-preset', 'slow', '-crf', str(EDL.get('crf', 19)),
+                   '-pix_fmt', 'yuv420p', tmp]
+            p = subprocess.Popen(cmd, stdin=subprocess.PIPE)
+            for i, buf in zip(range(f0, f1), ex.map(render, range(f0, f1), chunksize=6)):
+                p.stdin.write(buf)
+                if i % 150 == 0:
+                    print(f'kare {i}/{NF}', flush=True)
+            p.stdin.close()
+            if p.wait() != 0:
+                raise SystemExit(f'ffmpeg hata verdi: parça {k}')
+            os.replace(tmp, path)
+    lst = os.path.join(parts, 'list.txt')
+    with open(lst, 'w') as fh:
+        for k in range(nseg):
+            fh.write(f"file 'seg_{k:04d}.mp4'\n")
+    subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-f', 'concat', '-safe', '0', '-i', lst, '-c', 'copy',
+                    '-movflags', '+faststart', out], check=True)
+    shutil.rmtree(parts, ignore_errors=True)
     print('bitti', out)
 
 if __name__ == '__main__':
