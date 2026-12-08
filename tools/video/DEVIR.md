@@ -1,4 +1,4 @@
-# İslam eserleri videoları: devir notu (30.11.2026)
+# İslam eserleri videoları: devir notu (07.12.2026)
 
 Bu not, işi başka bir Claude oturumunda ya da hesabında sürdürmek için gerekenleri toplar. Önce `README.md`'yi (parçalar ve kullanım), sonra bunu oku.
 
@@ -7,7 +7,7 @@ Bu not, işi başka bir Claude oturumunda ya da hesabında sürdürmek için ger
 - **Kod:** `sozerahmethayri-ops/Mataf`, dal `claude/gracious-bell-2wa5xw`, klasör `tools/video/`.
 - **Plan belgesi:** claude.ai'deki "MATAF İslam Eserleri: Video Prompt Hazinesi" (34 yapı, her yapı bir sekme; 04-09 sekmelerine doğrulanmış metin ve kaynak eklendi). Belge eski hesaptadır: yeni hesaba geçerken belgeyi açıp her sekmeyi dışa aktar (Markdown ya da Word) veya belgeyi yeni hesapla paylaş. Bağlantı: https://claude.ai/artifact/5oTQSKR91fDDbXTrPLVxd5
 - **Çalışma verisi:** `devir_veri.zip` (proje sahibine ayrıca verildi). Açınca `VIDEO_WORK` klasörü olur: seslendirmeler (`vNN/audio/take1.mp3`, uzun videoda `k1/audio/part0-2.mp3`), kelime zamanları (`words.json`, `words_tight.json`), metinler (`script.txt`, `tts.txt`), kurgu dosyaları (`edl.json`, `timing.json`, `audio_layers.json`), uzun videonun yapay zekâ görselleri (`k1/ai/`), yazı tipleri (`fonts/`), deneme ve son çizim betikleri (`tools/`). Efekt sesleri (`v01/sfx`) ve önbellek (`sb_cache`) pakette yok, yeniden üretilir.
-- **Bitmiş videolar** (proje sahibine gönderildi): Short 01 Kâbe (`v01/out/final.mp4`), 02 Mescid-i Nebevî, 03 Mescid-i Aksâ, Kâbe uzun video 1. bölüm (16:9; `kabe_bolum1.mp4`, `.srt`, `kapak.jpg`, `youtube.txt`), 04 Kubbetü's-Sahre, 05 Emevî Camii, 06 Kubâ Mescidi.
+- **Bitmiş videolar** (proje sahibine gönderildi): Short 01 Kâbe (`v01/out/final.mp4`), 02 Mescid-i Nebevî, 03 Mescid-i Aksâ, Kâbe uzun video 1. bölüm (16:9; `kabe_bolum1.mp4`, `.srt`, `kapak.jpg`, `youtube.txt`), 04 Kubbetü's-Sahre, 05 Emevî Camii, 06 Kubâ Mescidi, 07 Nur Dağı ve Hira, 08 Eyüp Sultan, 09 Ayasofya, 10 Süleymaniye, 11 Sultanahmet, 12 Kurtuba Ulu Camii, 13 Mescid-i Kıbleteyn.
 
 ## Durum
 
@@ -15,14 +15,14 @@ Bu not, işi başka bir Claude oturumunda ya da hesabında sürdürmek için ger
 |---|---|---|---|---|
 | 01-06 | Kâbe, Nebevî, Aksâ, Kubbetü's-Sahre, Emevî, Kubâ | var | var | bitti |
 | K1 | Kâbe uzun video 1. bölüm (16:9) | var | var | bitti |
-| 07 | Nur Dağı ve Hira | var | var (deneme kareleri onaylı) | çizilmedi |
-| 08 | Eyüp Sultan | var | var (deneme kareleri onaylı) | çizilmedi |
-| 09 | Ayasofya | var | var (deneme kareleri onaylı) | çizilmedi |
-| 10 | Süleymaniye | var | var; taçkapı, Sinan türbesi ve Haliç silueti açıları son düzeltmeden sonra bir kez daha denenmeli | çizilmedi |
-| 11+ | Belgedeki sırayla | yok | yok | yok |
+| 07-13 | Hira, Eyüp Sultan, Ayasofya, Süleymaniye, Sultanahmet, Kurtuba, Kıbleteyn | var | var | bitti |
+| 14 | Selimiye | var | var | çiziliyor (`selimiye_short14.mp4`) |
+| 15 | Ezher | var | var | sırada (`ezher_short15.mp4`) |
+| 16 | Bursa Ulu Camii | var | var | sırada (`bursa_short16.mp4`) |
+| 17+ | Belgedeki sırayla (17: Kayrevan Ulu Camii) | yok | yok | yok |
 | K2 | Kâbe uzun video 2. bölüm | yok | yok | proje sahibinin onayı bekleniyor |
 
-Belgede 10. sekmeye (Süleymaniye) doğrulanmış metin henüz eklenmedi; metin `v10/script.txt`'te, kaynak TDV "Süleymaniye Camii ve Külliyesi".
+Belgeye doğrulanmış metni eklenmemiş sekmeler için metin `vNN/script.txt`'te, kaynak videonun sonundaki yazıda. Bursa Ulu Camii: Niğbolu sonrası "yirmi cami adağı" rivayeti TDV'de ("Ulucami", "Bayezid I", "Bursa", "Niğbolu") bulunamadı, videoya girmedi; minberdeki parça sayısı ve âyet sayısıyla bağ kurulan yorum da kullanılmadı.
 
 ## Proje sahibinin kuralları
 
@@ -56,7 +56,8 @@ ffmpeg -y -i $VIDEO_WORK/v07/out/video_noaudio.mp4 -i $VIDEO_WORK/v07/out/mix.wa
 - `tools/final_vNN.sh` (pakette) bu dört adımı sırayla yapar; dosya yolları eski oturumundur, `VIDEO_WORK`'e göre düzelt.
 - Tek kare denemesi: `tools/vNN_frames.py` (pakette) seçilen anlardan kare ve tabaka (`vNN/test/sheet.jpg`) çizer.
 - Hedef: 1080 × 1920, 30 fps; ses −14 LUFS, tepe ≈ −1,7 dB. Kalite denetimi: 4 sn'de bir kare tabakası (`ffmpeg -vf fps=1/4`) ve `ebur128`.
-- Çıktı adları: `hira_short07.mp4`, `eyup_short08.mp4`, `ayasofya_short09.mp4`, `suleymaniye_short10.mp4`.
+- Çıktı adları: `hira_short07.mp4`, `eyup_short08.mp4`, `ayasofya_short09.mp4`, `suleymaniye_short10.mp4`, `sultanahmet_short11.mp4`, `kurtuba_short12.mp4`, `kibleteyn_short13.mp4`, `selimiye_short14.mp4`, `ezher_short15.mp4`, `bursa_short16.mp4`.
+- Kuşbakışı (yüksek açılı) sahnelerde kubbeyi ağ modeliyle çiz (`sb/bursa.py` `_mesh_dome`); kameraya dönük siluet kubbe (`models.dome`) yukarıdan yassı görünür. İç mekânda kamera ayağa ya da duvara 6 m'den yakın durmasın; deneme karesinde önce bak.
 
 ## Commit kuralı
 
