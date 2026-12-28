@@ -5,7 +5,7 @@ import { Pressable, Text, View } from 'react-native';
 
 import { DuaBlock } from '@/components/DuaBlock';
 import { Icon, type IconName } from '@/components/Icon';
-import { Btn, Card, SectionTitle, T } from '@/components/ui';
+import { Btn, Card, SectionTitle, T, a11y } from '@/components/ui';
 import { C, fs } from '@/constants/theme';
 import { refText } from '@/data/refs';
 import type { DuaText } from '@/data/tawaf';
@@ -50,7 +50,7 @@ export function GuideStepCard({ step, n, lg, done, open, onToggleOpen, onToggleD
   const edge = open || today ? C.accent : C.border;
   return (
     <View style={{ borderRadius: 18, borderWidth: open || today ? 1.5 : 1, borderColor: edge, overflow: 'hidden' }}>
-      <Pressable onPress={onToggleOpen} accessibilityRole="button" accessibilityState={{ expanded: open }}
+      <Pressable onPress={onToggleOpen} {...a11y('button', { expanded: open })}
         style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, backgroundColor: done ? C.openTint : today ? C.accentSoft : C.bg }}>
         <View style={{ width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: done ? C.open : C.accentTint }}>
           {done ? <Icon name="check" size={17} color={C.onStatus} width={3} /> : <Text style={{ fontSize: fs(14), fontWeight: '800', color: C.accent }}>{n}</Text>}

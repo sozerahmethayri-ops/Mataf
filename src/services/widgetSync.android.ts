@@ -5,7 +5,7 @@
 import { requireOptionalNativeModule } from 'expo';
 import * as Notifications from 'expo-notifications';
 import { useEffect } from 'react';
-import { Dimensions } from 'react-native';
+import { Dimensions, useWindowDimensions } from 'react-native';
 
 import { useI18n } from '@/i18n';
 import { dateText } from '@/i18n/format';
@@ -14,7 +14,7 @@ import type { Lang } from '@/i18n/strings';
 import { hijriText } from './hijri';
 import { PRAYERS, civilDay, dayStart, fmtTime, times } from './prayer';
 import { useTheme } from './ThemeContext';
-import { buildWidgetProps, noticeCells, widgetPlace, widgetTicks } from './widgetProps';
+import { buildWidgetProps, noticeCells, noticeHead, widgetPlace, widgetTicks } from './widgetProps';
 import type { WidgetSyncInput } from './widgetSync';
 
 type Snap = { updateSnapshot(props: object): void };
@@ -42,6 +42,7 @@ let lastProps: ReturnType<typeof buildWidgetProps> | null = null;
 export function usePrayerWidgetSync({ loc, method, label, waiting }: WidgetSyncInput) {
   const { t, lang } = useI18n();
   const { prefs } = useTheme();
+  const win = useWindowDimensions();
   const lg = lang as Lang;
   const place = widgetPlace(label, lg);
   const names = PRAYERS.map((p) => t(`pray.${p}` as const).split(' · ')[0]).join('|');
@@ -50,7 +51,8 @@ export function usePrayerWidgetSync({ loc, method, label, waiting }: WidgetSyncI
     if (waiting) return;
     // Yerin takvim günü: seçilen yer telefonun saat diliminden bir gün önde ya da geride olabilir
     const day = civilDay(new Date(), loc.tz);
-    const sig = [loc.lat.toFixed(3), loc.lng.toFixed(3), loc.tz ?? '', method, place, lg, names, prefs.palette, prefs.mode, prefs.widget, prefs.widgetClear, day].join('~');
+    // Ekranın eni ve telefonun yazı boyu kalıcı bildirimin düzenini belirler (katlanan telefon açılınca değişir)
+    const sig = [loc.lat.toFixed(3), loc.lng.toFixed(3), loc.tz ?? '', method, place, lg, names, prefs.palette, prefs.mode, prefs.widget, prefs.widgetClear, day, Math.round(screenWidth()), win.fontScale].join('~');
     if (sig === lastSig) return;
     // İlk çizimi bekletmemek için biraz sonra
     const id = setTimeout(() => {
@@ -64,7 +66,7 @@ export function usePrayerWidgetSync({ loc, method, label, waiting }: WidgetSyncI
             timesFor: (x) => times(loc.lat, loc.lng, method, x),
             fmt: (x) => fmtTime(x, loc.tz),
             dayLabel: (x) => dateText(x, lg, { day: 'numeric', month: 'long', weekday: 'short' }),
-            hijriLabel: (x) => hijriText(x, lg),
+            hijriLabel: (x) => hijriText(x, lg, false),
             place,
             names: names.split('|'),
             lang: lg,
@@ -86,13 +88,15 @@ export function usePrayerWidgetSync({ loc, method, label, waiting }: WidgetSyncI
       }).catch(() => undefined);
     }, 1200);
     return () => clearTimeout(id);
-  }, [waiting, loc.lat, loc.lng, loc.tz, method, place, lg, names, prefs.palette, prefs.mode, prefs.widget, prefs.widgetClear]);
+  }, [waiting, loc.lat, loc.lng, loc.tz, method, place, lg, names, prefs.palette, prefs.mode, prefs.widget, prefs.widgetClear, win.width, win.height, win.fontScale]);
 }
 
 // ── Kalıcı vakit bildirimi (bildirim panelinde MATAF kutusu; src/widgets/PrayerNotification.tsx) ──
 type Ongoing = { post(props: object, options: object): Promise<unknown>; cancelAll(): Promise<void> };
 let ongoing: Promise<Ongoing | null> | null = null;
 let ongoingLang: Lang = 'tr';
+/** Bildirim paneli bütün ekranı kullanır: bölünmüş ekranda uygulama penceresinin eni yanıltır */
+const screenWidth = () => { const s = Dimensions.get('screen'); return Math.min(s.width, s.height); };
 const ONGOING_CHANNEL = 'mataf-vakit';
 function loadOngoing() {
   ongoing ??= import('@/widgets/PrayerNotification').then((m) => m.default as unknown as Ongoing).catch(() => null);
@@ -114,8 +118,9 @@ export async function setOngoingPrayer(enabled: boolean) {
       showBadge: false,
       lockscreenVisibility: Notifications.AndroidNotificationVisibility.PUBLIC, // eslint-disable-line import/namespace
     }).catch(() => undefined);
-    const { width, height, fontScale } = Dimensions.get('window');
-    await f.post({ ...lastProps, ...noticeCells(Math.min(width, height), fontScale) }, { id: 'vakit', channelId: ONGOING_CHANNEL, ongoing: true, alertOnlyOnce: true, autoCancel: false, url: 'mataf://vakitler' });
+    const { fontScale } = Dimensions.get('window');
+    const screen = screenWidth();
+    await f.post({ ...lastProps, ...noticeCells(screen, fontScale), ...noticeHead(lastProps, screen, fontScale) }, { id: 'vakit', channelId: ONGOING_CHANNEL, ongoing: true, alertOnlyOnce: true, autoCancel: false, url: 'mataf://vakitler' });
   } catch (e) {
     console.warn('[bildirim] kalıcı vakit', e);
   }

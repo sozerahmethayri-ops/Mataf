@@ -7,7 +7,7 @@ import { Pressable, ScrollView, Text, View } from 'react-native';
 import { Icon } from '@/components/Icon';
 import { QL, nextZoom } from '@/components/QuranParts';
 import { Sheet } from '@/components/Sheet';
-import { T } from '@/components/ui';
+import { T, a11y } from '@/components/ui';
 import { C, fs } from '@/constants/theme';
 import type { QuranView } from '@/data/quranEditions';
 import { MODES, isPageMode } from '@/data/quranModes';
@@ -39,7 +39,7 @@ export function ModeList({ lang, value, onPick }: { lang: Lang; value: QuranView
       {MODES.map((m) => {
         const on = m.v === value;
         return (
-          <Pressable key={m.v} onPress={() => onPick(m.v)} accessibilityRole="radio" accessibilityState={{ selected: on }}
+          <Pressable key={m.v} onPress={() => onPick(m.v)} {...a11y('radio', { selected: on })}
             style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 56, paddingHorizontal: 12, paddingVertical: 8, borderRadius: 14, backgroundColor: on ? C.accentSoft : C.surface, opacity: pressed ? 0.8 : 1 })}>
             <Icon name={m.page ? 'book' : 'list'} size={20} color={on ? C.accent : C.muted} />
             <View style={{ flex: 1 }}>

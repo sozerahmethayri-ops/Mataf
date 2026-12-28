@@ -8,7 +8,7 @@ import { Pressable, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Icon, type IconName } from '@/components/Icon';
-import { Btn, IconBtn, SearchBox, Segmented, StatusPill, T } from '@/components/ui';
+import { Btn, IconBtn, SearchBox, Segmented, StatusPill, T, a11y } from '@/components/ui';
 import { C, fs, tone } from '@/constants/theme';
 import { toLatLng, type ML } from '@/data/sites';
 import { pick, useI18n } from '@/i18n';
@@ -109,7 +109,7 @@ export default function Search() {
             const c = look[id];
             const on = active === id;
             return (
-              <Pressable key={id} onPress={() => setCat(on ? null : id)} accessibilityRole="button" accessibilityState={{ selected: on }}
+              <Pressable key={id} onPress={() => setCat(on ? null : id)} {...a11y('button', { selected: on })}
                 style={{ flexGrow: 1, flexBasis: '30%', minHeight: 76, borderRadius: 16, alignItems: 'center', justifyContent: 'center', gap: 6, padding: 6, borderWidth: on ? 2 : 1, borderColor: on ? c.fg : C.border, backgroundColor: on ? c.bg : C.bg }}>
                 <View style={{ width: 36, height: 36, borderRadius: 12, backgroundColor: c.bg, alignItems: 'center', justifyContent: 'center' }}><Icon name={c.icon} color={c.fg} /></View>
                 <Text style={{ fontSize: fs(12.5), fontWeight: '600', textAlign: 'center', color: C.ink }}>{t(c.key!)}</Text>

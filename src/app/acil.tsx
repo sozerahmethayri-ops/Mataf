@@ -10,7 +10,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Icon, type IconName } from '@/components/Icon';
 import { NeedLocation } from '@/components/NeedLocation';
 import { OnlineMap } from '@/components/OnlineMap';
-import { Btn, Card, Header, IconBtn, Screen, SectionTitle, T, textDir } from '@/components/ui';
+import { Btn, Card, Header, IconBtn, Screen, SectionTitle, T, a11y, textDir } from '@/components/ui';
 import { C, fs } from '@/constants/theme';
 import type { ML } from '@/data/sites';
 import { pick, useI18n } from '@/i18n';
@@ -181,7 +181,7 @@ export default function EmergencyScreen() {
             {found?.failed && hospitals.length > 0 && <Text style={T.small}>{pick(L.offline, lang)}</Text>}
             {hospitals.map((h) => (
               <View key={h.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                <Pressable onPress={() => setSel(h.id)} accessibilityRole="button" accessibilityState={{ selected: h.id === sel }}
+                <Pressable onPress={() => setSel(h.id)} {...a11y('button', { selected: h.id === sel })}
                   style={({ pressed }) => ({ flex: 1, minHeight: 52, flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 6, opacity: pressed ? 0.7 : 1 })}>
                   <Icon name="hospital" size={20} color={C.closed} />
                   <View style={{ flex: 1 }}>

@@ -1,6 +1,5 @@
 // Mescit içinde adım adım yönlendirme: kapıya, sonra Mataf, Safa ya da Ravza'ya. Mescitte değilken aynı yol örnek olarak
 // gösterilir ve "Önizleme" ile yürünür. Sesli yönlendirme sıradaki adımı cihazın metin okuma sesiyle söyler.
-import { useKeepAwake } from 'expo-keep-awake';
 import { router } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
@@ -8,7 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { HaramScene } from '@/components/HaramScene';
 import { Icon, type IconName } from '@/components/Icon';
-import { Btn, Header, IconBtn, Screen, T } from '@/components/ui';
+import { Btn, Header, IconBtn, Screen, T, a11y } from '@/components/ui';
 import { C, shadow, fs } from '@/constants/theme';
 import { DESTINATIONS, GATES, dist, gateLabel, type Pt } from '@/data/sites';
 import { pick, useI18n } from '@/i18n';
@@ -20,6 +19,7 @@ import { localPosition, useLocation } from '@/services/location';
 import { useReports } from '@/services/ReportsContext';
 import { nextStep, planRoute, pointAlong } from '@/services/routing';
 import { playSequence, stopVoice } from '@/services/voice';
+import { useAwake } from '@/services/useAwake';
 
 const L = {
   title: { tr: 'Mescitte yol tarifi', en: 'Directions in the mosque', ar: 'الاتجاهات داخل المسجد' },
@@ -34,7 +34,7 @@ const L = {
 const BLOCKED = ['closed', 'exitOnly'];
 
 export default function Navigation() {
-  useKeepAwake();
+  useAwake();
   const { t, lang } = useI18n();
   const insets = useSafeAreaInsets();
   const { city, destId } = useApp();
@@ -146,7 +146,7 @@ export default function Navigation() {
           <Text style={{ fontSize: fs(15), fontWeight: '700', color: C.ink }}>{t(dest.label).split(' · ')[0]} · <Text style={{ color: C.accent }}>{duration(Math.max(1, remaining / 60), lang)}</Text></Text>
           <Text style={T.small}>{[distance(remaining, lang), plan.gate ? gateLabel(plan.gate, lang) : ''].filter(Boolean).join(' · ')}</Text>
         </View>
-        <Pressable onPress={() => { if (voice) stopVoice(); setVoice(!voice); }} accessibilityRole="switch" accessibilityState={{ checked: voice }} accessibilityLabel={t('nav.voice')}
+        <Pressable onPress={() => { if (voice) stopVoice(); setVoice(!voice); }} {...a11y('switch', { checked: voice })} accessibilityLabel={t('nav.voice')}
           style={{ width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: voice ? C.accentTint : C.surface }}>
           <Icon name={voice ? 'speaker' : 'mute'} color={voice ? C.accent : C.muted} />
         </Pressable>

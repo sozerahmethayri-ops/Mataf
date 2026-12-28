@@ -38,12 +38,14 @@ export function TawafScene({
   const { cam } = view;
   // Üst katta ve dış halkada (60 m'den uzak) kullanıcı sahnenin dışına düşer: nokta aynı yönde, kenarda durur
   const u = user ? keepInside(cam.P(user[0], user[1], 0), cam.P(0, 0, 0), width, height, 16) : undefined;
+  const labelH = Math.max(20, Math.round(fs(10.5) * 1.55));
   // Etiketler kullanıcı noktasına ve Kâbe'nin gövdesine binmesin
   const fixed: Box[] = [view.kaabaBox, ...(u ? [{ x: u[0] - 18, y: u[1] - 18, w: 36, h: 36 }] : [])];
   const placed = placeLabels(
     LABELS.filter((l) => view.anchors[l.id]).map((l) => {
       const [x, y] = view.anchors[l.id];
-      return { id: l.id, ax: x, ay: y, w: textWidth(pick(l.text, lang), 10.5) + 14, h: 20, gap: 4 };
+      // Ölçü yazı boyuyla büyür: büyük yazıda "Rükn-i Şâmî" kutusuna sığmıyordu
+      return { id: l.id, ax: x, ay: y, w: textWidth(pick(l.text, lang), fs(10.5)) + 14, h: labelH, gap: 4 };
     }),
     fixed, width, height, { top: 4, bottom: 4, left: 2, right: 2 },
   );
@@ -64,7 +66,7 @@ export function TawafScene({
         const fg = l.tone === 'green' ? '#FFFFFF' : l.tone === 'gold' ? '#7A5B00' : C.ink2;
         return (
           <View key={l.id} pointerEvents="none" style={{ position: 'absolute', left: b.x, top: b.y, width: b.w, height: b.h, borderRadius: 10, backgroundColor: bg, alignItems: 'center', justifyContent: 'center' }}>
-            <Text numberOfLines={1} style={{ fontSize: fs(10.5), fontWeight: '700', color: fg }}>{pick(l.text, lang)}</Text>
+            <Text numberOfLines={1} maxFontSizeMultiplier={1} style={{ fontSize: fs(10.5), fontWeight: '700', color: fg }}>{pick(l.text, lang)}</Text>
           </View>
         );
       })}

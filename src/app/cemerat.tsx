@@ -9,7 +9,7 @@ import { Pressable, Text, TextInput, View } from 'react-native';
 import { DuaBlock } from '@/components/DuaBlock';
 import { NotReviewed } from '@/components/GuideParts';
 import { Icon } from '@/components/Icon';
-import { Btn, Card, Chip, Header, NO_OUTLINE, Screen, SectionTitle, Segmented, T, TextBtn, Toggle, textDir } from '@/components/ui';
+import { Btn, Card, Chip, Header, NO_OUTLINE, Screen, SectionTitle, Segmented, T, TextBtn, ToggleRow, textDir } from '@/components/ui';
 import { C, fs } from '@/constants/theme';
 import { CEMRE_TEKBIR, HAC_STEPS, TESRIK_TEKBIR } from '@/data/hac';
 import { refText } from '@/data/refs';
@@ -227,10 +227,7 @@ export default function CemeratScreen() {
         <Text style={{ fontSize: fs(15), fontWeight: '700', color: C.ink }}>{pick(L.today, lg).replace('{d}', String(dayThrown(counts, day))).replace('{n}', String(list.length * 7))}</Text>
         <Text style={{ fontSize: fs(15), fontWeight: '700', color: C.ink }}>{pick(L.total, lg).replace('{d}', String(totalThrown)).replace('{n}', String(total))}</Text>
         {dayDone(counts, day) && <Text style={[T.body, { color: C.open, fontWeight: '700' }]}>{pick(L.dayDone, lg)}</Text>}
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 44 }}>
-          <Text style={[T.body, { flex: 1 }]}>{pick(L.stay13, lg)}</Text>
-          <Toggle value={stay13} onChange={(v) => save(all, { stay13: v })} label={pick(L.stay13, lg)} />
-        </View>
+        <ToggleRow title={pick(L.stay13, lg)} value={stay13} onChange={(v) => save(all, { stay13: v })} />
         {anyThrown && <TextBtn title={pick(L.reset, lg)} icon="refresh" onPress={reset} />}
       </Card>
 

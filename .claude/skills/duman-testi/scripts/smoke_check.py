@@ -28,12 +28,14 @@ ALARM = 'vakit alarmı: 24 (farklı an: 24)'
 EXACT = 'tam zamanlı alarm: 24'
 KILDIM = 'kıldım: süreç kapatıldı evet, bildirim önce 1, düğme 1, sonra 0, görev 1'
 ARAPCA = 'arapça: uygulama açık evet, düzen sağdan-sola'
+SATIR = 'aç/kapat satırı: önce true, dokununca false, yeniden true'
 BOOT = 'yeniden başlatma: açıldı evet, kalıcı bildirim 1, vakit alarmı 24'
 SHEETS = {
     'kutular.png': ['screen-41-widget-ana-ekran'] + ['screen-48-ana-ekran-%d' % i for i in range(5)],
     'kuran.png': ['screen-11-kuran-18', 'screen-52-kuran-gorunum', 'screen-38-mushaf-2', 'screen-39-mushaf-cevir'],
     'arapca.png': ['screen-53-arapca-ayarlar', 'screen-54-arapca-vakitler', 'screen-55-arapca-harita', 'screen-56-arapca-kuran', 'screen-57-turkceye-donus'],
     'kildim.png': ['screen-60-kildim-bildirim', 'screen-61-kildim-sonra', 'screen-62-yeniden-baslatma'],
+    'bildirim.png': ['screen-63-bildirim-360', 'screen-63-bildirim-411'],
 }
 WAIT_LIMIT_S = 75 * 60
 
@@ -184,6 +186,8 @@ def main():
     ok(og == 'kalıcı bildirim: 1', 'kalıcı vakit bildirimi panelde', og)
     arab = next((x for x in lines if x.startswith('arapça')), 'satır yok')
     ok(ARAPCA in lines, 'Arapçaya geçince uygulama kendini yeniden başlatıyor, düzen sağdan sola', arab)
+    satir = next((x for x in lines if x.startswith('aç/kapat satırı')), 'satır yok')
+    ok(SATIR in lines, 'aç/kapat satırı yazıya dokununca değişiyor', satir)
     boot = next((x for x in lines if x.startswith('yeniden başlatma')), 'satır yok')
     ok(BOOT in lines, 'telefon yeniden başlayınca bildirim ve alarmlar geri geliyor', boot)
     if 'açıldı hayır' in boot:

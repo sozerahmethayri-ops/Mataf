@@ -7,7 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { CityMap, POI_COLORS } from '@/components/CityMap';
 import { Icon } from '@/components/Icon';
-import { Btn, Chip, ChipRow, IconBtn, T } from '@/components/ui';
+import { Btn, Chip, ChipRow, IconBtn, T, a11y } from '@/components/ui';
 import { C, shadow, fs } from '@/constants/theme';
 import { ANCHORS, GATES, gateLabel, toLatLng } from '@/data/sites';
 import { pick, useI18n } from '@/i18n';
@@ -87,7 +87,7 @@ export default function CityScreen() {
         <ChipRow bleed={12}>
           <View style={[{ flexDirection: 'row', borderRadius: 22, backgroundColor: C.bg }, shadow]}>
             {(['makkah', 'madinah'] as const).map((c) => (
-              <Pressable key={c} onPress={() => { setSelId(null); setCity(c); }} accessibilityRole="button" accessibilityState={{ selected: city === c }}
+              <Pressable key={c} onPress={() => { setSelId(null); setCity(c); }} {...a11y('button', { selected: city === c })}
                 style={{ minHeight: 44, paddingHorizontal: 14, borderRadius: 22, justifyContent: 'center', backgroundColor: city === c ? C.ink : 'transparent' }}>
                 <Text style={{ fontSize: fs(13.5), fontWeight: city === c ? '700' : '500', color: city === c ? C.onInk : C.muted }}>{t(c === 'makkah' ? 'city.makkah' : 'city.madinah')}</Text>
               </Pressable>

@@ -48,12 +48,12 @@ export function toHijri(date: Date): Hijri {
   return hijriTabular(date);
 }
 
-export function hijriText(date: Date, lang: Lang) {
+/** `era`: yılın yanına "AH" / "هـ" yazılsın mı (ana ekran kutularında yer dar, yazılmaz) */
+export function hijriText(date: Date, lang: Lang, era = true) {
   const h = toHijri(date);
   const month = HIJRI_MONTHS[lang][h.m - 1];
-  if (lang === 'ar') return `${h.d} ${month} ${h.y} هـ`;
-  if (lang === 'en') return `${h.d} ${month} ${h.y} AH`;
-  return `${h.d} ${month} ${h.y}`;
+  const mark = { tr: '', en: ' AH', ar: ' هـ' }[lang];
+  return `${h.d} ${month} ${h.y}${era ? mark : ''}`;
 }
 
 type Special = { m: number; d: number; name: { tr: string; en: string; ar: string }; night?: boolean };

@@ -16,7 +16,8 @@ import type { Bookmark } from '@/services/QuranPrefs';
 
 export const QL = {
   rules: { tr: 'Tecvid kuralları', en: 'Tajweed rules', ar: 'أحكام التجويد' },
-  pageMark: { tr: 'Sayfa {p} · {j}. cüz', en: 'Page {p} · Juz {j}', ar: 'صفحة {p} · الجزء {j}' },
+  // Bölünmez boşluklar: dar satır "1. / cüz" diye değil noktadan sonra kırılsın
+  pageMark: { tr: 'Sayfa\u00A0{p}\u00A0· {j}.\u00A0cüz', en: 'Page\u00A0{p}\u00A0· Juz\u00A0{j}', ar: 'صفحة\u00A0{p}\u00A0· الجزء\u00A0{j}' },
   markTitle: { tr: 'Bu âyete ayraç koy', en: 'Bookmark this verse', ar: 'ضع علامة على هذه الآية' },
   newMark: { tr: 'Yeni ayracın adı', en: 'Name of a new bookmark', ar: 'اسم علامة جديدة' },
   add: { tr: 'Ekle', en: 'Add', ar: 'إضافة' },

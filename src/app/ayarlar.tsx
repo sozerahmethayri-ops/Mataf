@@ -4,7 +4,7 @@ import { useCallback, useState } from 'react';
 import { Linking, Platform, Pressable, Text, View } from 'react-native';
 
 import { Icon } from '@/components/Icon';
-import { Card, Header, ListRow, Screen, SectionTitle, Segmented, SelectRow, T, Toggle } from '@/components/ui';
+import { Card, Header, ListRow, Screen, SectionTitle, Segmented, SelectRow, T, ToggleRow, a11y } from '@/components/ui';
 import { WidgetPinRow } from '@/components/WidgetPinRow';
 import { C, PALETTES, colorsFor, fs, type PaletteId, type ThemeMode } from '@/constants/theme';
 import { pick, useI18n } from '@/i18n';
@@ -152,6 +152,7 @@ export default function Settings() {
   const notifSub = !notif ? '' : !notif.enabled ? l('notifOff')
     : [notif.before ? l('before').replace('{t}', duration(notif.before, lg)) : '', notif.atTime ? l('atTime') : '', pick((SOUNDS.find((x) => x.id === notif.sound) ?? SOUNDS[0]).ml, lg)].filter(Boolean).join(' · ');
 
+  const lineRow = { minHeight: 56, paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: C.border };
   return (
     <Screen>
       <Header back title={t('settings.title')} />
@@ -165,7 +166,7 @@ export default function Settings() {
           const on = id === theme.palette;
           const c = colorsFor(dark, id);
           return (
-            <Pressable key={id} onPress={() => setTheme({ palette: id })} accessibilityRole="radio" accessibilityState={{ selected: on }}
+            <Pressable key={id} onPress={() => setTheme({ palette: id })} {...a11y('radio', { selected: on })}
               accessibilityLabel={pick(PALETTES[id].name, lg)}
               style={({ pressed }) => ({ width: '31%', minWidth: 84, padding: 8, gap: 6, borderRadius: 14, borderWidth: on ? 2 : 1, borderColor: on ? C.accent : C.border, backgroundColor: c.bg, opacity: pressed ? 0.8 : 1 })}>
               <View style={{ flexDirection: 'row', gap: 4 }}>
@@ -221,10 +222,10 @@ export default function Settings() {
       ))}
 
       <SectionTitle>{l('behaviour')}</SectionTitle>
-      <ToggleRow title={l('map3d')} sub={l('map3dSub')} value={theme.map3d} onChange={(v) => setTheme({ map3d: v })} />
-      <ToggleRow title={l('swipe')} value={theme.swipeTabs} onChange={(v) => setTheme({ swipeTabs: v })} />
-      <ToggleRow title={l('motion')} sub={l('motionSub')} value={theme.reduceMotion} onChange={(v) => setTheme({ reduceMotion: v })} />
-      <ToggleRow title={l('haptics')} sub={l('hapticsSub')} value={theme.haptics} onChange={(v) => setTheme({ haptics: v })} />
+      <ToggleRow style={lineRow} title={l('map3d')} sub={l('map3dSub')} value={theme.map3d} onChange={(v) => setTheme({ map3d: v })} />
+      <ToggleRow style={lineRow} title={l('swipe')} value={theme.swipeTabs} onChange={(v) => setTheme({ swipeTabs: v })} />
+      <ToggleRow style={lineRow} title={l('motion')} sub={l('motionSub')} value={theme.reduceMotion} onChange={(v) => setTheme({ reduceMotion: v })} />
+      <ToggleRow style={lineRow} title={l('haptics')} sub={l('hapticsSub')} value={theme.haptics} onChange={(v) => setTheme({ haptics: v })} />
 
       <SectionTitle>{l('data')}</SectionTitle>
       <ListRow title={l('offline')} subtitle={l('offlineSub')} onPress={() => router.push('/cevrimdisi')}
@@ -265,17 +266,5 @@ export default function Settings() {
         </Pressable>
       </Card>
     </Screen>
-  );
-}
-
-function ToggleRow({ title, sub, value, onChange }: { title: string; sub?: string; value: boolean; onChange: (v: boolean) => void }) {
-  return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: C.border }}>
-      <View style={{ flex: 1, gap: 2 }}>
-        <Text style={{ fontSize: fs(15), fontWeight: '600', color: C.ink }}>{title}</Text>
-        {sub ? <Text style={T.small}>{sub}</Text> : null}
-      </View>
-      <Toggle value={value} onChange={onChange} label={title} />
-    </View>
   );
 }

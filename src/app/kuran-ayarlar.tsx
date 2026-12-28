@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Icon } from '@/components/Icon';
 import { ModeList } from '@/components/QuranModes';
 import { nextZoom } from '@/components/QuranParts';
-import { ChipRow, Header, SectionTitle, Segmented, T } from '@/components/ui';
+import { ChipRow, Header, SectionTitle, Segmented, T, a11y } from '@/components/ui';
 import { C, fs, fsAr } from '@/constants/theme';
 import { QURAN_FONTS, lineFor, quranFont } from '@/data/quranFonts';
 import { LANG_NAMES, MEAL_AUDIO, RECITERS, TAFSIRS } from '@/data/quranEditions';
@@ -93,7 +93,7 @@ export default function QuranSettings() {
         const on = fontNow === f.id;
         const size = fsAr(24) * f.size;
         return (
-          <Pressable key={f.id} onPress={() => setPrefs({ font: f.id })} accessibilityRole="radio" accessibilityState={{ selected: on }} accessibilityLabel={pick(f.name, lang)}
+          <Pressable key={f.id} onPress={() => setPrefs({ font: f.id })} {...a11y('radio', { selected: on })} accessibilityLabel={pick(f.name, lang)}
             style={({ pressed }) => ({ borderWidth: on ? 2 : 1, borderColor: on ? C.accent : C.border, borderRadius: 16, paddingVertical: 10, paddingHorizontal: 14, gap: 4, backgroundColor: on ? C.accentSoft : C.bg, opacity: pressed ? 0.8 : 1 })}>
             <Text style={{ fontFamily: f.family && fontsReady.has(f.family) ? f.family : undefined, fontSize: size, lineHeight: lineFor(f, size, fsAr(42)), color: C.ink, textAlign: 'center', writingDirection: 'rtl' }}>{BESMELE}</Text>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
@@ -142,7 +142,7 @@ function LangChips({ langs, value, onChange }: { langs: string[]; value: string;
   return (
     <ChipRow>
       {langs.map((l) => (
-        <Pressable key={l} onPress={() => onChange(l)} accessibilityRole="radio" accessibilityState={{ selected: value === l }}
+        <Pressable key={l} onPress={() => onChange(l)} {...a11y('radio', { selected: value === l })}
           style={{ minHeight: 44, minWidth: 44, paddingHorizontal: 14, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: value === l ? C.ink : C.surface }}>
           <Text style={{ fontSize: fs(14), fontWeight: '600', color: value === l ? C.onInk : C.ink }}>{LANG_NAMES[l] ?? l}</Text>
         </Pressable>
@@ -153,7 +153,7 @@ function LangChips({ langs, value, onChange }: { langs: string[]; value: string;
 
 function Option({ label, sub, selected, onPress, check }: { label: string; sub?: string; selected: boolean; onPress: () => void; check?: boolean }) {
   return (
-    <Pressable onPress={onPress} accessibilityRole={check ? 'checkbox' : 'radio'} accessibilityState={check ? { checked: selected } : { selected }}
+    <Pressable onPress={onPress} {...a11y(check ? 'checkbox' : 'radio', { checked: selected })}
       style={{ minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 14, paddingVertical: 8, borderRadius: 14, backgroundColor: selected ? C.accentSoft : C.surface }}>
       <View style={{ width: 22, height: 22, borderRadius: check ? 6 : 11, borderWidth: 2, borderColor: selected ? C.accent : C.borderStrong, backgroundColor: selected ? C.accent : 'transparent', alignItems: 'center', justifyContent: 'center' }}>
         {selected ? <Icon name="check" size={13} color={C.onAccent} width={3} /> : null}

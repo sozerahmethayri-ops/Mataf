@@ -13,6 +13,7 @@ iPhone kullanıcıları uygulamayı web sürümünden (GitHub Pages) kullanır. 
    ```bash
    npx expo export -p web --output-dir /tmp/web
    ```
+   `app.json` değiştiyse (ör. yeni sürüm numarası) `--clear` ekle: Metro'nun yerel önbelleği eski uygulama kaydını tutar, Ayarlar eski sürümü yazar.
 2. **Spec yaz:** Görüntü başına bir JSON öğesi. Dosyayı scratchpad klasörüne yaz, depoya değil. `tools/web-shots/ornek-spec.json` örnek ve kalıptır.
    ```json
    [
@@ -48,6 +49,17 @@ Tam liste `tools/web-shots/shoot.py`'nin başında.
 | `wait` | açılıştan sonra bekleme (ms). Gökyüzü ve harita için 3000–3500 |
 | `actions` | `["click_text", "metin"]`, `["click_role", "düğme adı"]`, `["fill", "yer tutucu", "yazı", ms]`, `["scroll", px]`, `["wait", ms]` |
 | `ua`, `full` | User-Agent; tam sayfa görüntü (uygulamanın kendi kaydırması olduğundan çoğu ekranda işe yaramaz) |
+
+## Bütün ekranları tara
+
+Ortak bir parça (ui.tsx, tema, sözlük, gezinme) değişince ekranları tek tek çekmek yerine tara; bir tur 45 saniye:
+
+```bash
+node tools/web-shots/crawl.mjs /tmp/web tr 390          # dil, genişlik
+node tools/web-shots/crawl.mjs /tmp/web tr 320 1.35     # en dar ekran, en büyük yazı
+```
+
+Her ekran için JS hatasını, boş ekranı, taşan ve kesilen yazıyı, küçük dokunma alanını, ekran okuyucuya gitmeyen durumu ve yanlış dildeki yazıyı yazar (anlamları dosyanın başında). Dört ayar aynı anda çalışabilir; her birine ayrı bağlantı noktası ver. Beklenen bulgular: Arapçada dil adları, "© OpenStreetMap", kaynak adları; 320 px ve en büyük yazıda `/namaz-takibi` tablosunun kutuları (yedi gün × beş vakit sığmıyor, 38 px).
 
 ## Taklitler ve sınırlar
 

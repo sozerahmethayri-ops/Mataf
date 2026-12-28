@@ -132,6 +132,30 @@ export function noticeCells(screen: number, fontScale: number): { cols: 3 | 6; c
   return room >= need * 6 ? { cols: 6, cell: need } : { cols: 3, cell: Math.min(96, Math.floor(room / 3)) };
 }
 
+/**
+ * Kalıcı bildirimin üst satırı: solda "Akşam vaktine kalan" ve "Akşam 14:47", sağda sayaç. Dar ekranda ve büyük yazıda
+ * yan yana sığmıyor, sayaç "1:4…" diye kesiliyordu. Sol taraf yere göre kısalır (2: "İmsak 05:21 yarın", 1: "yarın"sız,
+ * 0: yalnız "İmsak" ve "05:21"), sayaç gerekirse biraz küçülür. `head`/`size` kapalı görünüm, `headOpen`/`sizeOpen` açık.
+ * Yazı alanı ekrandan kapalıyken 138 (ok düğmesi), açıkken 101 dp dardır; enler 320 dp'lik emülatörde ölçüldü:
+ * 12 sp kalın "Akşam vaktine kalan" 107 dp, 16 sp kalın "Akşam 14:47" 96 dp, 24 sp "1:48:09" 82 dp ("10:48:09" 96 dp).
+ */
+export function noticeHead(p: PrayerWidgetProps, screen: number, fontScale: number) {
+  const names = p.names ?? [];
+  const long = Math.max(0, ...names.map((x) => x.length));
+  const label = ((p.left ?? '').length - 3 + long) * 5.8;
+  const clock = (n: number) => (n * 0.6 + 2.85) * 16;
+  const tail = 4 + (p.tomorrow ?? '').length * 5.8;
+  const left = [Math.max(long * 7.2, 42), Math.max(label, clock(long)), Math.max(label, clock(long), clock((names[0] ?? '').length) + tail)];
+  const fit = (room: number): [number, number] => {
+    const ok = (side: number, size: number) => (left[side] + size * 4) * Math.max(1, fontScale) * 1.03 + 8 <= room;
+    for (const side of [2, 1]) for (const size of [24, 22]) if (ok(side, size)) return [side, size];
+    return [0, [24, 22, 20, 18].find((size) => ok(0, size)) ?? 16];
+  };
+  const [head, size] = fit(screen - 138);
+  const [headOpen, sizeOpen] = fit(screen - 101);
+  return { head, size, headOpen, sizeOpen };
+}
+
 /** Küçük uygulamadaki çizimin mantığı (testler için aynı kural): şimdiden sonraki ilk vakit. */
 export function widgetNext(p: PrayerWidgetProps, now: number) {
   const days = p.days ?? [];

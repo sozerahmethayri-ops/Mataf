@@ -5,7 +5,6 @@
 // Toplu taşıma: Ulaşım'da seçilen tarifin bacakları (hangi hatta binilir, kaç durak, nerede ve saat kaçta inilir);
 // konuma göre şu anki bacak öne çıkar. Parametreler: to=enlem,boylam · name · mode=walk|car|transit; kişisel hedef
 // (otel, kayıtlı yer, aile üyesi) adres satırına yazılmaz, navStore'dan gelir.
-import { useKeepAwake } from 'expo-keep-awake';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, ScrollView, Text, View } from 'react-native';
@@ -26,6 +25,7 @@ import { bearing, cumulative, currentLeg, legText, offRoute, progress, spokenTex
 import { getNavItinerary, getNavTarget } from '@/services/navStore';
 import { osrmUrl, parseOsrm, roughRoute, type LatLng, type NavStep, type StreetRoute } from '@/services/transport';
 import { playSequence, stopVoice } from '@/services/voice';
+import { useAwake } from '@/services/useAwake';
 
 type Mode = 'walk' | 'car' | 'transit';
 const RETRY_MS = 30e3; // kuş uçuşu gösterilirken rota bu aralıkla yeniden istenir
@@ -94,7 +94,7 @@ export default function RouteNav() {
 function Guide({ dest, destName, mode, itin, byCar, other }: {
   dest: LatLng; destName: string; mode: Mode; itin: ReturnType<typeof getNavItinerary>; byCar: () => void; other?: () => void;
 }) {
-  useKeepAwake();
+  useAwake();
   const { lang } = useI18n();
   const clock = (iso: string) => clockText(new Date(iso), lang);
   const { fix, denied } = useLocation();

@@ -11,7 +11,7 @@ import { distance } from '@/i18n/format';
 import type { FeedSource } from '@/services/tawaf';
 import { stopVoice } from '@/services/voice';
 import { Icon } from './Icon';
-import { Header, IconBtn, SectionTitle, Segmented, T, Toggle } from './ui';
+import { Header, IconBtn, SectionTitle, Segmented, T, ToggleRow } from './ui';
 
 const L = {
   demo: { tr: 'Önizleme · örnek yürüyüş', en: 'Preview · simulated walk', ar: 'معاينة · مشي تجريبي' },
@@ -103,12 +103,7 @@ export function MinusBtn({ onPress }: { onPress: () => void }) {
 
 export function AutoCount({ value, onChange }: { value: boolean; onChange: (v: boolean) => void }) {
   const { lang } = useI18n();
-  return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 44 }}>
-      <Text style={[T.body, { flex: 1 }]}>{pick(L.auto, lang)}</Text>
-      <Toggle value={value} onChange={onChange} label={pick(L.auto, lang)} />
-    </View>
-  );
+  return <ToggleRow title={pick(L.auto, lang)} value={value} onChange={onChange} />;
 }
 
 /** Onay işaretli madde (hazırlık ve sıradaki adımlar) */

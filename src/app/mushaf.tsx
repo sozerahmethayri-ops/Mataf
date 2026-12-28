@@ -7,7 +7,6 @@
 // dokunuş geri getirir. Çubuk açıkken âyete dokunmak âyet penceresini (ayraç) açar. Tecvid ve diğer biçimler "Görünüm"de.
 import { useLocalSearchParams } from 'expo-router';
 import { setAudioModeAsync, useAudioPlayer } from 'expo-audio';
-import { useKeepAwake } from 'expo-keep-awake';
 import { StatusBar } from 'expo-status-bar';
 import { memo, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, FlatList, I18nManager, Platform, Pressable, ScrollView, Text, View, useWindowDimensions } from 'react-native';
@@ -39,6 +38,7 @@ import { parseTajweed, stripTajweedBasmala } from '@/services/tajweed';
 import { useAsync } from '@/services/useAsync';
 import { useQuranFont } from '@/services/useQuranFont';
 import { stopVoice } from '@/services/voice';
+import { useAwake } from '@/services/useAwake';
 
 const L = {
   err: { tr: 'Sayfa yüklenemedi. İnternet bağlantınızı kontrol edin ya da Çevrimdışı paketi indirin.', en: 'The page could not be loaded. Check your connection or download the offline pack.', ar: 'تعذّر تحميل الصفحة. تحقّق من الاتصال أو نزّل الحزمة دون اتصال.' },
@@ -56,11 +56,11 @@ const IDLE_MS = 6000;
 const clampPage = (p: number) => Math.max(1, Math.min(PAGE_COUNT, Math.round(p) || 1));
 
 export default function MushafScreen() {
-  useKeepAwake();
+  useAwake();
   const { p, s, a, b } = useLocalSearchParams<{ p?: string; s?: string; a?: string; b?: string }>();
   const { t, lang: lg } = useI18n();
   const { prefs, setPrefs, bookmarks, saveBookmark } = useQuranPrefs();
-  const { width } = useWindowDimensions();
+  const { width, fontScale } = useWindowDimensions();
   const [start] = useState(() => clampPage(p ? Number(p) : s ? pageOf(Number(s) || 1, Number(a) || 1) : 1));
   const [page, setPage] = useState(start);
   const pages = useMemo(() => Array.from({ length: PAGE_COUNT }, (_, i) => i + 1), []);
@@ -175,8 +175,9 @@ export default function MushafScreen() {
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
             <IconBtn name="back" size={44} label={t('common.back')} onPress={goBack} />
             <View style={{ flex: 1 }}>
-              <Text style={{ fontSize: fs(17), fontWeight: '700', color: C.ink }} numberOfLines={1}>{surahName(fs0, lg)}</Text>
-              <Text style={T.small} numberOfLines={1}>{pick(QL.pageMark, lg).replace('{p}', d(page)).replace('{j}', d(juzOf(fs0, fa0)))}</Text>
+              {/* Geri ve üç düğmeden kalan yer: uzun sûre adı ("Al-Mumtahana") dar ekranda kesilmesin */}
+              <Text style={{ fontSize: Math.min(fs(17), (width - 224) / (surahName(fs0, lg).length * 0.68) / fontScale), fontWeight: '700', color: C.ink }} numberOfLines={1}>{surahName(fs0, lg)}</Text>
+              <Text style={T.small}>{pick(QL.pageMark, lg).replace('{p}', d(page)).replace('{j}', d(juzOf(fs0, fa0)))}</Text>
             </View>
             <IconBtn name={now != null ? 'pause' : 'play'} size={44} label={pick(now != null ? L.stop : L.listen, lg)} onPress={() => (now != null ? stopAudio() : void startAudio())} />
             <IconBtn name="search" size={44} label={pick(L.goto, lg)} onPress={() => setSheet('goto')} />

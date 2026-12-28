@@ -5,7 +5,7 @@ description: MATAF'ın Android emülatör duman testini (android-smoke.yml, scri
 
 # Duman testi (Android emülatör)
 
-GitHub Actions'ta API 34 emülatörü kurulur, APK yüklenir, `scripts/smoke.sh` uygulamayı gezer: sekmeler, 25 ekran, beş kutunun eklenmesi, vakit alarmları, Arapçaya geçiş, bildirimdeki "Kıldım", en sonda telefonu yeniden başlatma. Bir tur yaklaşık 30–35 dakika sürer. Sonuçlar "smoke-latest" sürüm sayfasına yüklenir; her tur öncekinin üstüne yazar.
+GitHub Actions'ta API 34 emülatörü kurulur, APK yüklenir, `scripts/smoke.sh` uygulamayı gezer: sekmeler, 25 ekran, beş kutunun eklenmesi, vakit alarmları, aç/kapat satırı, Arapçaya geçiş, bildirimdeki "Kıldım", kalıcı bildirim geniş ekranda, en sonda telefonu yeniden başlatma. Bir tur yaklaşık 30–35 dakika sürer. Sonuçlar "smoke-latest" sürüm sayfasına yüklenir; her tur öncekinin üstüne yazar.
 
 Gerçek telefon denemesi henüz yok; yerel davranışın tek kanıtı bu test. Bu yüzden kutu, bildirim, alarm, yama, izin ya da derin bağlantı değiştiyse "bitti" demeden önce çalıştır.
 
@@ -37,8 +37,9 @@ curl -sSL -o status.txt https://github.com/sozerahmethayri-ops/Mataf/releases/do
 - `vakit alarmı: 24 (farklı an: 24)`
 - `tam zamanlı alarm: 24`: alarmlar izin sorulmadan tam zamanlı (`USE_EXACT_ALARM`, 0.28.0).
 - `arapça: uygulama açık evet, düzen sağdan-sola`: Arapça seçilince uygulama kendini yeniden açtı ve yön döndü (0.28.0).
+- `aç/kapat satırı: önce true, dokununca false, yeniden true`: Ayarlar'daki Titreşim satırının yazısına dokununca anahtar değişti (0.28.0).
 - `yeniden başlatma: açıldı evet, kalıcı bildirim 1, vakit alarmı 24`: telefon yeniden başlayınca bildirim ve alarmlar uygulama açılmadan geri geldi (0.28.0). `açıldı hayır` emülatörün dönmediğini gösterir; testi yeniden çalıştır.
-- `kıldım: süreç kapatıldı evet, bildirim önce 1, düğme 1, sonra 0, görev 1` (kalıcı vakit bildirimi ve sistemin grup özeti `ranker_group` bu sayıma girmez) — süreç kutu yenilemesi sürerken kapanmayabilir: betik `am kill`'i 6 kez dener (0.25.1)
+- `kıldım: süreç kapatıldı evet, bildirim önce 1, düğme 1, sonra 0, görev 1` (kalıcı vakit bildirimi ve sistemin grup özeti `ranker_group` bu sayıma girmez) — süreç kutu yenilemesi sürerken kapanmayabilir: betik `am kill`'i 15 kez dener
 - `kalıcı bildirim: 1`: bildirim panelindeki vakit kutusu (0.23.0)
 - `dokununca öndeki` satırında `app.mataf.navigator` geçer: kutuya dokununca uygulama açılır.
 - Hiçbir satırda `NOT RUNNING after …` yok.
@@ -65,7 +66,9 @@ Emülatör ekranı 320×640 dp; gerçek telefonlar daha geniş olduğu için yaz
 | 44–47 | kare, uzun, tek satır, namaz takibi kutuları eklendikten sonra |
 | 48-ana-ekran-0…4 | bütün kutular eklendikten sonra ana ekranın sayfaları |
 | 60–61 | "Kıldım" bildirimi ve dokunduktan sonra; aynı panelde kalıcı vakit bildirimi (dar ekranda üçerli iki satır) |
+| 34 | Ayarlar'da aç/kapat satırı |
 | 62 | yeniden başlatmadan sonra bildirim paneli |
+| 63 | kalıcı bildirim 360 ve 411 dp genişlikte (ekran geçici büyütülür): kapalı görünümde "… vaktine kalan" ve tam sayaç |
 
 `logcat.txt`, `widget-log.txt` (Glance/kutu günlüğü), `alarm.txt`, `alarm-all.txt`, `alarm-sections.txt` (AlarmManager dökümü) ve `map-log.txt` de aynı sayfada.
 

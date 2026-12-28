@@ -1,12 +1,12 @@
 // Şoföre ya da görevliye gösterilen kart: Arapça, Urduca ve İngilizce rica; yerin adı büyük yazıyla, Arapçası varsa en
 // büyük. Otelim ve Ulaşım ekranları açar. Gösterirken ekran kararmaz.
-import { useKeepAwake } from 'expo-keep-awake';
 import { Modal, ScrollView, Text } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { C, fs } from '@/constants/theme';
 import { useI18n } from '@/i18n';
 import { coords } from '@/i18n/format';
+import { useAwake } from '@/services/useAwake';
 import { Btn } from './ui';
 
 const ASK = {
@@ -34,7 +34,7 @@ export function DriverCard({ visible, ...p }: Props & { visible: boolean }) {
 }
 
 function Body({ kind, name, local, lines = [], phone, at, onClose }: Props) {
-  useKeepAwake();
+  useAwake();
   const { t } = useI18n();
   const ask = ASK[kind];
   const center = { textAlign: 'center' } as const;

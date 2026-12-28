@@ -27,7 +27,7 @@ Projenin kararları ve çalışma kuralları burada; bir karar değişince bu do
 
 ## Komutlar
 - `npm install`: postinstall `patches/expo-widgets+58.0.29.patch`'i uygular.
-- Her değişiklikten sonra üçü de temiz olmalı: `npm run typecheck`, `npm run lint`, `npm run check` (446 test, her satır `OK`). CI typecheck ve check çalıştırır.
+- Her değişiklikten sonra üçü de temiz olmalı: `npm run typecheck`, `npm run lint`, `npm run check` (451 test, her satır `OK`). CI typecheck ve check çalıştırır.
 - `npx expo start`: Expo Go'da kutular, özel ezan sesleri ve tam zamanlı alarm yok; yerel davranışı APK ya da duman testinde gör.
 - Web görüntüsü: `web-goruntu` skilli (`npx expo export -p web`, `tools/web-shots/shoot.py` + spec).
 - Emülatör duman testi (~35 dk): `duman-testi` skilli. Tek komut, arka planda: `python3 -I .claude/skills/duman-testi/scripts/smoke_check.py --start main` (başlatır, bekler, ölçütleri denetler, görüntüleri birleştirir).
@@ -50,7 +50,7 @@ Projenin kararları ve çalışma kuralları burada; bir karar değişince bu do
 |---|---|
 | `src/app/` | Rotalar. `(tabs)/`: `s1`, `s2` (yuva), `index` (Ana sayfa), `s4` (yuva), `menu`; yuvalarda Ayarlar'da seçilen bölüm (`screens/TabSlot`, `services/tabs`). Diğerleri yığın ekranı; dosya adı yoldur (`harita`, `kuran`, `ulasim` her zaman kendi bölümü; `rota` uygulama içi navigasyon, `yapi/[id]` ve `yapilar` İslam eserleri, `nuzul`, `hac-umre`, `vakitler`, `mushaf`, `umre`, `hac`, `tavaf`, …) |
 | `src/screens/` | Birden çok rotanın paylaştığı ekran gövdeleri: `HomePrayer`, `PrayerTimes`, `MapScreen` (+ `NearbyMap`: "Konumum" görünümü), `Transport`, `Kible`, `HacUmre`, `TabSlot`, `Tawaf`, `Zikir`, `Menu`, `QuranList`, `HadithScreen` |
-| `src/components/` | `ui.tsx` (Screen, Header, Card, Btn, Chip, Segmented, ListRow, SelectRow, Toggle, StatusPill, `T` yazı stilleri), `Icon.tsx`, haritalar (`OnlineMap` + `onlineMapHtml.ts`, `PlainMap`, `TransportMap`, `CityMap`, `MosqueMap`), `MapControls` (bütün haritaların düğmeleri), `HaramScene`, `HomeHero` (ana sayfa fotoğrafı ya da gökyüzü), `SkyScene` + `sceneArt`, `Sheet` (alttan pencere), `NeedLocation`, `DuaBlock`, `CounterParts` ve `GuideParts` (sayaç ve rehber parçaları), `DialogHost` (web onay penceresi), `WidgetPinRow`, `AdhanHost` |
+| `src/components/` | `ui.tsx` (Screen, Header, Card, Btn, Chip, Segmented, ListRow, SelectRow, ToggleRow, StatusPill, `a11y`, `T` yazı stilleri), `Icon.tsx`, haritalar (`OnlineMap` + `onlineMapHtml.ts`, `PlainMap`, `TransportMap`, `CityMap`, `MosqueMap`), `MapControls` (bütün haritaların düğmeleri), `HaramScene`, `HomeHero` (ana sayfa fotoğrafı ya da gökyüzü), `SkyScene` + `sceneArt`, `Sheet` (alttan pencere), `NeedLocation`, `DuaBlock`, `CounterParts` ve `GuideParts` (sayaç ve rehber parçaları), `DialogHost` (web onay penceresi), `WidgetPinRow`, `AdhanHost` |
 | `src/services/` | Mantık ve bağlamlar; React'sız olanlar testli: `prayer`, `adhanPlan`, `adhanNotify`, `prayedTask`, `location`, `transport`, `navigation` (uygulama içi yol tarifi), `landmarks` (ana sayfadaki İslam eseri), `railRouter`, `transitText`, `routing`, `tabs`, `mapLib`, `reports`, `tawaf`, `say`, `hac`, `kaza`, `offline` + `offlineJob`, `country` (acil numaraları), `placeSearch`, `askLocation`, `dialog`, `storageCore` (dolu depoda kişisel kayıt önce), `widgetProps`, `widgetSync`, `update`, `errorLog`, `ThemeContext`, … |
 | `src/scene/` | Kendi 3D motorumuz: eğik izdüşüm (`oblique.ts`), Mekke ve Medine sahneleri, Kâbe modeli, tavaf sahnesi |
 | `src/data/` | Gömülü veri: kapılar, dualar, umre ve hac adımları, tren, erişim, `osm/` (3D binalar, hac yerleri, hizmet noktaları), kaynak adları (`refs`), sûre ve Buhârî bölüm adları, `istanbulRail.json`, `makkahBus.json` |
@@ -59,7 +59,7 @@ Projenin kararları ve çalışma kuralları burada; bir karar değişince bu do
 | `src/constants/theme.ts` | Renkler, paletler, yazı ölçeği, aralıklar |
 | `scripts/` | `check-logic.ts` (testler), `smoke.sh` (emülatör), OSM dönüştürücüleri (`ist_rail.py`, `makkah_bus.py`, `hac_sites.py`, `services_osm.py`, `osm3d_encode.py`), `make-sounds.py` |
 | `modules/` | Yerel Expo modülleri: `mataf-translate` (ML Kit çeviri; `isReady`, `prepare`, `translate`; web'de ve Expo Go'da `null`) |
-| `tools/` | `web-shots/` (web ekran görüntüsü), `web-offline/` (web sürümünü internetsiz açılmaya hazırlar: `public/sw.js`), `maplibre/` (gömülü harita sayfası), `icon/` (simge: three.js ile işlenmiş Kâbe), `supabase-test/` (RLS kurallarını yerel Postgres'te deneme) |
+| `tools/` | `web-shots/` (web ekran görüntüsü; `crawl.mjs` bütün ekranları hata, taşma ve dil için tarar), `web-offline/` (web sürümünü internetsiz açılmaya hazırlar: `public/sw.js`), `maplibre/` (gömülü harita sayfası), `icon/` (simge: three.js ile işlenmiş Kâbe), `supabase-test/` (RLS kurallarını yerel Postgres'te deneme) |
 | `supabase/schema.sql`, `docs/` | Veritabanı şeması; `MIMARI.md` (katmanlar, kapı durumu kuralları), `SUPABASE.md` (kurulum), `VERI-KAYNAKLARI.md` (her verinin kaynağı ve lisansı), `OZELLIKLER.md` (özellik envanteri ve dosya yerleri) |
 | `.github/workflows/` | `android-apk`, `ci`, `web-pages` (main'e her gönderimde); `android-smoke`, `osm-fetch` (elle); `supabase-keepalive` (3 günde bir) |
 
@@ -117,7 +117,7 @@ Envanter, dosya yerleri ve özellik başına kararlar `docs/OZELLIKLER.md`'de; b
 ## Şu anki durum
 - Sürüm 0.28.0 (versionCode 41) `claude/modest-davinci-wns5ad` dalında, `main`'e alınmadı; yayında 0.27.0 var. APK: https://github.com/sozerahmethayri-ops/Mataf/releases/download/apk-latest/mataf.apk; web: https://sozerahmethayri-ops.github.io/Mataf/.
 - Doğrulandı (0.28.0, 28.12.2026):
-  - Mantık: 446 test. Supabase şeması ve yetkileri yerel Postgres 16'da.
+  - Mantık: 451 test. Supabase şeması ve yetkileri yerel Postgres 16'da.
   - Web görüntüsü: bütün ekranlar üç dilde, açık ve koyu temada, 320 px genişlikte ve en büyük yazıyla; internetsiz açılış.
   - Emülatör (API 34, dalda): çökme yok; beş kutu ekleniyor ve sayaçları işliyor; 24 vakit alarmı izin sorulmadan tam zamanlı; "Kıldım" uygulama kapalıyken işliyor; Arapçaya geçince uygulama kendini açıp sağdan sola dönüyor; telefon yeniden başlayınca kalıcı bildirim ve alarmlar geri geliyor; harita gömülü kütüphaneyle, Mekke otobüs tarifi (7A) ve mushaf çevirme doğru. Canlı hutbede dil modeli iniyor ve dinleme başlıyor; emülatörde Google hesabı olmadığı için tanıma sonucu görülmedi.
 - Doğrulanmadı: gerçek telefon, Mekke ve Medine'de saha, Samsung ve Xiaomi başlatıcıları.
@@ -157,7 +157,6 @@ Envanter, dosya yerleri ve özellik başına kararlar `docs/OZELLIKLER.md`'de; b
 - Canlı hutbe çevirisi (0.27.0) gerçek telefonda ve camide denenmedi (emülatörde ses yok); Arapça hutbede tanıma ve çevirinin doğruluğu sahada görülmeli. Android 12 ve öncesinde sürekli dinleme yok, her cümleden sonra yeniden başlar (kısa boşluk kaçabilir). Konuşma tanıma için telefonda Google uygulaması ya da "Konuşma Hizmetleri" gerekir.
 - Ana sayfa fotoğrafları (0.26.0) Mekke ve Medine dışında ağdan gelir; Commons bir kopyayı ilk kez üretirken 429 dönebilir, o zaman ve internet yokken gökyüzü çizimi görünür. Hikâyeler hoca kontrolünden geçmedi.
 - Uygulama içi navigasyon (0.25.0) gerçek cihazda ve sahada denenmedi; bulut oturumundan rota sunucusu açılmadığı için web görüntüsünde kuş uçuşu yedeği görüldü. Sesli yönlendirme cihazın metin okuma sesiyle.
-- Kalıcı vakit bildiriminin açık görünümünde çok dar ekranda (320 dp) ilk ve son vakit hücresinin kenarı kesilir; 360 dp ve üstünde sığar.
 
 ## Ortam notları
 - Bulut ortamı "Mataf": ağ sınırlı (paket kayıtları + `mcp.expo.dev`); kurulum betiği `npm ci` çalıştırır. Expo erişim anahtarı yok: `eas` komutları burada çalışmaz (proje sahibi anahtar vermedi, 28.11.2026).

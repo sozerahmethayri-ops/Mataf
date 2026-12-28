@@ -5,7 +5,7 @@ import { useEffect, useState } from 'react';
 import { Platform, Text, View } from 'react-native';
 
 import { HL, pageRange, place, portionText } from '@/components/HatimCard';
-import { Btn, Chip, Header, Screen, SectionTitle, Segmented, T, Toggle } from '@/components/ui';
+import { Btn, Chip, Header, Screen, SectionTitle, Segmented, T, ToggleRow } from '@/components/ui';
 import { C, fs } from '@/constants/theme';
 import { pick, useI18n } from '@/i18n';
 import { count, percent } from '@/i18n/format';
@@ -139,13 +139,7 @@ export default function HatimScreen() {
             </>
           )}
           {Platform.OS !== 'web' && (
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 52 }}>
-              <View style={{ flex: 1, gap: 2 }}>
-                <Text style={T.body}>{pick(L.remind, lg)}</Text>
-                <Text style={T.small}>{pick(L.remindSub, lg)}</Text>
-              </View>
-              <Toggle value={remind} onChange={setReminder} label={pick(L.remind, lg)} />
-            </View>
+            <ToggleRow title={pick(L.remind, lg)} sub={pick(L.remindSub, lg)} value={remind} onChange={setReminder} />
           )}
           <Btn title={pick(L.stop, lg)} kind="secondary" onPress={() => confirm(t, pick(L.stop, lg), { message: pick(L.sure, lg), yes: pick(L.yes, lg), danger: true, onYes: stop })} />
         </>

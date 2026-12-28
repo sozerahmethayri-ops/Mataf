@@ -16,6 +16,7 @@ import { Icon, type IconName } from '@/components/Icon';
 import { PrayerLogCard } from '@/components/PrayerLogCard';
 import { HomeHero } from '@/components/HomeHero';
 import { TesrikNote, tesrikActive } from '@/components/TesrikNote';
+import { a11y } from '@/components/ui';
 import { ZikirCard } from '@/components/ZikirCard';
 import { C, fs, getTextScale, isDark, shadow } from '@/constants/theme';
 import { pick, useI18n } from '@/i18n';
@@ -143,7 +144,7 @@ export default function HomePrayer() {
           <View style={{ paddingTop: insets.top + 10, paddingHorizontal: 16, gap: 8 }} pointerEvents="box-none">
             {/* Yer ve tarih çipleri: sığmazsa tarih alt satıra iner (kesilmez) */}
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-start', justifyContent: 'space-between', gap: 8 }} pointerEvents="box-none">
-              <Pressable onPress={() => setPickOpen((v) => !v)} accessibilityRole="button" accessibilityState={{ expanded: pickOpen }}
+              <Pressable onPress={() => setPickOpen((v) => !v)} {...a11y('button', { expanded: pickOpen })}
                 accessibilityLabel={`${placeLabel}. ${pick(L.change, lg)}`}
                 style={{ minHeight: 44, maxWidth: '100%', paddingHorizontal: 14, borderRadius: 22, flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: sp.glass, borderWidth: 1, borderColor: sp.glassBorder }}>
                 <Icon name={place === 'auto' ? 'locate' : 'pin'} size={14} color={sp.text} />
@@ -160,7 +161,7 @@ export default function HomePrayer() {
                 {(['auto', 'makkah', 'madinah'] as PlaceId[]).map((p) => {
                   const on = p === place;
                   return (
-                    <Pressable key={p} onPress={() => { setPlace(p); setPickOpen(false); }} accessibilityRole="radio" accessibilityState={{ checked: on }}
+                    <Pressable key={p} onPress={() => { setPlace(p); setPickOpen(false); }} {...a11y('radio', { checked: on })}
                       style={{ minHeight: 44, paddingHorizontal: 16, borderRadius: 22, flexDirection: 'row', alignItems: 'center', gap: 5, backgroundColor: on ? '#FFFFFF' : sp.glass, borderWidth: 1, borderColor: on ? '#FFFFFF' : sp.glassBorder }}>
                       {p === 'auto' && <Icon name="locate" size={13} color={on ? '#1D2735' : sp.text} />}
                       <Text style={{ fontSize: fs(14), fontWeight: '700', color: on ? '#1D2735' : sp.text }} numberOfLines={1}>{pick(p === 'auto' ? L.here : L[p], lg)}</Text>
@@ -296,7 +297,7 @@ function Shortcut({ icon, label, onPress, tint }: { icon: IconName; label: strin
     <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={label}
       style={({ pressed }) => ({ flexGrow: 1, flexBasis: '40%', minHeight: 52, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 14, borderRadius: 14, backgroundColor: C.surface, opacity: pressed ? 0.7 : 1 })}>
       <Icon name={icon} size={20} color={tint ?? C.accent} />
-      <Text style={{ flexShrink: 1, fontSize: fs(15), color: tint ?? C.ink, fontWeight: '600' }} numberOfLines={1}>{label}</Text>
+      <Text style={{ flexShrink: 1, paddingVertical: 6, fontSize: fs(15), color: tint ?? C.ink, fontWeight: '600' }} numberOfLines={2}>{label}</Text>
     </Pressable>
   );
 }

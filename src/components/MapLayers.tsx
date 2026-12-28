@@ -6,7 +6,7 @@ import { ScrollView, Text, View } from 'react-native';
 
 import { Icon, type IconName } from '@/components/Icon';
 import type { PlainArea, PlainPin } from '@/components/PlainMap';
-import { IconBtn, Toggle } from '@/components/ui';
+import { IconBtn, ToggleRow } from '@/components/ui';
 import { C, fs, shadow } from '@/constants/theme';
 import { ARAFAT_AREA, HAC_PLACES, HARAM_BOUNDARY, MINA_AREA, NAMIRA_MOSQUE, type LL2 } from '@/data/osm/hacSites';
 import { SERVICES } from '@/data/services';
@@ -147,16 +147,11 @@ export function LayersPanel({ layers, onChange, available, notes, width, maxHeig
       </View>
       <ScrollView contentContainerStyle={{ paddingHorizontal: 12, paddingBottom: 12, gap: 4 }}>
         {available.map((x) => (
-          <View key={x.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 48 }}>
+          <ToggleRow key={x.id} title={pick(x.label, lang)} sub={notes[x.id]} value={layers[x.id]} onChange={(v) => onChange({ ...layers, [x.id]: v })} left={(
             <View style={{ width: 30, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center', backgroundColor: `${x.color}22` }}>
               <Icon name={x.icon} size={16} color={x.color} />
             </View>
-            <View style={{ flex: 1 }}>
-              <Text style={{ fontSize: fs(14), fontWeight: '600', color: C.ink }}>{pick(x.label, lang)}</Text>
-              {notes[x.id] ? <Text style={{ fontSize: fs(12), color: C.muted }}>{notes[x.id]}</Text> : null}
-            </View>
-            <Toggle value={layers[x.id]} onChange={(v) => onChange({ ...layers, [x.id]: v })} label={pick(x.label, lang)} />
-          </View>
+          )} />
         ))}
       </ScrollView>
     </View>

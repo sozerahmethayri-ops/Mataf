@@ -12,7 +12,7 @@ import { Icon, type IconName } from '@/components/Icon';
 import { NeedLocation } from '@/components/NeedLocation';
 import { TransportMap } from '@/components/TransportMap';
 import type { MapSeg } from '@/components/TransportMap.types';
-import { Btn, Card, IconBtn, SearchBox, Segmented, T } from '@/components/ui';
+import { Btn, Card, IconBtn, SearchBox, Segmented, T, a11y } from '@/components/ui';
 import { C, R, fs } from '@/constants/theme';
 import istanbulRail from '@/data/istanbulRail.json';
 import makkahBus from '@/data/makkahBus.json';
@@ -492,7 +492,7 @@ function ItinCard({ it, lang, active, onPress, l, names }: { it: Itinerary; lang
   // MOTIS, koordinatla verilen başlangıç ve hedefi "START" / "END" diye adlandırır
   const nm = (n: string) => names[n] ?? n;
   return (
-    <Pressable onPress={onPress} accessibilityRole="button" accessibilityState={{ selected: active }}
+    <Pressable onPress={onPress} {...a11y('button', { selected: active })}
       style={{ borderWidth: active ? 2 : 1, borderColor: active ? C.accent : C.border, borderRadius: R.lg, padding: 12, gap: 10, backgroundColor: C.bg }}>
       <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 8 }}>
         <Text style={{ fontSize: fs(20), fontWeight: '800', color: C.ink }}>{it.approx ? '≈\u00a0' : ''}{duration(it.minutes, lang)}</Text>

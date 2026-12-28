@@ -6,7 +6,7 @@ import { Pressable, Text, View, useWindowDimensions } from 'react-native';
 
 import { Icon, type IconName } from '@/components/Icon';
 import { CheckDot, LOG_NAMES } from '@/components/PrayerLogCard';
-import { Header, ListRow, Screen, SectionTitle, T, Toggle } from '@/components/ui';
+import { Header, ListRow, Screen, SectionTitle, T, ToggleRow, a11y } from '@/components/ui';
 import { C, fs } from '@/constants/theme';
 import type { ML } from '@/data/sites';
 import { pick, useI18n } from '@/i18n';
@@ -84,7 +84,7 @@ export default function PrayerLogScreen() {
           const due = tt[p] <= now;
           const on = isDone(log, today, p);
           return (
-            <Pressable key={p} disabled={!due} onPress={() => flip(today, p)} accessibilityRole="checkbox" accessibilityState={{ checked: on, disabled: !due }}
+            <Pressable key={p} disabled={!due} onPress={() => flip(today, p)} {...a11y('checkbox', { checked: on, disabled: !due })}
               accessibilityLabel={`${pick(LOG_NAMES[p], lg)}, ${fmtTime(tt[p], loc.tz)}${due ? '' : `, ${pick(L.notYet, lg)}`}`}
               style={({ pressed }) => ({ minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: 12, borderTopWidth: i ? 1 : 0, borderTopColor: C.border, opacity: !due ? 0.55 : pressed ? 0.7 : 1 })}>
               <CheckDot on={on} size={30} />
@@ -117,7 +117,7 @@ export default function PrayerLogScreen() {
                 const due = !isToday || tt[p] <= now;
                 const on = isDone(log, d, p);
                 return (
-                  <Pressable key={p} disabled={!due} onPress={() => flip(d, p)} accessibilityRole="checkbox" accessibilityState={{ checked: on, disabled: !due }}
+                  <Pressable key={p} disabled={!due} onPress={() => flip(d, p)} {...a11y('checkbox', { checked: on, disabled: !due })}
                     accessibilityLabel={`${label}, ${pick(LOG_NAMES[p], lg)}`}
                     style={({ pressed }) => ({ flex: 1, minHeight: 44, alignItems: 'center', justifyContent: 'center', opacity: !due ? 0.35 : pressed ? 0.7 : 1 })}>
                     <CheckDot on={on} size={24} />
@@ -137,10 +137,7 @@ export default function PrayerLogScreen() {
       <Text style={T.muted}>{pick(L.hint, lg)}</Text>
 
       <ListRow title={pick(L.kaza, lg)} subtitle={pick(L.kazaSub, lg)} onPress={() => router.push('/kaza')} left={<Icon name="counter" size={20} color={C.ink2} />} />
-      <View style={{ flexDirection: 'row', alignItems: 'center', minHeight: 52, gap: 12 }}>
-        <Text style={{ flex: 1, fontSize: fs(15), fontWeight: '600', color: C.ink }}>{pick(L.showHome, lg)}</Text>
-        <Toggle value={!hidden} onChange={(v) => setHidden(!v)} label={pick(L.showHome, lg)} />
-      </View>
+      <ToggleRow title={pick(L.showHome, lg)} value={!hidden} onChange={(v) => setHidden(!v)} />
       {widgetPinSupported() && (
         <ListRow title={pick(L.pin, lg)} subtitle={pick(L.pinSub, lg)} onPress={() => pinPrayerWidget('PrayerLogWidget')} left={<Icon name="plus" size={20} color={C.accent} />} />
       )}

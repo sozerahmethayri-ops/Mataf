@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { Pressable, Text, TextInput, View } from 'react-native';
 
 import { Icon } from '@/components/Icon';
-import { Btn, Chip, ChipRow, Header, Screen, Segmented, SectionTitle, T, textDir } from '@/components/ui';
+import { Btn, Chip, ChipRow, Header, Screen, Segmented, SectionTitle, T, a11y, textDir } from '@/components/ui';
 import { C, fs } from '@/constants/theme';
 import { GATES, dist, gateLabel, toLocal, type ML } from '@/data/sites';
 import { pick, useI18n } from '@/i18n';
@@ -101,7 +101,7 @@ export default function ReportScreen() {
         {OPTIONS.map((o) => {
           const on = o.v === status;
           return (
-            <Pressable key={o.v} onPress={() => setStatus(o.v)} accessibilityRole="radio" accessibilityState={{ checked: on }}
+            <Pressable key={o.v} onPress={() => setStatus(o.v)} {...a11y('radio', { checked: on })}
               style={{ width: '48%', flexGrow: 1, minHeight: 52, borderRadius: 14, paddingHorizontal: 10, paddingVertical: 8, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 6, borderWidth: on ? 2 : 1, borderColor: on ? C.accent : C.borderStrong, backgroundColor: on ? C.accentTint : C.bg }}>
               {on && <Icon name="check" size={16} color={C.accent} width={2.6} />}
               <Text style={{ flexShrink: 1, textAlign: 'center', fontSize: fs(15), fontWeight: on ? '700' : '500', color: on ? C.accent : C.ink }}>{t(o.k)}</Text>

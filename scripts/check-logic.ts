@@ -19,7 +19,8 @@ import { DUA_LIB, isQuranRef } from '../src/data/duas';
 import { AFTER, COUNT_NOTE, FREE_NOTE, NIYET_NOTE, PREP, TAWAF_DHIKR, TAWAF_TYPES, ZONES, type DuaText } from '../src/data/tawaf';
 import { OVERPASS_ENDPOINTS, bearingDeg, distanceM, findMosques, parseOverpass, parsePhotonMosques, pickMosques, type El, type Fetcher } from '../src/services/mosques';
 import { PALETTES, colorsFor, contrast, type PaletteId } from '../src/constants/theme';
-import { WIDGET_DAYS, buildLogWidgetProps, buildWidgetProps, noticeCells, widgetMode, widgetNext, withAlpha, widgetPlace, widgetTicks } from '../src/services/widgetProps';
+import { WIDGET_DAYS, buildLogWidgetProps, buildWidgetProps, noticeCells, noticeHead, widgetMode, widgetNext, withAlpha, widgetPlace, widgetTicks } from '../src/services/widgetProps';
+import { ariaState } from '../src/services/ariaState';
 import { hijriText } from '../src/services/hijri';
 import { ARAFAT_AREA, HAC_PLACES, NAMIRA_MOSQUE } from '../src/data/osm/hacSites';
 import { MEMBER_COLORS, colorFor, freshness, inviteText, isValidCode, makeCode, normalizeCode, shouldSend, sortMembers, type GroupMember } from '../src/services/groupLogic';
@@ -802,6 +803,25 @@ async function addressChecks() {
   // Kalıcı bildirimdeki vakit hücreleri
   const narrow = noticeCells(320, 1);
   ok(noticeCells(360, 1).cols === 6 && noticeCells(411, 1).cols === 6 && narrow.cols === 3 && narrow.cell * 3 <= 220 && noticeCells(411, 1.3).cols === 3, 'kalıcı bildirim: dar ekranda ve büyük yazıda vakitler iki satır');
+  // Üst satır: sayaç hiçbir ekranda ve yazı boyunda kesilmez; yer olan telefonda yazı tam kalır
+  const headOf = (names: string[], left: string, tomorrow: string) => (w: number, k = 1) => noticeHead({ names, left, tomorrow }, w, k);
+  const trHead = headOf(['İmsak', 'Güneş', 'Öğle', 'İkindi', 'Akşam', 'Yatsı'], '{p} vaktine kalan', 'yarın');
+  const enHead = headOf(['Fajr', 'Sunrise', 'Dhuhr', 'Asr', 'Maghrib', 'Isha'], 'Time until {p}', 'tomorrow');
+  const arHead = headOf(['الفجر', 'الشروق', 'الظهر', 'العصر', 'المغرب', 'العشاء'], 'المتبقي على {p}', 'غدًا');
+  const heads = [trHead, enHead, arHead];
+  ok(heads.every((h) => h(411).head === 2 && h(411).size === 24 && h(384).headOpen === 2 && h(360).head >= 1), 'kalıcı bildirim: normal telefonda "… vaktine kalan" ve büyük sayaç');
+  ok(heads.every((h) => h(320).head === 0 && h(320).size === 24 && h(320).headOpen >= 1), 'kalıcı bildirim: dar ekranda kapalıyken yalnız ad ve saat, sayaç tam');
+  ok(heads.every((h) => [320, 360, 384, 411].every((w) => [1, 1.15, 1.3, 1.5].every((k) => {
+    const x = h(w, k);
+    const least = (side: number, size: number) => (side ? 96 : 42) * k + size * 4 * k + 8;
+    return least(x.head, x.size) <= w - 138 && least(x.headOpen, x.sizeOpen) <= w - 101 && x.headOpen >= x.head;
+  }))), 'kalıcı bildirim: büyük yazıda da ad, saat ve saatli sayaç yan yana sığar');
+  ok(hijriText(new Date(2026, 11, 28), 'en').endsWith(' AH') && /\d{4}$/.test(hijriText(new Date(2026, 11, 28), 'en', false)) && /\d{4}$/.test(hijriText(new Date(2026, 11, 28), 'ar', false)), 'kutu: hicrî yılın eki yazılmaz, tarih "1448…" diye kesilmez');
+  // Ekran okuyucu: web'de (iPhone) seçili, işaretli ve açık durumu aria-* ile gider
+  const aria = (role: Parameters<typeof ariaState>[0], s: Parameters<typeof ariaState>[1]) => JSON.stringify(ariaState(role, s));
+  ok(aria('button', { selected: true }) === '{"aria-pressed":true}' && aria('button', { expanded: false }) === '{"aria-expanded":false}' && aria('tab', { selected: false }) === '{"aria-selected":false}'
+    && aria('radio', { selected: true }) === '{"aria-checked":true}' && aria('switch', { checked: false }) === '{"aria-checked":false}' && aria('checkbox', { checked: true, disabled: true }) === '{"aria-checked":true,"aria-disabled":true}'
+    && aria(undefined, { selected: true }) === '{}', 'ekran okuyucu: web karşılığı role göre');
 }
 
 async function transitChecks() {

@@ -5,7 +5,7 @@ import { Text, TextInput, View } from 'react-native';
 import { BarChart } from '@/components/BarChart';
 import { Icon } from '@/components/Icon';
 import { LOG_NAMES } from '@/components/PrayerLogCard';
-import { Btn, Card, Header, IconBtn, NO_OUTLINE, Screen, SectionTitle, Segmented, T, Toggle } from '@/components/ui';
+import { Btn, Card, Header, IconBtn, NO_OUTLINE, Screen, SectionTitle, Segmented, T, ToggleRow } from '@/components/ui';
 import { C, fs } from '@/constants/theme';
 import type { T3 } from '@/data/umre';
 import { pick, useI18n } from '@/i18n';
@@ -132,10 +132,7 @@ export default function KazaScreen() {
             <BarChart data={week} width={w} color={C.green} label={pick(L.week, lang)} />
           </View>
 
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 44 }}>
-            <Text style={[T.body, { flex: 1 }]}>{pick(L.vitir, lang)}</Text>
-            <Toggle value={s.vitir} onChange={(v) => setS({ vitir: v })} label={pick(L.vitir, lang)} />
-          </View>
+          <ToggleRow title={pick(L.vitir, lang)} value={s.vitir} onChange={(v) => setS({ vitir: v })} />
         </>
       )}
 

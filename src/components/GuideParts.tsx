@@ -7,7 +7,7 @@ import { IHRAM_RULES, RULES_NOTE, type T3 } from '@/data/umre';
 import { pick, useI18n } from '@/i18n';
 import { confirm } from '@/services/dialog';
 import { Icon, type IconName } from './Icon';
-import { Card, T } from './ui';
+import { Card, T, a11y } from './ui';
 
 const L = {
   rules: { tr: 'İhram yasakları ve cezaları', en: 'Ihram restrictions and penalties', ar: 'محظورات الإحرام وكفاراتها' },
@@ -44,7 +44,7 @@ export function Collapse({ title, icon, tint, color = C.accent, children }: { ti
   const [open, setOpen] = useState(false);
   return (
     <>
-      <Pressable onPress={() => setOpen((v) => !v)} accessibilityRole="button" accessibilityState={{ expanded: open }}
+      <Pressable onPress={() => setOpen((v) => !v)} {...a11y('button', { expanded: open })}
         style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 52, padding: 14, borderRadius: 16, backgroundColor: tint }}>
         <Icon name={icon} size={20} color={color} />
         <Text style={{ flex: 1, fontSize: fs(15), fontWeight: '700', color: C.ink }}>{title}</Text>

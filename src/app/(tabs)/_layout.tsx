@@ -10,6 +10,7 @@ import { Platform, Pressable, Text, View, useWindowDimensions } from 'react-nati
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Icon, type IconName } from '@/components/Icon';
+import { a11y } from '@/components/ui';
 import { C, fs } from '@/constants/theme';
 import { pick, useI18n } from '@/i18n';
 import { useTheme } from '@/services/ThemeContext';
@@ -33,7 +34,7 @@ function BottomBar({ state, descriptors, emitter, navigateToTab, webRtl, icons }
   const longest = Math.max(...state.routes.map((r) => titleOf(r).length));
   const size = Math.min(fs(11), (width / state.routes.length - 4) / (longest * 0.58) / fontScale);
   return (
-    <View style={{ direction: webRtl ? 'rtl' : undefined, flexDirection: 'row', backgroundColor: C.bg, borderTopWidth: 1, borderTopColor: C.border, paddingBottom: Math.max(insets.bottom, 6), paddingTop: 6 }}>
+    <View accessibilityRole="tablist" style={{ direction: webRtl ? 'rtl' : undefined, flexDirection: 'row', backgroundColor: C.bg, borderTopWidth: 1, borderTopColor: C.border, paddingBottom: Math.max(insets.bottom, 6), paddingTop: 6 }}>
       {state.routes.map((route, i) => {
         const on = state.index === i;
         const label = titleOf(route);
@@ -42,7 +43,7 @@ function BottomBar({ state, descriptors, emitter, navigateToTab, webRtl, icons }
           if (!on && !e.defaultPrevented) navigateToTab(route.key);
         };
         return (
-          <Pressable key={route.key} onPress={go} accessibilityRole="tab" accessibilityState={{ selected: on }} accessibilityLabel={label}
+          <Pressable key={route.key} onPress={go} {...a11y('tab', { selected: on })} accessibilityLabel={label}
             style={{ flex: 1, alignItems: 'center', gap: 3, paddingVertical: 4 }}>
             <Icon name={icons[route.name] ?? 'grid'} size={22} color={on ? C.accent : C.muted} width={on ? 2.1 : 1.9} />
             <Text style={{ fontSize: size, fontWeight: on ? '700' : '600', color: on ? C.accent : C.muted }} numberOfLines={1}>{label}</Text>

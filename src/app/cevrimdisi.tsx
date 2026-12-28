@@ -4,7 +4,7 @@ import { useState, type ReactNode } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
 import { Icon, type IconName } from '@/components/Icon';
-import { Btn, Card, Header, IconBtn, Screen, T } from '@/components/ui';
+import { Btn, Card, Header, IconBtn, Screen, T, a11y } from '@/components/ui';
 import { C, fs } from '@/constants/theme';
 import { TRANSLIT } from '@/data/quranEditions';
 import type { T3 } from '@/data/umre';
@@ -121,7 +121,7 @@ export default function OfflineScreen() {
           {block('maps', 'map', L.mapsSub, (
             <View>
               {AREAS.map((a) => (
-                <Pressable key={a.id} disabled={!!job.part} onPress={() => setAreas((s) => ({ ...s, [a.id]: !s[a.id] }))} accessibilityRole="checkbox" accessibilityState={{ checked: areas[a.id], disabled: !!job.part }}
+                <Pressable key={a.id} disabled={!!job.part} onPress={() => setAreas((s) => ({ ...s, [a.id]: !s[a.id] }))} {...a11y('checkbox', { checked: areas[a.id], disabled: !!job.part })}
                   style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 44, paddingVertical: 4 }}>
                   <View style={{ width: 24, height: 24, borderRadius: 6, borderWidth: 2, borderColor: areas[a.id] ? C.accent : C.borderStrong, backgroundColor: areas[a.id] ? C.accent : 'transparent', alignItems: 'center', justifyContent: 'center' }}>
                     {areas[a.id] && <Icon name="check" size={14} color={C.onAccent} width={3} />}

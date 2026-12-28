@@ -60,20 +60,45 @@ const PrayerNotification = createCustomNotification<PrayerWidgetProps>('PrayerNo
   const fallback = Math.floor(mins / 60) + ':' + (mins % 60 < 10 ? '0' : '') + (mins % 60);
   const label = (props.left || '{p}').replace('{p}', names[pi]);
 
-  // Üst satır: "Akşam vaktine kalan" + yer; altında ad ve saat; sağda büyük sayaç
-  const head = (
+  // Üst satır: solda "Akşam vaktine kalan" ve "Akşam 14:47", sağda sayaç. Yer darsa sol yazı kısalır, sayaç kesilmez;
+  // hangisinin sığdığını uygulama hesaplar (noticeHead: 2 tam, 1 "yarın"sız, 0 yalnız ad ve saat)
+  const short = (
+    <Column>
+      <Text color={accent} maxLines={1} style={{ fontSize: 12, fontWeight: 'bold' }}>{names[pi]}</Text>
+      <Text color={ink} maxLines={1} style={{ fontSize: 16, fontWeight: 'bold' }}>{day.t[pi]}</Text>
+    </Column>
+  );
+  const plain = (
+    <Column>
+      <Text color={accent} maxLines={1} style={{ fontSize: 12, fontWeight: 'bold' }}>{label}</Text>
+      <Text color={ink} maxLines={1} style={{ fontSize: 16, fontWeight: 'bold' }}>{names[pi] + ' ' + day.t[pi]}</Text>
+    </Column>
+  );
+  const full = tomorrow && props.tomorrow ? (
+    <Column>
+      <Text color={accent} maxLines={1} style={{ fontSize: 12, fontWeight: 'bold' }}>{label}</Text>
+      <Row verticalAlignment="center">
+        <Text color={ink} maxLines={1} style={{ fontSize: 16, fontWeight: 'bold' }}>{names[pi] + ' ' + day.t[pi]}</Text>
+        <Spacer modifiers={[width(4)]} />
+        <Text color={muted} maxLines={1} style={{ fontSize: 11 }}>{props.tomorrow}</Text>
+      </Row>
+    </Column>
+  ) : plain;
+  const collapsed = (
     <Row verticalAlignment="center" modifiers={[fillMaxWidth()]}>
-      <Column>
-        <Text color={accent} maxLines={1} style={{ fontSize: 12, fontWeight: 'bold' }}>{label}</Text>
-        <Row verticalAlignment="center">
-          <Text color={ink} maxLines={1} style={{ fontSize: 16, fontWeight: 'bold' }}>{names[pi] + ' ' + day.t[pi]}</Text>
-          {tomorrow && props.tomorrow ? <Spacer modifiers={[width(4)]} /> : null}
-          {tomorrow && props.tomorrow ? <Text color={muted} maxLines={1} style={{ fontSize: 11 }}>{props.tomorrow}</Text> : null}
-        </Row>
-      </Column>
+      {props.head === 0 ? short : props.head === 1 ? plain : full}
       <Spacer modifiers={[width(8)]} />
       <Box contentAlignment="centerEnd" modifiers={[fillMaxWidth()]}>
-        <Countdown countdownTo={target} color={ink} maxLines={1} style={{ fontSize: 24, fontWeight: 'bold', textAlign: 'end' }}>{fallback}</Countdown>
+        <Countdown countdownTo={target} color={ink} maxLines={1} style={{ fontSize: props.size || 24, fontWeight: 'bold', textAlign: 'end' }}>{fallback}</Countdown>
+      </Box>
+    </Row>
+  );
+  const head = (
+    <Row verticalAlignment="center" modifiers={[fillMaxWidth()]}>
+      {props.headOpen === 0 ? short : props.headOpen === 1 ? plain : full}
+      <Spacer modifiers={[width(8)]} />
+      <Box contentAlignment="centerEnd" modifiers={[fillMaxWidth()]}>
+        <Countdown countdownTo={target} color={ink} maxLines={1} style={{ fontSize: props.sizeOpen || 24, fontWeight: 'bold', textAlign: 'end' }}>{fallback}</Countdown>
       </Box>
     </Row>
   );
@@ -102,7 +127,7 @@ const PrayerNotification = createCustomNotification<PrayerWidgetProps>('PrayerNo
   const foot = (props.place || 'MATAF') + ' · ' + (day.h || day.d);
 
   return {
-    collapsed: head,
+    collapsed,
     expanded: (
       <Column modifiers={[fillMaxWidth()]}>
         {head}

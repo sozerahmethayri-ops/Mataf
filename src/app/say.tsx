@@ -1,7 +1,6 @@
 // Sa'y sayacı: Safâ–Merve arası 7 şavt. Mes'a'daysanız GPS ile kendiliğinden sayar, her zaman elle düzeltilebilir.
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Haptics from 'expo-haptics';
-import { useKeepAwake } from 'expo-keep-awake';
 import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { Platform, ScrollView, Text, View } from 'react-native';
@@ -27,6 +26,7 @@ import { saveItem } from '@/services/storage';
 import { markUmreStep } from '@/services/umreProgress';
 import { usePersisted } from '@/services/usePersisted';
 import { duaSpeech, playSequence, stopVoice, type SpeechItem } from '@/services/voice';
+import { useAwake } from '@/services/useAwake';
 
 type Lang = 'tr' | 'en' | 'ar';
 type Phase = 'prep' | 'active' | 'done';
@@ -99,7 +99,7 @@ const SAVE_KEY = 'say:session';
 const now = () => Date.now();
 
 export default function SayScreen() {
-  useKeepAwake();
+  useAwake();
   const { lang } = useI18n();
   const lg = lang as Lang;
   const insets = useSafeAreaInsets();

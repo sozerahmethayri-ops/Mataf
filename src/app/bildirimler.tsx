@@ -8,7 +8,7 @@ import { AppState, Linking, Platform, Pressable, Text, View } from 'react-native
 
 import { playAdhan, stopAdhan } from '@/components/AdhanHost';
 import { Icon } from '@/components/Icon';
-import { Btn, Card, Chip, Header, Screen, SectionTitle, Segmented, T, Toggle } from '@/components/ui';
+import { Btn, Card, Chip, Header, Screen, SectionTitle, Segmented, T, ToggleRow, a11y } from '@/components/ui';
 import { C } from '@/constants/theme';
 import { pick, useI18n } from '@/i18n';
 import { count, dateText, duration } from '@/i18n/format';
@@ -212,23 +212,11 @@ function NotificationSettings() {
       <Header back title={l('title')} />
 
       <Card style={{ gap: 6 }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-          <Icon name="bell" color={prefs.enabled ? C.accent : C.muted} />
-          <View style={{ flex: 1 }}>
-            <Text style={[T.body, { fontWeight: '700' }]}>{l('enable')}</Text>
-            <Text style={T.small}>{l('enableSub')}</Text>
-          </View>
-          <Toggle value={prefs.enabled} onChange={(v) => setPrefs({ enabled: v })} label={l('enable')} />
-        </View>
+        <ToggleRow title={l('enable')} sub={l('enableSub')} value={prefs.enabled} onChange={(v) => setPrefs({ enabled: v })}
+          left={<Icon name="bell" color={prefs.enabled ? C.accent : C.muted} />} />
         {Platform.OS === 'android' && (
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingTop: 8 }}>
-            <Icon name="clock" color={prefs.ongoing ? C.accent : C.muted} />
-            <View style={{ flex: 1 }}>
-              <Text style={[T.body, { fontWeight: '700' }]}>{l('ongoing')}</Text>
-              <Text style={T.small}>{l('ongoingSub')}</Text>
-            </View>
-            <Toggle value={prefs.ongoing} onChange={(v) => { setPrefs({ ongoing: v }); void setOngoingPrayer(v); }} label={l('ongoing')} />
-          </View>
+          <ToggleRow title={l('ongoing')} sub={l('ongoingSub')} value={prefs.ongoing} onChange={(v) => { setPrefs({ ongoing: v }); void setOngoingPrayer(v); }}
+            left={<Icon name="clock" color={prefs.ongoing ? C.accent : C.muted} />} />
         )}
         {status && !status.ok && status.reason === 'permission' && (
           <View style={{ gap: 8 }}>
@@ -262,10 +250,7 @@ function NotificationSettings() {
             <Chip key={m} label={m ? duration(m, lg) : l('none')} active={prefs.before === m} onPress={() => setPrefs({ before: m })} />
           ))}
         </View>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-          <Text style={[T.body, { flex: 1 }]}>{l('atTime')}</Text>
-          <Toggle value={prefs.atTime} onChange={(v) => setPrefs({ atTime: v })} label={l('atTime')} />
-        </View>
+        <ToggleRow title={l('atTime')} value={prefs.atTime} onChange={(v) => setPrefs({ atTime: v })} />
 
         <SectionTitle>{l('which')}</SectionTitle>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
@@ -275,21 +260,8 @@ function NotificationSettings() {
         </View>
         <Text style={T.small}>{l('sunriseNote')}</Text>
 
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-          <View style={{ flex: 1, gap: 2 }}>
-            <Text style={T.body}>{l('special')}</Text>
-            <Text style={T.small}>{l('specialSub')}</Text>
-          </View>
-          <Toggle value={prefs.special} onChange={(v) => setPrefs({ special: v })} label={l('special')} />
-        </View>
-
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-          <View style={{ flex: 1, gap: 2 }}>
-            <Text style={T.body}>{l('friday')}</Text>
-            <Text style={T.small}>{l('fridaySub')}</Text>
-          </View>
-          <Toggle value={prefs.friday} onChange={(v) => setPrefs({ friday: v })} label={l('friday')} />
-        </View>
+        <ToggleRow title={l('special')} sub={l('specialSub')} value={prefs.special} onChange={(v) => setPrefs({ special: v })} />
+        <ToggleRow title={l('friday')} sub={l('fridaySub')} value={prefs.friday} onChange={(v) => setPrefs({ friday: v })} />
 
         <SectionTitle>{l('sound')}</SectionTitle>
         <View style={{ borderWidth: 1, borderColor: C.border, borderRadius: 16, overflow: 'hidden' }}>
@@ -297,7 +269,7 @@ function NotificationSettings() {
             const on = prefs.sound === s.id;
             const src = PREVIEW[s.id];
             return (
-              <Pressable key={s.id} onPress={() => setPrefs({ sound: s.id })} accessibilityRole="radio" accessibilityState={{ selected: on }}
+              <Pressable key={s.id} onPress={() => setPrefs({ sound: s.id })} {...a11y('radio', { selected: on })}
                 style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 14, minHeight: 52, borderTopWidth: i ? 1 : 0, borderColor: C.border, backgroundColor: pressed ? C.surface : C.bg })}>
                 <View style={{ width: 22, height: 22, borderRadius: 11, borderWidth: 2, borderColor: on ? C.accent : C.borderStrong, alignItems: 'center', justifyContent: 'center' }}>
                   {on && <View style={{ width: 12, height: 12, borderRadius: 6, backgroundColor: C.accent }} />}
@@ -332,10 +304,7 @@ function NotificationSettings() {
                 <Btn title={l('change')} kind="secondary" style={{ flex: 1 }} onPress={pickAdhan} />
                 <Btn title={l('remove')} kind="secondary" style={{ flex: 1 }} onPress={removeAdhan} />
               </View>
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-                <Text style={[T.body, { flex: 1 }]}>{l('playAdhan')}</Text>
-                <Toggle value={prefs.playAdhan} onChange={(v) => setPrefs({ playAdhan: v })} label={l('playAdhan')} />
-              </View>
+              <ToggleRow title={l('playAdhan')} value={prefs.playAdhan} onChange={(v) => setPrefs({ playAdhan: v })} />
             </>
           ) : (
             <Btn title={l('pick')} icon="plus" onPress={pickAdhan} />

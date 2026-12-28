@@ -8,7 +8,7 @@ import { HaramScene } from '@/components/HaramScene';
 import { OnlineMap } from '@/components/OnlineMap';
 import { Icon } from '@/components/Icon';
 import { LayersPanel, useMapLayers } from '@/components/MapLayers';
-import { Btn, Chip, ChipRow, IconBtn, STATUS_TONE, T } from '@/components/ui';
+import { Btn, Chip, ChipRow, IconBtn, STATUS_TONE, T, a11y } from '@/components/ui';
 import { C, shadow, fs } from '@/constants/theme';
 import { ANCHORS, DESTINATIONS, GATES, dist, gateLabel, toLatLng, type City, type Pt } from '@/data/sites';
 import { pick, useI18n, useLayoutRtl } from '@/i18n';
@@ -174,19 +174,19 @@ export default function MapScreen({ back = false }: { back?: boolean } = {}) {
         <View style={[{ flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 52, paddingStart: back ? 4 : 16, paddingEnd: 4, borderRadius: 26, backgroundColor: C.bg }, shadow]}>
           {back ? <IconBtn name="back" label={t('common.back')} tint={C.bg} onPress={goBack} /> : <Icon name="search" color={C.muted} />}
           <Pressable style={{ flex: 1, minHeight: 44, justifyContent: 'center' }} onPress={() => router.push('/arama')} accessibilityRole="search">
-            <Text style={{ fontSize: fs(15), color: C.muted }} numberOfLines={1}>{t('map.search')}</Text>
+            <Text style={{ fontSize: Math.min(fs(15), 17), color: C.muted }} numberOfLines={1}>{t('map.search')}</Text>
           </Pressable>
           <Pressable onPress={() => router.push('/cami')} accessibilityRole="button" accessibilityLabel={pick(L.nearest, lang)}
             style={{ flexDirection: 'row', alignItems: 'center', gap: 5, minHeight: 44, paddingHorizontal: 13, borderRadius: 22, backgroundColor: C.green }}>
             <Icon name="pin" size={16} color="#FFFFFF" />
-            <Text style={{ fontSize: fs(13), fontWeight: '700', color: '#FFFFFF' }}>{pick(L.mosque, lang)}</Text>
+            <Text style={{ fontSize: Math.min(fs(13), 15.5), fontWeight: '700', color: '#FFFFFF' }}>{pick(L.mosque, lang)}</Text>
           </Pressable>
           <IconBtn name="settings" label={t('settings.title')} tint={C.accentTint} color={C.accent} onPress={() => router.push('/ayarlar')} />
         </View>
         <ChipRow bleed={12}>
           <View style={[{ flexDirection: 'row', borderRadius: 22, backgroundColor: C.bg }, shadow]}>
             {(['here', 'makkah', 'madinah'] as const).map((c) => (
-              <Pressable key={c} onPress={() => pickView(c)} accessibilityRole="button" accessibilityState={{ selected: view === c }}
+              <Pressable key={c} onPress={() => pickView(c)} {...a11y('button', { selected: view === c })}
                 style={{ minHeight: 44, paddingHorizontal: 14, borderRadius: 22, justifyContent: 'center', backgroundColor: view === c ? C.ink : 'transparent' }}>
                 <Text style={{ fontSize: fs(13.5), fontWeight: view === c ? '700' : '500', color: view === c ? C.onInk : C.muted }}>{c === 'here' ? pick(L.here, lang) : t(c === 'makkah' ? 'city.makkah' : 'city.madinah')}</Text>
               </Pressable>

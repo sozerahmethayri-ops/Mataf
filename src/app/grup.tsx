@@ -10,7 +10,7 @@ import { Icon } from '@/components/Icon';
 import { NeedLocation } from '@/components/NeedLocation';
 import { OnlineMap } from '@/components/OnlineMap';
 import type { PlainPin } from '@/components/PlainMap';
-import { Btn, Card, Header, SectionTitle, T, Toggle, ago, textDir } from '@/components/ui';
+import { Btn, Card, Header, SectionTitle, T, ToggleRow, a11y, ago, textDir } from '@/components/ui';
 import { C, fs } from '@/constants/theme';
 import { ANCHORS } from '@/data/sites';
 import type { T3 } from '@/data/umre';
@@ -197,11 +197,7 @@ function GroupView() {
         )}
         {!here && <NeedLocation denied={denied} why={pick(L.why, lang)} />}
         <Card style={{ gap: 6 }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 44 }}>
-            <Text style={[T.body, { flex: 1, fontWeight: '600' }]}>{pick(L.sharing, lang)}</Text>
-            <Toggle value={grp.st.sharing} onChange={grp.setSharing} label={pick(L.sharing, lang)} />
-          </View>
-          <Text style={T.muted}>{pick(L.sharingSub, lang)}</Text>
+          <ToggleRow title={pick(L.sharing, lang)} sub={pick(L.sharingSub, lang)} value={grp.st.sharing} onChange={grp.setSharing} />
           {!demo && grp.st.sharing && grp.lastSent && <Text style={T.small}>{pick(L.sent, lang).replace('{t}', ago(grp.lastSent, t, lang))}</Text>}
           {status && <Text style={[T.muted, { color: C.closed }]}>{status}</Text>}
         </Card>
@@ -214,7 +210,7 @@ function GroupView() {
           const tappable = !!at && !m.me;
           return (
             <View key={m.userId} style={{ borderRadius: 14, borderWidth: active ? 1.5 : 1, borderColor: active ? C.accent : C.border }}>
-              <Pressable onPress={tappable ? () => setSel(active ? null : m.userId) : undefined} accessibilityRole={tappable ? 'button' : undefined} accessibilityState={{ selected: active }}
+              <Pressable onPress={tappable ? () => setSel(active ? null : m.userId) : undefined} {...a11y(tappable ? 'button' : undefined, { selected: active })}
                 style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12 }}>
                 <View style={{ width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: m.color }}>
                   <Text style={{ color: '#FFFFFF', fontWeight: '800', fontSize: 15 }}>{capital(nameOf(m).slice(0, 1), lang)}</Text>

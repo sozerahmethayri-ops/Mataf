@@ -193,6 +193,18 @@ tapText "Zümrüt|Emerald" || tap 545 380; step "31-palet-zumrut" 4
 tapText "Açık|Light" || tap 200 230; step "32-tema-acik" 4
 open harita; step "33-harita-tema" 8
 
+# Aç/kapat satırı (0.28.0): küçük anahtara değil satırın yazısına dokununca değişmeli, ikinci dokunuş geri almalı
+haptics="(Titreşim|Haptics)[^\"]*"
+switchOn() { ui; grep -oE "<node [^>]*content-desc=\"$haptics\"[^>]*>" smoke/ui.xml | head -1 | grep -oE ' checked="(true|false)"' | grep -oE 'true|false'; }
+c0=yok; c1=yok; c2=yok
+open ayarlar; sleep 5
+if at=$(seekText "$haptics"); then
+  c0=$(switchOn); adb shell input tap $(( W * 25 / 100 )) "${at#* }"; sleep 2
+  c1=$(switchOn); adb shell input tap $(( W * 25 / 100 )) "${at#* }"; sleep 2
+  c2=$(switchOn); shot "34-ac-kapat"
+fi
+echo "aç/kapat satırı: önce ${c0:-yok}, dokununca ${c1:-yok}, yeniden ${c2:-yok}" >> smoke/status.txt
+
 # Dil Arapça olunca uygulama kendini yeniden başlatır ve düzen sağdan sola döner (0.28.0). Yön, dil seçicideki
 # "Türkçe"nin yerinden anlaşılır: soldan sağa düzende solda, sağdan sola düzende sağda durur.
 ar=hayır; yon=bilinmiyor
@@ -238,6 +250,17 @@ k2=$(notifs)
 echo "kıldım: süreç kapatıldı $killed, bildirim önce $k1, düğme $kt, sonra $k2, görev $(adb logcat -d | grep -c 'arka planda işlendi')" >> smoke/status.txt
 shot "61-kildim-sonra"
 adb shell cmd statusbar collapse || true
+
+# Kalıcı bildirim geniş ekranda (0.28.0): emülatör 320 dp, telefonların çoğu 360–411 dp. Ekran geçici büyütülür;
+# bildirim yeni ene göre yazılmalı ("… vaktine kalan"), sayaç hiçbirinde kesilmemeli
+for g in 360x720 411x823; do
+  adb shell wm size "$g"; sleep 3
+  open "vakitler"; sleep 10
+  adb shell input keyevent KEYCODE_HOME; sleep 2
+  adb shell cmd statusbar expand-notifications; sleep 3; shot "63-bildirim-${g%x*}"
+  adb shell cmd statusbar collapse || true; sleep 1
+done
+adb shell wm size reset; sleep 2
 
 adb logcat -d > smoke/logcat.txt
 

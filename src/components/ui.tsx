@@ -1,14 +1,22 @@
 import { useState, type ReactNode } from 'react';
-import { ActivityIndicator, I18nManager, Platform, Pressable, ScrollView, Switch, Text, TextInput, View, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
+import { ActivityIndicator, I18nManager, Platform, Pressable, ScrollView, Switch, Text, TextInput, View, type AccessibilityRole, type AccessibilityState, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { C, R, S, fs, fsAr, onThemeChange, shadow } from '@/constants/theme';
 import { useI18n } from '@/i18n';
 import { count, duration } from '@/i18n/format';
 import type { Key, Lang } from '@/i18n/strings';
+import { ariaState } from '@/services/ariaState';
 import { goBack } from '@/services/goBack';
 import type { ShownStatus } from '@/services/reports';
 import { Icon, type IconName } from './Icon';
+
+/**
+ * Ekran okuyucu için rol ve durum (seçili, işaretli, açık): `<Pressable {...a11y('radio', { selected: on })}>`.
+ * Telefonda `accessibilityState`, web'de `aria-*` (services/ariaState.ts); doğrudan `accessibilityState` yazma.
+ */
+export const a11y = (role: AccessibilityRole | undefined, state: AccessibilityState) =>
+  (Platform.OS === 'web' ? { accessibilityRole: role, ...ariaState(role, state) } : { accessibilityRole: role, accessibilityState: state });
 
 export function Screen({ children, scroll = true, pad = true, style }: { children: ReactNode; scroll?: boolean; pad?: boolean; style?: StyleProp<ViewStyle> }) {
   // Alttaki gezinme çubuğu (Android'de üç düğme, 48 px) son satırın üstüne binmesin
@@ -82,7 +90,7 @@ export function TextBtn({ title, icon, onPress, color = C.ink2, style }: { title
 
 export function Chip({ label, active, onPress, dot }: { label: string; active?: boolean; onPress?: () => void; dot?: string }) {
   return (
-    <Pressable accessibilityRole="button" accessibilityState={{ selected: !!active }} onPress={onPress} hitSlop={4}
+    <Pressable {...a11y('button', { selected: !!active })} onPress={onPress} hitSlop={4}
       style={[{ minHeight: 44, paddingHorizontal: 16, paddingVertical: 6, borderRadius: 22, flexDirection: 'row', alignItems: 'center', gap: 6 }, active ? { backgroundColor: C.accent } : { backgroundColor: C.bg, borderWidth: 1, borderColor: C.borderStrong }]}>
       {dot && <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: active ? C.onAccent : dot }} />}
       <Text style={{ flexShrink: 1, fontSize: fs(13.5), fontWeight: active ? '700' : '500', color: active ? C.onAccent : C.ink }}>{label}</Text>
@@ -118,12 +126,24 @@ export function Card({ children, style, tint }: { children: ReactNode; style?: S
   return <View style={[{ padding: S.lg, borderRadius: R.lg, backgroundColor: tint ?? C.bg, borderWidth: tint ? 0 : 1, borderColor: C.border, gap: S.sm }, style]}>{children}</View>;
 }
 
-/** Açma/kapama düğmesi: telefonda ve web önizlemesinde aynı renkler. */
-export function Toggle({ value, onChange, label }: { value: boolean; onChange: (v: boolean) => void; label: string }) {
+/**
+ * Aç/kapat satırı: satırın her yeri dokunulur, küçük anahtarı tutturmak gerekmez (0.28.0). `sub` açıklama, `left` simge.
+ * Anahtar yalnız görüntüdür; dokunuşu ve ekran okuyucuyu satır karşılar.
+ */
+export function ToggleRow({ title, sub, value, onChange, left, style }: { title: string; sub?: string; value: boolean; onChange: (v: boolean) => void; left?: ReactNode; style?: StyleProp<ViewStyle> }) {
   const web = Platform.OS === 'web' ? ({ activeThumbColor: '#FFFFFF', activeTrackColor: C.accent } as object) : {};
   return (
-    <Switch value={value} onValueChange={onChange} accessibilityLabel={label}
-      trackColor={{ true: C.accent, false: C.borderStrong }} thumbColor="#FFFFFF" ios_backgroundColor={C.borderStrong} {...web} />
+    <Pressable onPress={() => onChange(!value)} accessibilityLabel={sub ? `${title}. ${sub}` : title} {...a11y('switch', { checked: value })}
+      style={({ pressed }) => [{ minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: S.md, paddingVertical: 4, opacity: pressed ? 0.7 : 1 }, style]}>
+      {left}
+      <View style={{ flex: 1, gap: 2 }}>
+        <Text style={{ fontSize: fs(15), fontWeight: '600', color: C.ink }}>{title}</Text>
+        {sub ? <Text style={T.small}>{sub}</Text> : null}
+      </View>
+      <View style={{ pointerEvents: 'none' }} aria-hidden {...(Platform.OS === 'web' ? { inert: true } : null)}>
+        <Switch value={value} trackColor={{ true: C.accent, false: C.borderStrong }} thumbColor="#FFFFFF" ios_backgroundColor={C.borderStrong} {...web} />
+      </View>
+    </Pressable>
   );
 }
 
@@ -137,7 +157,7 @@ export function Segmented<V extends string>({ value, options, onChange }: { valu
       {options.map((o) => {
         const on = o.value === value;
         return (
-          <Pressable key={o.value} accessibilityRole="button" accessibilityState={{ selected: on }} onPress={() => onChange(o.value)}
+          <Pressable key={o.value} {...a11y('button', { selected: on })} onPress={() => onChange(o.value)}
             style={[{ flex: 1, minHeight: 44, borderRadius: 10, paddingHorizontal: 4, paddingVertical: 6, alignItems: 'center', justifyContent: 'center' }, on && { backgroundColor: C.bg, ...shadow, shadowOpacity: 0.08, elevation: 1 }]}>
             <Text style={{ fontSize: fs(13.5), fontWeight: on ? '700' : '600', color: on ? C.accent : C.muted, textAlign: 'center' }}>{o.label}</Text>
           </Pressable>
@@ -175,12 +195,12 @@ export function SelectRow<V extends string>({ title, value, options, onChange, l
   const cur = options.find((o) => o.value === value);
   return (
     <View style={{ borderBottomWidth: 1, borderBottomColor: C.border }}>
-      <Pressable onPress={() => setOpen((v) => !v)} accessibilityRole="button" accessibilityState={{ expanded: open }} accessibilityLabel={`${title}: ${cur?.label ?? value}`}
+      <Pressable onPress={() => setOpen((v) => !v)} {...a11y('button', { expanded: open })} accessibilityLabel={`${title}: ${cur?.label ?? value}`}
         style={({ pressed }) => ({ minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: S.md, paddingVertical: S.sm, opacity: pressed ? 0.7 : 1 })}>
         {left}
         <View style={{ flex: 1, gap: 2 }}>
           <Text style={{ fontSize: fs(15), fontWeight: '600', color: C.ink }}>{title}</Text>
-          <Text style={{ fontSize: fs(13), fontWeight: '600', color: C.accent }} numberOfLines={1}>{cur?.label ?? value}</Text>
+          <Text style={{ fontSize: fs(13), fontWeight: '600', color: C.accent }}>{cur?.label ?? value}</Text>
         </View>
         <Icon name={open ? 'chevUp' : 'chevDown'} color={C.muted} size={18} />
       </Pressable>
@@ -189,7 +209,7 @@ export function SelectRow<V extends string>({ title, value, options, onChange, l
           {options.map((o, i) => {
             const on = o.value === value;
             return (
-              <Pressable key={o.value} onPress={() => { onChange(o.value); setOpen(false); }} accessibilityRole="radio" accessibilityState={{ selected: on }}
+              <Pressable key={o.value} onPress={() => { onChange(o.value); setOpen(false); }} {...a11y('radio', { selected: on })}
                 style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: S.sm, paddingVertical: 12, paddingHorizontal: 14, borderTopWidth: i ? 1 : 0, borderTopColor: C.border, opacity: pressed ? 0.7 : 1 })}>
                 <View style={{ flex: 1, gap: 1 }}>
                   <Text style={{ fontSize: fs(14.5), color: on ? C.accent : C.ink, fontWeight: on ? '700' : '500' }}>{o.label}</Text>

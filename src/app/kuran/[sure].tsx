@@ -1,7 +1,6 @@
 // Sûre okuma ekranı: âyet âyet (mealli, tefsirli, yalnız Arapça, yalnız meal). Liste açılan âyetten başlar ("Kaldığınız
 // yer", ayraç, "2:255"): uzun sûrede yüzlerce satır ölçülmeden doğru yer görünür; öncekiler düğmeyle sayfa sayfa eklenir.
 import { setAudioModeAsync, useAudioPlayer } from 'expo-audio';
-import { useKeepAwake } from 'expo-keep-awake';
 import { router, useLocalSearchParams } from 'expo-router';
 import { memo, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, FlatList, Platform, Pressable, Text, View } from 'react-native';
@@ -30,6 +29,7 @@ import { getTafsir } from '@/services/tafsir';
 import { useAsync } from '@/services/useAsync';
 import { useQuranFont } from '@/services/useQuranFont';
 import { stopVoice } from '@/services/voice';
+import { useAwake } from '@/services/useAwake';
 
 const L = {
   play: { tr: 'Dinle', en: 'Play', ar: 'استمع' },
@@ -68,7 +68,7 @@ export default function SurahReader() {
 }
 
 function Reader({ n, startAyah, b }: { n: number; startAyah: number; b?: string }) {
-  useKeepAwake();
+  useAwake();
   const { t, lang } = useI18n();
   const { prefs, setPrefs, bookmarks, saveBookmark } = useQuranPrefs();
   const view: QuranView = prefs.view ?? 'ar+meal';

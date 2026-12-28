@@ -8,7 +8,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Collapse, GuideProgress, IhramRules, NotReviewed } from '@/components/GuideParts';
 import { GuideStepCard } from '@/components/GuideStepCard';
 import { Icon, type IconName } from '@/components/Icon';
-import { Card, Header, SectionTitle, Segmented, T, Toggle } from '@/components/ui';
+import { Card, Header, SectionTitle, Segmented, T, ToggleRow } from '@/components/ui';
 import { C, fs } from '@/constants/theme';
 import { HAC_NOTE, HAC_PILLARS, HAC_SOURCES, HAC_STEPS, HAC_TYPES, type HacStep, type HacType } from '@/data/hac';
 import { refText } from '@/data/refs';
@@ -182,12 +182,7 @@ function HajjReminders({ lg }: { lg: Lang }) {
   };
   return (
     <Card style={{ gap: 6 }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-        <Icon name="bell" size={20} color={C.accent} />
-        <Text style={{ flex: 1, fontSize: fs(15), fontWeight: '700', color: C.ink }}>{pick(L.notif, lg)}</Text>
-        <Toggle value={on} onChange={change} label={pick(L.notif, lg)} />
-      </View>
-      <Text style={T.muted}>{pick(L.notifSub, lg)}</Text>
+      <ToggleRow title={pick(L.notif, lg)} sub={pick(L.notifSub, lg)} value={on} onChange={change} left={<Icon name="bell" size={20} color={C.accent} />} />
       {!!msg && <Text style={[T.muted, { color: C.limited }]}>{msg}</Text>}
     </Card>
   );

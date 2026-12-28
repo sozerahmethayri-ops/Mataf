@@ -60,8 +60,10 @@ Renkleri `C` nesnesinden çizim anında oku. Tema değişince `applyTheme` aynı
 ## Biçim ve davranış
 
 - **Ölçüler:** Aralık `S`: 4/8/12/16/20/24. Köşe `R`: 10/14/18/24/hap. Kart: `surface` zemin, ince `border`. Dokunma alanı en az 44 px.
-- **Hazır parçalar** (`src/components/ui.tsx`): `Screen`, `Header`, `Card`, `Btn`, `Chip`, `ChipRow` (yana kayan çip satırı, kenara kadar uzanır), `Segmented`, `ListRow`, `SelectRow`, `SearchBox`, `Toggle`, `StatusPill` ve `T` stilleri. Yeni ekran `Screen` + `Header` ile kurulur. Simgeler `Icon.tsx`'teki yol tablosundadır; tabloda olmayan adı tür denetimi yakalar.
+- **Hazır parçalar** (`src/components/ui.tsx`): `Screen`, `Header`, `Card`, `Btn`, `Chip`, `ChipRow` (yana kayan çip satırı, kenara kadar uzanır), `Segmented`, `ListRow`, `SelectRow`, `SearchBox`, `ToggleRow` (aç/kapat; satırın her yeri dokunulur), `StatusPill` ve `T` stilleri. Yeni ekran `Screen` + `Header` ile kurulur. Simgeler `Icon.tsx`'teki yol tablosundadır; tabloda olmayan adı tür denetimi yakalar.
 - **Ortak bileşenler:** alttan pencere `Sheet`; konum izni yokken `NeedLocation`; harita düğmeleri `MapControls`; dua kartı `DuaBlock`; rehber adımı `GuideParts` ve `GuideStepCard`; sayaç `CounterParts`; çubuk grafik `BarChart`. Onay penceresi için `services/dialog.ts` (`confirm`, `inform`): RN `Alert` web'de hiçbir şey yapmaz.
+- **Ekran okuyucu:** Seçili, işaretli ve açık durumu `{...a11y('radio', { selected: on })}` ile ver (`ui.tsx`). `accessibilityState` web'de (iPhone) yok sayılır; `a11y` orada `aria-*` yazar.
+- **Ekranın açık kalması:** `useAwake()` (`services/useAwake.ts`); expo'nun `useKeepAwake`'i web'de ekrandan çıkarken hata veriyor ve uygulamaya dönünce kilidi yeniden almıyor.
 - **Sadelik:** Ekranda bir ana eylem olur. İkincil seçenek katlanır satıra (`SelectRow`) ya da Menü aramasına gider.
 - **Şablon (yapay zeka) görünümünden kaçın (0.13.5):**
   - simge renkli kare ya da daire zemine oturmaz, yazının yanında durur;

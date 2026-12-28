@@ -3,7 +3,7 @@ import { router } from 'expo-router';
 import { Pressable, Text, View } from 'react-native';
 
 import { CheckDot } from '@/components/PrayerLogCard';
-import { Header, Screen, SectionTitle, T, TextBtn } from '@/components/ui';
+import { Header, Screen, SectionTitle, T, TextBtn, a11y } from '@/components/ui';
 import { C, fs } from '@/constants/theme';
 import { CHECKLIST, CHECK_TOTAL } from '@/data/checklist';
 import { pick, useI18n } from '@/i18n';
@@ -59,7 +59,7 @@ export default function Hazirlik() {
               const on = !!checks[k];
               return (
                 <View key={k} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, borderTopWidth: i ? 1 : 0, borderTopColor: C.border }}>
-                  <Pressable onPress={() => flip(k)} accessibilityRole="checkbox" accessibilityState={{ checked: on }}
+                  <Pressable onPress={() => flip(k)} {...a11y('checkbox', { checked: on })}
                     style={({ pressed }) => ({ flex: 1, minHeight: 54, flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 8, opacity: pressed ? 0.7 : 1 })}>
                     <CheckDot on={on} size={28} />
                     <Text style={{ flex: 1, fontSize: fs(15), color: on ? C.muted : C.ink, textDecorationLine: on ? 'line-through' : 'none' }}>{pick(it.text, lg)}</Text>

@@ -7,7 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Icon } from '@/components/Icon';
 import { OnlineMap } from '@/components/OnlineMap';
 import type { PlainPin } from '@/components/PlainMap';
-import { Btn, Card, Header, SectionTitle, T } from '@/components/ui';
+import { Btn, Card, Header, SectionTitle, T, a11y } from '@/components/ui';
 import { C, fs } from '@/constants/theme';
 import { HHR_LINKS, HHR_STATIONS, HHR_TIMES, HHR_TIPS } from '@/data/train';
 import { pick, useI18n } from '@/i18n';
@@ -72,7 +72,7 @@ export default function TrainScreen() {
           return (
             <View key={s.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 4, paddingHorizontal: 10, borderRadius: 14, backgroundColor: on ? C.accentSoft : 'transparent' }}>
               <Icon name="train" size={20} color={C.open} />
-              <Pressable onPress={() => setSel(on ? null : s.id)} accessibilityRole="button" accessibilityState={{ selected: on }} style={{ flex: 1, minHeight: 48, justifyContent: 'center' }}>
+              <Pressable onPress={() => setSel(on ? null : s.id)} {...a11y('button', { selected: on })} style={{ flex: 1, minHeight: 48, justifyContent: 'center' }}>
                 <Text style={{ fontSize: fs(15), fontWeight: '600', color: C.ink }}>{pick(s.name, lg)}{nearest?.id === s.id && <Text style={{ fontSize: fs(12.5), fontWeight: '700', color: C.greenText }}>{`  ${pick(L.nearest, lg)}`}</Text>}</Text>
                 {(s.note || here) && <Text style={T.small}>{[s.note && pick(s.note, lg), here && distance(meters(here, s), lg)].filter(Boolean).join(' · ')}</Text>}
               </Pressable>

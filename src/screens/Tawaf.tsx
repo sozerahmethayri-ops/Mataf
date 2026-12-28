@@ -2,7 +2,6 @@
 // elle sayılır ya da önizlemeyle denenir. Yarım kalan tavaf 3 saat içinde geri yüklenir.
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Haptics from 'expo-haptics';
-import { useKeepAwake } from 'expo-keep-awake';
 import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { Platform, Pressable, ScrollView, Text, View, useWindowDimensions } from 'react-native';
@@ -13,7 +12,7 @@ import { DuaBlock } from '@/components/DuaBlock';
 import { Icon } from '@/components/Icon';
 import { NeedLocation } from '@/components/NeedLocation';
 import { TawafScene } from '@/components/TawafScene';
-import { Btn, Card, Chip, SectionTitle, T } from '@/components/ui';
+import { Btn, Card, Chip, SectionTitle, T, a11y } from '@/components/ui';
 import { C, shadow, fs } from '@/constants/theme';
 import { refText } from '@/data/refs';
 import type { ML } from '@/data/sites';
@@ -31,6 +30,7 @@ import { DEMO_RADIUS, useTawafFeed } from '@/services/tawafFeed';
 import { markUmreStep } from '@/services/umreProgress';
 import { usePersisted } from '@/services/usePersisted';
 import { duaSpeech, playSequence, stopVoice, type SpeechItem } from '@/services/voice';
+import { useAwake } from '@/services/useAwake';
 
 type Phase = 'prep' | 'active' | 'done';
 /** Sesli rehber: kısa = yalnız şavtlar ve istilam; ayrıntılı = her bölge, şavt başına dua, remel hatırlatması */
@@ -105,7 +105,7 @@ const haptic = (kind: 'lap' | 'done') => {
 const SAVE_KEY = 'tawaf:session';
 
 export default function TawafScreen() {
-  useKeepAwake();
+  useAwake();
   const { lang } = useI18n();
   const insets = useSafeAreaInsets();
   const { height: winH } = useWindowDimensions();
@@ -257,7 +257,7 @@ export default function TawafScreen() {
         <TawafScene width={width} height={sceneH} viewerBearing={viewerBearing} user={away ? undefined : userPos} acc={demo ? undefined : fix?.acc}
           radius={ringR} progress={phase === 'active' && lap.started ? lap.last : undefined} zone={zone} demo={demo} />
         <FeedPill source={source} denied={denied} quality={lap.quality} acc={fix?.acc} away={pick(L.away, lang)} style={{ position: 'absolute', start: 10, top: 10, maxWidth: width - 80 }} />
-        <Pressable onPress={() => setPrefs({ follow: !prefs.follow })} accessibilityRole="switch" accessibilityState={{ checked: prefs.follow }} accessibilityLabel={pick(L.follow, lang)}
+        <Pressable onPress={() => setPrefs({ follow: !prefs.follow })} {...a11y('switch', { checked: prefs.follow })} accessibilityLabel={pick(L.follow, lang)}
           style={[{ position: 'absolute', end: 10, top: 10, width: 44, height: 44, borderRadius: 22, backgroundColor: prefs.follow ? C.user : C.bg, alignItems: 'center', justifyContent: 'center' }, shadow]}>
           <Icon name="compass" size={20} color={prefs.follow ? C.onInk : C.ink} />
         </Pressable>
