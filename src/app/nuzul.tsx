@@ -29,7 +29,7 @@ const L = {
   medinan: { tr: 'Medine’de inenler ({n})', en: 'Revealed in Madinah ({n})', ar: 'المدنية ({n})' },
   row: { tr: '{s}. sûre · {a} âyet', en: 'Surah {s} · {a} verses', ar: 'السورة {s} · آياتها {a}' },
   source: { tr: 'Kaynak', en: 'Source', ar: 'المصدر' },
-  note: { tr: 'Sıra: Kahire 1924 mushafının geleneksel sırası (Tanzil ile aynı). Ra’d, Rahmân, İnsân, Zilzâl gibi birkaç sûrenin Mekkî mi Medenî mi olduğu tartışmalıdır. Henüz bir ilahiyatçı kontrolünden geçmedi.', en: 'Order: the traditional order of the 1924 Cairo mushaf (same as Tanzil). Whether a few surahs (e.g. al-Raʿd, al-Rahman, al-Insan, al-Zalzalah) are Makkan or Madinan is debated. Not yet reviewed by a scholar.', ar: 'الترتيب: الترتيب التقليدي لمصحف القاهرة 1924 (كما في تنزيل). في مكية بعض السور ومدنيتها خلاف (كالرعد والرحمن والإنسان والزلزلة). لم يُراجَع بعدُ من عالم.' },
+  note: { tr: 'Sıra: Kahire 1924 mushafının geleneksel sırası (Tanzil ile aynı). Ra’d, Rahmân, İnsân, Zilzâl gibi birkaç sûrenin Mekkî mi Medenî mi olduğu tartışmalıdır. Henüz bir ilahiyatçı kontrolünden geçmedi.', en: 'Order: the traditional order of the 1924 Cairo mushaf (same as Tanzil). Whether a few surahs (e.g. al-Ra‘d, al-Rahman, al-Insan, al-Zalzalah) are Makkan or Madinan is debated. Not yet reviewed by a scholar.', ar: 'الترتيب: الترتيب التقليدي لمصحف القاهرة 1924 (كما في تنزيل). في مكية بعض السور ومدنيتها خلاف (كالرعد والرحمن والإنسان والزلزلة). لم يُراجَع بعدُ من عالم.' },
 } satisfies Record<string, ML>;
 
 export default function NuzulScreen() {

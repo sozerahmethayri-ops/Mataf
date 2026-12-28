@@ -21,6 +21,16 @@ export function Screen({ children, scroll = true, pad = true, style }: { childre
   );
 }
 
+/** Yana kayan düğme sırası. Ekranın kenarına kadar uzanır: yarım görünen son düğme devamı olduğunu gösterir. */
+export function ChipRow({ children, bleed = S.lg }: { children: ReactNode; /** Kabın yan boşluğu */ bleed?: number }) {
+  return (
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled"
+      style={{ flexGrow: 0, marginHorizontal: -bleed }} contentContainerStyle={{ gap: 8, paddingHorizontal: bleed, alignItems: 'center' }}>
+      {children}
+    </ScrollView>
+  );
+}
+
 export function Header({ title, subtitle, back, right }: { title: string; subtitle?: string; back?: boolean; right?: ReactNode }) {
   const { t, rtl } = useI18n();
   // Arapça bir ad (ör. "الروضة الشريفة") Türkçe başlığın altında öbür kenara kaçmasın: ikisi de arayüzün yönüne yaslanır

@@ -19,8 +19,8 @@ const L = {
 };
 /** Düğmelerin haritanın kenarına uzaklığı */
 const EDGE = 10;
-/** Tek sütun bu yüksekliğe sığmaz (3 düğme + boşluklar); alçak haritada +/− yan sütuna geçer */
-const TALL = 214;
+/** Tek sütun bundan alçak haritaya sığmaz (3 düğme, boşluklar ve alttaki kaynak yazısı); +/− yan sütuna geçer */
+const TALL = 248;
 
 /**
  * Çerçeveleme payı (px), sayfanın soluna ve sağına göre: iğneler düğmelerin altında kalmasın. Uygulamadaki `right`

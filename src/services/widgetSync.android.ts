@@ -5,6 +5,7 @@
 import { requireOptionalNativeModule } from 'expo';
 import * as Notifications from 'expo-notifications';
 import { useEffect } from 'react';
+import { Dimensions } from 'react-native';
 
 import { useI18n } from '@/i18n';
 import { dateText } from '@/i18n/format';
@@ -13,7 +14,7 @@ import type { Lang } from '@/i18n/strings';
 import { hijriText } from './hijri';
 import { PRAYERS, civilDay, dayStart, fmtTime, times } from './prayer';
 import { useTheme } from './ThemeContext';
-import { buildWidgetProps, widgetPlace, widgetTicks } from './widgetProps';
+import { buildWidgetProps, noticeCells, widgetPlace, widgetTicks } from './widgetProps';
 import type { WidgetSyncInput } from './widgetSync';
 
 type Snap = { updateSnapshot(props: object): void };
@@ -113,7 +114,8 @@ export async function setOngoingPrayer(enabled: boolean) {
       showBadge: false,
       lockscreenVisibility: Notifications.AndroidNotificationVisibility.PUBLIC, // eslint-disable-line import/namespace
     }).catch(() => undefined);
-    await f.post(lastProps, { id: 'vakit', channelId: ONGOING_CHANNEL, ongoing: true, alertOnlyOnce: true, autoCancel: false, url: 'mataf://vakitler' });
+    const { width, height, fontScale } = Dimensions.get('window');
+    await f.post({ ...lastProps, ...noticeCells(Math.min(width, height), fontScale) }, { id: 'vakit', channelId: ONGOING_CHANNEL, ongoing: true, alertOnlyOnce: true, autoCancel: false, url: 'mataf://vakitler' });
   } catch (e) {
     console.warn('[bildirim] kalıcı vakit', e);
   }

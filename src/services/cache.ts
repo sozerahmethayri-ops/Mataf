@@ -67,12 +67,3 @@ export async function cachedJson<T>(key: string, url: string | string[], ttlMs: 
     throw e;
   }
 }
-
-export async function cacheAge(key: string) {
-  return (await hitOf(key))?.at;
-}
-
-export async function clearCache(prefix: string) {
-  const keys = await AsyncStorage.getAllKeys();
-  await AsyncStorage.multiRemove(keys.filter((k) => k.startsWith(CACHE_PREFIX + prefix)));
-}

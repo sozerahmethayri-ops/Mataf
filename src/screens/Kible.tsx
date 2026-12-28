@@ -85,7 +85,8 @@ export default function Qibla({ back = true }: { back?: boolean } = {}) {
         <G rotation={q} origin="150, 150">
           <Path d="M150 34 L163 150 L137 150 Z" fill={C.accent} />
           <Path d="M150 266 L137 150 L163 150 Z" fill={C.borderStrong} />
-          <Path d="M142 18 h16 v14 h-16 z" fill="#1A1A1A" />
+          {/* Açık çizgi: koyu temada siyah küp zeminde kayboluyordu */}
+          <Path d="M142 18 h16 v14 h-16 z" fill="#1A1A1A" stroke={C.ink} strokeWidth={1.5} />
           <Path d="M142 22 h16" stroke="#C9A227" strokeWidth={2} />
         </G>
       )}

@@ -16,7 +16,8 @@ export type Place = { id: string; name: string; sub: string; lat: number; lng: n
 
 // ── Yer arama (Photon) ──
 type PhotonFeature = { geometry: { coordinates: [number, number] }; properties: Record<string, string | number | undefined> };
-export function parsePhoton(json: { features?: PhotonFeature[] }): Place[] {
+type PhotonJson = { features?: PhotonFeature[] };
+export function parsePhoton(json: PhotonJson): Place[] {
   const out: Place[] = [];
   for (const f of json.features ?? []) {
     const p = f.properties;
@@ -39,6 +40,30 @@ export function photonUrl(q: string, near: LatLng | null, lang: string) {
 
 export const photonReverseUrl = (p: LatLng, lang: string) => `https://photon.komoot.io/reverse?lat=${p.lat.toFixed(6)}&lon=${p.lng.toFixed(6)}&limit=1${photonLang(lang)}`;
 export const placeLine = (p: Place) => [p.name, p.sub].filter(Boolean).join(', ');
+
+/** Latin dışı yazı (Arap, Kiril, Yunan, Çin…): Türkçe ve İngilizce arayüzü kullanan çoğu kişi okuyamaz */
+export const otherScript = (s: string) => /[\u0370-\u1DFF\u2E80-\uFFEF]/.test(s);
+/**
+ * Photon'dan yer ya da adres. Türkçe ve İngilizce kullanıcı adı Latin harfleriyle okur; yerel yazıdaki adı `local`'de
+ * kalır (şoför kartı). Photon Türkçe bilmediği için yerel ad döner: Mekke'de otel arayan Türkçe kullanıcıya sonuçlar
+ * Arap harfleriyle geliyordu (0.28.0). İkinci istek yalnız gerekince gider.
+ */
+export async function photonPlaces(url: (lang: string) => string, lang: string, get: (url: string) => Promise<PhotonJson>): Promise<Place[]> {
+  const raw = await get(url(lang));
+  const first = parsePhoton(raw);
+  if (lang === 'ar') return first;
+  const en = lang === 'en';
+  const again = en ? (raw.features ?? []).some((f) => f.properties.countrycode === 'SA') : first.some((p) => otherScript(p.name + p.sub));
+  if (!again) return first;
+  const second = new Map(parsePhoton(await get(url(en ? '' : 'en')).catch(() => ({}))).map((p) => [p.id, p]));
+  return first.map((p) => {
+    const mate = second.get(p.id);
+    const native = en ? mate?.name : p.name;
+    const name = !otherScript(p.name) ? p.name : mate && !otherScript(mate.name) ? mate.name : p.name;
+    const sub = otherScript(p.sub) && mate ? mate.sub : p.sub;
+    return { ...p, name, sub, ...(native && native !== name && otherScript(native) ? { local: native } : null) };
+  });
+}
 
 /** Kuş uçuşu mesafe (m). */
 export function meters(a: LatLng, b: LatLng) {

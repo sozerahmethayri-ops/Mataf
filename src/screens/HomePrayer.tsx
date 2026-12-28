@@ -121,10 +121,11 @@ export default function HomePrayer() {
   const allow = useCallback(() => { setAsking(true); askLocation(t, lg).finally(() => setAsking(false)); }, [t, lg]);
   const [upd, later] = useUpdate();
   const focused = useIsFocused();
-  // Büyük yazıda altı vakit iki satıra (3 + 3) iner; tek satırda saatler kesiliyordu ("02:…")
-  const twoRows = getTextScale() > 1.1;
+  const { width: winW, fontScale } = useWindowDimensions();
+  // Büyük yazıda ve dar ekranda ("görüntü boyutu" büyütülmüş telefon ≈ 320 dp) altı vakit iki satıra (3 + 3) iner;
+  // tek satırda saatler kesiliyordu ("02:…")
+  const twoRows = getTextScale() > 1.1 || (winW - 62) / 6 - 4 < fs(15) * fontScale * 2.8;
   // Geri sayıma kalan genişlik: ekran − kenarlar − yandaki saat (çok büyük yazıda "00:33:1 / 0" diye bölünüyordu)
-  const { width: winW } = useWindowDimensions();
   const countW = winW - 78 - fs(26) * 2.9;
   // Üstteki fotoğraf: konum alınırken gösterilmez (önce Mekke, sonra asıl yer gelip fotoğraf iki kez değişmesin)
   const heroPhoto = (theme.hero ?? 'photo') === 'photo' && !(place === 'auto' && waiting);
@@ -187,7 +188,7 @@ export default function HomePrayer() {
           style={[{ marginTop: -34, borderRadius: 24, backgroundColor: isDark() ? C.surface : C.bg, borderWidth: 1, borderColor: C.border, paddingTop: 16, paddingBottom: 12, paddingHorizontal: 14, gap: 12 }, shadow]}>
           <View style={{ flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', gap: 10, paddingHorizontal: 4 }}>
             <View style={{ flexShrink: 1, gap: 1 }}>
-              <Text style={{ fontSize: fs(13.5), color: C.muted, fontWeight: '600' }} numberOfLines={1}>{pick(L.until, lg).replace('{p}', names[nx.key])}</Text>
+              <Text style={{ fontSize: fs(13.5), color: C.muted, fontWeight: '600' }} numberOfLines={2}>{pick(L.until, lg).replace('{p}', names[nx.key])}</Text>
               <Countdown to={nx.at} size={36} maxWidth={countW} />
             </View>
             <View style={{ alignItems: 'flex-end', paddingBottom: 4 }}>

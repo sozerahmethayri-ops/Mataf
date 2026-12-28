@@ -257,7 +257,7 @@ export const DUA_LIB: { id: string; title: ML; icon: IconName; items: DuaEntry[]
     ],
   },
   {
-    id: 'rabbena', icon: 'book', title: w('Kur’an’daki dualar', 'Prayers from the Qur’an', 'أدعية قرآنية'),
+    id: 'rabbena', icon: 'book', title: w('Kur’an’daki dualar', 'Prayers from the Quran', 'أدعية قرآنية'),
     items: (
       [[2, 127], [2, 128], [2, 201], [2, 250], [2, 286], [3, 8], [3, 9], [3, 16], [3, 53], [3, 147], [3, 191], [3, 192], [3, 193], [3, 194],
         [5, 83], [7, 23], [7, 47], [7, 126], [10, 85, 86], [14, 38], [14, 40], [18, 10], [23, 109], [25, 65, 66], [40, 7, 9], [59, 10], [60, 4, 5], [66, 8]] as [number, number, number?][]

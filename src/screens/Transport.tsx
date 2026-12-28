@@ -27,7 +27,7 @@ import { kmTo, useLocation } from '@/services/location';
 import { getPendingSearch, setNavItinerary, setPendingSearch } from '@/services/navStore';
 import { shareText } from '@/services/share';
 import {
-  mapLink, meters, osrmUrl, parseOsrm, parsePhoton, photonReverseUrl, photonUrl, placeLine, planTransit, roughRoute,
+  mapLink, meters, osrmUrl, parseOsrm, photonPlaces, photonReverseUrl, photonUrl, placeLine, planTransit, roughRoute,
   uberUrl, type Itinerary, type LatLng, type LegKind, type Place, type StreetRoute, type Travel,
 } from '@/services/transport';
 import { covers, planRail, railNetwork, type RailData, type RailNet } from '@/services/railRouter';
@@ -116,7 +116,6 @@ const TRANSIT_ON = !!CONTACT && (Platform.OS !== 'web' || process.env.EXPO_PUBLI
 const remoteFor = (a?: LatLng | null, b?: LatLng | null) =>
   TRANSIT_ON && !(a && b && (['makkah', 'madinah'] as const).some((c) => kmTo(c, a) < 90 && kmTo(c, b) < 90));
 const VERSION = Constants.expoConfig?.version ?? '0';
-type Photon = Parameters<typeof parsePhoton>[0];
 const hhmm = (iso: string, lang: Lang) => clockText(new Date(iso), lang);
 
 async function reverseAddress(p: LatLng, lang: Lang): Promise<string> {
@@ -130,7 +129,7 @@ async function reverseAddress(p: LatLng, lang: Lang): Promise<string> {
       }
     } catch { /* cihaz coğrafi kodlaması yoksa Photon'a düş */ }
   }
-  const [pl] = parsePhoton(await getJson<Photon>(photonReverseUrl(p, lang)));
+  const [pl] = await photonPlaces((lg) => photonReverseUrl(p, lg), lang, getJson);
   return pl ? placeLine(pl) : '';
 }
 
@@ -176,8 +175,8 @@ export default function TransportScreen({ back = false }: { back?: boolean } = {
     let alive = true;
     const timer = setTimeout(() => {
       setSearching(true);
-      getJson<Photon>(photonUrl(q, here, lg))
-        .then((j) => { if (alive) { setResults(parsePhoton(j)); setSearchErr(false); } })
+      photonPlaces((x) => photonUrl(q, here, x), lg, getJson)
+        .then((found) => { if (alive) { setResults(found); setSearchErr(false); } })
         .catch(() => { if (alive) { setResults([]); setSearchErr(true); } })
         .finally(() => alive && setSearching(false));
     }, 450);

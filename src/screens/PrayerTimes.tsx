@@ -98,7 +98,7 @@ export default function PrayerTimes({ back = false }: { back?: boolean }) {
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, paddingHorizontal: 16, borderRadius: 18, backgroundColor: C.surface }}>
         <View style={{ flex: 1, gap: 2 }}>
           <Text style={{ fontSize: fs(13), fontWeight: '600', color: C.muted }}>{t('times.next')}</Text>
-          <Text style={{ fontSize: fs(22), fontWeight: '700', color: C.ink }} numberOfLines={1}>{names[nx.key]} <Text style={{ color: C.accent }}>{fmtTime(nx.at, loc.tz)}</Text></Text>
+          <Text style={{ fontSize: fs(22), fontWeight: '700', color: C.ink }} numberOfLines={2}>{names[nx.key]} <Text style={{ color: C.accent }}>{fmtTime(nx.at, loc.tz)}</Text></Text>
         </View>
         <Countdown to={nx.at} size={20} />
       </View>

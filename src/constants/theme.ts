@@ -70,7 +70,7 @@ type Accent = { route: string; accent: string; onAccent: string; accentTint: str
 type Tone = Accent & Partial<Base>;
 export const PALETTES: Record<PaletteId, { name: { tr: string; en: string; ar: string }; light: Tone; dark: Tone }> = {
   kabe: {
-    name: { tr: 'Kiremit (varsayılan)', en: 'Terracotta (default)', ar: 'طوبي (افتراضي)' },
+    name: { tr: 'Kiremit', en: 'Terracotta', ar: 'طوبي' },
     light: { route: '#F26A1B', accent: '#B4420F', onAccent: '#FFFFFF', accentTint: '#FBE4D3', accentSoft: '#FDF0E5' },
     dark: { route: '#F68A47', accent: '#F7934F', onAccent: '#1F0F05', accentTint: '#3A2214', accentSoft: '#2B1B11' },
   },

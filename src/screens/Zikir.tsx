@@ -3,12 +3,12 @@
 // kaydet" ile (isteğe bağlı notla) ya da gün değişince kendi gününe yazılır (services/zikirStats).
 import * as Haptics from 'expo-haptics';
 import { useEffect, useMemo, useState } from 'react';
-import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { Pressable, Text, TextInput, View } from 'react-native';
 import Svg, { Circle } from 'react-native-svg';
 
 import { BarChart } from '@/components/BarChart';
 import { Icon } from '@/components/Icon';
-import { Btn, Chip, Header, IconBtn, NO_OUTLINE, Screen, SectionTitle, Segmented, T, TextBtn, textDir } from '@/components/ui';
+import { Btn, Chip, ChipRow, Header, IconBtn, NO_OUTLINE, Screen, SectionTitle, Segmented, T, TextBtn, textDir } from '@/components/ui';
 import { ZIKIR_GOALS, useZikirGoal } from '@/components/ZikirCard';
 import { C, fs, fsAr } from '@/constants/theme';
 import { TAHLIL, TAHLIL_MEAN, TAHLIL_TR } from '@/data/duas';
@@ -197,11 +197,11 @@ export default function Zikir({ back = true }: { back?: boolean } = {}) {
           })}
         </View>
       ) : (
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }} keyboardShouldPersistTaps="handled">
+        <ChipRow>
           {DHIKRS.map((d) => <Chip key={d.id} label={pick(d.name, lang)} active={id === d.id} onPress={() => setSt({ current: d.id })} />)}
           {st.custom.map((d) => <Chip key={d.id} label={d.tr} active={id === d.id} onPress={() => setSt({ current: d.id })} />)}
           <Chip label={`+ ${pick(L.add, lang)}`} onPress={() => setAdding(true)} />
-        </ScrollView>
+        </ChipRow>
       )}
       {adding && !st.tesbihat && (
         <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>

@@ -21,7 +21,7 @@ import { useHotel, type Hotel } from '@/services/hotel';
 import { kmTo, useLocation } from '@/services/location';
 import { callPhone } from '@/services/phone';
 import { shareText } from '@/services/share';
-import { mapLink, meters, parsePhoton, photonReverseUrl, photonUrl, uberUrl, type Place } from '@/services/transport';
+import { mapLink, meters, photonPlaces, photonReverseUrl, photonUrl, uberUrl, type Place } from '@/services/transport';
 import { useWalkRoute } from '@/services/useWalkRoute';
 
 const L = {
@@ -84,8 +84,8 @@ export default function HotelScreen() {
     let alive = true;
     const timer = setTimeout(() => {
       setSearching(true);
-      getJson<Parameters<typeof parsePhoton>[0]>(photonUrl(s, ANCHORS[city], lang))
-        .then((j) => alive && setResults(parsePhoton(j)))
+      photonPlaces((lg) => photonUrl(s, ANCHORS[city], lg), lang, getJson)
+        .then((found) => alive && setResults(found))
         .catch(() => alive && setResults('error'))
         .finally(() => alive && setSearching(false));
     }, 450);
@@ -93,15 +93,15 @@ export default function HotelScreen() {
   }, [q, city, lang]);
   const typing = (v: string) => { setQ(v); if (v.trim().length < 3) { setResults(null); setSearching(false); } };
 
-  const setNew = (p: { lat: number; lng: number }, name?: string, address?: string) => {
-    save({ lat: p.lat, lng: p.lng, name, address });
+  /** `nameAr`: arama sonucundaki Arapça ad; şoför kartında büyük yazılır */
+  const setNew = (p: { lat: number; lng: number }, name?: string, address?: string, nameAr?: string) => {
+    save({ lat: p.lat, lng: p.lng, name, address, nameAr });
     typing('');
     if (name) return;
     // Ad yoksa konumdan bul (Photon ters arama); o arada elle yazılan ad ve oda korunur
-    getJson<Parameters<typeof parsePhoton>[0]>(photonReverseUrl(p, lang))
-      .then((j) => {
-        const r = parsePhoton(j)[0];
-        if (r) save((cur) => (cur && cur.lat === p.lat && cur.lng === p.lng ? { ...cur, name: cur.name || r.name, address: cur.address || r.sub } : cur));
+    photonPlaces((lg) => photonReverseUrl(p, lg), lang, getJson)
+      .then(([r]) => {
+        if (r) save((cur) => (cur && cur.lat === p.lat && cur.lng === p.lng ? { ...cur, name: cur.name || r.name, address: cur.address || r.sub, nameAr: cur.nameAr || r.local } : cur));
       })
       .catch(() => undefined);
   };
@@ -143,7 +143,7 @@ export default function HotelScreen() {
             <SearchBox value={q} onChange={typing} placeholder={pick(L.search, lang)} busy={searching} />
             {results && !searching && (results === 'error' || !results.length) && <Text style={T.muted}>{pick(results === 'error' ? L.offline : L.noResults, lang)}</Text>}
             {Array.isArray(results) && results.map((p) => (
-              <Pressable key={p.id} onPress={() => setNew(p, p.name, p.sub)} accessibilityRole="button" style={({ pressed }) => ({ flexDirection: 'row', gap: 10, alignItems: 'center', minHeight: 48, paddingVertical: 8, opacity: pressed ? 0.7 : 1 })}>
+              <Pressable key={p.id} onPress={() => setNew(p, p.name, p.sub, p.local)} accessibilityRole="button" style={({ pressed }) => ({ flexDirection: 'row', gap: 10, alignItems: 'center', minHeight: 48, paddingVertical: 8, opacity: pressed ? 0.7 : 1 })}>
                 <Icon name="hotel" size={18} color={C.accent} />
                 <View style={{ flex: 1 }}>
                   <Text style={[T.body, { fontWeight: '600' }]} numberOfLines={2}>{p.name}</Text>

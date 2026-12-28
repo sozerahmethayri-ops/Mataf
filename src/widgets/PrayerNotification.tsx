@@ -78,18 +78,26 @@ const PrayerNotification = createCustomNotification<PrayerWidgetProps>('PrayerNo
     </Row>
   );
 
-  // Açılınca: günün altı vakti, sıradaki dolu hapta, geçenler soluk; altta yer ve hicrî tarih
+  // Açılınca: günün altı vakti, sıradaki dolu hapta, geçenler soluk; altta yer ve hicrî tarih.
+  // Dar ekranda ya da büyük yazıda altısı yan yana sığmaz: üçer üçer iki satır (ölçüyü uygulama hesaplar: noticeCells)
+  const cols = props.cols === 3 ? 3 : 6;
+  const cw = props.cell || 41;
   const cells = [];
   for (let k = 0; k < day.t.length && k < 6; k++) {
     const on = k === pi;
     const past = !tomorrow && k < pi;
     cells.push(
       <Column key={'c' + k} horizontalAlignment="center"
-        modifiers={on ? [width(41), background(fill), cornerRadius(10), padding(0, 3, 0, 3)] : [width(41), padding(0, 3, 0, 3)]}>
+        modifiers={on ? [width(cw), background(fill), cornerRadius(10), padding(0, 3, 0, 3)] : [width(cw), padding(0, 3, 0, 3)]}>
         <Text color={on ? onFill : muted} maxLines={1} style={{ fontSize: 9 }}>{names[k]}</Text>
         <Text color={on ? onFill : past ? muted : ink} maxLines={1} style={{ fontSize: 12, fontWeight: 'bold' }}>{day.t[k]}</Text>
       </Column>,
     );
+  }
+  const lines = [];
+  for (let r = 0; r * cols < cells.length; r++) {
+    if (r > 0) lines.push(<Spacer key={'s' + r} modifiers={[height(4)]} />);
+    lines.push(<Row key={'r' + r} modifiers={[fillMaxWidth()]} horizontalAlignment="center">{cells.slice(r * cols, (r + 1) * cols)}</Row>);
   }
   const foot = (props.place || 'MATAF') + ' · ' + (day.h || day.d);
 
@@ -99,7 +107,7 @@ const PrayerNotification = createCustomNotification<PrayerWidgetProps>('PrayerNo
       <Column modifiers={[fillMaxWidth()]}>
         {head}
         <Spacer modifiers={[height(8)]} />
-        <Row modifiers={[fillMaxWidth()]} horizontalAlignment="center">{cells}</Row>
+        {lines}
         <Spacer modifiers={[height(6)]} />
         <Text color={muted} maxLines={1} style={{ fontSize: 11 }}>{foot}</Text>
       </Column>

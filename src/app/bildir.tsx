@@ -1,9 +1,9 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { Pressable, Text, TextInput, View } from 'react-native';
 
 import { Icon } from '@/components/Icon';
-import { Btn, Chip, Header, Screen, Segmented, SectionTitle, T, textDir } from '@/components/ui';
+import { Btn, Chip, ChipRow, Header, Screen, Segmented, SectionTitle, T, textDir } from '@/components/ui';
 import { C, fs } from '@/constants/theme';
 import { GATES, dist, gateLabel, toLocal, type ML } from '@/data/sites';
 import { pick, useI18n } from '@/i18n';
@@ -83,10 +83,10 @@ export default function ReportScreen() {
     <Screen>
       <Header back title={t('report.title')} subtitle={shared ? t('report.subtitle') : undefined} />
       <SectionTitle>{t('report.gate')}</SectionTitle>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
+      <ChipRow>
         {cityGates.slice(0, NEAREST).map((g) => <Chip key={g.id} label={gateLabel(g, lang)} active={g.id === gate?.id} onPress={() => setPicked(g.id)} />)}
         <Chip label={`${pick(L.allGates, lang)}…`} onPress={() => router.push('/kapilar')} />
-      </ScrollView>
+      </ChipRow>
       {shared && gate && (
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
           <Icon name={d == null || tooFar ? 'alert' : 'check'} size={16} color={d == null ? C.limited : tooFar ? C.closed : C.open} />

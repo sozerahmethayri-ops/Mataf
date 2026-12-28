@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { Pressable, ScrollView, Text, View, useWindowDimensions } from 'react-native';
+import { Pressable, Text, View, useWindowDimensions } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -8,7 +8,7 @@ import { HaramScene } from '@/components/HaramScene';
 import { OnlineMap } from '@/components/OnlineMap';
 import { Icon } from '@/components/Icon';
 import { LayersPanel, useMapLayers } from '@/components/MapLayers';
-import { Btn, Chip, IconBtn, STATUS_TONE, T } from '@/components/ui';
+import { Btn, Chip, ChipRow, IconBtn, STATUS_TONE, T } from '@/components/ui';
 import { C, shadow, fs } from '@/constants/theme';
 import { ANCHORS, DESTINATIONS, GATES, dist, gateLabel, toLatLng, type City, type Pt } from '@/data/sites';
 import { pick, useI18n, useLayoutRtl } from '@/i18n';
@@ -183,7 +183,7 @@ export default function MapScreen({ back = false }: { back?: boolean } = {}) {
           </Pressable>
           <IconBtn name="settings" label={t('settings.title')} tint={C.accentTint} color={C.accent} onPress={() => router.push('/ayarlar')} />
         </View>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, alignItems: 'center' }}>
+        <ChipRow bleed={12}>
           <View style={[{ flexDirection: 'row', borderRadius: 22, backgroundColor: C.bg }, shadow]}>
             {(['here', 'makkah', 'madinah'] as const).map((c) => (
               <Pressable key={c} onPress={() => pickView(c)} accessibilityRole="button" accessibilityState={{ selected: view === c }}
@@ -202,7 +202,7 @@ export default function MapScreen({ back = false }: { back?: boolean } = {}) {
           <Chip label={t('city.title')} onPress={() => router.push('/sehir')} />
           {city === 'madinah' && <Chip label={t('guide.title')} onPress={() => router.push('/medine-rehber')} />}
           </>}
-        </ScrollView>
+        </ChipRow>
       </View>
       {!here && <>
 

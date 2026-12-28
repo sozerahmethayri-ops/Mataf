@@ -122,6 +122,16 @@ export function widgetTicks(p: PrayerWidgetProps, now: number) {
   return out.filter((t) => t > now).sort((a, b) => a - b);
 }
 
+/**
+ * Kalıcı bildirimin açık görünümündeki vakit hücreleri. Yazı alanı ekrandan ~100 dp dardır; küçük ekranda ya da
+ * telefonun görüntü ve yazı boyutu büyütülmüşse altı hücre sığmaz (ilk ve son vakit kesiliyordu): üçer üçer iki satır.
+ */
+export function noticeCells(screen: number, fontScale: number): { cols: 3 | 6; cell: number } {
+  const room = screen - 100;
+  const need = Math.ceil(41 * Math.max(1, fontScale));
+  return room >= need * 6 ? { cols: 6, cell: need } : { cols: 3, cell: Math.min(96, Math.floor(room / 3)) };
+}
+
 /** Küçük uygulamadaki çizimin mantığı (testler için aynı kural): şimdiden sonraki ilk vakit. */
 export function widgetNext(p: PrayerWidgetProps, now: number) {
   const days = p.days ?? [];

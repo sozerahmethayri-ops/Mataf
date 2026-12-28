@@ -20,7 +20,7 @@ import { uaHeaders } from '@/services/ua';
 const L = {
   title: { tr: 'İslam eserleri', en: 'Islamic landmarks', ar: 'معالم إسلامية' },
   sub: { tr: 'Ana sayfada yakınınızdaki yapının fotoğrafı çıkar', en: 'The home screen shows the one nearest to you', ar: 'تعرض الصفحة الرئيسية أقربها إليك' },
-  credit: { tr: 'Fotoğraflar: Wikimedia Commons (her yapının sayfasında çeken ve lisans). Bilgiler: Wikidata (CC0) ve genel kaynaklar.', en: 'Photos: Wikimedia Commons (photographer and license on each page). Facts: Wikidata (CC0) and general sources.', ar: 'الصور: ويكيميديا كومنز (المصور والترخيص في صفحة كل معلم). المعلومات: ويكي بيانات (CC0) ومصادر عامة.' },
+  credit: { tr: 'Fotoğraflar: Wikimedia Commons (her yapının sayfasında çeken ve lisans). Bilgiler: Wikidata (CC0) ve genel kaynaklar.', en: 'Photos: Wikimedia Commons (photographer and licence on each page). Facts: Wikidata (CC0) and general sources.', ar: 'الصور: ويكيميديا كومنز (المصور والترخيص في صفحة كل معلم). المعلومات: ويكي بيانات (CC0) ومصادر عامة.' },
 } satisfies Record<string, ML>;
 
 export default function Yapilar() {

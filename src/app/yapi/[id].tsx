@@ -30,7 +30,7 @@ const L = {
   away: { tr: 'Uzaklık', en: 'Distance', ar: 'المسافة' },
   route: { tr: 'Yol tarifi', en: 'Directions', ar: 'الاتجاهات' },
   photo: { tr: 'Fotoğraf', en: 'Photo', ar: 'الصورة' },
-  license: { tr: 'Lisansı aç', en: 'Open license', ar: 'افتح الترخيص' },
+  license: { tr: 'Lisansı aç', en: 'Open licence', ar: 'افتح الترخيص' },
   commons: { tr: 'Wikimedia Commons’ta aç', en: 'Open on Wikimedia Commons', ar: 'افتح في ويكيميديا كومنز' },
   facts: { tr: 'Konum ve yapım yılı Wikidata’dan (CC0), hikâye genel kaynaklardan derlendi. Henüz bir ilahiyatçı kontrolünden geçmedi.', en: 'Location and dates from Wikidata (CC0); the story was compiled from general sources. Not yet reviewed by a scholar.', ar: 'الموقع والتاريخ من ويكي بيانات (CC0)، والقصة من مصادر عامة. لم يراجعها عالم بعد.' },
   all: { tr: 'Diğer İslam eserleri', en: 'Other Islamic landmarks', ar: 'معالم إسلامية أخرى' },

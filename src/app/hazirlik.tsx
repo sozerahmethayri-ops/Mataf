@@ -17,7 +17,7 @@ const useChecks = sharedPersisted<Record<string, boolean>>('trip:checklist', {},
 });
 
 const L = {
-  title: { tr: 'Hazırlık listesi', en: 'Preparation list', ar: 'قائمة التجهيز' },
+  title: { tr: 'Hazırlık listesi', en: 'Packing list', ar: 'قائمة التجهيز' },
   sub: { tr: 'Hac ve umre yolculuğundan önce', en: 'Before your Hajj or Umrah trip', ar: 'قبل رحلة الحج أو العمرة' },
   ready: { tr: '{n} / {t} hazır', en: '{n} of {t} ready', ar: '{n} من {t} جاهز' },
   open: { tr: 'Aç', en: 'Open', ar: 'فتح' },

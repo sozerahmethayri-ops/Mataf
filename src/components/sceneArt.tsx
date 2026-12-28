@@ -298,7 +298,16 @@ function Mosque({ p }: { p: ScenePalette }) {
       <Cypress x={342} h={40} p={p} />
       <House x={352} w={22} h={19} p={p} />
       <House x={377} w={24} h={24} p={p} />
-      <Rect x={-10} y={GROUND} width={420} height={VBH - GROUND + 10} fill={p.ground} />
+      {/* Bahçe: çimen, caminin kapısına giden taş yol ve çalılar (Vakitler'de sahnenin altı boş görünüyordu) */}
+      <Rect x={-10} y={GROUND} width={420} height={VBH - GROUND + 10} fill={nightOf(p, '#CBD0A6')} />
+      <Rect x={-10} y={GROUND} width={420} height={7} fill={p.ground} />
+      <Path d={`M180 ${GROUND + 6}H220C224 ${GROUND + 30} 240 ${GROUND + 56} 268 ${VBH + 10}H132C160 ${GROUND + 56} 176 ${GROUND + 30} 180 ${GROUND + 6}Z`} fill={p.ground} />
+      {[[46, 22, 9], [70, 27, 6], [112, 44, 11], [330, 24, 8], [308, 42, 11], [362, 50, 9]].map(([x, y, r]) => (
+        <G key={x}>
+          <Ellipse cx={x} cy={GROUND + y + r * 0.72} rx={r * 1.25} ry={r * 0.3} fill={nightOf(p, '#A9B083')} />
+          <Path d={`M${x - r} ${GROUND + y + r * 0.7}A${r} ${r * 1.15} 0 0 1 ${x + r} ${GROUND + y + r * 0.7}Z`} fill={nightOf(p, '#6F8F58')} />
+        </G>
+      ))}
     </G>
   );
 }

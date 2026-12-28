@@ -65,6 +65,9 @@ export type PrayerWidgetProps = {
   mode?: PrayerWidgetMode;
   light?: PrayerWidgetColors;
   dark?: PrayerWidgetColors;
+  /** Yalnız kalıcı bildirim: satırdaki vakit sayısı (6 ya da 3) ve hücre eni (dp) */
+  cols?: number;
+  cell?: number;
 };
 /** Geri sayım: Text'in kendisi; countdownTo yerel tarafta Chronometer'a çevrilir, çocuk yazı yalnız yedek */
 export type CountdownProps = { countdownTo: number; color: string; maxLines?: number; style?: { fontSize?: number; fontWeight?: 'bold' | 'normal'; textAlign?: 'start' | 'center' | 'end' }; children?: string };

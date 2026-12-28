@@ -331,7 +331,7 @@ function BarChip({ label, text, on, onPress }: { label: string; text: string; on
 function Chipish({ icon, label, hint, onPress }: { icon: IconName; label?: string; hint?: string; onPress: () => void }) {
   return (
     <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={label ?? hint} style={{ minHeight: 44, justifyContent: 'center' }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 34, paddingHorizontal: label ? 12 : 10, borderRadius: 17, backgroundColor: C.surface }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5, minHeight: 34, paddingHorizontal: 8, borderRadius: 17, backgroundColor: C.surface }}>
         <Icon name={icon} size={15} color={C.accent} fill={icon === 'play' ? C.accent : 'none'} />
         {label ? <Text style={{ fontSize: fs(13), fontWeight: '600', color: C.ink }}>{label}</Text> : null}
       </View>
@@ -369,7 +369,7 @@ const AyahRow = memo(function AyahRow({ a, first, n, view, tafsirId, lang, activ
         {view === 'ar+meal' && a.translit ? <Text style={{ fontSize: fs(14) * z, fontStyle: 'italic', color: C.muted, lineHeight: fs(20) * z }}>{a.translit}</Text> : null}
         {(view === 'ar+meal' || view === 'tefsir') && a.meal ? <Text style={[T.body, { fontSize: fs(15) * z, lineHeight: fs(22) * z }]}>{a.meal}</Text> : null}
         {view === 'tefsir' ? <TafsirBlock id={tafsirId} s={n} a={a.n} lang={lang} z={z} /> : null}
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 8, marginBottom: -8 }}>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 5, marginBottom: -8 }}>
           <Chipish icon="play" label={pick(L.play, lang)} onPress={() => act.play(a.n - 1)} />
           <Chipish icon="tafsir" label={pick(L.tafsir, lang)} onPress={() => router.push({ pathname: '/tefsir', params: { s: String(n), a: String(a.n) } })} />
           <Chipish icon="bookmark" label={pick(L.mark, lang)} onPress={() => act.mark(a.n)} />

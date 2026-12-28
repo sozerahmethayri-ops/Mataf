@@ -1,8 +1,8 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 
-import { Btn, Chip, Header, IconBtn, Screen, STATUS_TONE, SearchBox, Segmented, StatusPill, T, ago } from '@/components/ui';
+import { Btn, Chip, ChipRow, Header, IconBtn, Screen, STATUS_TONE, SearchBox, Segmented, StatusPill, T, ago } from '@/components/ui';
 import { C, fs } from '@/constants/theme';
 import { GATES, sideIndex, sideName, type Gate, type ML } from '@/data/sites';
 import { pick, useI18n } from '@/i18n';
@@ -67,10 +67,10 @@ export default function GatesScreen() {
       </View>
       <Segmented value={city} onChange={setCity} options={[{ value: 'makkah', label: t('city.makkah') }, { value: 'madinah', label: t('city.madinah') }]} />
       {filters.length > 0 ? (
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
+        <ChipRow>
           <Chip label={`${t('gates.all')} ${gates.length}`} active={!active} onPress={() => setFilter(null)} />
           {filters.map((f) => <Chip key={f.id} label={`${t(f.key)} ${total(f.id)}`} active={active === f.id} onPress={() => setFilter(f.id)} />)}
-        </ScrollView>
+        </ChipRow>
       ) : <Text style={T.body}>{pick(L.quiet, lang)}</Text>}
       <SearchBox value={q} onChange={setQ} placeholder={pick(L.search, lang)} />
       {list.length === 0 ? <Text style={T.body}>{pick(L.none, lang)}</Text> : null}

@@ -27,7 +27,7 @@ export const NUZUL_PERIODS: { title: ML; years: string; events: ML }[] = [
       'بدء الوحي في غار حراء (رمضان 610م)؛ الدعوة السرية ثم الجهرية؛ الهجرة الأولى إلى الحبشة') },
   { title: t('Mekke, orta dönem', 'Makkah, middle period', 'مكة، المرحلة الوسطى'), years: '615–619',
     events: t('Baskının artışı; Hz. Hamza ve Hz. Ömer’in Müslüman oluşu; Şi’b-i Ebî Tâlib boykotu (617–619)',
-      'Growing persecution; Hamzah and Umar embrace Islam; the boycott in Shiʿb Abi Talib (617–619)',
+      'Growing persecution; Hamzah and Umar embrace Islam; the boycott in Shi‘b Abi Talib (617–619)',
       'اشتداد الأذى؛ إسلام حمزة وعمر؛ حصار الشِّعب (617–619)') },
   { title: t('Mekke, son dönem', 'Makkah, late period', 'مكة، المرحلة الأخيرة'), years: '619–622',
     events: t('Hüzün yılı (Ebû Tâlib ve Hz. Hatice’nin vefatı); Tâif; Akabe biatleri',
@@ -41,7 +41,7 @@ export const NUZUL_PERIODS: { title: ML; years: string; events: ML }[] = [
     events: t('Hudeybiye Antlaşması; Hayber; Mekke’nin fethi', 'Treaty of Hudaybiyyah; Khaybar; the conquest of Makkah', 'صلح الحديبية؛ خيبر؛ فتح مكة') },
   { title: t('Medine, 9–11. yıllar', 'Madinah, years 9–11 AH', 'المدينة، السنوات 9–11هـ'), years: '630–632',
     events: t('Tebük; heyetler yılı; Vedâ haccı (Mâide 3); Peygamberimizin vefatı',
-      'Tabuk; the year of delegations; the Farewell Hajj (al-Maʾidah 3); the Prophet’s passing',
+      'Tabuk; the year of delegations; the Farewell Hajj (al-Ma’idah 3); the Prophet’s passing',
       'تبوك؛ عام الوفود؛ حجة الوداع (المائدة 3)؛ وفاة النبي ﷺ') },
 ];
 
@@ -50,12 +50,12 @@ export type NuzulEpisode = { key: string; s: number; from: number; to: number; t
 export const NUZUL_EPISODES: NuzulEpisode[] = [
   {
     key: '96:1-5', s: 96, from: 1, to: 5,
-    title: t('İlk vahiy: Alak 1–5', 'The first revelation: al-ʿAlaq 1–5', 'أول الوحي: العلق 1–5'),
+    title: t('İlk vahiy: Alak 1–5', 'The first revelation: al-‘Alaq 1–5', 'أول الوحي: العلق 1–5'),
     when: t('Ramazan, milâdî 610 dolayı · nübüvvetin 1. yılı', 'Ramadan, around 610 CE · first year of prophethood', 'رمضان، نحو 610م · السنة الأولى من البعثة'),
     place: t('Nur Dağı, Hira mağarası (Mekke)', 'Cave of Hira, Mount Nur (Makkah)', 'غار حراء، جبل النور (مكة)'),
     story: t(
       'Hz. Muhammed 40 yaşındayken Hira mağarasında ibadet ve tefekkür ederken melek geldi ve “Oku!” dedi. “Ben okuma bilmem” cevabını verdi. Melek onu üç kez sıkıp bıraktı, sonra Alak sûresinin ilk beş âyetini okudu. Peygamberimiz kalbi çarparak eve döndü ve “Beni örtün” dedi. Hz. Hatice onu teselli etti, amcasının oğlu Varaka b. Nevfel’e götürdü; Varaka bunun Mûsâ’ya gelen vahiy meleği olduğunu söyledi. Sonra vahiy bir süre kesildi (fetret) ve Müddessir sûresinin ilk âyetleriyle yeniden başladı.',
-      'When the Prophet was forty, while worshipping and reflecting in the cave of Hira, the angel came and said, “Read!” He answered, “I cannot read.” The angel pressed him three times, then recited the first five verses of Surah al-ʿAlaq. He returned home with a pounding heart and said, “Cover me.” Khadijah comforted him and took him to her cousin Waraqah ibn Nawfal, who said this was the angel of revelation that had come to Moses. Revelation then paused for a while and resumed with the opening verses of al-Muddaththir.',
+      'When the Prophet was forty, while worshipping and reflecting in the cave of Hira, the angel came and said, “Read!” He answered, “I cannot read.” The angel pressed him three times, then recited the first five verses of Surah al-‘Alaq. He returned home with a pounding heart and said, “Cover me.” Khadijah comforted him and took him to her cousin Waraqah ibn Nawfal, who said this was the angel of revelation that had come to Moses. Revelation then paused for a while and resumed with the opening verses of al-Muddaththir.',
       'كان النبي ﷺ في الأربعين يتعبّد في غار حراء، فجاءه الملك فقال: «اقرأ»، قال: «ما أنا بقارئ»، فغطّه ثلاث مرات ثم قرأ الآيات الخمس الأولى من سورة العلق. فرجع يرجف فؤاده وقال: «زمّلوني». فطمأنته خديجة وذهبت به إلى ابن عمها ورقة بن نوفل فقال: هذا الناموس الذي نزّل الله على موسى. ثم فتر الوحي مدة وعاد بأوائل سورة المدثر.',
     ),
     sources: 'Buhârî, Bed’ü’l-vahy 3–4; Müslim, Îmân 252 (160)',

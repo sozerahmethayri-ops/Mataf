@@ -5,6 +5,7 @@ import { refText } from '@/data/refs';
 import type { DuaText } from '@/data/tawaf';
 import { pick, useI18n } from '@/i18n';
 import { count } from '@/i18n/format';
+import { reading } from '@/i18n/reading';
 import { shareText } from '@/services/share';
 import { useSpeech } from '@/services/useSpeech';
 import { duaSpeech } from '@/services/voice';
@@ -24,13 +25,14 @@ export function DuaBlock({ d, tint = C.accentSoft, compact, right }: { d: DuaTex
   const { playing, toggle } = useSpeech();
   const meaning = pick(d.mean, lang);
   const source = refText(d.ref, lang);
+  const latin = reading(d.tr, lang);
   const when = [d.when ? pick(d.when, lang) : '', d.count ? count(d.count, 'time', lang) : ''].filter(Boolean).join(' · ');
   const fg = playing ? C.onAccent : C.accent;
   return (
     <View style={{ backgroundColor: tint, borderRadius: 16, padding: compact ? 12 : 14, gap: 8 }}>
       {when ? <Text style={[T.small, { color: C.accent, fontWeight: '700' }]}>{when}</Text> : null}
       <Text style={[T.arabic, compact && { fontSize: fsAr(22), lineHeight: fsAr(40) }]}>{d.ar}</Text>
-      {lang !== 'ar' && d.tr ? <Text style={{ fontSize: fs(14), fontStyle: 'italic', color: C.ink2, lineHeight: fs(20) }}>{d.tr}</Text> : null}
+      {latin ? <Text style={{ fontSize: fs(14), fontStyle: 'italic', color: C.ink2, lineHeight: fs(20) }}>{latin}</Text> : null}
       {meaning ? <Text style={T.body}>{meaning}</Text> : null}
       <Text style={T.small}>{source}</Text>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
@@ -42,7 +44,7 @@ export function DuaBlock({ d, tint = C.accentSoft, compact, right }: { d: DuaTex
         <Text style={[T.small, { flex: 1 }]}>{pick(d.quran ? L.reciter : L.tts, lang)}</Text>
         {right}
         <IconBtn name="share" label={t('common.share')} tint={C.bg} color={C.ink2}
-          onPress={() => shareText(t, [d.ar, lang === 'ar' ? '' : d.tr, meaning, `(${source})`].filter(Boolean).join('\n\n'))} />
+          onPress={() => shareText(t, [d.ar, latin, meaning, `(${source})`].filter(Boolean).join('\n\n'))} />
       </View>
     </View>
   );

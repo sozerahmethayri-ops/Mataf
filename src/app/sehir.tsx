@@ -2,12 +2,12 @@
 // Yere dokununca uzaklığı ve "Yol tarifi" çıkar; haritaya uzun basınca otel kaydedilir.
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { CityMap, POI_COLORS } from '@/components/CityMap';
 import { Icon } from '@/components/Icon';
-import { Btn, Chip, IconBtn, T } from '@/components/ui';
+import { Btn, Chip, ChipRow, IconBtn, T } from '@/components/ui';
 import { C, shadow, fs } from '@/constants/theme';
 import { ANCHORS, GATES, gateLabel, toLatLng } from '@/data/sites';
 import { pick, useI18n } from '@/i18n';
@@ -84,7 +84,7 @@ export default function CityScreen() {
           <Text accessibilityRole="header" style={[T.h3, { flex: 1 }]}>{t('city.title')}</Text>
           {loading && <ActivityIndicator color={C.accent} />}
         </View>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
+        <ChipRow bleed={12}>
           <View style={[{ flexDirection: 'row', borderRadius: 22, backgroundColor: C.bg }, shadow]}>
             {(['makkah', 'madinah'] as const).map((c) => (
               <Pressable key={c} onPress={() => { setSelId(null); setCity(c); }} accessibilityRole="button" accessibilityState={{ selected: city === c }}
@@ -94,7 +94,7 @@ export default function CityScreen() {
             ))}
           </View>
           {CATS.map((c) => <Chip key={c.id} label={t(c.key)} dot={POI_COLORS[c.id]} active={cat === c.id} onPress={() => { setSelId(null); setCat(cat === c.id ? null : c.id); }} />)}
-        </ScrollView>
+        </ChipRow>
       </View>
 
       <View onLayout={(e) => setSheetH(Math.round(e.nativeEvent.layout.height))} style={[{ position: 'absolute', left: 0, right: 0, bottom: 0, backgroundColor: C.bg, borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 16, paddingBottom: insets.bottom + 12, gap: 10 }, shadow]}>

@@ -19,7 +19,7 @@ import { DUA_LIB, isQuranRef } from '../src/data/duas';
 import { AFTER, COUNT_NOTE, FREE_NOTE, NIYET_NOTE, PREP, TAWAF_DHIKR, TAWAF_TYPES, ZONES, type DuaText } from '../src/data/tawaf';
 import { OVERPASS_ENDPOINTS, bearingDeg, distanceM, findMosques, parseOverpass, parsePhotonMosques, pickMosques, type El, type Fetcher } from '../src/services/mosques';
 import { PALETTES, colorsFor, contrast, type PaletteId } from '../src/constants/theme';
-import { WIDGET_DAYS, buildLogWidgetProps, buildWidgetProps, widgetMode, widgetNext, withAlpha, widgetPlace, widgetTicks } from '../src/services/widgetProps';
+import { WIDGET_DAYS, buildLogWidgetProps, buildWidgetProps, noticeCells, widgetMode, widgetNext, withAlpha, widgetPlace, widgetTicks } from '../src/services/widgetProps';
 import { hijriText } from '../src/services/hijri';
 import { ARAFAT_AREA, HAC_PLACES, NAMIRA_MOSQUE } from '../src/data/osm/hacSites';
 import { MEMBER_COLORS, colorFor, freshness, inviteText, isValidCode, makeCode, normalizeCode, shouldSend, sortMembers, type GroupMember } from '../src/services/groupLogic';
@@ -59,6 +59,8 @@ import { allTextDuas } from '../src/data/duas';
 import { altitudeText, directionText, moonLitPath, moonPhaseName, skyDay, skyNow, skyPhase } from '../src/services/sky';
 import { newer } from '../src/services/version';
 import { guessKind } from '../src/services/myPlaces';
+import { reading } from '../src/i18n/reading';
+import { cleanTafsir } from '../src/services/tafsir';
 import { capital, clockText, coords, count, dateText, distance, distanceWords, duration, inDays, latinDigits, ltrText, num, percent, rtlText } from '../src/i18n/format';
 import { HHR_STATIONS } from '../src/data/train';
 import { civilDay, dayStart, fmtTime, methodAt, nextPrayer, shownDay, times as prayerTimes } from '../src/services/prayer';
@@ -83,7 +85,7 @@ import { refText } from '../src/data/refs';
 import { RECITERS } from '../src/data/quranEditions';
 import { ACCESS_CARDS, ACCESS_NOTE } from '../src/data/access';
 import { githubFile } from '../src/services/cache';
-import { decodePolyline, legKind, mapLink, osrmUrl, parseMotis, parseOsrm, parsePhoton, photonReverseUrl, planTransit, roughRoute, transitUserAgent, uberUrl, meters } from '../src/services/transport';
+import { decodePolyline, legKind, mapLink, osrmUrl, otherScript, parseMotis, parseOsrm, parsePhoton, photonPlaces, photonReverseUrl, planTransit, roughRoute, transitUserAgent, uberUrl, meters } from '../src/services/transport';
 
 const now = Date.now();
 const r = (gateId: string, status: GateStatus, user: string, minsAgo: number, official = false): Report =>
@@ -770,6 +772,38 @@ for (const dark of [false, true]) for (const p of Object.keys(PALETTES) as Palet
   ok(uberUrl({ lat: 21.4, lng: 39.8 }, 'Mescid-i Haram').includes('dropoff[nickname]=Mescid-i%20Haram'), 'Uber bağlantısı');
 }
 
+/** Adres araması: kullanıcı adı okuyabildiği yazıyla görür, yerel yazıdaki ad şoför kartına kalır */
+async function addressChecks() {
+  const f = (id: number, name: string, city: string, cc: string) => ({ geometry: { coordinates: [39.8, 21.4] as [number, number] }, properties: { osm_type: 'N', osm_id: id, name, city, countrycode: cc } });
+  type Answers = Record<'local' | 'en', ReturnType<typeof f>[]>;
+  const sa: Answers = { local: [f(1, 'فندق ساعة مكة', 'مكة', 'SA'), f(2, 'Hilton Suites', 'مكة', 'SA'), f(3, 'فندق النور', 'مكة', 'SA')], en: [f(2, 'Hilton Suites', 'Makkah', 'SA'), f(1, 'Makkah Clock Hotel', 'Makkah', 'SA'), f(3, 'فندق النور', 'Makkah', 'SA')] };
+  const tr: Answers = { local: [f(4, 'Süleymaniye Camii', 'İstanbul', 'TR')], en: [f(4, 'Suleymaniye Mosque', 'Istanbul', 'TR')] };
+  const ask = async (data: Answers, lang: string, failSecond = false) => {
+    const calls: string[] = [];
+    const list = await photonPlaces((l) => (l === 'en' ? 'en' : 'local'), lang, async (u) => {
+      calls.push(u);
+      if (failSecond && calls.length > 1) throw new Error('ağ yok');
+      return { features: data[u as keyof Answers] };
+    });
+    return { list, calls: calls.join() };
+  };
+  const a = await ask(sa, 'tr');
+  ok(a.calls === 'local,en' && a.list[0].name === 'Makkah Clock Hotel' && a.list[0].local === 'فندق ساعة مكة' && a.list[0].sub === 'Makkah', 'adres: Mekke’de Türkçe kullanıcı oteli Latin harfleriyle görür, Arapça adı şoför kartına kalır');
+  ok(a.list[1].name === 'Hilton Suites' && !a.list[1].local && a.list[1].sub === 'Makkah' && a.list[2].name === 'فندق النور' && !a.list[2].local, 'adres: Latin ad yinelenmez; İngilizcesi olmayan ad yerel yazıyla kalır');
+  const b = await ask(tr, 'tr');
+  const c = await ask(tr, 'en');
+  ok(b.calls === 'local' && b.list[0].name === 'Süleymaniye Camii' && c.calls === 'en' && c.list[0].name === 'Suleymaniye Mosque', 'adres: Türkiye’de tek istek, ad arayüzün dilinde');
+  const d = await ask(sa, 'en');
+  const e = await ask(sa, 'ar');
+  ok(d.calls === 'en,local' && d.list[1].name === 'Makkah Clock Hotel' && d.list[1].local === 'فندق ساعة مكة' && e.calls === 'local' && e.list[0].name === 'فندق ساعة مكة' && !e.list[0].local, 'adres: İngilizcede de Arapça ad saklanır, Arapçada tek istek');
+  const g = await ask(sa, 'tr', true);
+  ok(g.list.length === 3 && g.list[0].name === 'فندق ساعة مكة' && !g.list[0].local, 'adres: ikinci istek gelmezse ilk sonuçlar yine görünür');
+  ok(otherScript('مكة') && otherScript('Москва') && otherScript('Αθήνα') && !otherScript('Şanlıurfa · Ğ ñ ü ’ “”') && !otherScript('Al-‘Aziziyyah'), 'yazı: Arap, Kiril ve Yunan harfleri ayrılır; Türkçe ve noktalama Latin sayılır');
+  // Kalıcı bildirimdeki vakit hücreleri
+  const narrow = noticeCells(320, 1);
+  ok(noticeCells(360, 1).cols === 6 && noticeCells(411, 1).cols === 6 && narrow.cols === 3 && narrow.cell * 3 <= 220 && noticeCells(411, 1.3).cols === 3, 'kalıcı bildirim: dar ekranda ve büyük yazıda vakitler iki satır');
+}
+
 async function transitChecks() {
   let seen: { url: string; ua?: string } | null = null;
   const f = async (url: string, init?: { headers?: Record<string, string> }) => {
@@ -1181,7 +1215,7 @@ ok(guessKind('Çadırım') === 'tent' && guessKind('Mina çadırı 34/B') === 't
   ok(stripBasmala(27, 30, neml30) === neml30, 'besmele: Neml 30 (âyet içindeki besmele) bozulmaz');
 }
 
-mosqueChecks().then(transitChecks).then(storageChecks).then(() => process.exit(fails ? 1 : 0));
+mosqueChecks().then(transitChecks).then(addressChecks).then(storageChecks).then(() => process.exit(fails ? 1 : 0));
 
 {
   // Kur'an'da gezinme: arama kutusu (0.23.0)
@@ -1525,4 +1559,14 @@ function d0() { return new Date(2026, 11, 1, 12); }
   const kept = JSON.parse(forThisPhone('adhan:prefs', JSON.stringify({ enabled: true, lat: 41, lng: 29, adhanUri: 'file:///x.mp3', adhanName: 'x' }))) as Record<string, unknown>;
   ok(kept.enabled === true && kept.adhanUri === '' && !('lat' in kept) && forThisPhone('zikir:log', 'x') === 'x' && forThisPhone('adhan:prefs', '{bozuk') === '{bozuk', 'yedek: başka telefonda olmayan ezan dosyası ve eski konum geri yüklenmez');
   ok(['place:last', 'errors:log', 'update:seen', 'widget:logCtx', 'offline:index', 'say:session'].every(SKIP) && !SKIP('prayer:place') && !SKIP('prayer:log') && !SKIP('mataf.hotel.makkah'), 'yedek: telefona özel kayıtlar yedeğe girmez, kişisel kayıtlar girer');
+}
+
+// ── 0.28.0: İngilizce arayüzde dua okunuşu ──
+{
+  ok(reading('Rabbenâ âtinâ fi’d-dünyâ haseneten ve fi’l-âhirati haseneten', 'en') === 'Rabbana atina fi’d-dunya hasanatan wa fi’l-ahirati hasanatan' && reading('Eûzü billâhi mine’ş-şeytâni’r-racîm', 'en') === 'Auzu billahi mina’sh-shaytani’r-rajim', 'okunuş: İngilizce arayüzde İngilizce yazımla');
+  ok(reading('Bismillâh (3 kez)', 'en') === 'Bismillah (3 times)' && reading('Hapşıran: El-hamdü lillâh · Duyan: Yerhamükallâh', 'en') === 'One who sneezes: Al-hamdu lillah · One who hears: Yarhamukallah', 'okunuş: içindeki Türkçe açıklama çevrilir, harfleri değiştirilmez');
+  ok(reading('Bismillâh', 'tr') === 'Bismillâh' && reading('Bismillâh', 'ar') === '' && reading(undefined, 'en') === '', 'okunuş: Türkçede olduğu gibi, Arapçada gösterilmez');
+  const latin = allTextDuas().map((x) => reading(x.d.tr, 'en')).filter(Boolean);
+  ok(latin.length > 40 && latin.every((x) => /^[A-Za-z0-9 ’‘,.;:·()—-]+$/.test(x)) && !latin.some((x) => /\b(kez|kaz)\b/.test(x)), `okunuş: ${latin.length} duanın İngilizce yazımında Türkçe harf kalmaz`);
+  ok(cleanTafsir('the Messenger of Allah\nﷺ\nsaid,<br/>x&nbsp;y') === 'the Messenger of Allah ﷺ said,\nx y', 'tefsir: tek başına satıra düşen ﷺ cümlesine döner');
 }

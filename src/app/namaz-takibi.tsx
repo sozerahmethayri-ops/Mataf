@@ -2,7 +2,7 @@
 // Dil sade ve suçlamasız: kaçan vakit "kayıp" diye gösterilmez, yalnız kılınan işaretlenir.
 import { router } from 'expo-router';
 import { useMemo } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, Text, View, useWindowDimensions } from 'react-native';
 
 import { Icon, type IconName } from '@/components/Icon';
 import { CheckDot, LOG_NAMES } from '@/components/PrayerLogCard';
@@ -68,8 +68,11 @@ export default function PrayerLogScreen() {
   const days = lastDays(now, 7);
   const st = streak(log, now);
   const sum = countDays(log, days);
-  // Sütun başlıkları beş kutuya sığsın: en büyük yazıda da kesilmez ("Akş…" oluyordu)
-  const headSize = Math.min(fs(11.5), 13);
+  // Sütun başlıkları beş kutuya sığsın: en büyük yazıda ve dar ekranda da kesilmez ("Akş…" oluyordu)
+  const { width } = useWindowDimensions();
+  const labelW = Math.round(fs(lg === 'ar' ? 72 : 56));
+  const longest = Math.max(...LOG_PRAYERS.map((p) => pick(LOG_NAMES[p], lg).length));
+  const headSize = Math.min(fs(11.5), 13, (width - 54 - labelW) / LOG_PRAYERS.length / (longest * 0.62));
 
   return (
     <Screen>
@@ -99,7 +102,7 @@ export default function PrayerLogScreen() {
       <SectionTitle>{pick(L.week, lg)}</SectionTitle>
       <View style={{ borderWidth: 1, borderColor: C.border, borderRadius: 18, paddingHorizontal: 10, paddingVertical: 4 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', minHeight: 34 }}>
-          <View style={{ width: 72 }} />
+          <View style={{ width: labelW }} />
           {LOG_PRAYERS.map((p) => (
             <Text key={p} style={{ flex: 1, textAlign: 'center', fontSize: headSize, fontWeight: '700', color: C.muted }} numberOfLines={1} maxFontSizeMultiplier={1}>{pick(LOG_NAMES[p], lg)}</Text>
           ))}
@@ -109,7 +112,7 @@ export default function PrayerLogScreen() {
           const label = isToday ? pick(L.today, lg) : dateText(fromKey(d), lg, { weekday: 'short', day: 'numeric' });
           return (
             <View key={d} style={{ flexDirection: 'row', alignItems: 'center', minHeight: 48, borderTopWidth: 1, borderTopColor: C.border }}>
-              <Text style={{ width: 72, fontSize: fs(13), fontWeight: isToday ? '700' : '500', color: isToday ? C.ink : C.ink2 }} numberOfLines={1}>{label}</Text>
+              <Text style={{ width: labelW, fontSize: fs(13), fontWeight: isToday ? '700' : '500', color: isToday ? C.ink : C.ink2 }} numberOfLines={1}>{label}</Text>
               {LOG_PRAYERS.map((p) => {
                 const due = !isToday || tt[p] <= now;
                 const on = isDone(log, d, p);

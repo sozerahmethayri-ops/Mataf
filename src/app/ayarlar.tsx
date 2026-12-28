@@ -79,7 +79,7 @@ const L = {
   light: { tr: 'Açık', en: 'Light', ar: 'فاتح' },
   dark: { tr: 'Koyu', en: 'Dark', ar: 'داكن' },
   system: { tr: 'Sistem', en: 'System', ar: 'النظام' },
-  palette: { tr: 'Renk paleti', en: 'Color palette', ar: 'لوحة الألوان' },
+  palette: { tr: 'Renk paleti', en: 'Colour palette', ar: 'لوحة الألوان' },
   notif: { tr: 'Ezan bildirimleri', en: 'Adhan notifications', ar: 'إشعارات الأذان' },
   notifOff: { tr: 'Kapalı', en: 'Off', ar: 'مغلق' },
   before: { tr: '{t} önce', en: '{t} before', ar: 'قبل {t}' },
@@ -167,7 +167,7 @@ export default function Settings() {
           return (
             <Pressable key={id} onPress={() => setTheme({ palette: id })} accessibilityRole="radio" accessibilityState={{ selected: on }}
               accessibilityLabel={pick(PALETTES[id].name, lg)}
-              style={({ pressed }) => ({ width: '31%', minWidth: 100, padding: 8, gap: 6, borderRadius: 14, borderWidth: on ? 2 : 1, borderColor: on ? C.accent : C.border, backgroundColor: c.bg, opacity: pressed ? 0.8 : 1 })}>
+              style={({ pressed }) => ({ width: '31%', minWidth: 84, padding: 8, gap: 6, borderRadius: 14, borderWidth: on ? 2 : 1, borderColor: on ? C.accent : C.border, backgroundColor: c.bg, opacity: pressed ? 0.8 : 1 })}>
               <View style={{ flexDirection: 'row', gap: 4 }}>
                 <View style={{ flex: 2, height: 22, borderRadius: 6, backgroundColor: c.accent, alignItems: 'center', justifyContent: 'center' }}>
                   {on && <Icon name="check" color={c.onAccent} size={14} width={3} />}
@@ -175,7 +175,7 @@ export default function Settings() {
                 <View style={{ flex: 1, height: 22, borderRadius: 6, backgroundColor: c.route }} />
                 <View style={{ flex: 1, height: 22, borderRadius: 6, backgroundColor: c.accentTint }} />
               </View>
-              <Text style={{ fontSize: fs(12), fontWeight: on ? '700' : '500', color: c.ink, minHeight: 32 }} numberOfLines={2}>{pick(PALETTES[id].name, lg)}</Text>
+              <Text style={{ fontSize: fs(12), fontWeight: on ? '700' : '500', color: c.ink }}>{pick(PALETTES[id].name, lg)}</Text>
             </Pressable>
           );
         })}

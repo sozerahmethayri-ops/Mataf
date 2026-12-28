@@ -330,10 +330,7 @@ export function HaramScene(props: SceneProps) {
       </Animated.View>
 
       <View pointerEvents="none" style={{ position: 'absolute', start: vl + 12, bottom: vb + 10, backgroundColor: C.overlay, borderRadius: 10, paddingHorizontal: 8, paddingVertical: 5 }}>
-        <View style={{ flexDirection: 'row', justifyContent: 'space-between', width: Math.max(44, scaleM * k) }}>
-          <Text style={{ fontSize: fs(10), fontWeight: '700', color: C.ink2 }}>0</Text>
-          <Text style={{ fontSize: fs(10), fontWeight: '700', color: C.ink2 }}>{distance(scaleM, lang)}</Text>
-        </View>
+        <Text style={{ fontSize: fs(10), fontWeight: '700', color: C.ink2 }}>{distance(scaleM, lang)}</Text>
         <View style={{ width: scaleM * k, height: 5, borderWidth: 1.5, borderTopWidth: 0, borderColor: C.ink }} />
         {/* 3D bina verisi OpenStreetMap'ten (ODbL): atıf haritada görünür olmalı */}
         <Text style={{ fontSize: fs(9.5), color: C.ink2, marginTop: 3 }}>© OpenStreetMap</Text>

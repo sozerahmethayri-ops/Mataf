@@ -7,6 +7,7 @@ import { C, fs, fsAr } from '@/constants/theme';
 import { allTextDuas } from '@/data/duas';
 import { refText } from '@/data/refs';
 import { pick, useI18n } from '@/i18n';
+import { reading } from '@/i18n/reading';
 import { dailyIndex } from '@/services/daily';
 import { shareText } from '@/services/share';
 import { IconBtn, T } from './ui';
@@ -28,7 +29,8 @@ export function DailyDuaCard({ now, lg }: { now: Date; lg: Lang }) {
   const mean = pick(d.mean, lg);
   const when = d.when ? pick(d.when, lg) : '';
   const source = refText(d.ref, lg);
-  const share = () => shareText(t, [d.ar, lg === 'ar' ? '' : d.tr, mean, `(${source})`].filter(Boolean).join('\n\n'));
+  const latin = reading(d.tr, lg);
+  const share = () => shareText(t, [d.ar, latin, mean, `(${source})`].filter(Boolean).join('\n\n'));
   return (
     <View style={{ borderWidth: 1, borderColor: C.border, borderRadius: 18, padding: 14, gap: 8 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
@@ -39,7 +41,7 @@ export function DailyDuaCard({ now, lg }: { now: Date; lg: Lang }) {
         <IconBtn name="share" label={pick(L.share, lg)} onPress={share} />
       </View>
       <Text style={[T.arabic, { fontSize: fsAr(22), lineHeight: fsAr(38) }]}>{d.ar}</Text>
-      {lg !== 'ar' && <Text style={{ fontSize: fs(13.5), fontStyle: 'italic', color: C.ink2, lineHeight: fs(19) }}>{d.tr}</Text>}
+      {!!latin && <Text style={{ fontSize: fs(13.5), fontStyle: 'italic', color: C.ink2, lineHeight: fs(19) }}>{latin}</Text>}
       {mean ? <Text style={T.body}>{mean}</Text> : null}
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
         <Text style={[T.small, { flexShrink: 1 }]}>{source}</Text>

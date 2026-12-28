@@ -42,7 +42,7 @@ export default function HadithDua({ back = false }: { back?: boolean }) {
   const want = fold(q);
   const hits = want.length < 2 ? null : index.filter((x) => x.text.includes(want)).slice(0, 25);
   // Çok büyük yazıda üç sütuna uzun adlar sığmıyor
-  const tile = fs(10) > 12.5 ? '48.5%' : '31.5%';
+  const tile = fs(10) > 12.5 ? '48.5%' : '31%';
 
   return (
     <Screen>

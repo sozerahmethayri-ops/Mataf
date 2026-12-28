@@ -2,7 +2,7 @@
 // Okurken ayraç kendiliğinden ilerler (kuran/[sure] ayraçla açılınca görünen ilk âyet kaydedilir).
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Platform, ScrollView, Text, View } from 'react-native';
+import { Platform, Text, View } from 'react-native';
 
 import { HL, pageRange, place, portionText } from '@/components/HatimCard';
 import { Btn, Chip, Header, Screen, SectionTitle, Segmented, T, Toggle } from '@/components/ui';
@@ -82,9 +82,9 @@ export default function HatimScreen() {
   const lengthPicker = (from: number) => (
     <>
       <SectionTitle>{pick(L.length, lg)}</SectionTitle>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
         {PLAN_DAYS.map((d) => <Chip key={d} label={count(d, 'day', lg)} active={days === d} onPress={() => setDays(d)} />)}
-      </ScrollView>
+      </View>
       <Text style={{ fontSize: fs(15), fontWeight: '600', color: C.ink }}>{perDay(from)}</Text>
     </>
   );

@@ -1,14 +1,16 @@
 // Namaz vakti yeri: "Konumum" (varsayılan; konum yoksa Mekke), Mekke ya da Medine.
-// Konumun adı (ilçe, şehir) cihazın adres çözücüsünden, olmazsa Photon'dan alınır ve saklanır.
+// Konumun adı (ilçe, şehir) cihazın adres çözücüsünden, olmazsa Photon'dan alınır ve saklanır. Mekke ve Medine'nin adı
+// ağ gerekmeden arayüzün dilinde yazılır (telefonun dili başkaysa "Al Haram, Makkah" görünüyordu; 0.28.0).
 // Hesaplama yöntemi Ayarlar'dan (services/method); Mekke ve Medine çevresinde her zaman Ümmü'l-Kurâ (methodAt).
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Location from 'expo-location';
 import { useEffect, useState } from 'react';
 
-import { useCoarseLocation, type Fix } from './location';
+import { cityNear, useCoarseLocation, type Fix } from './location';
 import { useMethod } from './method';
 import { PLACES, methodAt, type MethodId } from './prayer';
 import { saveItem } from './storage';
+import { otherScript } from './transport';
 import { uaHeaders } from './ua';
 import { usePersisted } from './usePersisted';
 
@@ -16,21 +18,25 @@ export type PlaceId = 'auto' | 'makkah' | 'madinah';
 export type PrayerLoc = { lat: number; lng: number; tz?: string; here: boolean };
 
 const nameKey = (f: Fix, lang: string) => `place:name:${f.lat.toFixed(2)},${f.lng.toFixed(2)}:${lang}`;
+/** Kullanıcının okuyabildiği yazıda mı? Türkçe ve İngilizce arayüzde Arap harfli ad gösterilmez. */
+const readable = (name: string, lang: string) => !!name && (lang === 'ar' || !otherScript(name));
 const join = (...parts: (string | null | undefined)[]) => parts.filter(Boolean).filter((v, i, arr) => arr.indexOf(v) === i).join(', ');
 
 async function findName(f: Fix, lang: string): Promise<string> {
   const key = nameKey(f, lang);
   const hit = await AsyncStorage.getItem(key).catch(() => null);
-  if (hit) return hit;
+  if (hit && readable(hit, lang)) return hit;
   let name = '';
   try {
     const [a] = await Location.reverseGeocodeAsync({ latitude: f.lat, longitude: f.lng });
     if (a) name = join(a.district || a.subregion, a.city || a.region);
   } catch { /* web ya da servis yok */ }
-  if (!name) {
+  // Photon Türkçe bilmez, yerel adı verir; okunmayan yazıdaysa İngilizcesi istenir
+  for (const ask of lang === 'en' ? ['en'] : lang === 'ar' ? ['default'] : ['default', 'en']) {
+    if (readable(name, lang)) break;
     try {
       // Ad için ~100 m yeter: tam konum sunucuya gönderilmez
-      const r = await fetch(`https://photon.komoot.io/reverse?lat=${f.lat.toFixed(3)}&lon=${f.lng.toFixed(3)}&lang=${lang === 'en' ? 'en' : 'default'}`, { headers: uaHeaders() });
+      const r = await fetch(`https://photon.komoot.io/reverse?lat=${f.lat.toFixed(3)}&lon=${f.lng.toFixed(3)}&lang=${ask}`, { headers: uaHeaders() });
       const j = (await r.json()) as { features?: { properties: Record<string, string | undefined> }[] };
       const p = j.features?.[0]?.properties;
       if (p) name = join(p.district || p.locality, p.city || p.county || p.state);
@@ -55,8 +61,9 @@ export function usePrayerPlace(lang: string, ask = true) {
   const chosen = useMethod();
   const [named, setNamed] = useState({ key: '', name: '' });
   const key = fix ? nameKey(fix, lang) : '';
+  const holy = fix ? cityNear(fix) : null;
   useEffect(() => {
-    if (!fix) return;
+    if (!fix || holy) return;
     let alive = true;
     placeName(fix, lang).then((name) => { if (alive) setNamed({ key, name }); }).catch(() => undefined);
     return () => { alive = false; };
@@ -67,7 +74,7 @@ export function usePrayerPlace(lang: string, ask = true) {
     : st.place === 'madinah' ? { ...PLACES.madinah, here: false } : { ...PLACES.makkah, here: false };
   const method: MethodId = here ? methodAt(loc.lat, loc.lng, chosen) : 'UmmAlQura';
   // Ad yalnız bu yere aitse (çevrimdışı şehir değişince eski şehrin adı yeni vakitlerin üstünde kalmasın)
-  const label = here ? (named.key === key ? named.name : '') : st.place === 'madinah' ? 'madinah' : 'makkah';
+  const label = here ? holy ?? (named.key === key ? named.name : '') : st.place === 'madinah' ? 'madinah' : 'makkah';
   return {
     place: st.place, setPlace: (p: PlaceId) => setSt({ place: p }), loc, method, label,
     denied: st.place === 'auto' && denied && !fix, off, waiting: !ready || (st.place === 'auto' && !fix && !denied),

@@ -6,7 +6,7 @@
 // Web'de Arapça: sayfa yönü <html dir="rtl"> ile döner (i18n), ama sekme kaydırıcısı yönü bilmez (ExpoRoot yön vermez,
 // sayfalar boş görünüyordu). Kaydırıcı soldan sağa kalır; sayfaların içi ve alt çubuk sağdan sola, kaydırarak geçiş kapalı.
 import { TopTabs, type MaterialTopTabBarProps } from 'expo-router/js-top-tabs';
-import { Platform, Pressable, Text, View } from 'react-native';
+import { Platform, Pressable, Text, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Icon, type IconName } from '@/components/Icon';
@@ -27,12 +27,16 @@ const TAB_NAME: Record<'hac' | 'vakitler' | 'kible' | 'zikir' | 'hadis', { tr: s
 
 function BottomBar({ state, descriptors, emitter, navigateToTab, webRtl, icons }: MaterialTopTabBarProps & { webRtl: boolean; icons: Record<string, IconName> }) {
   const insets = useSafeAreaInsets();
+  const { width, fontScale } = useWindowDimensions();
+  // En uzun ad da sığsın: dar ekranda ve en büyük yazıda "Ana sa…" diye kesiliyordu
+  const titleOf = (r: (typeof state.routes)[number]) => { const o = descriptors[r.key].options; return typeof o.title === 'string' ? o.title : r.name; };
+  const longest = Math.max(...state.routes.map((r) => titleOf(r).length));
+  const size = Math.min(fs(11), (width / state.routes.length - 4) / (longest * 0.58) / fontScale);
   return (
     <View style={{ direction: webRtl ? 'rtl' : undefined, flexDirection: 'row', backgroundColor: C.bg, borderTopWidth: 1, borderTopColor: C.border, paddingBottom: Math.max(insets.bottom, 6), paddingTop: 6 }}>
       {state.routes.map((route, i) => {
         const on = state.index === i;
-        const { options } = descriptors[route.key];
-        const label = typeof options.title === 'string' ? options.title : route.name;
+        const label = titleOf(route);
         const go = () => {
           const e = emitter.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
           if (!on && !e.defaultPrevented) navigateToTab(route.key);
@@ -41,7 +45,7 @@ function BottomBar({ state, descriptors, emitter, navigateToTab, webRtl, icons }
           <Pressable key={route.key} onPress={go} accessibilityRole="tab" accessibilityState={{ selected: on }} accessibilityLabel={label}
             style={{ flex: 1, alignItems: 'center', gap: 3, paddingVertical: 4 }}>
             <Icon name={icons[route.name] ?? 'grid'} size={22} color={on ? C.accent : C.muted} width={on ? 2.1 : 1.9} />
-            <Text style={{ fontSize: fs(11), fontWeight: on ? '700' : '600', color: on ? C.accent : C.muted }} numberOfLines={1}>{label}</Text>
+            <Text style={{ fontSize: size, fontWeight: on ? '700' : '600', color: on ? C.accent : C.muted }} numberOfLines={1}>{label}</Text>
           </Pressable>
         );
       })}
