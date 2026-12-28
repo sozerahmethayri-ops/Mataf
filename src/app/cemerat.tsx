@@ -98,8 +98,10 @@ export default function CemeratScreen() {
   const day0 = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
   const cal = useMemo(() => hajjCalendar(new Date(day0)), [day0]); // yıl taraması günde bir kez
   const year = cal ? toHijri(cal.arefe).y : undefined;
-  const all = st.year && year && st.year !== year ? {} : st.counts;
-  const save = (counts: Store['counts'], more: Partial<Store> = {}) => setSt({ counts, year, ...more });
+  const old = !!st.year && !!year && st.year !== year; // kayıt geçen hacdan
+  const all = old ? {} : st.counts;
+  const stay13 = !old && st.stay13;
+  const save = (counts: Store['counts'], more: Partial<Store> = {}) => setSt({ counts, year, stay13, ...more });
 
   const todayFajr = times(MINA.lat, MINA.lng, 'UmmAlQura', now).fajr;
   const [pickedDay, setDay] = useState<EidDay | null>(null);
@@ -120,7 +122,7 @@ export default function CemeratScreen() {
   const stateColor = state === 'open' ? C.open : state === 'after' ? C.closed : C.limited;
 
   const totalThrown = DAYS.reduce((s, d) => s + dayThrown(all[keyOf(d, person)] ?? emptyCount(), d), 0);
-  const total = pebblesTotal(st.stay13);
+  const total = pebblesTotal(stay13);
   const anyThrown = Object.values(all).some((c) => c.kucuk + c.orta + c.akabe > 0);
 
   const buzz = (strong: boolean) => {
@@ -132,7 +134,7 @@ export default function CemeratScreen() {
     if (r.event === 'full' || r.event === 'not-today') return;
     setWarn(r.orderWarn);
     // 4. gün taş atan Mina'da kalmıştır: toplam 70'e çıkar
-    save({ ...all, [keyOf(day, person)]: r.counts }, day === 4 && !st.stay13 ? { stay13: true } : {});
+    save({ ...all, [keyOf(day, person)]: r.counts }, day === 4 ? { stay13: true } : {});
     buzz(r.event !== 'ok');
   };
   const doUndo = (id: CemreId) => save({ ...all, [keyOf(day, person)]: undoPebble(counts, id) });
@@ -227,7 +229,7 @@ export default function CemeratScreen() {
         {dayDone(counts, day) && <Text style={[T.body, { color: C.open, fontWeight: '700' }]}>{pick(L.dayDone, lg)}</Text>}
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 44 }}>
           <Text style={[T.body, { flex: 1 }]}>{pick(L.stay13, lg)}</Text>
-          <Toggle value={st.stay13} onChange={(v) => setSt({ stay13: v })} label={pick(L.stay13, lg)} />
+          <Toggle value={stay13} onChange={(v) => save(all, { stay13: v })} label={pick(L.stay13, lg)} />
         </View>
         {anyThrown && <TextBtn title={pick(L.reset, lg)} icon="refresh" onPress={reset} />}
       </Card>

@@ -27,7 +27,7 @@ Projenin kararları ve çalışma kuralları burada; bir karar değişince bu do
 
 ## Komutlar
 - `npm install`: postinstall `patches/expo-widgets+58.0.29.patch`'i uygular.
-- Her değişiklikten sonra üçü de temiz olmalı: `npm run typecheck`, `npm run lint`, `npm run check` (443 test, her satır `OK`). CI typecheck ve check çalıştırır.
+- Her değişiklikten sonra üçü de temiz olmalı: `npm run typecheck`, `npm run lint`, `npm run check` (446 test, her satır `OK`). CI typecheck ve check çalıştırır.
 - `npx expo start`: Expo Go'da kutular, özel ezan sesleri ve tam zamanlı alarm yok; yerel davranışı APK ya da duman testinde gör.
 - Web görüntüsü: `web-goruntu` skilli (`npx expo export -p web`, `tools/web-shots/shoot.py` + spec).
 - Emülatör duman testi (~35 dk): `duman-testi` skilli. Tek komut, arka planda: `python3 -I .claude/skills/duman-testi/scripts/smoke_check.py --start main` (başlatır, bekler, ölçütleri denetler, görüntüleri birleştirir).
@@ -117,7 +117,7 @@ Envanter, dosya yerleri ve özellik başına kararlar `docs/OZELLIKLER.md`'de; b
 ## Şu anki durum
 - Sürüm 0.28.0 (versionCode 41) `claude/modest-davinci-wns5ad` dalında, `main`'e alınmadı; yayında 0.27.0 var. APK: https://github.com/sozerahmethayri-ops/Mataf/releases/download/apk-latest/mataf.apk; web: https://sozerahmethayri-ops.github.io/Mataf/.
 - Doğrulandı (0.28.0, 28.12.2026):
-  - Mantık: 443 test. Supabase şeması ve yetkileri yerel Postgres 16'da.
+  - Mantık: 446 test. Supabase şeması ve yetkileri yerel Postgres 16'da.
   - Web görüntüsü: bütün ekranlar üç dilde, açık ve koyu temada, 320 px genişlikte ve en büyük yazıyla; internetsiz açılış.
   - Emülatör (API 34, dalda): çökme yok; beş kutu ekleniyor ve sayaçları işliyor; 24 vakit alarmı izin sorulmadan tam zamanlı; "Kıldım" uygulama kapalıyken işliyor; Arapçaya geçince uygulama kendini açıp sağdan sola dönüyor; telefon yeniden başlayınca kalıcı bildirim ve alarmlar geri geliyor; harita gömülü kütüphaneyle, Mekke otobüs tarifi (7A) ve mushaf çevirme doğru. Canlı hutbede dil modeli iniyor ve dinleme başlıyor; emülatörde Google hesabı olmadığı için tanıma sonucu görülmedi.
 - Doğrulanmadı: gerçek telefon, Mekke ve Medine'de saha, Samsung ve Xiaomi başlatıcıları.

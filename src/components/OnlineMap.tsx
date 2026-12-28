@@ -143,7 +143,7 @@ export function OnlineMap(props: OnlineMapProps) {
   if (failed) {
     return (
       <View style={{ flex: 1 }}>
-        <PlainMap key={`p${props.recenterKey ?? 0}:${recenter}`} pins={pins} lines={lines} areas={areas} user={user} selectedId={selectedId} onPin={onPin} onLongPress={onLongPress} center={center} zoomLevel={zoomLevel} buttons={controls} />
+        <PlainMap key={`p${props.recenterKey ?? 0}:${recenter}`} pins={pins} lines={lines} areas={areas} user={user} selectedId={selectedId} onPin={onPin} onLongPress={onLongPress} center={center} padding={padding} zoomLevel={zoomLevel} buttons={controls} />
         <MapNotice top={barTop} onRetry={() => { setFailed(false); setReady(false); setSlow(false); setAttempt((n) => n + 1); }} />
       </View>
     );
@@ -173,7 +173,7 @@ export function OnlineMap(props: OnlineMapProps) {
       {!ready && !slow && <ActivityIndicator style={{ position: 'absolute', top: '45%', alignSelf: 'center' }} color={C.accent} />}
       {!ready && slow && (
         <View style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 }}>
-          <PlainMap key={`p${props.recenterKey ?? 0}:${recenter}`} pins={pins} lines={lines} areas={areas} user={user} selectedId={selectedId} onPin={onPin} onLongPress={onLongPress} center={center} zoomLevel={zoomLevel} buttons={controls} />
+          <PlainMap key={`p${props.recenterKey ?? 0}:${recenter}`} pins={pins} lines={lines} areas={areas} user={user} selectedId={selectedId} onPin={onPin} onLongPress={onLongPress} center={center} padding={padding} zoomLevel={zoomLevel} buttons={controls} />
           <MapNotice top={barTop} />
         </View>
       )}

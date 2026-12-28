@@ -2,7 +2,7 @@
 // Notlar:
 //  • Expo Go'da yerel bildirimler çalışır ama uygulamaya özel sesler (zil, çan…) yalnız kendi derlemenizde
 //    (EAS / development build) duyulur; Expo Go'da telefonun varsayılan sesi çalar.
-//  • Plan Android'de 14, iOS'ta ~5 günlüktür (iOS en çok 64 bekleyen bildirim tutar); uygulama her açıldığında, yer,
+//  • Plan Android'de 14, iOS'ta en çok 7 günlüktür (iOS 64 bekleyen bildirim tutar); uygulama her açıldığında, yer,
 //    yöntem ya da dil değişince yenilenir. Uygulama hiç açılmazsa plan bitmeden bir hatırlatma gelir.
 //  • Tam ezan kaydı bildirim sesi olamaz (iOS 30 sn sınırı, Android kanal sesi derlemeye gömülü olmalı);
 //    kullanıcının seçtiği ezan dosyası uygulama açıkken vakit girince ya da bildirime dokununca çalar.

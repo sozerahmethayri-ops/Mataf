@@ -24,7 +24,7 @@ const TALL = 248;
 
 /**
  * Çerçeveleme payı (px), sayfanın soluna ve sağına göre: iğneler düğmelerin altında kalmasın. Uygulamadaki `right`
- * yazının bittiği kenardır; Arapçada solla yer değiştirir.
+ * yazının bittiği kenardır; Arapçada solla yer değiştirir. İğnelerin ve adlarının kapladığı yer ayrıca hesaba katılır.
  */
 export function fitPadding(p: OnlineMapProps['padding'], o: { controls: boolean; height: number; rtl: boolean }) {
   const b = p ?? { top: 40, bottom: 40, left: 40, right: 40 };

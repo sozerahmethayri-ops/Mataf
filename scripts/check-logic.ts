@@ -1244,6 +1244,78 @@ mosqueChecks().then(transitChecks).then(addressChecks).then(storageChecks).then(
   ok(onlineMapHtml(th).includes('unpkg.com/maplibre-gl@') && !onlineMapHtml(th).includes('window.maplibregl={'), 'harita sayfası: kütüphane yoksa CDN yedeği');
   ok(inl.includes('setRTLTextPlugin') && onlineMapHtml(th).includes(`mapbox-gl-rtl-text@${RTL_VERSION}`), 'harita sayfası: Arapça adlar bitişik ve sağdan sola yazılır (eklenti)');
   ok(onlineMapHtml({ ...th, frame: 'm7' }).includes('"frame":"m7"') && onlineMapHtml(th).includes('"frame":null'), 'harita sayfası: web iframe kimliği');
+
+  // Çerçeveleme (0.28.0): sayfanın kendi `fit` işlevi, eğik bakışı da olan sahte bir kamerayla. İğneler ve yazılan adları
+  // görünen alandan (üst çubuk, alt pencere, düğmeler dışında kalan yer) taşmaz.
+  type LL = [number, number];
+  type Pad = { top: number; bottom: number; left: number; right: number };
+  type Cam = { center?: LL; zoom?: number; pitch?: number; bearing?: number; padding?: Pad };
+  const page = onlineMapHtml(th);
+  const code = page.slice(page.indexOf('// Çerçeveleme payı.'), page.indexOf('window.matafSet='));
+  const camera = (W: number, H: number) => {
+    const v = { center: [39.8, 21.4] as LL, zoom: 15, pitch: 0, bearing: 0, padding: { top: 0, bottom: 0, left: 0, right: 0 } as Pad };
+    const rad = Math.PI / 180;
+    const D = 1.5 * H;
+    const px = () => (512 * 2 ** v.zoom) / 360;
+    const ky = 1 / Math.cos(21.4 * rad);
+    const mid = () => [(W + v.padding.left - v.padding.right) / 2, (H + v.padding.top - v.padding.bottom) / 2];
+    const map = {
+      getContainer: () => ({ clientWidth: W, clientHeight: H }),
+      getCenter: () => v.center, getZoom: () => v.zoom, getPitch: () => v.pitch, getBearing: () => v.bearing, getPadding: () => v.padding,
+      jumpTo: (o: Cam) => { Object.assign(v, JSON.parse(JSON.stringify(o))); },
+      easeTo: (o: Cam) => map.jumpTo(o),
+      project: ([lng, lat]: LL) => {
+        const [dx, dy] = [(lng - v.center[0]) * px(), (lat - v.center[1]) * px() * ky];
+        const [s, c] = [Math.sin(v.bearing * rad), Math.cos(v.bearing * rad)];
+        const [x, y] = [dx * c - dy * s, dx * s + dy * c];
+        const k = D / (D + y * Math.sin(v.pitch * rad));
+        return { x: mid()[0] + x * k, y: mid()[1] - y * Math.cos(v.pitch * rad) * k };
+      },
+      unproject: ([sx, sy]: LL): LL => {
+        const [a, b] = [sx - mid()[0], mid()[1] - sy];
+        const y = (b * D) / (D * Math.cos(v.pitch * rad) - b * Math.sin(v.pitch * rad));
+        const x = (a * (D + y * Math.sin(v.pitch * rad))) / D;
+        const [s, c] = [Math.sin(v.bearing * rad), Math.cos(v.bearing * rad)];
+        return [v.center[0] + (x * c + y * s) / px(), v.center[1] + (y * c - x * s) / px() / ky];
+      },
+      // Gerçeği gibi yalnız düz haritaya göre hesaplar
+      cameraForBounds: (b: { lo: LL; hi: LL }, o: { maxZoom: number }) => {
+        const w = Math.max(1e-9, (b.hi[0] - b.lo[0]) * 512), h = Math.max(1e-9, (b.hi[1] - b.lo[1]) * 512 * ky);
+        const z = Math.log2(360 * Math.min((W - v.padding.left - v.padding.right) / w, (H - v.padding.top - v.padding.bottom) / h));
+        return { center: [(b.lo[0] + b.hi[0]) / 2, (b.lo[1] + b.hi[1]) / 2] as LL, zoom: Math.min(o.maxZoom, z) };
+      },
+    };
+    return map;
+  };
+  class Bounds {
+    lo: LL; hi: LL;
+    constructor(a: LL, b: LL) { this.lo = [...a]; this.hi = [...b]; }
+    extend(p: LL) { this.lo = [Math.min(this.lo[0], p[0]), Math.min(this.lo[1], p[1])]; this.hi = [Math.max(this.hi[0], p[0]), Math.max(this.hi[1], p[1])]; }
+    getCenter(): LL { return [(this.lo[0] + this.hi[0]) / 2, (this.lo[1] + this.hi[1]) / 2]; }
+    getSouthWest() { return { lng: this.lo[0], lat: this.lo[1] }; }
+    getNorthEast() { return { lng: this.hi[0], lat: this.hi[1] }; }
+  }
+  const doc = { createElement: () => ({ getContext: () => ({ font: '', measureText: (t: string) => ({ width: t.length * 7.2 }) }) }) };
+  type St = { pins: { id: string; lat: number; lng: number; label?: string; big?: boolean }[]; user?: { lat: number; lng: number }; fitUser?: boolean; padding: Pad };
+  const over = (W: number, H: number, sts: St[], tilt: Cam | null) => {
+    const map = camera(W, H);
+    const page = new Function('map', 'maplibregl', 'document', `var ruler=null,fitSize=null;${code};return {fit:fit,room:room}`)(map, { LngLatBounds: Bounds }, doc) as
+      { fit: (st: St, anim: boolean, tilt: Cam | null) => void; room: (p: St['pins'][0], st: St) => { x: number; up: number; dn: number } };
+    sts.forEach((st, i) => page.fit(st, i > 0, i ? null : tilt));
+    const st = sts[sts.length - 1];
+    const boxes = [...st.pins.map((p) => ({ p, r: page.room(p, st) })), ...(st.user ? [{ p: st.user, r: { x: 18, up: 18, dn: 18 } }] : [])].map(({ p, r }) => {
+      const q = map.project([p.lng, p.lat]);
+      return [st.padding.left - (q.x - r.x), q.x + r.x - (W - st.padding.right), st.padding.top - (q.y - r.up), q.y + r.dn - (H - st.padding.bottom)];
+    });
+    return Math.max(...boxes.flat());
+  };
+  const tilt3d = { pitch: 55, bearing: -20 };
+  const near: St = { pins: [{ id: 'h', lat: 21.4185, lng: 39.8205, label: 'Hilton Suites Makkah', big: true }], user: { lat: 21.42295, lng: 39.82625 }, fitUser: true, padding: { top: 30, bottom: 30, left: 30, right: 64 } };
+  const far: St = { pins: [{ id: 'd', lat: 21.4225, lng: 39.8262, label: 'Mescid-i Haram', big: true }], user: { lat: 21.4164, lng: 39.7896 }, fitUser: true, padding: { top: 126, bottom: 131, left: 16, right: 64 } };
+  ok(over(358, 300, [near], tilt3d) < 2 && over(358, 300, [near], null) < 2, 'harita çerçevesi: 3D eğik bakışta ve 2D’de iğne ve adı görünen alana sığar');
+  ok(over(390, 844, [far], tilt3d) < 2 && over(320, 640, [far], tilt3d) < 2, 'harita çerçevesi: üst çubuk ve alt pencere iğneleri örtmez');
+  const one: St = { pins: [{ id: 'x', lat: 21.4225, lng: 39.8262 }], padding: far.padding };
+  ok(over(390, 844, [one, far], tilt3d) < 2, 'harita çerçevesi: art arda çerçevelemede pay birikmez');
 }
 
 {

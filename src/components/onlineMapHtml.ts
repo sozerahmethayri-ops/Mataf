@@ -36,7 +36,7 @@ export function onlineMapHtml(th: OnlineMapTheme) {
 .maplibregl-ctrl-attrib{font:10px sans-serif}.maplibregl-ctrl-bottom-left{display:none}</style>${th.lib ?? ''}</head>
 <body><div id="m"></div><script>
 var CFG=${cfg};
-var map=null,ready=false,state=null,lastFit=null,lastRecenter=0,lastZoom=null,threeD=null,lastLong=0;
+var map=null,ready=false,state=null,lastFit=null,fitSize=null,lastRecenter=0,lastZoom=null,threeD=null,lastLong=0,ruler=null;
 function post(o){var s=JSON.stringify(o);try{if(window.ReactNativeWebView){window.ReactNativeWebView.postMessage(s);return}
   if(CFG.frame&&window.parent!==window)window.parent.postMessage({mataf:CFG.frame,d:s},'*')}catch(e){}}
 window.onerror=function(m){post({t:'log',m:String(m)})};
@@ -160,33 +160,68 @@ function apply(st,first){
     var pr={id:p.id,c:p.color,b:!!p.big,s:p.id===st.selectedId};if(p.label)pr.l=p.label;if(p.minor)pr.m=1;if(p.num)pr.n=p.num;
     return{type:'Feature',properties:pr,geometry:{type:'Point',coordinates:[p.lng,p.lat]}}})));
   map.getSource('user').setData(fc(st.user?[{type:'Feature',properties:{},geometry:{type:'Point',coordinates:[st.user.lng,st.user.lat]}}]:[]));
-  if(first||st.fitKey!==lastFit){lastFit=st.fitKey;fit(st,!first)}
-  if(st.threeD!==threeD){var was=threeD;threeD=st.threeD;map.easeTo({pitch:threeD?55:0,bearing:threeD?(was===null?-20:map.getBearing()):0,duration:was===null?0:600})}
+  var tilt=null,start=threeD===null;
+  if(st.threeD!==threeD){tilt={pitch:st.threeD?55:0,bearing:st.threeD?(start?-20:map.getBearing()):0};threeD=st.threeD}
+  if(first||st.fitKey!==lastFit){lastFit=st.fitKey;fit(st,!first,tilt)}
+  else if(tilt)map.easeTo({pitch:tilt.pitch,bearing:tilt.bearing,duration:600});
   // +/− düğmeleri: toplam adım (zl) değiştikçe fark kadar yakınlaş; ilk durumda yalnız başlangıç alınır
   if(st.zl!=null&&st.zl!==lastZoom){var dz=lastZoom==null?0:st.zl-lastZoom;lastZoom=st.zl;if(dz)map.easeTo({zoom:map.getZoom()+dz,duration:300})}
-  if(st.recenter&&st.recenter!==lastRecenter){lastRecenter=st.recenter;if(st.user)map.easeTo({center:[st.user.lng,st.user.lat],zoom:Math.max(map.getZoom(),16.5),duration:600})}
+  if(st.recenter&&st.recenter!==lastRecenter){lastRecenter=st.recenter;if(st.user)map.easeTo({center:[st.user.lng,st.user.lat],zoom:Math.max(map.getZoom(),16.5),padding:padOf(st),duration:600})}
 }
-function fit(st,anim){
-  var pts=[];
-  if(st.fitTo&&st.fitTo.length){st.fitTo.forEach(function(p){pts.push([p.lng,p.lat])})}else{
-  (st.pins||[]).forEach(function(p){pts.push([p.lng,p.lat])});
-  (st.lines||[]).forEach(function(l){l.coords.forEach(function(p){pts.push([p.lng,p.lat])})});}
-  if(st.fitUser&&st.user)pts.push([st.user.lng,st.user.lat]);
-  if(!pts.length&&st.user)pts.push([st.user.lng,st.user.lat]);
-  if(!pts.length&&st.center)pts.push([st.center.lng,st.center.lat]);
-  if(!pts.length)return;
-  var b=new maplibregl.LngLatBounds(pts[0],pts[0]);pts.forEach(function(p){b.extend(p)});
-  var pad=st.padding||{top:40,bottom:40,left:40,right:40};
-  var c=map.getContainer(),w=c.clientWidth,h=c.clientHeight;
-  if(pad.top+pad.bottom>h-60){var k=(h-60)/(pad.top+pad.bottom);pad={top:pad.top*k,bottom:pad.bottom*k,left:pad.left,right:pad.right}}
-  if(pad.left+pad.right>w-60){pad.left=20;pad.right=20}
-  var sw=b.getSouthWest(),ne=b.getNorthEast();
-  if(Math.abs(ne.lat-sw.lat)<0.002&&Math.abs(ne.lng-sw.lng)<0.002){map.easeTo({center:b.getCenter(),zoom:16.5,padding:pad,duration:anim?600:0});return}
-  map.fitBounds(b,{padding:pad,maxZoom:17.5,duration:anim?600:0});
+// Çerçeveleme payı. Haritaya kalıcı verilir: "konumuma git", +/− ve döndürme görünen alanın (üst çubuk ve alt pencere
+// dışında kalan yerin) ortasına göre çalışır.
+function padOf(st){
+  var p=st.padding||{top:40,bottom:40,left:40,right:40},c=map.getContainer(),w=c.clientWidth,h=c.clientHeight;
+  var q={top:p.top,bottom:p.bottom,left:p.left,right:p.right};
+  if(q.top+q.bottom>h-60){var k=Math.max(0,h-60)/(q.top+q.bottom);q.top*=k;q.bottom*=k}
+  if(q.left+q.right>w-60)q.left=q.right=Math.min(20,w/4);
+  return q;
+}
+// İğnenin ekranda kapladığı yer (px); adı yazılıyorsa adı da sığsın
+function room(p,st){
+  if(!p.label||!(p.big||p.id===st.selectedId))return{x:12,up:12,dn:12};
+  if(!ruler){ruler=document.createElement('canvas').getContext('2d');ruler.font='bold 13px sans-serif'}
+  var n=ruler.measureText(p.label).width;
+  return{x:Math.min(80,n/2+4),up:n>150?52:36,dn:12};
+}
+function camera(){return{center:map.getCenter(),zoom:map.getZoom(),pitch:map.getPitch(),bearing:map.getBearing(),padding:map.getPadding()}}
+// Bütün noktaları görünen alana sığdırır. Eğik (3D) bakışta yakındaki noktalar büyüyüp kenardan taştığı için düz hesap
+// yetmez: önce düz hesapla yerleşir, sonra noktaların ekrandaki yerine bakıp birkaç adımda düzeltir.
+function fit(st,anim,tilt){
+  var pts=[],pins=st.pins||[],dot={x:12,up:12,dn:12};
+  function add(p,r){pts.push({c:[p.lng,p.lat],x:r.x,up:r.up,dn:r.dn})}
+  function at(p){var r=dot;pins.forEach(function(q){if(Math.abs(q.lat-p.lat)<1e-6&&Math.abs(q.lng-p.lng)<1e-6){var n=room(q,st);if(n.x>r.x)r=n}});return r}
+  if(st.fitTo&&st.fitTo.length)st.fitTo.forEach(function(p){add(p,at(p))});
+  else{
+    pins.forEach(function(p){add(p,room(p,st))});
+    (st.lines||[]).forEach(function(l){l.coords.forEach(function(p){add(p,{x:4,up:4,dn:4})})});
+  }
+  if(st.user&&(st.fitUser||!pts.length))add(st.user,{x:18,up:18,dn:18});
+  if(!pts.length&&st.center)add(st.center,dot);
+  if(!pts.length){if(tilt)map.jumpTo(tilt);return}
+  var b=new maplibregl.LngLatBounds(pts[0].c,pts[0].c);pts.forEach(function(p){b.extend(p.c)});
+  var sw=b.getSouthWest(),ne=b.getNorthEast(),max=Math.abs(ne.lat-sw.lat)<0.002&&Math.abs(ne.lng-sw.lng)<0.002?16.5:17.5;
+  var c=map.getContainer(),w=c.clientWidth,h=c.clientHeight,pad=padOf(st),was=camera(),turn=tilt||was;
+  fitSize=[w,h];
+  map.jumpTo({center:b.getCenter(),zoom:max,pitch:turn.pitch,bearing:turn.bearing,padding:pad});
+  if(w<80||h<80)return;
+  var cam=map.cameraForBounds(b,{bearing:turn.bearing,maxZoom:max});
+  if(cam)map.jumpTo({center:cam.center,zoom:cam.zoom});
+  for(var i=0;i<8;i++){
+    var x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;
+    pts.forEach(function(p){var q=map.project(p.c);x0=Math.min(x0,q.x-p.x);x1=Math.max(x1,q.x+p.x);y0=Math.min(y0,q.y-p.up);y1=Math.max(y1,q.y+p.dn)});
+    var k=Math.min((w-pad.left-pad.right)/(x1-x0),(h-pad.top-pad.bottom)/(y1-y0));
+    map.jumpTo({center:map.unproject([(x0+x1)/2,(y0+y1)/2]),zoom:Math.min(max,map.getZoom()+Math.log(k)/Math.LN2)});
+  }
+  if(anim){var to=camera();map.jumpTo(was);to.duration=600;map.easeTo(to)}
 }
 window.matafSet=function(st){var first=state===null;apply(st,first)};
 window.matafWake=function(){if(map){map.resize();map.triggerRepaint()}};
-window.addEventListener('resize',function(){if(map)map.resize()});
+window.addEventListener('resize',function(){
+  if(!map)return;map.resize();
+  // Sayfa daha boyut almadan çerçevelendiyse (sekme geçişinde 0 px) gerçek boyutla yeniden
+  if(ready&&state&&fitSize&&(fitSize[0]<80||fitSize[1]<80))fit(state,false);
+});
 loadLib(0);
 </script></body></html>`;
 }

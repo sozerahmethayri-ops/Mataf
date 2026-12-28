@@ -89,7 +89,7 @@ export function OnlineMap(props: OnlineMapProps) {
 
   const plain = (
     <PlainMap key={`p${props.recenterKey ?? 0}:${recenter}`} pins={pins} lines={lines} areas={areas} user={user} selectedId={selectedId}
-      onPin={onPin} onLongPress={onLongPress} center={center} zoomLevel={zoomLevel} buttons={controls} />
+      onPin={onPin} onLongPress={onLongPress} center={center} padding={padding} zoomLevel={zoomLevel} buttons={controls} />
   );
   if (failed) {
     return (

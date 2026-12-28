@@ -28,6 +28,8 @@ type Props = {
   onLongPress?: (p: PlainLL) => void;
   /** Hiç nokta yokken gösterilecek merkez (≈600 m çevresi). */
   center?: PlainLL;
+  /** Çerçeveleme payı (px, sayfanın soluna ve sağına göre): üst çubuk, alt pencere ve düğmeler noktaları örtmesin. */
+  padding?: { top: number; bottom: number; left: number; right: number };
   /** Dışarıdaki +/− düğmelerinin toplam adımı (her adım ×1,6). */
   zoomLevel?: number;
   /** Haritanın kendi +/− düğmeleri (sağ ortada). */
@@ -43,7 +45,7 @@ const L = {
   zout: { tr: 'Uzaklaştır', en: 'Zoom out', ar: 'تصغير' },
 };
 
-export function PlainMap({ pins, lines = [], areas = [], user, selectedId, onPin, onLongPress, center, zoomLevel = 0, buttons = false }: Props) {
+export function PlainMap({ pins, lines = [], areas = [], user, selectedId, onPin, onLongPress, center, padding, zoomLevel = 0, buttons = false }: Props) {
   const { lang } = useI18n();
   const [box, setBox] = useState({ w: 0, h: 0 });
   const onLayout = (e: LayoutChangeEvent) => setBox({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height });
@@ -51,6 +53,8 @@ export function PlainMap({ pins, lines = [], areas = [], user, selectedId, onPin
   // sabit tutar). Hareket sırasında görüntü Animated dönüşümle izler; parmaklar kalkınca yeni görünümle yeniden çizilir.
   const [view, setView] = useState({ z: 1, x: 0, y: 0 });
   const zNow = useRef(1);
+  /** Görünen alanın ortası ile kutunun ortası arası: parmakla büyütme kutunun, çizim görünen alanın ortasına göredir */
+  const offNow = useRef([0, 0]);
   const [own, setOwn] = useState(0);
   const [anim] = useState(() => ({ t: new Animated.ValueXY({ x: 0, y: 0 }), s: new Animated.Value(1) }));
   useLayoutEffect(() => {
@@ -62,12 +66,13 @@ export function PlainMap({ pins, lines = [], areas = [], user, selectedId, onPin
     const commit = () => {
       const { ds, t } = g;
       const zz = zNow.current * ds;
-      if (ds !== 1 || t[0] || t[1]) setView((v) => ({ z: clampZ(v.z * ds), x: v.x + t[0] / zz, y: v.y + t[1] / zz }));
+      const [dx, dy] = offNow.current;
+      if (ds !== 1 || t[0] || t[1]) setView((v) => ({ z: clampZ(v.z * ds), x: v.x + (t[0] + dx * (ds - 1)) / zz, y: v.y + (t[1] + dy * (ds - 1)) / zz }));
       g.pinch = false;
       g.ds = 1;
       g.t = [0, 0];
     };
-    // zNow yalnız dokunma olayında (parmak kalkınca) okunur, çizim sırasında değil.
+    // zNow ve offNow yalnız dokunma olayında (parmak kalkınca) okunur, çizim sırasında değil.
     return PanResponder.create({
       onStartShouldSetPanResponder: (e) => e.nativeEvent.touches.length >= 2,
       onMoveShouldSetPanResponder: (e, s) => e.nativeEvent.touches.length >= 2 || Math.abs(s.dx) > 6 || Math.abs(s.dy) > 6,
@@ -105,16 +110,19 @@ export function PlainMap({ pins, lines = [], areas = [], user, selectedId, onPin
   const minSpan = 600;
   if (x1 - x0 < minSpan) { const c = (x0 + x1) / 2; x0 = c - minSpan / 2; x1 = c + minSpan / 2; }
   if (y1 - y0 < minSpan) { const c = (y0 + y1) / 2; y0 = c - minSpan / 2; y1 = c + minSpan / 2; }
-  const pad = 34;
-  const k0 = box.w ? Math.min((box.w - 2 * pad) / (x1 - x0), (box.h - 2 * pad - 24) / (y1 - y0)) : 0;
-  // Kullanıcı görünümü: ekran ortası çevresinde z kat, sonra kaydırma
+  // Noktalar görünen alana (üst çubuk ve alt pencere dışında kalan yere) sığar; alan çok daralırsa pay yok sayılır
+  const side = padding && padding.left + padding.right < box.w - 120 ? padding : { left: 0, right: 0 };
+  const ends = padding && padding.top + padding.bottom < box.h - 120 ? padding : { top: 0, bottom: 24 };
+  const pad = 26;
+  const k0 = box.w ? Math.min((box.w - side.left - side.right - 2 * pad) / (x1 - x0), (box.h - ends.top - ends.bottom - 2 * pad) / (y1 - y0)) : 0;
+  // Kullanıcı görünümü: görünen alanın ortası çevresinde z kat, sonra kaydırma
   const z = clampZ(view.z * Math.pow(STEP, zoomLevel + own));
-  useEffect(() => { zNow.current = z; });
   const k = k0 * z;
-  const cx = box.w / 2;
-  const cy = box.h / 2;
-  const ox = cx + (box.w / 2 - (k0 * (x0 + x1)) / 2 - cx + view.x) * z;
-  const oy = cy + ((box.h - 24) / 2 - (k0 * (y0 + y1)) / 2 - cy + view.y) * z;
+  const cx = (box.w + side.left - side.right) / 2;
+  const cy = (box.h + ends.top - ends.bottom) / 2;
+  useEffect(() => { zNow.current = z; offNow.current = [cx - box.w / 2, cy - box.h / 2]; });
+  const ox = cx + (view.x - (k0 * (x0 + x1)) / 2) * z;
+  const oy = cy + (view.y - (k0 * (y0 + y1)) / 2) * z;
   const S = (p: PlainLL): [number, number] => [ox + k * X(p), oy + k * Y(p)];
   const unS = (sx: number, sy: number): PlainLL => ({ lat: -((sy - oy) / k) / M, lng: (sx - ox) / k / (M * kx) });
   const step = niceScale(k, 90);
@@ -161,7 +169,9 @@ export function PlainMap({ pins, lines = [], areas = [], user, selectedId, onPin
               })}
               {sel?.label && (() => {
                 const [a, b] = S(sel);
-                return <SvgText x={a} y={b - 15} fontSize={12} fontWeight="700" fill={C.ink} textAnchor="middle" fontFamily={SVG_FONT}>{sel.label}</SvgText>;
+                // Kenara yakınsa ad içe kayar, kesilmez (yarı genişlik harf sayısından; başa ya da sona yaslama Arapçada ters döner)
+                const half = Math.min(box.w / 2, sel.label.length * 3.5 + 6);
+                return <SvgText x={Math.min(box.w - half, Math.max(half, a))} y={b - 15} fontSize={12} fontWeight="700" fill={C.ink} textAnchor="middle" fontFamily={SVG_FONT}>{sel.label}</SvgText>;
               })()}
               {user && (() => {
                 const [a, b] = S(user);

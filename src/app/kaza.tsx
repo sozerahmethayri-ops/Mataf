@@ -31,9 +31,9 @@ const L = {
   sub: { tr: 'Kaza namazı ve oruç', en: 'Make-up prayers and fasts', ar: 'قضاء الصلاة والصوم' },
   left: { tr: 'Kalan', en: 'Remaining', ar: 'المتبقي' },
   fasts: { tr: '{n} oruç', en: '{n} of fasting', ar: 'الصوم: {n}' },
-  // Sığmazsa satır yalnız noktadan sonra bölünür (bölünmez boşluklar)
-  row: { tr: 'Kalan\u00a0{r}\u00a0· Kılınan\u00a0{d}', en: 'Left\u00a0{r}\u00a0· Done\u00a0{d}', ar: 'المتبقي\u00a0{r}\u00a0· المقضي\u00a0{d}' },
-  rowFast: { tr: 'Kalan\u00a0{r}\u00a0· Tutulan\u00a0{d}', en: 'Left\u00a0{r}\u00a0· Done\u00a0{d}', ar: 'المتبقي\u00a0{r}\u00a0· المقضي\u00a0{d}' },
+  rowLeft: { tr: 'Kalan {n}', en: 'Left {n}', ar: 'المتبقي {n}' },
+  rowPaid: { tr: 'Kılınan {n}', en: 'Done {n}', ar: 'المقضي {n}' },
+  rowFast: { tr: 'Tutulan {n}', en: 'Done {n}', ar: 'المقضي {n}' },
   finish: { tr: '{p} tamam. Bu hedefle ≈\u00a0{n} sonra biter ({d}).', en: '{p} done. With this goal you finish in ≈\u00a0{n} ({d}).', ar: 'أُنجز {p}. بهذا الهدف ينتهي القضاء بعد ≈\u00a0{n} ({d}).' },
   goal: { tr: 'Günlük hedef: kaç günlük kaza?', en: 'Daily goal: how many days’ prayers?', ar: 'الهدف اليومي: قضاء صلوات كم يوم؟' },
   prayed: { tr: 'Kıldım', en: 'Prayed', ar: 'صليت' },
@@ -114,7 +114,10 @@ export default function KazaScreen() {
               <View key={k} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 8, borderBottomWidth: 1, borderColor: C.border }}>
                 <View style={{ flex: 1, gap: 1 }}>
                   <Text style={{ fontSize: fs(17), fontWeight: '700', color: C.ink }}>{pick(NAMES[k], lang)}</Text>
-                  <Text style={T.muted}>{pick(k === 'oruc' ? L.rowFast : L.row, lang).replace('{r}', num(r, lang)).replace('{d}', num(s.done[k], lang))}</Text>
+                  <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 12 }}>
+                    <Text style={T.muted}>{pick(L.rowLeft, lang).replace('{n}', num(r, lang))}</Text>
+                    <Text style={T.muted}>{pick(k === 'oruc' ? L.rowFast : L.rowPaid, lang).replace('{n}', num(s.done[k], lang))}</Text>
+                  </View>
                 </View>
                 {s.done[k] > 0 && <IconBtn name="minus" label={`${pick(NAMES[k], lang)}, ${pick(L.undo, lang)}`} color={C.ink2} onPress={() => mark(k, -1)} />}
                 {r > 0 ? <Btn title={pick(k === 'oruc' ? L.fasted : L.prayed, lang)} kind="green" icon="check" onPress={() => mark(k, 1)} /> : <Icon name="check" size={24} color={C.open} width={3} />}

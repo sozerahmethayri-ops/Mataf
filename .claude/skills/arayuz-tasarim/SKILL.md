@@ -77,6 +77,7 @@ Renkleri `C` nesnesinden çizim anında oku. Tema değişince `applyTheme` aynı
   - Etiketler çakışmaz; yer yoksa gizlenir, hedef etiketi hep görünür.
   - Saat Kulesi yarı saydam çizilir.
   - Ölçek çubuğu ve "© OpenStreetMap" atfı her zaman durur.
+  - Haritanın üstünü örten çubuk ve pencerenin yüksekliğini `OnlineMap`'e `padding` ile ver: iğneler, adları ve "Konumuma git" görünen alana göre yerleşir (düğmelere yer kendiliğinden ayrılır).
 - **Kutular (0.22.0, proje sahibinin isteği: "Ezan Vakti Pro'ya benzesin"):**
   - Zemin seçili paletin koyu ya da açık tonudur, ya da uygulamanın temasını izler. Şeffaflık ayrı ayarlanır (varsayılan koyu ve %40 şeffaf).
   - Büyük, saniye saniye işleyen geri sayım; yer, miladi ve hicrî tarih.
