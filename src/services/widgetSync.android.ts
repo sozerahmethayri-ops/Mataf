@@ -7,10 +7,11 @@ import * as Notifications from 'expo-notifications';
 import { useEffect } from 'react';
 
 import { useI18n } from '@/i18n';
+import { dateText } from '@/i18n/format';
 import { loadNotifPrefs } from './adhanNotify';
 import type { Lang } from '@/i18n/strings';
 import { hijriText } from './hijri';
-import { PRAYERS, fmtTime, times } from './prayer';
+import { PRAYERS, civilDay, dayStart, fmtTime, times } from './prayer';
 import { useTheme } from './ThemeContext';
 import { buildWidgetProps, widgetPlace, widgetTicks } from './widgetProps';
 import type { WidgetSyncInput } from './widgetSync';
@@ -36,7 +37,6 @@ function loadWidgets() {
 
 let lastSig = '';
 let lastProps: ReturnType<typeof buildWidgetProps> | null = null;
-const today = () => new Date();
 
 export function usePrayerWidgetSync({ loc, method, label, waiting }: WidgetSyncInput) {
   const { t, lang } = useI18n();
@@ -47,7 +47,8 @@ export function usePrayerWidgetSync({ loc, method, label, waiting }: WidgetSyncI
 
   useEffect(() => {
     if (waiting) return;
-    const day = today().toDateString();
+    // Yerin takvim günü: seçilen yer telefonun saat diliminden bir gün önde ya da geride olabilir
+    const day = civilDay(new Date(), loc.tz);
     const sig = [loc.lat.toFixed(3), loc.lng.toFixed(3), loc.tz ?? '', method, place, lg, names, prefs.palette, prefs.mode, prefs.widget, prefs.widgetClear, day].join('~');
     if (sig === lastSig) return;
     // İlk çizimi bekletmemek için biraz sonra
@@ -55,13 +56,14 @@ export function usePrayerWidgetSync({ loc, method, label, waiting }: WidgetSyncI
       loadWidgets().then((ws) => {
         if (!ws.length || sig === lastSig) return;
         try {
-          const dayFmt = new Intl.DateTimeFormat(lg, { day: 'numeric', month: 'long', weekday: 'short' });
+          const [y, m, d] = day.split('-').map(Number);
           const props = buildWidgetProps({
-            start: today(),
-            timesFor: (d) => times(loc.lat, loc.lng, method, d),
-            fmt: (d) => fmtTime(d, loc.tz),
-            dayLabel: (d) => dayFmt.format(d),
-            hijriLabel: (d) => hijriText(d, lg),
+            start: new Date(y, m - 1, d),
+            dayStart: (x) => dayStart(x, loc.tz),
+            timesFor: (x) => times(loc.lat, loc.lng, method, x),
+            fmt: (x) => fmtTime(x, loc.tz),
+            dayLabel: (x) => dateText(x, lg, { day: 'numeric', month: 'long', weekday: 'short' }),
+            hijriLabel: (x) => hijriText(x, lg),
             place,
             names: names.split('|'),
             lang: lg,

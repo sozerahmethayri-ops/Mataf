@@ -1,11 +1,11 @@
 // Hızlı mantık kontrolü: npx tsx scripts/check-logic.ts
 import { isInsideBuilding, planRoute, walkPath } from '../src/services/routing';
-import { summarize, type Report, type GateStatus } from '../src/services/reports';
-import { DEMO_START, DESTINATIONS, GATES } from '../src/data/sites';
+import { shownStatus, summarize, type Report, type GateStatus } from '../src/services/reports';
+import { DEMO_START, DESTINATIONS, GATES, gateLabel } from '../src/data/sites';
 import { fitCamera, overlaps, placeLabels } from '../src/scene/layout';
 import { MAKKAH_CORE, buildMakkah } from '../src/scene/makkah';
-import { CORNERS, KAABA_POLY, adjustLap, bearingOf, initialLap, pointAt, startManual, stepLap, zoneOf, type Fix, type LapState } from '../src/services/tawaf';
-import { globalAyah, surahLength } from '../src/services/quranIndex';
+import { CORNERS, KAABA_POLY, adjustLap, bearingOf, feedSource, initialLap, pointAt, startManual, stepLap, zoneOf, type Fix, type LapState } from '../src/services/tawaf';
+import { ayahAudioUrl, globalAyah, surahLength } from '../src/services/quranIndex';
 import { juzStartPage, parseQuranQuery } from '../src/services/quranNav';
 import { MAPLIBRE_VERSION, onlineMapHtml } from '../src/components/onlineMapHtml';
 import { MECCAN_COUNT, NUZUL_EPISODES, NUZUL_ORDER, nuzulRank } from '../src/data/nuzul';
@@ -16,17 +16,17 @@ import { COUNTRIES, LANDMARKS } from '../src/data/landmarks';
 import { EMPTY_CAPTION, LOCALE, MAX_LINES, captionText, errorAction, needsTranslation, onResult, setTranslation } from '../src/services/liveCaption';
 import { NEAR_KM, byDistance, creditText, groupByCountry, landmarkFor, shotFor, thumbUrl } from '../src/services/landmarks';
 import { DUA_LIB, isQuranRef } from '../src/data/duas';
-import { TAWAF_DHIKR, type DuaText } from '../src/data/tawaf';
+import { AFTER, COUNT_NOTE, FREE_NOTE, NIYET_NOTE, PREP, TAWAF_DHIKR, TAWAF_TYPES, ZONES, type DuaText } from '../src/data/tawaf';
 import { OVERPASS_ENDPOINTS, bearingDeg, distanceM, findMosques, parseOverpass, parsePhotonMosques, pickMosques, type El, type Fetcher } from '../src/services/mosques';
 import { PALETTES, colorsFor, contrast, type PaletteId } from '../src/constants/theme';
 import { WIDGET_DAYS, buildLogWidgetProps, buildWidgetProps, widgetMode, widgetNext, withAlpha, widgetPlace, widgetTicks } from '../src/services/widgetProps';
 import { hijriText } from '../src/services/hijri';
 import { ARAFAT_AREA, HAC_PLACES, NAMIRA_MOSQUE } from '../src/data/osm/hacSites';
 import { MEMBER_COLORS, colorFor, freshness, inviteText, isValidCode, makeCode, normalizeCode, shouldSend, sortMembers, type GroupMember } from '../src/services/groupLogic';
-import { AREFE_DUA, CEMRE_TEKBIR, HAC_STEPS, MESAR_AYAH, TESRIK_TEKBIR } from '../src/data/hac';
+import { AREFE_DUA, CEMRE_TEKBIR, HAC_NOTE, HAC_PILLARS, HAC_SOURCES, HAC_STEPS, HAC_TYPES, MESAR_AYAH, TESRIK_TEKBIR } from '../src/data/hac';
 import { CEMRE_IDS, arafatCheck, dayThrown, eidDayAt, emptyCount, hajjCalendar, hajjPhase, hajjSoon, haramCheck, insidePoly, pebblesTotal, throwPebble, throwWindow, undoPebble, windowState, type ThrowResult } from '../src/services/hac';
 import { CalculationMethod, Coordinates, PrayerTimes } from 'adhan';
-import { DEFAULT_NOTIF, isTesrik, notifText, planExtras, planNotifications } from '../src/services/adhanPlan';
+import { DEFAULT_NOTIF, isTesrik, notifText, planExtras, planNotifications, renewReminder } from '../src/services/adhanPlan';
 import type { PrayerKey } from '../src/services/prayer';
 import { Cam } from '../src/scene/oblique';
 import { buildModel, convexPieces, decodeOsm3d, drawModel, findTowers, mergePrims, signedArea } from '../src/scene/osm3d';
@@ -35,8 +35,8 @@ import { NABAWI_3D } from '../src/data/osm/nabawi3d';
 import { buildKaaba } from '../src/scene/kaaba';
 import { buildTawafView } from '../src/scene/tawafScene';
 import { buildMadinah } from '../src/scene/madinah';
-import { MASA_LENGTH, adjustSay, initialSay, nearMasa, pointOnMasa, project, startSayManual, stepSay, type SayState } from '../src/services/say';
-import { UMRE_STEPS, IHRAM_RULES } from '../src/data/umre';
+import { MARWA, MASA_LENGTH, SAFA, adjustSay, initialSay, masaDistance, nearMasa, pointOnMasa, project, startSayManual, stepSay, type SayState } from '../src/services/say';
+import { IHRAM_RULES, RULES_NOTE, SPECIAL_CASES, UMRE_STEPS } from '../src/data/umre';
 import { zikirStats } from '../src/services/zikirStats';
 import { FULL_DAY, countDay, countDays, dayKey, isDone, lastDays as logDays, prune, sanitize, streak, toggle } from '../src/services/prayerLog';
 import { dailyIndex, dayNumber } from '../src/services/daily';
@@ -46,11 +46,11 @@ import { DICTS } from '../src/i18n/strings';
 import { JUZ_STARTS, TOTAL_AYAH, cleanPlan, fromGlobal, hatimToday, juzOf, juzPos, readAtJuz, readFromMark, targetRead } from '../src/services/hatim';
 import { PAGE_START, fromGlobalAyah, pageAyahs, pageGlobalRange, pageOf } from '../src/data/quranPages';
 import { pendingZikir, settleZikir, withPending, zikirToday } from '../src/services/zikirStats';
-import { DHIKRS, TESBIHAT_TOTAL, tesbihatAt } from '../src/data/zikir';
+import { DHIKRS, TESBIHAT_REF, TESBIHAT_TOTAL, tesbihatAt } from '../src/data/zikir';
 import { CHECKLIST } from '../src/data/checklist';
 import { PHRASES } from '../src/data/phrases';
 import { dropWords, parseTajweed, plainOf, stripTajweedBasmala } from '../src/services/tajweed';
-import { SAJDAH, isSajdah, stripSajdahSign } from '../src/data/sajdah';
+import { SAJDAH, SAJDAH_NOTE, isSajdah, stripSajdahSign } from '../src/data/sajdah';
 import { OTHER_RULES, TAJWEED_RULES } from '../src/data/tajweed';
 import { QURAN_FONTS, ayahMark, lineFor, quranFont } from '../src/data/quranFonts';
 // Node tür tanımları projede yok; dosya varlığına bakmak için düz require
@@ -59,18 +59,29 @@ import { allTextDuas } from '../src/data/duas';
 import { altitudeText, directionText, moonLitPath, moonPhaseName, skyDay, skyNow, skyPhase } from '../src/services/sky';
 import { newer } from '../src/services/version';
 import { guessKind } from '../src/services/myPlaces';
-import { clockText, count, dateText, distance, distanceWords, duration, inDays, num, percent } from '../src/i18n/format';
+import { capital, clockText, count, dateText, distance, distanceWords, duration, inDays, latinDigits, num, percent } from '../src/i18n/format';
 import { HHR_STATIONS } from '../src/data/train';
-import { nextPrayer, shownDay, times as prayerTimes } from '../src/services/prayer';
+import { civilDay, dayStart, fmtTime, methodAt, nextPrayer, shownDay, times as prayerTimes } from '../src/services/prayer';
 import { bodyPos, horizonGlow, sceneKind, scenePalette, textZone } from '../src/services/skyScene';
 import istanbulRail from '../src/data/istanbulRail.json';
 import makkahBus from '../src/data/makkahBus.json';
 import { covers, inIstanbul, planRail, railNetwork, textOn, type RailData } from '../src/services/railRouter';
 import { alightText, boardText, tidyName, walkText } from '../src/services/transitText';
-import { nextSpecial } from '../src/services/hijri';
-import { SKIP, parseBackup } from '../src/services/backupFormat';
+import { nextSpecial, toHijri, upcomingSpecials } from '../src/services/hijri';
+import { SKIP, forThisPhone, parseBackup } from '../src/services/backupFormat';
 import { AREAS, GLYPH_RANGES, fontStacks, lat2tile, lon2tile, resolveMataf, rewriteStyle, spriteRoot, tilesFor } from '../src/services/offlineMath';
 import { daysToFinish, initialKaza, lastDays, markKaza, prayersLeft, remaining, setOwedDays, toDays } from '../src/services/kaza';
+import { saveWith, stampOf, type Backend as Store } from '../src/services/storageCore';
+import { SURAH_AR, SURAH_EN, SURAH_TR, isMedinan, surahName } from '../src/data/surahs';
+import { BUKHARI_BOOKS } from '../src/data/bukhari';
+import { RAWDAH, SOURCES } from '../src/data/content';
+import { SERVICES } from '../src/data/services';
+import { catsOf, findPlaces } from '../src/services/placeSearch';
+import { mergeHospitals, savedHospitals } from '../src/services/hospitals';
+import { refText } from '../src/data/refs';
+import { RECITERS } from '../src/data/quranEditions';
+import { ACCESS_CARDS, ACCESS_NOTE } from '../src/data/access';
+import { githubFile } from '../src/services/cache';
 import { decodePolyline, legKind, mapLink, osrmUrl, parseMotis, parseOsrm, parsePhoton, photonReverseUrl, planTransit, roughRoute, transitUserAgent, uberUrl, meters } from '../src/services/transport';
 
 const now = Date.now();
@@ -946,7 +957,8 @@ ok(guessKind('Çadırım') === 'tent' && guessKind('Mina çadırı 34/B') === 't
   });
   const now = new Date(2026, 10, 26, 13, 0).getTime();
   const ticks = widgetTicks(props, now);
-  ok(ticks.length === 24 && ticks.every((t, i) => t > now && (i === 0 || t > ticks[i - 1])), `küçük uygulama: 24 yenileme anı, ileri ve sıralı (ilki ${new Date(ticks[0]).toTimeString().slice(0, 5)})`);
+  const lastIsha = Number(props.days!.at(-1)!.a[5]);
+  ok(ticks.length >= 30 && ticks.at(-1) === lastIsha && ticks.every((t, i) => t > now && (i === 0 || t > ticks[i - 1])), `küçük uygulama: verinin sonuna kadar ${ticks.length} yenileme anı, ileri ve sıralı (ilki ${new Date(ticks[0]).toTimeString().slice(0, 5)})`);
   ok(props.after === 'Sonra', 'küçük uygulama: "Sonra" etiketi');
 }
 
@@ -1037,6 +1049,9 @@ ok(guessKind('Çadırım') === 'tent' && guessKind('Mina çadırı 34/B') === 't
 {
   const b = parseTajweed('بِسْمِ [h:1[ٱ]للَّهِ [h:2[ٱ][l[ل]رَّحْمَ[n[ـٰ]نِ');
   ok(plainOf(b) === 'بِسْمِ ٱللَّهِ ٱلرَّحْمَـٰنِ' && b.filter((x) => x.r).map((x) => x.r).join('') === 'hhln', `tecvid: işaretleme parçalanır (${b.map((x) => x.r ?? '-').join('')})`);
+  // Servisin gerçek yanıtından (1:1, quran-tajweed; 28.12.2026)
+  const real = parseTajweed('بِسْمِ [h:1[ٱ]للَّهِ [h:2[ٱ][l[ل]رَّحْمَ[n[ـٰ]نِ [h:3[ٱ][l[ل]رَّح[p[ِي]مِ');
+  ok(plainOf(real) === 'بِسْمِ ٱللَّهِ ٱلرَّحْمَـٰنِ ٱلرَّحِيمِ' && real.filter((x) => x.r).map((x) => x.r).join('') === 'hhlnhlp', 'tecvid: servisin gerçek metni eksiksiz okunur, yedi işaret renklenir');
   const bad = parseTajweed('قُلْ [z[هُوَ] ٱللَّهُ [h[ٱ');
   ok(!/[[\]]/.test(plainOf(bad)) && bad.every((x) => !x.r) && plainOf(bad).includes('هُوَ'), 'tecvid: tanınmayan ya da yarım işaret metne karışmaz');
   ok(plainOf(dropWords(parseTajweed('بِسْمِ [h[ٱ]للَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ [q[ٱ]لْحَمْدُ'), 4)) === 'ٱلْحَمْدُ', 'tecvid: baştaki dört kelime atılır, işaret korunur');
@@ -1150,7 +1165,7 @@ ok(guessKind('Çadırım') === 'tent' && guessKind('Mina çadırı 34/B') === 't
   ok(stripBasmala(27, 30, neml30) === neml30, 'besmele: Neml 30 (âyet içindeki besmele) bozulmaz');
 }
 
-mosqueChecks().then(transitChecks).then(() => process.exit(fails ? 1 : 0));
+mosqueChecks().then(transitChecks).then(storageChecks).then(() => process.exit(fails ? 1 : 0));
 
 {
   // Kur'an'da gezinme: arama kutusu (0.23.0)
@@ -1209,6 +1224,7 @@ mosqueChecks().then(transitChecks).then(() => process.exit(fails ? 1 : 0));
   let big = EMPTY_CAPTION;
   for (let i = 0; i < MAX_LINES + 20; i++) big = onResult(big, `satır ${i}`, true, i);
   ok(big.lines.length === MAX_LINES && big.lines[0].text === 'satır 20', `hutbe: en çok ${MAX_LINES} satır tutulur`);
+  ok(c.lines[0].lang === 'ar' && onResult(c, 'Sayın hacılar', true, 5, 'tr').lines[1].lang === 'tr', 'hutbe: her satır kendi dilini taşır');
   ok(LOCALE.ar === 'ar-SA' && needsTranslation('ar', 'tr') && !needsTranslation('tr', 'tr'), 'hutbe: dil ve çeviri gereği');
   ok(errorAction('not-allowed') === 'stop' && errorAction('network') === 'offline' && errorAction('no-speech') === 'restart' && errorAction('client') === 'restart', 'hutbe: hata türüne göre dur, internetsiz dene ya da yeniden başla');
 }
@@ -1276,4 +1292,202 @@ mosqueChecks().then(transitChecks).then(() => process.exit(fails ? 1 : 0));
   const le = legText([leg, { ...walkLeg, to: { name: 'END', time: '' } }], 1, 'tr', () => '');
   ok(le.head === 'Varış noktasına yürüyün', `navigasyon: son yürüme, MOTIS'in END adı yazılmaz (${le.head})`);
   ok(lt.head === 'Ecyad: 7A otobüsüne binin (Harem yönü)' && lt.sub === '5 durak · Harem durağında inin (10:20)', 'navigasyon: toplu taşıma talimatı');
+}
+
+// ── 0.28.0: üç dilde sayı, süre, uzaklık, tarih ──
+{
+  ok(count(3, 'day', 'tr') === '3 gün' && count(1, 'day', 'en') === '1 day' && count(2, 'day', 'en') === '2 days', 'yazım: Türkçe ve İngilizce sayılan ad');
+  const ar = [1, 2, 3, 10, 11, 99, 100, 102, 103, 111].map((n) => count(n, 'day', 'ar'));
+  ok(ar.join('|') === 'يوم واحد|يومان|3 أيام|10 أيام|11 يومًا|99 يومًا|100 يوم|102 يوم|103 أيام|111 يومًا', `yazım: Arapça sayı kuralı (${ar.join(', ')})`);
+  ok(distance(3, 'tr') === '5 m' && distance(846, 'tr') === '850 m' && distance(1310, 'tr') === '1,3 km' && distance(1310, 'en') === '1.3 km' && distance(1310, 'ar') === '1.3 كم' && distance(2407400, 'tr') === '2.407 km' && distance(998, 'en') === '1 km',
+    'yazım: uzaklık (yakında 5 m, sonra 10 m, 1 km üstünde ondalık; ayırıcı dile göre)');
+  ok(distanceWords(152, 'tr') === '150 metre' && distanceWords(1300, 'en') === '1.3 kilometres' && distanceWords(1000, 'ar') === 'كيلومتر واحد', 'yazım: sesli uzaklık');
+  ok(duration(12, 'tr') === '12 dk' && duration(65, 'tr') === '1 sa 5 dk' && duration(120, 'en') === '2 h' && duration(65, 'ar') === 'ساعة و5 دقائق', `yazım: süre (${duration(65, 'ar')})`);
+  ok(percent(49.6, 'tr') === '%50' && percent(12, 'en') === '12%' && percent(12, 'ar') === '12٪' && num(1240, 'tr') === '1.240' && num(1240, 'ar') === '1,240', 'yazım: yüzde ve binlik');
+  ok(inDays(0, 'tr') === 'bugün' && inDays(1, 'ar') === 'غدًا' && inDays(2, 'ar') === 'بعد يومين' && inDays(5, 'en') === 'in 5 days', 'yazım: kaç gün sonra');
+  const d = new Date(2026, 11, 8, 14, 5);
+  const day = dateText(d, 'ar', { day: 'numeric', month: 'long', year: 'numeric' });
+  ok(clockText(d, 'tr') === '14:05' && clockText(d, 'en') === '14:05' && clockText(d, 'ar') === '14:05' && /2026/.test(day) && /8/.test(day) && !/[٠-٩]/.test(day), `yazım: saat her dilde 24'lük; Arapça tarih miladî ve Batı rakamlı (${day})`);
+  ok(latinDigits('٠٥٣٢ ۱۲۳') === '0532 123' && latinDigits('+90 (532)') === '+90 (532)', 'yazım: Arap ve Fars klavyesinin rakamları okunur');
+  ok(capital('ilk', 'tr') === 'İlk' && capital('ilk', 'en') === 'Ilk', 'yazım: cümle başı Türkçe i/İ kuralıyla');
+}
+
+// ── 0.28.0: kayıt güvenliği (yer dolunca) ──
+async function storageChecks() {
+  /** `room` baytlık sahte depo; dolunca AsyncStorage gibi hata verir */
+  const make = (room: number, seed: Record<string, string> = {}) => {
+    const m = new Map(Object.entries(seed));
+    const size = () => [...m].reduce((n, [k, v]) => n + k.length + v.length, 0);
+    const store: Store = {
+      getAllKeys: async () => [...m.keys()],
+      multiGet: async (keys) => keys.map((k) => [k, m.get(k) ?? null] as const),
+      setItem: async (k, v) => {
+        if (size() - (m.has(k) ? k.length + m.get(k)!.length : 0) + k.length + v.length > room) throw new Error('database or disk is full');
+        m.set(k, v);
+      },
+      multiRemove: async (keys) => { for (const k of keys) m.delete(k); },
+    };
+    return { m, store };
+  };
+  const cached = (at: number) => JSON.stringify({ data: 'x'.repeat(60), at });
+  ok(stampOf(cached(1790000000000)) === 1790000000000 && stampOf('{bozuk') === 0 && stampOf(null) === 0, 'kayıt: önbellek kaydının yaşı sonundan okunur');
+  const seed = { 'prayer:log': '{"a":1}', 'cache:eski': cached(100), 'cache:yeni': cached(200) };
+  const a = make(220, seed);
+  const saved = await saveWith(a.store, 'quran:marks', 'y'.repeat(60));
+  ok(saved && a.m.has('prayer:log') && !a.m.has('cache:eski') && a.m.has('cache:yeni') && a.m.get('quran:marks')?.length === 60, 'kayıt: yer yoksa önce en eski önbellek silinir, ayraç yazılır, kişisel kayıt durur');
+  const b = make(200, seed);
+  ok((await saveWith(b.store, 'quran:marks', 'y'.repeat(120))) && ![...b.m.keys()].some((k) => k.startsWith('cache:')) && b.m.has('prayer:log'), 'kayıt: yarısı yetmezse bütün önbellek boşalır');
+  const c = make(40, { 'prayer:log': '{"a":1}' });
+  ok(!(await saveWith(c.store, 'quran:marks', 'y'.repeat(120))) && c.m.get('prayer:log') === '{"a":1}', 'kayıt: hiç yer açılamazsa hata vermez, yazılamadığını söyler');
+}
+
+// ── 0.28.0: vakit hesabının özel durumları ──
+{
+  const MK = { lat: 21.4225, lng: 39.8262 };
+  const gap = (d: Date, m: 'UmmAlQura' | 'Turkey') => { const t = prayerTimes(MK.lat, MK.lng, m, d); return Math.round((t.isha.getTime() - t.maghrib.getTime()) / 60e3); };
+  ok(gap(new Date(2027, 0, 15, 12), 'UmmAlQura') === 90 && gap(new Date(2027, 1, 15, 12), 'UmmAlQura') === 120 && gap(new Date(2027, 2, 12, 12), 'UmmAlQura') === 90 && gap(new Date(2027, 1, 15, 12), 'Turkey') < 100,
+    'vakit: Ümmü’l-Kurâ’da yatsı akşamdan 90 dk, Ramazan’da 120 dk sonra (yalnız bu yöntemde)');
+  const bad: string[] = [];
+  for (const [name, lat, lng] of [['Tromsø', 69.65, 18.96], ['Murmansk', 68.97, 33.08], ['Reykjavik', 64.15, -21.94], ['Longyearbyen', 78.22, 15.65]] as const) {
+    for (const d of [new Date(2026, 11, 21, 12), new Date(2027, 5, 21, 12), new Date(2027, 2, 21, 12)]) {
+      const t = prayerTimes(lat, lng, 'MuslimWorldLeague', d);
+      const v = [t.fajr, t.sunrise, t.dhuhr, t.asr, t.maghrib, t.isha].map((x) => x.getTime());
+      if (v.some(Number.isNaN) || v.some((x, i) => i > 0 && x < v[i - 1])) bad.push(`${name} ${d.getMonth() + 1}/${d.getDate()}`);
+    }
+  }
+  ok(bad.length === 0, `vakit: güneşin doğmadığı ya da batmadığı yerlerde altı vakit de var ve sırada${bad.length ? ` (bozuk: ${bad.join(', ')})` : ''}`);
+  ok(methodAt(21.42, 39.83, 'Turkey') === 'UmmAlQura' && methodAt(24.47, 39.61, 'Turkey') === 'UmmAlQura' && methodAt(41.01, 28.98, 'Turkey') === 'Turkey', 'vakit: Harem çevresinde her zaman Ümmü’l-Kurâ, başka yerde seçilen yöntem');
+
+  // Telefon başka saat dilimindeyken Mekke'ye bakmak (Sidney, Los Angeles, Berlin)
+  fmtTime(d0()); toHijri(d0()); // saklanan biçimleyiciler önce bu ortamın diliminde kurulsun
+  const home = process.env.TZ;
+  const far: string[] = [];
+  for (const tz of ['Australia/Sydney', 'America/Los_Angeles', 'Europe/Berlin', 'Asia/Riyadh']) {
+    process.env.TZ = tz;
+    for (let h = 0; h < 48; h += 1) {
+      const now = new Date(Date.UTC(2026, 11, 28, h, 30));
+      const n = nextPrayer(MK.lat, MK.lng, 'UmmAlQura', now);
+      const wait = (n.at.getTime() - now.getTime()) / 36e5;
+      const s2 = shownDay(MK.lat, MK.lng, 'UmmAlQura', now, 'Asia/Riyadh');
+      // Beklenen: Mekke'nin takviminde yatsı geçtiyse yarın, geçmediyse bugün
+      const mk = civilDay(now, 'Asia/Riyadh');
+      const isha = prayerTimes(MK.lat, MK.lng, 'UmmAlQura', new Date(Number(mk.slice(0, 4)), Number(mk.slice(5, 7)) - 1, Number(mk.slice(8)), 12)).isha;
+      if (!(wait > 0 && wait < 11) || n.prev > now || s2.tomorrow !== isha <= now || !(s2.t.isha > now)) far.push(`${tz} ${h}:30Z`);
+      const st = dayStart(new Date(Number(mk.slice(0, 4)), Number(mk.slice(5, 7)) - 1, Number(mk.slice(8))), 'Asia/Riyadh');
+      if (!(st <= now.getTime() && now.getTime() - st < 864e5) || fmtTime(new Date(st), 'Asia/Riyadh') !== '00:00') far.push(`${tz} gün başı ${h}`);
+    }
+  }
+  // Yaz saati geçiş günü (Berlin, 28.03.2027): gece yarısı kaymaz
+  if (fmtTime(new Date(dayStart(new Date(2027, 2, 28), 'Europe/Berlin')), 'Europe/Berlin') !== '00:00' || fmtTime(new Date(dayStart(new Date(2027, 2, 29), 'Europe/Berlin')), 'Europe/Berlin') !== '00:00') far.push('yaz saati');
+  if (home === undefined) delete process.env.TZ; else process.env.TZ = home;
+  ok(far.length === 0, `vakit: telefon hangi saat diliminde olursa olsun Mekke’nin sıradaki vakti ve günü doğru${far.length ? ` (yanlış: ${far.slice(0, 4).join(', ')})` : ''}`);
+}
+function d0() { return new Date(2026, 11, 1, 12); }
+
+// ── 0.28.0: mübarek günlerin takvimi ve hatırlatmalar ──
+{
+  const up = upcomingSpecials(new Date(2027, 0, 1, 9), 9);
+  const got = up.map((u) => `${u.s.name.tr} ${u.date.getDate()}.${u.date.getMonth() + 1}`);
+  ok(got.join('|') === 'Mîrac Kandili 4.1|Berat Kandili 22.1|Ramazan Başlangıcı 8.2|Kadir Gecesi 5.3|Ramazan Bayramı 9.3|Arefe Günü 15.5|Kurban Bayramı 16.5|Hicrî Yılbaşı 6.6|Âşûrâ Günü 15.6',
+    `mübarek günler: 2027 tarihleri Diyanet takvimiyle aynı (${got.join(', ')})`);
+  const tf = (day: Date) => prayerTimes(41.0369, 28.985, 'Turkey', day);
+  const at = (lat: number, lng: number, day: Date) => prayerTimes(lat, lng, 'UmmAlQura', day);
+  const plan = planNotifications(tf, new Date(2026, 11, 28, 9), { ...DEFAULT_NOTIF, enabled: true }, { days: 14, max: 220 });
+  const fri = plan.find((p) => p.prayer === 'dhuhr' && p.kind === 'at' && p.prayerAt.getDay() === 5)!;
+  const thu = plan.find((p) => p.prayer === 'dhuhr' && p.kind === 'at' && p.prayerAt.getDay() === 4)!;
+  ok(notifText(fri, 'tr', '13:10', 0).title === 'Cuma ezanı vakti' && notifText(fri, 'ar', '13:10', 0).title === 'حان وقت أذان الجمعة' && notifText(thu, 'tr', '13:10', 0).title === 'Öğle ezanı vakti', 'bildirim: cuma günü öğlenin adı Cuma');
+  const rn = renewReminder(plan, 'tr')!;
+  const last = plan.at(-1)!.at;
+  ok(!!rn && rn.at < last && last.getTime() - rn.at.getTime() < 12 * 36e5 && rn.at.getHours() >= 8 && rn.at.getHours() <= 21 && renewReminder([], 'tr') === null, `bildirim: plan bitmeden gündüz bir hatırlatma (${rn.at.toString().slice(0, 21)})`);
+  const all = (['tr', 'en', 'ar'] as const).map((lang) => planExtras({ now: new Date(2027, 1, 1, 9), days: 40, lang, special: true, hajj: false, timesFor: tf, timesAt: at }));
+  const noted = all.map((x) => x.filter((e) => /Ümmü’l-Kurâ|Umm al-Qura|أم القرى/.test(e.body)).length);
+  ok(noted.every((n) => n === 2) && all.every((x) => x.every((e) => !e.title.includes('{') && !e.body.includes('{'))), `bildirim: Ramazan ve bayram hatırlatması tarihin bir gün oynayabileceğini söyler (${noted.join('/')})`);
+}
+
+// ── 0.28.0: üç dilin tamlığı (rehberler, dualar, kaynaklar) ──
+{
+  type ML = { tr: string; en: string; ar: string };
+  const found: [string, ML][] = [];
+  /** Verinin içindeki bütün {tr,en,ar} üçlüleri */
+  const walk = (name: string, v: unknown) => {
+    if (!v || typeof v !== 'object') return;
+    const o = v as Record<string, unknown>;
+    if (typeof o.tr === 'string' && typeof o.en === 'string' && typeof o.ar === 'string') { found.push([name, o as ML]); return; }
+    for (const [k, x] of Object.entries(o)) walk(`${name}.${k}`, x);
+  };
+  const data = { UMRE_STEPS, IHRAM_RULES, RULES_NOTE, SPECIAL_CASES, HAC_STEPS, HAC_TYPES, HAC_PILLARS, HAC_NOTE, ZONES, AFTER, PREP, COUNT_NOTE, FREE_NOTE, NIYET_NOTE, TAWAF_TYPES, ACCESS_CARDS, ACCESS_NOTE, CHECKLIST, SAJDAH_NOTE, TAJWEED_RULES, OTHER_RULES, NUZUL_EPISODES, RAWDAH, SOURCES, SERVICES, MODES, HHR_STATIONS, BUKHARI_BOOKS, LANDMARKS, RECITERS, GATES, DESTINATIONS };
+  for (const [k, v] of Object.entries(data)) walk(k, v);
+  const NAMES = /MATAF|GPS|PDF|Word|sunnah\.com|OpenStreetMap|OpenFreeMap|OpenMapTiles|Photon|OSRM|Transitous|alquran\.cloud|Tanzil|spa5k\/tafsir_api|fawazahmed0\/hadith-api|Wikimedia Commons|Wikidata|CC0|Nusuk|Uber|Careem|Wi-?Fi|SIM|eSIM|WhatsApp|SOS|USB/g;
+  const latin = found.filter(([, m]) => /[A-Za-zğışçöüĞİŞÇÖÜ]/.test(m.ar.replace(NAMES, ''))).map(([k, m]) => `${k}: ${m.ar.slice(0, 40)}`);
+  // Duanın anlamı Arapçada boştur: metnin kendisi Arapça
+  const empty = found.filter(([k, m]) => !m.tr.trim() || !m.en.trim() || (!m.ar.trim() && !k.endsWith('.mean'))).map(([k]) => k);
+  const east = found.filter(([, m]) => /[٠-٩۰-۹]/.test(m.ar)).map(([k]) => k);
+  // Tecvid ve secde notu Arap harfini ve işaretini gösterir
+  const wrong = found.filter(([k, m]) => /[\u0600-\u06FF]/.test(m.tr + m.en) && !/^(TAJWEED|OTHER|SAJDAH)/.test(k)).map(([k]) => k);
+  const turkish = found.filter(([k, m]) => /[ğışŞİĞ]/.test(m.en) && !/LANDMARKS|HHR/.test(k)).map(([k, m]) => `${k}: ${m.en.slice(0, 40)}`);
+  ok(found.length > 900 && !empty.length, `üç dil: ${found.length} yazının üç dili de dolu${empty.length ? ` (boş: ${empty.slice(0, 4).join(', ')})` : ''}`);
+  ok(!latin.length, `üç dil: Arapça yazılarda Latin harfli söz yok${latin.length ? ` (${latin.length}: ${latin.slice(0, 6).join(' | ')})` : ''}`);
+  ok(!east.length, `üç dil: Arapça arayüzde rakamlar Batı rakamı${east.length ? ` (${east.slice(0, 5).join(', ')})` : ''}`);
+  ok(!wrong.length && !turkish.length, `üç dil: Türkçe ve İngilizce yazıya başka dil karışmamış${wrong.length + turkish.length ? ` (${[...wrong, ...turkish].slice(0, 6).join(' | ')})` : ''}`);
+
+  const refs = [...DUA_LIB.flatMap((c) => c.items.map((d) => ('ref' in d ? d.ref : ''))), ...TAWAF_DHIKR.map((d) => d.ref), TESRIK_TEKBIR.ref, CEMRE_TEKBIR.ref, MESAR_AYAH.ref, AREFE_DUA.ref, TESBIHAT_REF,
+    ...Object.values(ZONES).flatMap((z) => [z.ref ?? '', z.dua?.ref ?? '']), ...AFTER.map((a) => a.dua?.ref ?? ''), ...HAC_STEPS.flatMap((x) => x.src), ...HAC_SOURCES.map((x) => (typeof x === 'string' ? x : Object.values(x).filter((y) => typeof y === 'string' && !/^https?:/.test(y)).join(' ')))].filter((x) => typeof x === 'string' && x);
+  const badEn = [...new Set(refs.map((x) => refText(x, 'en')).filter((x) => /[ğışçöĞİŞÇÖâîûÂÎÛ]/.test(x)))];
+  const badAr = [...new Set(refs.map((x) => refText(x, 'ar')).filter((x) => /[A-Za-zğışçöüâîû]/.test(x.replace(NAMES, ''))))];
+  ok(refs.length > 80 && !badEn.length && !badAr.length, `kaynak adları: ${new Set(refs).size} kaynak İngilizce ve Arapça da yazılır${badEn.length + badAr.length ? ` (kalan: ${[...badEn, ...badAr].slice(0, 6).join(' | ')})` : ''}`);
+  ok(refText('Buhârî, 1751; Müslim, 1218', 'ar') === 'البخاري، 1751؛ مسلم، 1218' && refText('Buhârî, 1751', 'tr') === 'Buhârî, 1751', 'kaynak adları: Arapçada Arapça noktalama');
+}
+
+// ── 0.28.0: Kur'an listesi, kâriler, Buhârî bölümleri ──
+{
+  ok([SURAH_TR, SURAH_EN, SURAH_AR].every((l) => l.length === 114 && new Set(l).size === 114) && SURAH_AR.every((n) => /^[\u0621-\u064A\s]+$/.test(n)), 'sûre adları: üç dilde 114 ad, Arapçalar harekesiz');
+  const med = NUZUL_ORDER.slice(MECCAN_COUNT);
+  ok(med.length === 28 && med.every(isMedinan) && Array.from({ length: 114 }, (_, i) => i + 1).filter(isMedinan).length === 28, 'sûre adları: indiği yer nüzul sırasıyla tutarlı (28 Medenî)');
+  ok(surahName(18, 'tr') === 'Kehf' && surahName(18, 'ar') === 'الكهف' && surahName(0, 'tr') === '', 'sûre adları: numaradan ad');
+  const names = [SURAH_TR, SURAH_EN, SURAH_AR];
+  const q = (x: string) => JSON.stringify(parseQuranQuery(x, names));
+  ok(q('البقرة ٢٥٥') === q('2:255') && q('سورة الكهف') === '{"kind":"ayah","s":18,"a":1}' && q('٢:٢٥٥') === q('2:255') && q('ج ١٥') === '{"kind":"juz","j":15}' && q('ص ٣٠٠') === '{"kind":"page","p":300}' && q('ص') === '{"kind":"ayah","s":38,"a":1}',
+    'arama: Arapça ad, Arap rakamı, cüz (ج) ve sayfa (ص)');
+  ok(RECITERS.every((r) => r.id.startsWith('ar.') && r.name.tr && r.name.en && /^[\u0600-\u06FF\s()]+$/.test(r.name.ar)), `kâriler: ${RECITERS.length} ad üç dilde`);
+  ok(ayahAudioUrl(262, 'ar.abdulbasitmurattal').includes('/64/') && ayahAudioUrl(1).endsWith('/128/ar.alafasy/1.mp3'), 'kâriler: 128 kbps kaydı olmayanlarda 64 istenir');
+  ok(BUKHARI_BOOKS.length === 97 && BUKHARI_BOOKS.every((b, i) => b.no === i + 1), 'Buhârî: 97 bölüm sırayla');
+  ok(githubFile('a/b', '1', 'c.json').join('|') === 'https://cdn.jsdelivr.net/gh/a/b@1/c.json|https://raw.githubusercontent.com/a/b/1/c.json', 'açık veri: jsDelivr açılmazsa GitHub');
+}
+
+// ── 0.28.0: kapı durumu, hizmet noktaları, arama, hastaneler ──
+{
+  ok(shownStatus(undefined) === 'unknown' && shownStatus(summarize([], 'g')) === 'unknown' && shownStatus(summarize([r('g', 'closed', 'off', 5, true)], 'g')) === 'closed', 'kapı: bilgi yoksa "Bilgi yok", "Açık" değil');
+  ok(summarize([r('g', 'closed', 'a', 30), r('g', 'open', 'a', 5), r('g', 'closed', 'b', 30), r('g', 'closed', 'c', 30)], 'g').source === 'default', 'kapı: kişinin yalnız son bildirimi sayılır ("açıldı" diyen artık "kapalı"yı desteklemez)');
+  ok(summarize([r('g', 'closed', 'ben', 5)], 'g', now, 1).status === 'closed', 'kapı: sunucu yokken kendi bildirimi yeter');
+  const g1 = GATES.find((g) => g.city === 'makkah' && g.no === '1')!;
+  ok(/\(1\)$/.test(gateLabel(g1, 'tr')) && /\(1\)$/.test(gateLabel(g1, 'ar')) && GATES.every((g) => /\d/.test(gateLabel(g, 'en'))), `kapı: adında numara yoksa yanına yazılır (${gateLabel(g1, 'tr')})`);
+
+  const kinds = (c: string) => new Set(SERVICES.filter((x) => x.city === c).map((x) => x.kind));
+  ok(SERVICES.length > 100 && SERVICES.every((x) => Math.hypot(...x.pos) < 1500) && kinds('makkah').has('wc') && kinds('madinah').has('zamzam'), `hizmet noktaları: OSM'den ${SERVICES.length} nokta, hepsi mescidin çevresinde`);
+  const dn = (d: { id: string }) => ({ name: d.id, detail: '' });
+  const find = (city: 'makkah' | 'madinah', text: string, lang: 'tr' | 'ar' = 'tr') => findPlaces(city, lang, text, null, null, dn);
+  ok(find('makkah', '79')[0]?.gate?.no === '79' && !!find('makkah', 'king fahd')[0]?.gate && !!find('makkah', 'باب الملك فهد', 'ar')[0]?.gate && find('madinah', 'zemzem').some((x) => x.cat === 'zamzam') && find('makkah', 'kâbe').some((x) => x.cat === 'dest'),
+    'arama: kapı numarası, üç dilde kapı adı, zemzem, Kâbe');
+  ok(!catsOf('makkah').includes('zamzam') && catsOf('madinah').includes('zamzam') && find('makkah', 'olmayan bir yer').length === 0, 'arama: kaydı olmayan bölüm gösterilmez');
+  const near = findPlaces('makkah', 'tr', '', 'wc', [0, 0], dn);
+  ok(near.length > 5 && near.every((x, i) => i === 0 || x.m >= near[i - 1].m), 'arama: yakından uzağa');
+
+  const haram = { lat: 21.4225, lng: 39.8262 };
+  const sv = savedHospitals(haram, 'tr', false);
+  ok(sv.length >= 2 && sv.every((h, i) => h.name && /[\u0600-\u06FF]/.test(h.local) && (i === 0 || h.d >= sv[i - 1].d)) && savedHospitals(haram, 'tr', true).length > sv.length && savedHospitals({ lat: 41, lng: 29 }, 'tr', true).length === 0,
+    `acil: internetsiz ${sv.length} sağlık noktası (hac günlerinde ${savedHospitals(haram, 'tr', true).length}); Mekke'de değilken boş`);
+  const pl = (id: string, name: string, lat: number, lng: number) => ({ id, name, sub: '', lat, lng });
+  const mg = mergeHospitals(haram, 'tr', [pl('a', sv[0].local, sv[0].lat, sv[0].lng), pl('b', 'مستشفى النور', 21.39, 39.85)], [pl('b', 'Al Noor Hospital', 21.39, 39.85)], sv, 10);
+  ok(mg.length === sv.length + 1 && mg.some((h) => h.name === 'Al Noor Hospital' && h.local === 'مستشفى النور') && mergeHospitals(haram, 'ar', [pl('b', 'مستشفى النور', 21.39, 39.85)], [pl('b', 'Al Noor Hospital', 21.39, 39.85)], []).at(0)?.name === 'مستشفى النور',
+    'acil: aynı hastane iki kez yazılmaz; ad okunur harfle, şoföre Arapça');
+}
+
+// ── 0.28.0: konum akışı, yedek ──
+{
+  ok(feedSource(null, false, 0) === 'wait' && feedSource(10, true, 0) === 'gps' && feedSource(10, false, 400) === 'away' && feedSource(300, false, 120) === 'weak' && feedSource(300, false, 5000) === 'away', 'tavaf: konum yok, iyi, uzakta ve kaba ölçüm ayrılır');
+  const beyond: [number, number] = [MARWA[0] + ((MARWA[0] - SAFA[0]) / MASA_LENGTH) * 30, MARWA[1] + ((MARWA[1] - SAFA[1]) / MASA_LENGTH) * 30];
+  ok(masaDistance(pointOnMasa(200)) < 0.01 && Math.abs(masaDistance(beyond) - 30) < 0.01, "sa'y: Mes'a'ya uzaklık (içinde 0, Merve'nin 30 m ötesinde 30)");
+  const kept = JSON.parse(forThisPhone('adhan:prefs', JSON.stringify({ enabled: true, lat: 41, lng: 29, adhanUri: 'file:///x.mp3', adhanName: 'x' }))) as Record<string, unknown>;
+  ok(kept.enabled === true && kept.adhanUri === '' && !('lat' in kept) && forThisPhone('zikir:log', 'x') === 'x' && forThisPhone('adhan:prefs', '{bozuk') === '{bozuk', 'yedek: başka telefonda olmayan ezan dosyası ve eski konum geri yüklenmez');
+  ok(['place:last', 'errors:log', 'update:seen', 'widget:logCtx', 'offline:index', 'say:session'].every(SKIP) && !SKIP('prayer:place') && !SKIP('prayer:log') && !SKIP('mataf.hotel.makkah'), 'yedek: telefona özel kayıtlar yedeğe girmez, kişisel kayıtlar girer');
 }

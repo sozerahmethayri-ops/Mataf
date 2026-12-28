@@ -61,6 +61,7 @@ jobs:
           prerelease: true
           files: |
             smoke/logcat.txt
+            smoke/logcat-boot.txt
             smoke/crash.txt
             smoke/screen-*.png
             smoke/status.txt

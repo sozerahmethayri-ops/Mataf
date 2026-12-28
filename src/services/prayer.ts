@@ -71,6 +71,25 @@ export function civilDay(d: Date, tz?: string) {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
 
+/** `day`in (cihazın gün/ay/yılı) verilen saat dilimindeki gece yarısı, ms. Dilim yoksa telefonunki. */
+export function dayStart(day: Date, tz?: string) {
+  const local = new Date(day.getFullYear(), day.getMonth(), day.getDate()).getTime();
+  if (!tz) return local;
+  const wall = Date.UTC(day.getFullYear(), day.getMonth(), day.getDate());
+  try {
+    // Dilimin farkı o anki duvar saatinden bulunur; ikinci adım yaz saati geçişini düzeltir
+    const offset = (at: number) => {
+      const [h, m] = fmtTime(new Date(at), tz).split(':').map(Number);
+      const [y, mo, d] = civilDay(new Date(at), tz).split('-').map(Number);
+      return Date.UTC(y, mo - 1, d, h, m) - Math.floor(at / 60000) * 60000;
+    };
+    const at = wall - offset(wall - offset(wall));
+    return Number.isFinite(at) ? at : local;
+  } catch {
+    return local;
+  }
+}
+
 /**
  * Ekranda gösterilecek günün vakitleri. Yatsı geçince yarının vakitleri döner; böylece vurgulanan
  * imsak ile geri sayımın saati aynı olur (küçük uygulama da böyle davranır). `date` o günün öğlesi (cihaz saatiyle),

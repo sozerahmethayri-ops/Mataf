@@ -52,8 +52,10 @@ const pickColors = (c: Colors, clear = DEFAULT_WIDGET_CLEAR): PrayerWidgetColors
 });
 
 export type WidgetPropsInput = {
-  /** Bugün (saat önemsiz) */
+  /** Bugün: yerin takvim günü (saat önemsiz) */
   start: Date;
+  /** Günün başladığı an, ms (yerin saat diliminde gece yarısı; verilmezse telefonunki): "yarın" yazısı buna göre */
+  dayStart?: (day: Date) => number;
   /** Verilen günün vakitleri (öğle 12:00 verilir) */
   timesFor: (day: Date) => Record<WidgetKey, Date>;
   /** "05:12" */
@@ -82,7 +84,7 @@ export function buildWidgetProps(o: WidgetPropsInput): PrayerWidgetProps {
     const d0 = new Date(o.start.getFullYear(), o.start.getMonth(), o.start.getDate() + i);
     const tt = o.timesFor(new Date(d0.getFullYear(), d0.getMonth(), d0.getDate(), 12));
     days.push({
-      s: String(d0.getTime()),
+      s: String(o.dayStart ? o.dayStart(d0) : d0.getTime()),
       d: o.dayLabel(d0),
       ...(o.hijriLabel ? { h: o.hijriLabel(d0) } : null),
       t: WIDGET_KEYS.map((k) => o.fmt(tt[k])),
@@ -107,14 +109,17 @@ export function buildWidgetProps(o: WidgetPropsInput): PrayerWidgetProps {
   };
 }
 
-/** Küçük uygulamaların yenilenmesi gereken anlar: önümüzdeki vakitler ve gün başları (en çok n tane). */
-export function widgetTicks(p: PrayerWidgetProps, now: number, n = 24) {
+/**
+ * Küçük uygulamaların yenilenmesi gereken anlar: önümüzdeki vakitler ve gün başları, verinin sonuna kadar. Yerel taraf
+ * listeyi saklar, alarmı sıradaki 24'ü için kurar ve her alarmda listeden tamamlar (WidgetTicks.kt).
+ */
+export function widgetTicks(p: PrayerWidgetProps, now: number) {
   const out: number[] = [];
   for (const d of p.days ?? []) {
     out.push(Number(d.s));
     for (const a of d.a) out.push(Number(a));
   }
-  return out.filter((t) => t > now).sort((a, b) => a - b).slice(0, n);
+  return out.filter((t) => t > now).sort((a, b) => a - b);
 }
 
 /** Küçük uygulamadaki çizimin mantığı (testler için aynı kural): şimdiden sonraki ilk vakit. */

@@ -31,6 +31,28 @@ SIZE=$(adb shell wm size | grep -oE '[0-9]+x[0-9]+' | tail -1)
 W=${SIZE%x*}; H=${SIZE#*x}
 Y=$(( H * 950 / 1000 ))
 tap() { adb shell input tap $(( W * $1 / 1000 )) $(( H * $2 / 1000 )); }
+ui() { adb exec-out uiautomator dump /dev/tty 2>/dev/null > smoke/ui.xml; }
+centerOf() { # $1: yazı ya da erişilebilirlik adı (grep -E); ekrandaysa ortası "x y"
+  ui
+  local b
+  b=$(grep -oE "<node [^>]*(text|content-desc)=\"($1)\"[^>]*bounds=\"\[[0-9]+,[0-9]+\]\[[0-9]+,[0-9]+\]\"" smoke/ui.xml | head -1 | grep -oE 'bounds="[^"]+"' | grep -oE '[0-9]+' | tr '\n' ' ')
+  [ -n "$b" ] || return 1
+  set -- $b
+  echo "$(( ($1 + $3) / 2 )) $(( ($2 + $4) / 2 ))"
+}
+tapText() { # bulursa ortasına dokunur
+  local c
+  c=$(centerOf "$1") || return 1
+  adb shell input tap $c
+}
+seekText() { # ekranda yoksa sayfayı kaydırarak arar; ortasını yazar
+  local k
+  for k in 1 2 3 4 5 6; do
+    centerOf "$1" && return 0
+    adb shell input swipe $(( W / 2 )) $(( H * 70 / 100 )) $(( W / 2 )) $(( H * 40 / 100 )) 300; sleep 1
+  done
+  return 1
+}
 
 # Önce Ulaşım sekmesi: sekme sayfasındaki online harita ne kadar sürede açılıyor?
 adb shell input tap $(( W * 700 / 1000 )) $Y
@@ -70,15 +92,6 @@ done
 
 # Ana ekran küçük uygulaması: Vakitler ekranındaki "ana ekrana ekle" satırına dokun, başlatıcının onayını ver,
 # ana ekranın görüntüsünü al (küçük uygulama çiziliyor mu?)
-ui() { adb exec-out uiautomator dump /dev/tty 2>/dev/null > smoke/ui.xml; }
-tapText() { # $1: metin (grep -E); bulursa ortasına dokunur
-  ui
-  local b
-  b=$(grep -oE "<node [^>]*text=\"($1)\"[^>]*bounds=\"\[[0-9]+,[0-9]+\]\[[0-9]+,[0-9]+\]\"" smoke/ui.xml | head -1 | grep -oE 'bounds="[^"]+"' | grep -oE '[0-9]+' | tr '\n' ' ')
-  [ -n "$b" ] || return 1
-  set -- $b
-  adb shell input tap $(( ($1 + $3) / 2 )) $(( ($2 + $4) / 2 ))
-}
 widgetAdded() { [ "$(adb shell dumpsys appwidget | grep -c '\.PrayerWidgetProvider')" -ge 2 ]; }
 # mataf://vakitler?widget=1 başlatıcının onay penceresini açar. RN ekranı sürekli güncellendiği için
 # uiautomator çoğu zaman "idle state" alamıyor; o zaman düğmeyi olası yerlerinde dener.
@@ -145,6 +158,8 @@ grep -B2 -A4 "expo.modules.widgets.TICK" smoke/alarm-all.txt | head -60 > smoke/
 tk_all=$(awk '/Removal history:/{exit} index($0, "tag=*alarm*:expo.modules.widgets.TICK"){n++} END{print n+0}' smoke/alarm-all.txt)
 tk_uniq=$(grep -A1 -F 'tag=*alarm*:expo.modules.widgets.TICK' smoke/alarm-all.txt | grep -oE 'origWhen=[0-9-]+ [0-9:.]+' | sort -u | wc -l | tr -d ' ')
 echo "vakit alarmı: $tk_all (farklı an: $tk_uniq)" >> smoke/status.txt
+# Tam zamanlı alarm izni (0.28.0, USE_EXACT_ALARM): kullanıcıya sorulmadan açık gelmeli; dumpsys nedenini yazar
+echo "tam zamanlı alarm: $(awk '/Removal history:/{exit} index($0, "tag=*alarm*:expo.modules.widgets.TICK"){t=3} t>0{if(/exactAllowReason=/)n++; t--} END{print n+0}' smoke/alarm-all.txt)" >> smoke/status.txt
 grep -nE '^ *[A-Z][A-Za-z -]+:( [0-9(]|$)' smoke/alarm-all.txt | grep -iE 'pending|past-due|alarms' | head -20 > smoke/alarm-sections.txt || true
 adb shell monkey -p "$PKG" -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1; sleep 6
 
@@ -167,13 +182,35 @@ adb shell pm grant "$PKG" android.permission.RECORD_AUDIO 2>/dev/null || true
 open "hutbe-canli"; step "50-hutbe-canli" 6
 if tapText "Dinlemeye başla|Start listening|ابدأ الاستماع"; then step "51-hutbe-dinle" 10; tapText "Durdur|Stop|إيقاف" || true; sleep 2; fi
 
-# Tema değiştirme (koyu/açık) sonrası uygulama açık kalmalı: Ayarlar'da tema satırına dokun
+# Kur'an'ın alttan açılan penceresi (0.28.0): "Görünüm" düğmesi; pencere ekrana sığmalı, geri tuşu kapatmalı
+open "kuran/18"; sleep 8
+if tapText "Görünüm ve yazı boyu|View and text size|طريقة العرض وحجم الخط"; then step "52-kuran-gorunum" 3; adb shell input keyevent KEYCODE_BACK; sleep 2; fi
+
+# Tema değiştirme (koyu/açık) sonrası uygulama açık kalmalı: Ayarlar'da adıyla bulunup dokunulur
 open ayarlar; sleep 5
-# Koordinatlar 0.10.0 Ayarlar düzenine göre (Görünüm satırı ~%23, palet ikinci sütun ~%38)
-tap 500 230; step "30-tema-koyu" 4
-tap 545 380; step "31-palet-zumrut" 4
-tap 200 230; step "32-tema-acik" 4
+tapText "Koyu|Dark" || tap 500 230; step "30-tema-koyu" 4
+tapText "Zümrüt|Emerald" || tap 545 380; step "31-palet-zumrut" 4
+tapText "Açık|Light" || tap 200 230; step "32-tema-acik" 4
 open harita; step "33-harita-tema" 8
+
+# Dil Arapça olunca uygulama kendini yeniden başlatır ve düzen sağdan sola döner (0.28.0). Yön, dil seçicideki
+# "Türkçe"nin yerinden anlaşılır: soldan sağa düzende solda, sağdan sola düzende sağda durur.
+ar=hayır; yon=bilinmiyor
+open ayarlar; sleep 5
+if at=$(seekText "العربية"); then
+  adb shell input tap $at; sleep 15
+  alive && ar=evet
+  open ayarlar; sleep 5
+  if at=$(seekText "Türkçe"); then [ "${at% *}" -gt $(( W / 2 )) ] && yon=sağdan-sola || yon=soldan-sağa; fi
+  shot "53-arapca-ayarlar"
+  open "vakitler"; step "54-arapca-vakitler" 6
+  open "harita"; step "55-arapca-harita" 9
+  open "kuran/18"; step "56-arapca-kuran" 8
+  open ayarlar; sleep 5
+  if at=$(seekText "Türkçe"); then adb shell input tap $at; sleep 15; fi
+  step "57-turkceye-donus" 1
+fi
+echo "arapça: uygulama açık $ar, düzen $yon" >> smoke/status.txt
 
 # "Kıldım" uygulama kapalıyken (0.20.0): deneme bildirimi kurulur, uygulama arka planda kapatılır, bildirimdeki
 # düğmeye dokunulur. Arka plan görevi (expo-task-manager JS'i görünmeden yükler) bildirimi kapatmalı; deneme
@@ -203,9 +240,31 @@ shot "61-kildim-sonra"
 adb shell cmd statusbar collapse || true
 
 adb logcat -d > smoke/logcat.txt
+
+# Telefon yeniden başlayınca (0.28.0): sistem vakit alarmlarını ve bildirimleri siler; uygulama açılmadan geri gelmeli.
+# En sonda durur: emülatör geri gelmezse buraya kadarki sonuçlar kaybolmaz.
+bootId() { timeout 10 adb shell cat /proc/sys/kernel/random/boot_id 2>/dev/null | tr -d '\r'; }
+id0=$(bootId); boot=hayır; bn=0; bt=0
+timeout 30 adb reboot || true
+sleep 20
+for i in $(seq 1 40); do
+  id1=$(bootId)
+  if [ -n "$id1" ] && [ "$id1" != "$id0" ] && [ "$(timeout 10 adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ]; then boot=evet; break; fi
+  sleep 5
+done
+if [ $boot = evet ]; then
+  sleep 10; adb shell input keyevent 82 || true
+  for i in $(seq 1 24); do bn=$(ongoing); [ "${bn:-0}" -ge 1 ] && break; sleep 5; done
+  bt=$(adb shell dumpsys alarm 2>/dev/null | awk '/Removal history:/{exit} index($0, "tag=*alarm*:expo.modules.widgets.TICK"){n++} END{print n+0}')
+  adb shell cmd statusbar expand-notifications; sleep 3; shot "62-yeniden-baslatma"
+  adb shell cmd statusbar collapse || true
+  adb logcat -d > smoke/logcat-boot.txt
+fi
+echo "yeniden başlatma: açıldı $boot, kalıcı bildirim $bn, vakit alarmı $bt" >> smoke/status.txt
+[ -f smoke/logcat-boot.txt ] || echo "yeniden başlatma günlüğü yok" > smoke/logcat-boot.txt
 grep -iE "expo.?widgets|glance|PrayerWidget|appwidget" smoke/logcat.txt | head -150 > smoke/widget-log.txt || true
 # Yalnız uygulamamızın çökmeleri (Google Play hizmetleri gibi sistem süreçleri hariç) + uygulamanın neden kapatıldığı
-{ grep -n -B1 -A40 -E "Process: $PKG" smoke/logcat.txt; grep -n -A20 -E "ReactNativeJS.*(Error|Exception)|JavascriptException" smoke/logcat.txt; grep -n -E "Killing [0-9]+:$PKG|$PKG.*has died|DeadSystemException" smoke/logcat.txt | grep -v -E "due to from pid|kill background" | head -20; } > smoke/crash.txt
+{ grep -h -n -B1 -A40 -E "Process: $PKG" smoke/logcat.txt smoke/logcat-boot.txt; grep -n -A20 -E "ReactNativeJS.*(Error|Exception)|JavascriptException" smoke/logcat.txt; grep -n -E "Killing [0-9]+:$PKG|$PKG.*has died|DeadSystemException" smoke/logcat.txt | grep -v -E "due to from pid|kill background" | head -20; } > smoke/crash.txt
 # ("due to from pid": otobüs tarifi adımında betiğin bilerek yaptığı force-stop; "kill background": Kıldım adımındaki
 # am kill. İkisi de çökme değil)
 [ -s smoke/crash.txt ] || echo "çökme kaydı yok" > smoke/crash.txt

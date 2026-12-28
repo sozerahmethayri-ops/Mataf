@@ -25,11 +25,15 @@ WORKFLOW = 'android-smoke.yml'
 BASE = 'https://github.com/' + REPO + '/releases/download/smoke-latest/'
 WIDGETS = ['widget', 'NextPrayerWidget', 'PrayerListWidget', 'PrayerStripWidget', 'PrayerLogWidget']
 ALARM = 'vakit alarmı: 24 (farklı an: 24)'
+EXACT = 'tam zamanlı alarm: 24'
 KILDIM = 'kıldım: süreç kapatıldı evet, bildirim önce 1, düğme 1, sonra 0, görev 1'
+ARAPCA = 'arapça: uygulama açık evet, düzen sağdan-sola'
+BOOT = 'yeniden başlatma: açıldı evet, kalıcı bildirim 1, vakit alarmı 24'
 SHEETS = {
     'kutular.png': ['screen-41-widget-ana-ekran'] + ['screen-48-ana-ekran-%d' % i for i in range(5)],
-    'kuran.png': ['screen-11-kuran-18', 'screen-38-mushaf-2', 'screen-39-mushaf-cevir'],
-    'kildim.png': ['screen-60-kildim-bildirim', 'screen-61-kildim-sonra'],
+    'kuran.png': ['screen-11-kuran-18', 'screen-52-kuran-gorunum', 'screen-38-mushaf-2', 'screen-39-mushaf-cevir'],
+    'arapca.png': ['screen-53-arapca-ayarlar', 'screen-54-arapca-vakitler', 'screen-55-arapca-harita', 'screen-56-arapca-kuran', 'screen-57-turkceye-donus'],
+    'kildim.png': ['screen-60-kildim-bildirim', 'screen-61-kildim-sonra', 'screen-62-yeniden-baslatma'],
 }
 WAIT_LIMIT_S = 75 * 60
 
@@ -47,25 +51,33 @@ def when(s):
 
 def start(ref):
     t0 = datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(seconds=10)
-    gh('workflow', 'run', WORKFLOW, '-R', REPO, '--ref', ref)
+    # Yalnız REST (gh api): bulut oturumunda gh'nin GraphQL kullanan komutları reddedilir
+    gh('api', '-X', 'POST', 'repos/%s/actions/workflows/%s/dispatches' % (REPO, WORKFLOW), '-f', 'ref=' + ref)
     for _ in range(36):
         time.sleep(5)
-        runs = json.loads(gh('run', 'list', '-R', REPO, '--workflow', WORKFLOW, '-L', '5',
-                             '--json', 'databaseId,createdAt,headBranch,event'))
-        for r in runs:
-            if r['event'] == 'workflow_dispatch' and r['headBranch'] == ref and when(r['createdAt']) >= t0:
-                return r['databaseId']
+        runs = json.loads(gh('api', 'repos/%s/actions/workflows/%s/runs?per_page=5&event=workflow_dispatch' % (REPO, WORKFLOW)))
+        for r in runs['workflow_runs']:
+            if r['head_branch'] == ref and when(r['created_at']) >= t0:
+                return r['id']
     raise RuntimeError('başlatılan tur bulunamadı (ref %s)' % ref)
 
 
 def wait(run_id):
     t0 = time.time()
     while True:
-        d = json.loads(gh('run', 'view', str(run_id), '-R', REPO, '--json', 'status,conclusion,createdAt,headSha,url'))
+        try:
+            d = json.loads(gh('api', 'repos/%s/actions/runs/%s' % (REPO, run_id)))
+        except RuntimeError as e:
+            # Uzun beklemede tek bir ağ hatası turu düşürmesin
+            if time.time() - t0 > WAIT_LIMIT_S:
+                raise
+            print('uyarı: %s' % e, flush=True)
+            time.sleep(60)
+            continue
         if d['status'] == 'completed':
             return d
         if time.time() - t0 > WAIT_LIMIT_S:
-            raise RuntimeError('tur %d dakikada bitmedi: %s' % (WAIT_LIMIT_S // 60, d['url']))
+            raise RuntimeError('tur %d dakikada bitmedi: %s' % (WAIT_LIMIT_S // 60, d['html_url']))
         time.sleep(60)
 
 
@@ -123,10 +135,10 @@ def main():
         print('başlatıldı: https://github.com/%s/actions/runs/%d' % (REPO, run_id), flush=True)
     if run_id:
         d = wait(run_id)
-        since = when(d['createdAt'])
-        print('tur %d: %s (%s, commit %s)' % (run_id, d['conclusion'], d['url'], d['headSha'][:7]))
+        since = when(d['created_at'])
+        print('tur %d: %s (%s, commit %s)' % (run_id, d['conclusion'], d['html_url'], d['head_sha'][:7]))
         if d['conclusion'] != 'success':
-            print('SONUÇ: İŞ AKIŞI BAŞARISIZ. Günlük: gh run view %d -R %s --log-failed' % (run_id, REPO))
+            print('SONUÇ: İŞ AKIŞI BAŞARISIZ. İşler: gh api repos/%s/actions/runs/%d/jobs; günlük: gh api repos/%s/actions/jobs/<iş>/logs' % (REPO, run_id, REPO))
             return 2
 
     stamps = assets()
@@ -162,12 +174,20 @@ def main():
             print('      bilinen aksaklık olabilir: başlatıcı penceresi arkada kaldı; testi yeniden çalıştır')
     alarm = next((x for x in lines if x.startswith('vakit alarmı')), 'satır yok')
     ok(ALARM in lines, 'vakit alarmı 24 (farklı an 24)', alarm)
+    exact = next((x for x in lines if x.startswith('tam zamanlı alarm')), 'satır yok')
+    ok(EXACT in lines, 'alarmlar tam zamanlı (izin kendiliğinden açık)', exact)
     kildim = next((x for x in lines if x.startswith('kıldım')), 'satır yok')
     ok(KILDIM in lines, 'Kıldım arka planda işliyor', kildim)
     tap = next((x for x in lines if x.startswith('dokununca öndeki')), '')
     ok('app.mataf.navigator' in tap, 'kutuya dokununca uygulama açılıyor', ' '.join(tap.split()[-3:]) or 'satır yok')
     og = next((x for x in lines if x.startswith('kalıcı bildirim')), 'satır yok')
     ok(og == 'kalıcı bildirim: 1', 'kalıcı vakit bildirimi panelde', og)
+    arab = next((x for x in lines if x.startswith('arapça')), 'satır yok')
+    ok(ARAPCA in lines, 'Arapçaya geçince uygulama kendini yeniden başlatıyor, düzen sağdan sola', arab)
+    boot = next((x for x in lines if x.startswith('yeniden başlatma')), 'satır yok')
+    ok(BOOT in lines, 'telefon yeniden başlayınca bildirim ve alarmlar geri geliyor', boot)
+    if 'açıldı hayır' in boot:
+        print('      emülatör yeniden başlatmadan dönmedi (ortam aksaklığı olabilir); testi yeniden çalıştır')
     dead = [x for x in lines if x.startswith('NOT RUNNING')]
     ok(not dead, 'uygulama tur boyunca açık', '; '.join(dead))
 
