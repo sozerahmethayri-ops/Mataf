@@ -11,6 +11,7 @@ import { useSpeech } from '@/services/useSpeech';
 import { duaSpeech } from '@/services/voice';
 import { Icon } from './Icon';
 import { IconBtn, T } from './ui';
+import { VoiceNote } from './VoiceNote';
 
 const L = {
   listen: { tr: 'Dinle', en: 'Listen', ar: 'استمع' },
@@ -22,7 +23,7 @@ const L = {
 /** Arapça metin, okunuş, anlam ve kaynakla tek dua; sesli dinleme ve paylaşma. */
 export function DuaBlock({ d, tint = C.accentSoft, compact, right }: { d: DuaText; tint?: string; compact?: boolean; right?: React.ReactNode }) {
   const { t, lang } = useI18n();
-  const { playing, toggle } = useSpeech();
+  const { playing, failed, toggle } = useSpeech();
   const meaning = pick(d.mean, lang);
   const source = refText(d.ref, lang);
   const latin = reading(d.tr, lang);
@@ -46,6 +47,7 @@ export function DuaBlock({ d, tint = C.accentSoft, compact, right }: { d: DuaTex
         <IconBtn name="share" label={t('common.share')} tint={C.bg} color={C.ink2}
           onPress={() => shareText(t, [d.ar, latin, meaning, `(${source})`].filter(Boolean).join('\n\n'))} />
       </View>
+      {failed && <VoiceNote recorded={!!d.quran} />}
     </View>
   );
 }

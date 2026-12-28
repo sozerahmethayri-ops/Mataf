@@ -1,6 +1,5 @@
 // Sûre okuma ekranı: âyet âyet (mealli, tefsirli, yalnız Arapça, yalnız meal). Liste açılan âyetten başlar ("Kaldığınız
 // yer", ayraç, "2:255"): uzun sûrede yüzlerce satır ölçülmeden doğru yer görünür; öncekiler düğmeyle sayfa sayfa eklenir.
-import { setAudioModeAsync, useAudioPlayer } from 'expo-audio';
 import { router, useLocalSearchParams } from 'expo-router';
 import { memo, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, FlatList, Platform, Pressable, Text, View } from 'react-native';
@@ -24,11 +23,12 @@ import { useQuranPrefs, type Bookmark } from '@/services/QuranPrefs';
 import { JUZ_STARTS, juzOf } from '@/services/hatim';
 import { localAyahAudio } from '@/services/offline';
 import { ayahAudioUrl, globalAyah, surahLength } from '@/services/quranIndex';
+import { nextTrack, trackAt, type ReciteMode, type ReciteTrack } from '@/services/recite';
 import { shareText } from '@/services/share';
 import { getTafsir } from '@/services/tafsir';
 import { useAsync } from '@/services/useAsync';
 import { useQuranFont } from '@/services/useQuranFont';
-import { stopVoice } from '@/services/voice';
+import { useRecitation } from '@/services/useRecitation';
 import { useAwake } from '@/services/useAwake';
 
 const L = {
@@ -54,7 +54,6 @@ const L = {
   reading: { tr: 'ayracıyla okuyorsunuz · yeriniz kendiliğinden kaydediliyor', en: 'reading with this bookmark · your place is saved automatically', ar: 'تقرأ بهذه العلامة · يُحفظ موضعك تلقائيًا' },
 } satisfies Record<string, ML>;
 
-type Phase = 'ar' | 'meal';
 /** Ezber için âyet tekrarı (0 = sürekli) ve okuma hızları */
 const REPEATS = [1, 3, 5, 10, 0];
 const RATES = [1, 1.25, 1.5, 0.75];
@@ -95,10 +94,10 @@ function Reader({ n, startAyah, b }: { n: number; startAyah: number; b?: string 
   const arLine = (size: number, base: number) => lineFor(qf, size, base);
 
   // ── Ses: ayet ayet Arapça tilavet ve/veya sesli meal ──
-  const player = useAudioPlayer(null);
-  const [now, setNow] = useState<{ idx: number; phase: Phase } | null>(null);
+  const audio = useRecitation();
+  const [now, setNow] = useState<ReciteTrack | null>(null);
   const [audioErr, setAudioErr] = useState(false);
-  const queue = useRef<{ meal: string[]; idx: number; phase: Phase; mode: typeof prefs.mode; count?: number } | null>(null);
+  const queue = useRef<{ meal: string[]; mode: ReciteMode; at: ReciteTrack } | null>(null);
   // Ezber: her âyet kaç kez çalınsın (0 = sürekli) ve hız
   const [repeat, setRepeat] = useState(1);
   const [rate, setRate] = useState(1);
@@ -142,53 +141,51 @@ function Reader({ n, startAyah, b }: { n: number; startAyah: number; b?: string 
   });
   const [viewCfg] = useState(() => ({ itemVisiblePercentThreshold: 40 }));
 
-  // idx: âyetin sûredeki sırası (0'dan). Kâri sesi çevrimdışı paketteyse telefondan, değilse ağdan
-  const playAt = (idx: number, phase: Phase) => {
+  const reciter = RECITERS.find((r) => r.id === prefs.reciter);
+  const mealName = MEAL_AUDIO.find((m) => m.id === prefs.mealAudio)?.name;
+  const total = surahLength(n);
+  /** Parçanın adresi: kâri sesi çevrimdışı paketteyse telefondan, değilse ağdan */
+  const uriOf = (x: ReciteTrack, meal: string[]) => {
+    if (x.phase === 'meal') return meal[x.idx];
+    const g = globalAyah(n, x.idx + 1);
+    return localAyahAudio(g, prefs.reciter) ?? ayahAudioUrl(g, prefs.reciter);
+  };
+  const playAt = (at: ReciteTrack | null) => {
     const q = queue.current;
-    if (!q || idx >= surahLength(n)) { stop(); return; }
-    const g = globalAyah(n, idx + 1);
-    const uri = phase === 'ar' ? (localAyahAudio(g, prefs.reciter) ?? ayahAudioUrl(g, prefs.reciter)) : q.meal[idx];
-    if (!uri) { advance(idx, phase); return; }
-    q.idx = idx; q.phase = phase;
-    setNow({ idx, phase });
+    if (!q || !at) { stop(); return; }
+    const uri = uriOf(at, q.meal);
+    // Meal kaydı olmayan âyet atlanır (sürekli tekrarda da: yoksa aynı âyette dönerdi)
+    if (!uri) { playAt(nextTrack(at, { mode: q.mode, repeat: 1, total })); return; }
+    q.at = at;
+    setNow(at);
     setAudioErr(false);
-    try { player.replace({ uri }); player.setPlaybackRate(rate, 'high'); player.play(); } catch { setAudioErr(true); }
-    goTo(idx + 1, 0.25);
-  };
-  const advance = (idx: number, phase: Phase) => {
-    const q = queue.current;
-    if (!q) return;
-    if (q.mode === 'ar+meal' && phase === 'ar' && q.meal.length) return playAt(idx, 'meal');
-    const first: Phase = q.mode === 'meal' ? 'meal' : 'ar';
-    // Âyet (mealiyle birlikte) seçilen sayıda tekrarlanır, sonra sıradakine geçilir
-    const done = (q.count ?? 0) + 1;
-    if (repeat === 0 || done < repeat) { q.count = done; return playAt(idx, first); }
-    q.count = 0;
-    playAt(idx + 1, first);
-  };
-  const stop = () => { queue.current = null; setNow(null); try { player.pause(); } catch { /* yok say */ } };
-
-  useEffect(() => {
-    const sub = player.addListener('playbackStatusUpdate', (s) => {
-      const q = queue.current;
-      if (!q) return;
-      if (s.error) setAudioErr(true);
-      else if (s.didJustFinish) advance(q.idx, q.phase);
+    const next = nextTrack(at, { mode: q.mode, repeat, total });
+    audio.play({
+      uri, next: next ? uriOf(next, q.meal) : undefined, rate,
+      title: `${surahName(n, lang)} ${at.idx + 1}`, artist: at.phase === 'meal' ? mealName : reciter && pick(reciter.name, lang),
     });
-    return () => sub.remove();
-  });
+    goTo(at.idx + 1, 0.25);
+  };
+  const stop = () => { queue.current = null; setNow(null); audio.stop(); };
+
+  useEffect(() => audio.listen(() => {
+    const q = queue.current;
+    if (q) playAt(nextTrack(q.at, { mode: q.mode, repeat, total }));
+  }, () => { if (queue.current) setAudioErr(true); }));
   useEffect(() => () => { queue.current = null; }, []);
 
   const start = async (idx: number) => {
+    // Çubuk hemen çıkar; meal listesi beklenirken "Durdur"a ya da başka âyete basılırsa bu başlangıç düşer
+    const q = { meal: [] as string[], mode: 'ar' as ReciteMode, at: trackAt(idx, 'ar') };
+    queue.current = q;
+    setNow(q.at);
     setAudioErr(false);
-    stopVoice();
-    await setAudioModeAsync({ playsInSilentMode: true, shouldPlayInBackground: true, interruptionMode: 'doNotMix' }).catch(() => undefined);
+    await audio.prepare();
     // Sesli meal listesi alınamazsa (internet yok) yalnız Arapça okunur
-    const meal = prefs.mode !== 'ar' && prefs.mealAudio ? await getSurahAudio(n, prefs.mealAudio).catch(() => []) : [];
-    const mode = meal.length ? prefs.mode : 'ar';
-    const phase: Phase = mode === 'meal' ? 'meal' : 'ar';
-    queue.current = { meal, idx, phase, mode };
-    playAt(idx, phase);
+    if (prefs.mode !== 'ar' && prefs.mealAudio) q.meal = await getSurahAudio(n, prefs.mealAudio).catch(() => []);
+    if (queue.current !== q) return;
+    if (q.meal.length) q.mode = prefs.mode;
+    playAt(trackAt(idx, q.mode));
   };
   // Satır düğmeleri kararlı bir nesneden çağrılır (satırlar hafızalı kalsın); güncel start effect'te yazılır
   const startRef = useRef<(i: number) => void>(() => undefined);
@@ -196,13 +193,9 @@ function Reader({ n, startAyah, b }: { n: number; startAyah: number; b?: string 
   useEffect(() => { startRef.current = (i) => { start(i); }; });
   const toggle = () => {
     if (!now) return start(0);
-    if (audioErr) return playAt(now.idx, now.phase);
-    if (player.playing) player.pause(); else player.play();
-    setNow({ ...now });
+    if (audioErr) return playAt(now);
+    audio.toggle();
   };
-
-  const reciter = RECITERS.find((r) => r.id === prefs.reciter);
-  const mealName = MEAL_AUDIO.find((m) => m.id === prefs.mealAudio)?.name;
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: C.bg }} edges={['top', 'left', 'right', 'bottom']}>
@@ -269,32 +262,40 @@ function Reader({ n, startAyah, b }: { n: number; startAyah: number; b?: string 
       )}
 
       {(now || audioErr) && (
-        <View style={[{ position: 'absolute', left: 12, right: 12, bottom: 16, borderRadius: 20, backgroundColor: C.ink, padding: 10, flexDirection: 'row', alignItems: 'center', gap: 4 }, shadow]}>
-          <Pressable onPress={toggle} accessibilityRole="button" accessibilityLabel={pick(L.toggle, lang)} style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: C.route, alignItems: 'center', justifyContent: 'center' }}>
-            <Icon name={player.playing && !audioErr ? 'pause' : 'play'} size={18} color="#FFFFFF" fill="#FFFFFF" />
-          </Pressable>
-          <View style={{ flex: 1, paddingHorizontal: 6 }} accessibilityLiveRegion={audioErr ? 'polite' : 'none'}>
-            {audioErr ? <Text style={{ color: C.onInk, fontSize: fs(13) }}>{pick(L.audioErr, lang)}</Text> : (
+        <View style={[{ position: 'absolute', left: 12, right: 12, bottom: 16, borderRadius: 20, backgroundColor: C.ink, padding: 10, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center' }, shadow]}>
+          {/* Dar ekranda ve büyük yazıda düğmeler alt satıra iner: okunan âyetin adı kesilmesin */}
+          <View style={{ flexGrow: 1, flexShrink: 1, flexBasis: 44 + fs(108), flexDirection: 'row', alignItems: 'center' }}>
+            <Pressable onPress={toggle} accessibilityRole="button" accessibilityLabel={pick(L.toggle, lang)} style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: C.route, alignItems: 'center', justifyContent: 'center' }}>
+              <Icon name={audio.paused || audioErr ? 'play' : 'pause'} size={18} color="#FFFFFF" fill="#FFFFFF" />
+            </Pressable>
+            <View style={{ flex: 1, paddingHorizontal: 8 }} accessibilityLiveRegion={audioErr ? 'polite' : 'none'}>
+              {audioErr ? <Text style={{ color: C.onInk, fontSize: fs(13) }}>{pick(L.audioErr, lang)}</Text> : (
+                <>
+                  <View style={{ flexDirection: 'row', gap: 5 }}>
+                    <Text style={{ flexShrink: 1, color: C.onInk, fontSize: fs(14), fontWeight: '700' }} numberOfLines={1}>{surahName(n, lang)}</Text>
+                    <Text style={{ color: C.onInk, fontSize: fs(14), fontWeight: '700' }}>{now ? d(now.idx + 1) : ''}</Text>
+                  </View>
+                  <Text style={{ color: C.onInk, opacity: 0.75, fontSize: fs(12) }} numberOfLines={1}>{now?.phase === 'meal' ? `${pick(L.meal, lang)} · ${mealName ?? ''}` : reciter ? pick(reciter.name, lang) : ''}</Text>
+                </>
+              )}
+            </View>
+          </View>
+          <View style={{ marginStart: 'auto', flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+            {!audioErr && (
               <>
-                <Text style={{ color: C.onInk, fontSize: fs(14), fontWeight: '700' }} numberOfLines={1}>{surahName(n, lang)} {now ? d(now.idx + 1) : ''}</Text>
-                <Text style={{ color: C.onInk, opacity: 0.75, fontSize: fs(12) }} numberOfLines={1}>{now?.phase === 'meal' ? `${pick(L.meal, lang)} · ${mealName ?? ''}` : reciter ? pick(reciter.name, lang) : ''}</Text>
+                <BarChip label={pick(L.repeat, lang)} text={repeat === 0 ? '∞' : `×${repeat}`} on={repeat !== 1} onPress={() => setRepeat((x) => REPEATS[(REPEATS.indexOf(x) + 1) % REPEATS.length])} />
+                <BarChip label={pick(L.speed, lang)} text={`${rate}x`.replace('.', lang === 'tr' ? ',' : '.')} on={rate !== 1}
+                  onPress={() => { const x = RATES[(RATES.indexOf(rate) + 1) % RATES.length]; setRate(x); audio.setRate(x); }} />
+                <Pressable onPress={() => { if (now && queue.current) playAt(now.idx + 1 < total ? trackAt(now.idx + 1, queue.current.mode) : null); }}
+                  accessibilityRole="button" accessibilityLabel={pick(L.next, lang)} style={{ width: 36, height: 44, alignItems: 'center', justifyContent: 'center' }}>
+                  <Icon name="next" size={18} color={C.onInk} fill={C.onInk} />
+                </Pressable>
               </>
             )}
+            <Pressable onPress={() => { stop(); setAudioErr(false); }} accessibilityRole="button" accessibilityLabel={pick(L.stop, lang)} style={{ width: 36, height: 44, alignItems: 'center', justifyContent: 'center' }}>
+              <Icon name="close" size={18} color={C.onInk} />
+            </Pressable>
           </View>
-          {!audioErr && (
-            <>
-              <BarChip label={pick(L.repeat, lang)} text={repeat === 0 ? '∞' : `×${repeat}`} on={repeat !== 1} onPress={() => setRepeat((x) => REPEATS[(REPEATS.indexOf(x) + 1) % REPEATS.length])} />
-              <BarChip label={pick(L.speed, lang)} text={`${rate}x`.replace('.', lang === 'tr' ? ',' : '.')} on={rate !== 1}
-                onPress={() => { const x = RATES[(RATES.indexOf(rate) + 1) % RATES.length]; setRate(x); try { player.setPlaybackRate(x, 'high'); } catch { /* yok say */ } }} />
-              <Pressable onPress={() => { if (now && queue.current) queue.current.count = 0; if (now) playAt(now.idx + 1, queue.current?.mode === 'meal' ? 'meal' : 'ar'); }}
-                accessibilityRole="button" accessibilityLabel={pick(L.next, lang)} style={{ width: 36, height: 44, alignItems: 'center', justifyContent: 'center' }}>
-                <Icon name="next" size={18} color={C.onInk} fill={C.onInk} />
-              </Pressable>
-            </>
-          )}
-          <Pressable onPress={() => { stop(); setAudioErr(false); }} accessibilityRole="button" accessibilityLabel={pick(L.stop, lang)} style={{ width: 36, height: 44, alignItems: 'center', justifyContent: 'center' }}>
-            <Icon name="close" size={18} color={C.onInk} />
-          </Pressable>
         </View>
       )}
       <MarkSheet visible={markFor != null} ayah={markFor ?? 1} surah={n} lang={lang} bookmarks={bookmarks}

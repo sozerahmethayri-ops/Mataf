@@ -5,6 +5,7 @@ import { Modal, Pressable, ScrollView, Text, View } from 'react-native';
 
 import { Icon, type IconName } from '@/components/Icon';
 import { Header, Screen, SectionTitle, T } from '@/components/ui';
+import { VoiceNote } from '@/components/VoiceNote';
 import { C, fs, fsAr } from '@/constants/theme';
 import { PHRASES, type Phrase } from '@/data/phrases';
 import type { ML } from '@/data/sites';
@@ -50,7 +51,7 @@ export default function Arapca() {
 
 function PhraseCard({ p, onShow }: { p: Phrase; onShow: () => void }) {
   const { lang } = useI18n();
-  const { playing, toggle } = useSpeech();
+  const { playing, failed, toggle } = useSpeech();
   return (
     <View style={{ borderWidth: 1, borderColor: C.border, borderRadius: 18, padding: 14, gap: 6 }}>
       <Text style={[T.arabic, { fontSize: fsAr(26), lineHeight: fsAr(42) }]}>{p.ar}</Text>
@@ -60,6 +61,7 @@ function PhraseCard({ p, onShow }: { p: Phrase; onShow: () => void }) {
         <Small icon="text" label={pick(L.show, lang)} onPress={onShow} />
         <Small icon={playing ? 'stop' : 'speaker'} label={pick(playing ? L.stop : L.play, lang)} onPress={() => toggle([{ kind: 'speak', text: p.ar, lang: 'ar', rate: 0.85 }])} />
       </View>
+      {failed && <VoiceNote />}
     </View>
   );
 }

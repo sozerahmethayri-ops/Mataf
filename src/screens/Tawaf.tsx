@@ -29,7 +29,7 @@ import { saveItem } from '@/services/storage';
 import { DEMO_RADIUS, useTawafFeed } from '@/services/tawafFeed';
 import { markUmreStep } from '@/services/umreProgress';
 import { usePersisted } from '@/services/usePersisted';
-import { duaSpeech, playSequence, stopVoice, type SpeechItem } from '@/services/voice';
+import { duaSpeech, sayFirst, sayNext, stopVoice, type SpeechItem } from '@/services/voice';
 import { useAwake } from '@/services/useAwake';
 
 type Phase = 'prep' | 'active' | 'done';
@@ -57,7 +57,7 @@ const L = {
   awayHelp: { tr: 'Kâbe’nin çevresinde değilsiniz; şavtlar kendiliğinden sayılmaz. Nasıl çalıştığını görmek için önizlemeyi açın ya da şavtları elle sayın.', en: 'You are not near the Kaaba, so rounds are not counted automatically. Open the preview to see how it works, or count by hand.', ar: 'لست قرب الكعبة، فلا تُعدّ الأشواط تلقائيًا. افتح المعاينة لترى كيف يعمل المساعد، أو عُدّ يدويًا.' },
   why: { tr: 'İzin verirseniz şavtlar kendiliğinden sayılır; vermezseniz elle sayabilirsiniz.', en: 'With permission rounds are counted automatically; without it you can count by hand.', ar: 'بالإذن تُعدّ الأشواط تلقائيًا، وبدونه يمكنك العدّ يدويًا.' },
   gShortSub: { tr: 'Şavt başlarında sayı ve istilam; Hatîm ve Rükn-i Yemânî uyarısı.', en: 'Round number and istilam; Hatim and Yemeni Corner cues.', ar: 'رقم الشوط والاستلام، وتنبيه عند الحِجر والركن اليماني.' },
-  gFullSub: { tr: 'Her köşede yönlendirme, her şavtta bir dua, remel hatırlatması, GPS zayıfsa uyarı ve tavaftan sonra ne yapacağınız. Kulaklıkla kullanın; ekranı kilitleyip telefonu cebinize koyabilirsiniz.', en: 'Cues at every corner, one du‘a per round, ramal reminders, a weak-GPS warning and what to do afterwards. Use earphones; lock the screen and pocket the phone.', ar: 'توجيه عند كل ركن، ودعاء في كل شوط، وتذكير بالرمل، وتنبيه عند ضعف GPS، وما تفعله بعد الطواف. استخدم السماعات؛ ويمكنك قفل الشاشة ووضع الهاتف في جيبك.' },
+  gFullSub: { tr: 'Her köşede yönlendirme, her şavtta bir dua, remel hatırlatması, GPS zayıfsa uyarı ve tavaftan sonra ne yapacağınız. Kulaklıkla kullanın; telefonu cebinize koymadan önce üstteki kilide basın.', en: 'Cues at every corner, one du‘a per round, ramal reminders, a weak-GPS warning and what to do afterwards. Use earphones; tap the lock at the top before you pocket the phone.', ar: 'توجيه عند كل ركن، ودعاء في كل شوط، وتذكير بالرمل، وتنبيه عند ضعف GPS، وما تفعله بعد الطواف. استخدم السماعات؛ واضغط القفل في الأعلى قبل وضع الهاتف في جيبك.' },
   demoDone: { tr: 'Önizleme bitti', en: 'Preview finished', ar: 'انتهت المعاينة' },
   toHajj: { tr: 'Hac rehberi', en: 'Hajj guide', ar: 'دليل الحج' },
   follow: { tr: 'Beni takip et', en: 'Follow me', ar: 'تتبّعني' },
@@ -129,7 +129,7 @@ export default function TawafScreen() {
   const demoRef = useRef(false);
   useEffect(() => { phaseRef.current = phase; prefsRef.current = prefs; langRef.current = lang as Lang; demoRef.current = forceDemo; });
 
-  const speak = (items: SpeechItem[]) => { if (prefsRef.current.voice) playSequence(items).catch(() => undefined); };
+  const speak = (items: SpeechItem[], say = sayNext) => { if (prefsRef.current.voice) say(items); };
 
   const onEvents = (events: LapEvent[]) => {
     const lg = langRef.current;
@@ -140,11 +140,11 @@ export default function TawafScreen() {
         const full = prefsRef.current.guide === 'full';
         const ramalType = TAWAF_TYPES.find((x) => x.id === prefsRef.current.type)?.ramal !== 'no';
         const extra = full && ramalType ? (n < 3 ? ` ${pick(RAMAL_ON, lg)}` : n === 3 ? ` ${pick(RAMAL_OFF, lg)}` : '') : '';
-        speak([{ kind: 'speak', text: lapAnnouncement(n, lg) + extra, lang: lg }, ...duaSpeech(ISTILAM)]);
+        speak([{ kind: 'speak', text: lapAnnouncement(n, lg) + extra, lang: lg }, ...duaSpeech(ISTILAM)], sayFirst);
       } else if (e.type === 'done') {
         haptic('done');
         const full = prefsRef.current.guide === 'full';
-        speak([{ kind: 'speak', text: pick(DONE_VOICE, lg), lang: lg }, ...duaSpeech(ISTILAM), ...(full ? [{ kind: 'speak' as const, text: pick(AFTER_VOICE, lg), lang: lg }] : [])]);
+        speak([{ kind: 'speak', text: pick(DONE_VOICE, lg), lang: lg }, ...duaSpeech(ISTILAM), ...(full ? [{ kind: 'speak' as const, text: pick(AFTER_VOICE, lg), lang: lg }] : [])], sayFirst);
         setPhase('done');
         // Önizleme gerçek tavaf değildir: Umre rehberinde adım işaretlemez
         if (prefsRef.current.type === 'umre' && !demoRef.current) markUmreStep('tavaf').catch(() => undefined);

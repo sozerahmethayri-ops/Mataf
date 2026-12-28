@@ -25,6 +25,7 @@ const L = {
   voiceOff: { tr: 'Sesli rehber kapalı', en: 'Voice guide off', ar: 'الدليل الصوتي متوقف' },
   lock: { tr: 'Ekranı kilitle', en: 'Lock screen', ar: 'قفل الشاشة' },
   locked: { tr: 'Ekran kilitli: açmak için basılı tutun', en: 'Screen locked: press and hold to unlock', ar: 'الشاشة مقفلة: اضغط مطولًا لفتحها' },
+  keepOn: { tr: 'Güç tuşuna basmayın: ekran kapanınca sayım durur.', en: 'Don’t press the power button: counting stops when the screen turns off.', ar: 'لا تضغط زر التشغيل: يتوقف العدّ عند انطفاء الشاشة.' },
   auto: { tr: 'Şavtları GPS ile kendiliğinden say', en: 'Count automatically with GPS', ar: 'عدّ الأشواط تلقائيًا بنظام GPS' },
   minus: { tr: 'Bir şavt azalt', en: 'One less', ar: 'إنقاص شوط' },
   guide: { tr: 'Sesli rehber', en: 'Voice guide', ar: 'الدليل الصوتي' },
@@ -128,6 +129,7 @@ export function LockScreen({ big, line, onUnlock }: { big: string; line: string;
       <Text style={{ color: '#FFFFFF', fontSize: fs(18), fontWeight: '700', textAlign: 'center' }}>{line}</Text>
       <Icon name="lock" size={22} color="#FFFFFF" />
       <Text style={{ color: '#D5D7DC', fontSize: fs(15), textAlign: 'center' }}>{pick(L.locked, lang)}</Text>
+      <Text style={{ color: '#D5D7DC', fontSize: fs(15), textAlign: 'center' }}>{pick(L.keepOn, lang)}</Text>
     </Pressable>
   );
 }

@@ -70,6 +70,8 @@ jobs:
             smoke/screen-*.png
             smoke/status.txt
             smoke/map-log.txt
+            smoke/media.txt
+            smoke/tts.txt
             smoke/widget.txt
             smoke/widget-log.txt
             smoke/alarm.txt

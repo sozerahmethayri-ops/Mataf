@@ -41,6 +41,18 @@ export function photonUrl(q: string, near: LatLng | null, lang: string) {
 export const photonReverseUrl = (p: LatLng, lang: string) => `https://photon.komoot.io/reverse?lat=${p.lat.toFixed(6)}&lon=${p.lng.toFixed(6)}&limit=1${photonLang(lang)}`;
 export const placeLine = (p: Place) => [p.name, p.sub].filter(Boolean).join(', ');
 
+type PhoneAddress = Partial<Record<'name' | 'street' | 'streetNumber' | 'district' | 'city' | 'country', string | null>>;
+/**
+ * Telefonun verdiği adres tek satırda. Android `name` alanına çoğu zaman kapı numarasını ya da artı kodunu ("CRFG+5FQ")
+ * yazar: numara iki kez, kod boşuna görünmesin (0.28.0).
+ */
+export function addressLine(a: PhoneAddress): string {
+  const street = [a.street, a.streetNumber].filter(Boolean).join(' ');
+  const again = [a.street, a.streetNumber, street, `${a.streetNumber} ${a.street}`].includes(a.name);
+  const code = /^[2-9CFGHJMPQRVWX]{4,8}\+[2-9CFGHJMPQRVWX]{2,3}$/i.test(a.name ?? '');
+  return [again || code ? '' : a.name, street, a.district, a.city, a.country].filter((x, i, all) => x && all.indexOf(x) === i).join(', ');
+}
+
 /** Latin dışı yazı (Arap, Kiril, Yunan, Çin…): Türkçe ve İngilizce arayüzü kullanan çoğu kişi okuyamaz */
 export const otherScript = (s: string) => /[\u0370-\u1DFF\u2E80-\uFFEF]/.test(s);
 /**

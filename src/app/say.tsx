@@ -25,7 +25,7 @@ import { useSayFeed } from '@/services/sayFeed';
 import { saveItem } from '@/services/storage';
 import { markUmreStep } from '@/services/umreProgress';
 import { usePersisted } from '@/services/usePersisted';
-import { duaSpeech, playSequence, stopVoice, type SpeechItem } from '@/services/voice';
+import { duaSpeech, sayFirst, sayNext, stopVoice, type SpeechItem } from '@/services/voice';
 import { useAwake } from '@/services/useAwake';
 
 type Lang = 'tr' | 'en' | 'ar';
@@ -125,13 +125,13 @@ export default function SayScreen() {
   // Önizleme ve haccın sa'yi Umre rehberinde adım işaretlemez
   useEffect(() => { phaseRef.current = phase; prefsRef.current = prefs; lgRef.current = lg; umrah.current = kind === 'umre' && !forceDemo; });
 
-  const speak = (items: SpeechItem[]) => { if (prefsRef.current.voice) playSequence(items).catch(() => undefined); };
+  const speak = (items: SpeechItem[], say = sayNext) => { if (prefsRef.current.voice) say(items); };
   const onEvents = (events: SayEvent[]) => {
     for (const e of events) {
       if (e.type !== 'wrongStart') haptic(e.type === 'done');
       // Ayrıntılı rehber: tepeye varınca (şavt bitişi) Safâ/Merve zikri de okunur
       const atHill = (e.type === 'lap' || e.type === 'done') && prefsRef.current.guide === 'full';
-      speak([{ kind: 'speak', text: announce(e, lgRef.current), lang: lgRef.current }, ...(atHill ? duaSpeech(SAFA_DHIKR) : [])]);
+      speak([{ kind: 'speak', text: announce(e, lgRef.current), lang: lgRef.current }, ...(atHill ? duaSpeech(SAFA_DHIKR) : [])], sayFirst);
       midSaid.current = false;
       if (e.type === 'done') { setPhase('done'); if (umrah.current) markUmreStep('say').catch(() => undefined); }
     }
@@ -334,7 +334,7 @@ function MasaBar({ width, s, toward, lg }: { width: number; s?: number; toward?:
       })}
       <SvgText x={x0} y={y + 34} fontSize={13} fontWeight="700" fill={C.ink} textAnchor="middle" fontFamily={SVG_FONT}>{pick(L.safa, lg)}</SvgText>
       <SvgText x={x1} y={y + 34} fontSize={13} fontWeight="700" fill={C.ink} textAnchor="middle" fontFamily={SVG_FONT}>{pick(L.marwa, lg)}</SvgText>
-      <SvgText x={(x0 + x1) / 2} y={y + 34} fontSize={11} fill={C.muted} textAnchor="middle" fontFamily={SVG_FONT}>≈{distance(MASA_LENGTH, lg)}</SvgText>
+      <SvgText x={(x0 + x1) / 2} y={y + 34} fontSize={11} fill={C.muted} textAnchor="middle" fontFamily={SVG_FONT}>{`≈${distance(MASA_LENGTH, lg)}`}</SvgText>
       {pos !== undefined && (
         <G>
           {toward && (

@@ -81,12 +81,15 @@ import { RAWDAH, SOURCES } from '../src/data/content';
 import { SERVICES } from '../src/data/services';
 import { catsOf, findPlaces } from '../src/services/placeSearch';
 import { countryAt } from '../src/services/country';
+import { nextTrack, trackAt, type ReciteMode, type ReciteTrack } from '../src/services/recite';
+import { takeSound } from '../src/services/oneSound';
+import { makeGuide } from '../src/services/guideVoice';
 import { mergeHospitals, savedHospitals } from '../src/services/hospitals';
 import { refText } from '../src/data/refs';
 import { RECITERS } from '../src/data/quranEditions';
 import { ACCESS_CARDS, ACCESS_NOTE } from '../src/data/access';
 import { githubFile } from '../src/services/cache';
-import { decodePolyline, legKind, mapLink, osrmUrl, otherScript, parseMotis, parseOsrm, parsePhoton, photonPlaces, photonReverseUrl, planTransit, roughRoute, transitUserAgent, uberUrl, meters } from '../src/services/transport';
+import { addressLine, decodePolyline, legKind, mapLink, osrmUrl, otherScript, parseMotis, parseOsrm, parsePhoton, photonPlaces, photonReverseUrl, planTransit, roughRoute, transitUserAgent, uberUrl, meters } from '../src/services/transport';
 
 const now = Date.now();
 const r = (gateId: string, status: GateStatus, user: string, minsAgo: number, official = false): Report =>
@@ -1235,7 +1238,7 @@ ok(guessKind('Çadırım') === 'tent' && guessKind('Mina çadırı 34/B') === 't
   ok(stripBasmala(27, 30, neml30) === neml30, 'besmele: Neml 30 (âyet içindeki besmele) bozulmaz');
 }
 
-mosqueChecks().then(transitChecks).then(addressChecks).then(storageChecks).then(() => process.exit(fails ? 1 : 0));
+mosqueChecks().then(transitChecks).then(addressChecks).then(storageChecks).then(guideVoiceChecks).then(() => process.exit(fails ? 1 : 0));
 
 {
   // Kur'an'da gezinme: arama kutusu (0.23.0)
@@ -1661,4 +1664,49 @@ function d0() { return new Date(2026, 11, 1, 12); }
   const latin = allTextDuas().map((x) => reading(x.d.tr, 'en')).filter(Boolean);
   ok(latin.length > 40 && latin.every((x) => /^[A-Za-z0-9 ’‘,.;:·()—-]+$/.test(x)) && !latin.some((x) => /\b(kez|kaz)\b/.test(x)), `okunuş: ${latin.length} duanın İngilizce yazımında Türkçe harf kalmaz`);
   ok(cleanTafsir('the Messenger of Allah\nﷺ\nsaid,<br/>x&nbsp;y') === 'the Messenger of Allah ﷺ said,\nx y', 'tefsir: tek başına satıra düşen ﷺ cümlesine döner');
+}
+
+// ── 0.28.0: Kur'an dinleme sırası, aynı anda tek ses ──
+{
+  const run = (mode: ReciteMode, repeat: number, total: number, max = 20) => {
+    const out: string[] = [];
+    for (let x: ReciteTrack | null = trackAt(0, mode); x && out.length < max; x = nextTrack(x, { mode, repeat, total })) out.push(`${x.idx + 1}${x.phase === 'ar' ? 'a' : 'm'}`);
+    return out.join(' ');
+  };
+  ok(run('ar', 1, 3) === '1a 2a 3a' && run('meal', 1, 2) === '1m 2m' && run('ar+meal', 1, 2) === '1a 1m 2a 2m', 'dinleme: âyetler sırayla, seçiliyse her âyetin ardından meali; sûre bitince durur');
+  ok(run('ar', 3, 2) === '1a 1a 1a 2a 2a 2a' && run('ar+meal', 2, 1) === '1a 1m 1a 1m' && run('ar', 0, 7, 5) === '1a 1a 1a 1a 1a', 'dinleme: ezber tekrarı mealiyle birlikte sayılır, "sürekli" aynı âyette kalır');
+  const paused: string[] = [];
+  const src = (name: string) => ({ pause: () => { paused.push(name); } });
+  const [quran, dua, adhan] = [src('kur\'an'), src('dua'), { pause: () => { throw new Error('çalar kapanmış'); } }];
+  takeSound(quran); takeSound(quran); takeSound(dua); takeSound(adhan); takeSound(quran);
+  ok(paused.join() === "kur'an,dua", 'ses: yeni ses başlayınca çalan durur; aynı çalar kendini durdurmaz, kapanmış çalar hata vermez');
+}
+
+// ── 0.28.0: telefonun verdiği adres, çizim metinleri ──
+{
+  const ab = { name: '4256', street: 'King Abdul Aziz - 38 Road', streetNumber: '4256', district: 'Al Haram', city: 'Makkah', country: 'Saudi Arabia' };
+  ok(addressLine(ab) === 'King Abdul Aziz - 38 Road 4256, Al Haram, Makkah, Saudi Arabia' && addressLine({ ...ab, name: '4256 King Abdul Aziz - 38 Road' }) === addressLine(ab), 'adres: kapı numarası iki kez yazılmaz');
+  ok(addressLine({ name: 'CRFG+5FQ', city: 'Makkah', district: 'Makkah', country: 'Saudi Arabia' }) === 'Makkah, Saudi Arabia' && addressLine({ name: 'Süleymaniye Camii', street: 'Prof. Sıddık Sami Onar Cd.', streetNumber: '1', city: 'İstanbul' }) === 'Süleymaniye Camii, Prof. Sıddık Sami Onar Cd. 1, İstanbul' && addressLine({}) === '', 'adres: artı kodu yazılmaz, yerin adı kalır');
+}
+
+// ── 0.28.0: sesli rehberde şavt duyurusu kesilmez ──
+async function guideVoiceChecks() {
+  // Deneme okuyucusu: okuma `end()` denince biter; araya yenisi girince eskisi hemen biter (voice.ts gibi)
+  let n = 0;
+  let finish: () => void = () => undefined;
+  const heard: string[] = [];
+  const play = (items: string[]) => { finish(); n++; heard.push(items.join('+')); return new Promise<void>((res) => { finish = res; }); };
+  const end = async () => { finish(); await new Promise((r) => setTimeout(r, 0)); };
+  const g = makeGuide<string>(play, () => n);
+  g.sayNext(['Rükn-i Yemânî']);
+  g.sayFirst(['2. şavt', 'tekbir']); // yönlendirmeyi keser
+  g.sayNext(['kapı']); g.sayNext(['Rükn-i Irâkî']); // duyuru sürüyor: bekler, yalnız sonuncusu
+  const during = heard.join(' | ');
+  await end();
+  ok(during === 'Rükn-i Yemânî | 2. şavt+tekbir' && heard.at(-1) === 'Rükn-i Irâkî' && heard.length === 3, 'rehber sesi: şavt duyurusu kesilmez, bekleyen yönlendirmenin sonuncusu ardından okunur');
+  await end();
+  g.sayNext(['Hatîm']);
+  ok(heard.at(-1) === 'Hatîm', 'rehber sesi: duyuru yokken yönlendirme beklemez');
+  g.sayFirst(['3. şavt']); g.sayNext(['kapı']); n++; await end(); // ekrandan çıkıldı (stopVoice)
+  ok(heard.at(-1) === '3. şavt', 'rehber sesi: durdurulunca bekleyen yönlendirme okunmaz');
 }

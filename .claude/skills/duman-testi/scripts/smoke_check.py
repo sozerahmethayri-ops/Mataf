@@ -29,11 +29,14 @@ EXACT = 'tam zamanlı alarm: 24'
 KILDIM = 'kıldım: süreç kapatıldı evet, bildirim önce 1, düğme 1, sonra 0, görev 1'
 ARAPCA = 'arapça: uygulama açık evet, düzen sağdan-sola'
 SATIR = 'aç/kapat satırı: önce true, dokununca false, yeniden true'
+MUSHAF = ['mushaf: 2 3 4 3', 'mushaf (Arapça): 2 3 4 3']
+DINLEME = 'dinleme: PLAYING, ekran kapalı evet, PLAYING, sıradaki âyete geçti evet, hizmet 1, duraklat PAUSED, sürdür PLAYING, durunca hizmet 0'
 BOOT = 'yeniden başlatma: açıldı evet, kalıcı bildirim 1, vakit alarmı 24'
 SHEETS = {
     'kutular.png': ['screen-41-widget-ana-ekran'] + ['screen-48-ana-ekran-%d' % i for i in range(5)],
     'kuran.png': ['screen-11-kuran-18', 'screen-52-kuran-gorunum', 'screen-38-mushaf-2', 'screen-39-mushaf-cevir'],
-    'arapca.png': ['screen-53-arapca-ayarlar', 'screen-54-arapca-vakitler', 'screen-55-arapca-harita', 'screen-56-arapca-kuran', 'screen-57-turkceye-donus'],
+    'dinle.png': ['screen-58-kuran-dinle', 'screen-59-kuran-bildirim', 'screen-49-arapca-dinlet'],
+    'arapca.png': ['screen-53-arapca-ayarlar', 'screen-54-arapca-vakitler', 'screen-55-arapca-harita', 'screen-56-arapca-kuran', 'screen-64-arapca-mushaf', 'screen-57-turkceye-donus'],
     'kildim.png': ['screen-60-kildim-bildirim', 'screen-61-kildim-sonra', 'screen-62-yeniden-baslatma'],
     'bildirim.png': ['screen-63-bildirim-360', 'screen-63-bildirim-411'],
 }
@@ -188,6 +191,13 @@ def main():
     ok(ARAPCA in lines, 'Arapçaya geçince uygulama kendini yeniden başlatıyor, düzen sağdan sola', arab)
     satir = next((x for x in lines if x.startswith('aç/kapat satırı')), 'satır yok')
     ok(SATIR in lines, 'aç/kapat satırı yazıya dokununca değişiyor', satir)
+    for m in MUSHAF:
+        name = m.split(':')[0]
+        ok(m in lines, name + ': sayfa çevirme (iki ileri, bir geri)', next((x for x in lines if x.startswith(name + ':')), 'satır yok'))
+    dinle = next((x for x in lines if x.startswith('dinleme')), 'satır yok')
+    ok(dinle.startswith(DINLEME), "Kur'an ekran kapalıyken okunmaya devam ediyor", dinle)
+    ses = next((x for x in lines if x.startswith('arapça ses')), 'satır yok')
+    ok(ses.endswith('başka dilde 0'), 'Arapça metin başka dilin sesiyle okunmuyor', ses)
     boot = next((x for x in lines if x.startswith('yeniden başlatma')), 'satır yok')
     ok(BOOT in lines, 'telefon yeniden başlayınca bildirim ve alarmlar geri geliyor', boot)
     if 'açıldı hayır' in boot:

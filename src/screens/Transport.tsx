@@ -27,7 +27,7 @@ import { kmTo, useLocation } from '@/services/location';
 import { getPendingSearch, setNavItinerary, setPendingSearch } from '@/services/navStore';
 import { shareText } from '@/services/share';
 import {
-  mapLink, meters, osrmUrl, parseOsrm, photonPlaces, photonReverseUrl, photonUrl, placeLine, planTransit, roughRoute,
+  addressLine, mapLink, meters, osrmUrl, parseOsrm, photonPlaces, photonReverseUrl, photonUrl, placeLine, planTransit, roughRoute,
   uberUrl, type Itinerary, type LatLng, type LegKind, type Place, type StreetRoute, type Travel,
 } from '@/services/transport';
 import { covers, planRail, railNetwork, type RailData, type RailNet } from '@/services/railRouter';
@@ -122,11 +122,8 @@ async function reverseAddress(p: LatLng, lang: Lang): Promise<string> {
   if (Platform.OS !== 'web') {
     try {
       const [a] = await Location.reverseGeocodeAsync({ latitude: p.lat, longitude: p.lng });
-      if (a) {
-        const line = [a.name !== a.street ? a.name : '', [a.street, a.streetNumber].filter(Boolean).join(' '), a.district, a.city, a.country]
-          .filter(Boolean).filter((x, i, arr) => arr.indexOf(x) === i).join(', ');
-        if (line) return line;
-      }
+      const line = a ? addressLine(a) : '';
+      if (line) return line;
     } catch { /* cihaz coğrafi kodlaması yoksa Photon'a düş */ }
   }
   const [pl] = await photonPlaces((lg) => photonReverseUrl(p, lg), lang, getJson);

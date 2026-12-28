@@ -15,6 +15,7 @@ import { count, dateText, duration } from '@/i18n/format';
 import { BEFORE_CHOICES, DEFAULT_NOTIF, SOUNDS, prayerName, type NotifPrefs, type SoundId } from '@/services/adhanPlan';
 import { NOTIF_KEY, PLAN_DAYS, applySchedule, askExactAlarm, exactAlarmGranted, mergeNotif, notificationsSupported, sendTest, type ApplyResult } from '@/services/adhanNotify';
 import { fixLocation } from '@/services/location';
+import { takeSound } from '@/services/oneSound';
 import type { PrayerKey } from '@/services/prayer';
 import { APK_URL } from '@/services/shareApp';
 import { usePersisted } from '@/services/usePersisted';
@@ -178,6 +179,7 @@ function NotificationSettings() {
   const playPreview = async (id: string, src: number | { uri: string }) => {
     stopPreview();
     if (typeof src !== 'number') { if (await playAdhan(src.uri)) setPreview(id); return; }
+    takeSound({ pause: stopPreview });
     await setAudioModeAsync({ playsInSilentMode: true }).catch(() => undefined);
     const p = createAudioPlayer(src);
     previewPlayer.current = p;
@@ -239,7 +241,8 @@ function NotificationSettings() {
         {okText ? <Text style={[T.small, { color: C.greenText }]}>{okText}</Text> : null}
       </Card>
 
-      <View style={{ gap: 12, opacity: prefs.enabled ? 1 : 0.55 }}>
+      {/* Soluk çizim tek katmanda: yoksa Android seçili düğmenin gölgesini düğmenin içinden gösterir */}
+      <View needsOffscreenAlphaCompositing style={{ gap: 12, opacity: prefs.enabled ? 1 : 0.55 }}>
         <SectionTitle>{l('place')}</SectionTitle>
         <Segmented value={prefs.place} onChange={(v) => setPrefs({ place: v })}
           options={[{ value: 'here', label: l('here') }, { value: 'makkah', label: l('makkah') }, { value: 'madinah', label: l('madinah') }]} />

@@ -45,11 +45,12 @@ tapText() { # bulursa ortasına dokunur
   c=$(centerOf "$1") || return 1
   adb shell input tap $c
 }
-seekText() { # ekranda yoksa sayfayı kaydırarak arar; ortasını yazar
-  local k
-  for k in 1 2 3 4 5 6; do
+seekText() { # ekranda yoksa sayfayı önce aşağı, sonra yukarı kaydırarak arar; ortasını yazar
+  local k from=70 to=40
+  for k in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16; do
     centerOf "$1" && return 0
-    adb shell input swipe $(( W / 2 )) $(( H * 70 / 100 )) $(( W / 2 )) $(( H * 40 / 100 )) 300; sleep 1
+    [ "$k" = 7 ] && { from=40; to=70; }
+    adb shell input swipe $(( W / 2 )) $(( H * from / 100 )) $(( W / 2 )) $(( H * to / 100 )) 300; sleep 1
   done
   return 1
 }
@@ -171,10 +172,50 @@ open "ulasim?to=21.4225,39.8262&name=Harem"; step "36-otobus-tarifi" 14
 adb shell input swipe $(( W / 2 )) $(( H * 70 / 100 )) $(( W / 2 )) $(( H * 35 / 100 )) 400; step "37-otobus-adimlar" 3
 adb emu geo fix 39.82625 21.42295 || true; sleep 2
 
-# Mushaf sayfa sayfa (0.22.0): 2. sayfa açılır; parmak soldan sağa kayınca sonraki sayfa (3) gelmeli
+# Mushaf sayfa sayfa (0.22.0): 2. sayfa açılır; parmak soldan sağa kayınca sonraki sayfa (3) gelmeli. Görünen sayfa
+# ekranın altındaki numaradan okunur: iki sayfa ileri, bir sayfa geri.
+pageNow() { ui; grep -oE 'content-desc="(Sayfa|Page|صفحة) [0-9]+"' smoke/ui.xml | head -1 | grep -oE '[0-9]+'; }
+# 250 ms'lik kaydırmada emülatör ilk çizimde 100–190 ms takılınca "input swipe" aradaki hareketi hiç göndermiyor, sayfa
+# geri dönüyordu (gerçek parmakta olmaz: hareketler birikip sonra işlenir). Bu yüzden 600 ms.
+turn() { # $1: ileri (soldan sağa) ya da geri
+  local a=15 b=85; [ "$1" = geri ] && { a=85; b=15; }
+  adb shell input swipe $(( W * a / 100 )) $(( H / 2 )) $(( W * b / 100 )) $(( H / 2 )) 600; sleep 4
+}
+turns() { local p; p=$(pageNow); turn ileri; p="$p $(pageNow)"; turn ileri; p="$p $(pageNow)"; turn geri; echo "$p $(pageNow)"; }
 open "mushaf?p=2"; step "38-mushaf-2" 10
-adb shell input swipe $(( W * 15 / 100 )) $(( H / 2 )) $(( W * 85 / 100 )) $(( H / 2 )) 250
-step "39-mushaf-cevir" 8
+echo "mushaf: $(turns)" >> smoke/status.txt
+step "39-mushaf-cevir" 1
+
+# Kur'an dinleme (0.28.0): ekran kapanınca okuma sürmeli ve sıradaki âyetlere geçmeli; kulaklık ya da bildirimdeki
+# düğme duraklatıp sürdürmeli, Durdur bildirimi kaldırmalı. Okunan âyet medya oturumunun adında yazar ("Kehf 3").
+# Pilde sayılır (dumpsys battery unplug) ki sistem arka plan kısıtlarını uygulasın.
+media() { adb shell dumpsys media_session | grep -A40 "package=$PKG" | tr -d '\r'; }
+verse() { media | grep -oE 'description=[^,]*' | head -1 | grep -oE '[0-9]+$'; }
+playState() { media | grep -oE 'state=([A-Z]{4,}|[0-9])' | head -1 | cut -d= -f2 | sed 's/^3$/PLAYING/; s/^2$/PAUSED/'; }
+listening() { adb shell dumpsys activity services "$PKG" | grep -A25 AudioControlsService | grep -c 'isForeground=true' || true; }
+open "kuran/18"; sleep 8
+v0=yok; v1=yok; s0=yok; s1=yok; s2=yok; s3=yok; fg=0; off=hayır
+if tapText "Sûreyi dinle|Play surah|استمع إلى السورة"; then
+  sleep 8; v0=$(verse); s0=$(playState); shot "58-kuran-dinle"
+  adb shell dumpsys battery unplug; adb shell input keyevent KEYCODE_SLEEP; sleep "${DINLE_SN:-75}"
+  adb shell dumpsys power | grep -qE 'mWakefulness=(Asleep|Dozing)' && off=evet
+  v1=$(verse); s1=$(playState); fg=$(listening); media > smoke/media.txt
+  adb shell input keyevent KEYCODE_WAKEUP; sleep 1; adb shell wm dismiss-keyguard; sleep 2; adb shell dumpsys battery reset
+  adb shell cmd statusbar expand-notifications; sleep 3; shot "59-kuran-bildirim"; adb shell cmd statusbar collapse; sleep 1
+  adb shell input keyevent KEYCODE_MEDIA_PAUSE; sleep 2; s2=$(playState)
+  adb shell input keyevent KEYCODE_MEDIA_PLAY; sleep 3; s3=$(playState)
+  tapText "Durdur|Stop|إيقاف"; sleep 3
+fi
+ileri=hayır; [ "${v1:-0}" -gt "${v0:-0}" ] 2>/dev/null && ileri=evet
+echo "dinleme: ${s0:-yok}, ekran kapalı $off, ${s1:-yok}, sıradaki âyete geçti $ileri, hizmet $fg, duraklat ${s2:-yok}, sürdür ${s3:-yok}, durunca hizmet $(listening) (âyet ${v0:-yok}, sonra ${v1:-yok})" >> smoke/status.txt
+
+# Arapça okuma (0.28.0): "Dinlet" telefonun Arapça sesini istemeli, telefonun kendi dilini değil. Emülatörde Arapça ses
+# yoksa ekranda "Telefonda Arapça ses yok" satırı çıkar; ikisi de geçerli, Arapça metnin başka dille okunması değil.
+open "arapca"; sleep 6
+t0=$(adb shell date '+%m-%d %H:%M:%S.000' | tr -d '\r')
+if tapText "Dinlet|Play|استمع"; then sleep 7; shot "49-arapca-dinlet"; fi
+adb logcat -d -T "$t0" | grep -iE 'synthesis|synthesize|tts' | head -60 > smoke/tts.txt || true
+echo "arapça ses: Arapça istek $(grep -ciE 'locale (ara|ar)\b' smoke/tts.txt), başka dilde $(grep -iE 'request for locale' smoke/tts.txt | grep -civE 'locale (ara|ar)\b')" >> smoke/status.txt
 
 # Canlı hutbe çevirisi (0.27.0): mikrofon izni verilir, ekran açılır, dinleme başlar ve durur. Emülatörde konuşma
 # hizmeti olmayabilir (ekranda uyarı çıkar); ölçüt çökmemesi.
@@ -218,6 +259,8 @@ if at=$(seekText "العربية"); then
   open "vakitler"; step "54-arapca-vakitler" 6
   open "harita"; step "55-arapca-harita" 9
   open "kuran/18"; step "56-arapca-kuran" 8
+  # Sağdan sola düzende de mushafın yönü değişmez
+  open "mushaf?p=2"; sleep 9; echo "mushaf (Arapça): $(turns)" >> smoke/status.txt; shot "64-arapca-mushaf"
   open ayarlar; sleep 5
   if at=$(seekText "Türkçe"); then adb shell input tap $at; sleep 15; fi
   step "57-turkceye-donus" 1
@@ -260,7 +303,9 @@ for g in 360x720 411x823; do
   adb shell cmd statusbar expand-notifications; sleep 3; shot "63-bildirim-${g%x*}"
   adb shell cmd statusbar collapse || true; sleep 1
 done
+# Eski ene dönünce bildirim yeniden yazılsın: aşağıdaki yeniden başlatma görüntüsü dar düzeni göstersin
 adb shell wm size reset; sleep 2
+open "vakitler"; sleep 10; adb shell input keyevent KEYCODE_HOME; sleep 2
 
 adb logcat -d > smoke/logcat.txt
 

@@ -57,6 +57,12 @@ export function initNotifications() {
 
 const REMINDER_CHANNEL = 'hatirlatma-v1';
 
+/** Kur'an dinlerken çıkan denetimlerin kanalı (expo-audio): önceden kurulmazsa telefonun ayarlarında "expo_audio_channel" yazar */
+const nameListeningChannel = (lang: Lang) => Notifications.setNotificationChannelAsync('expo_audio_channel', {
+  name: { tr: 'Kur’an dinleme', en: 'Quran listening', ar: 'الاستماع إلى القرآن' }[lang],
+  importance: Notifications.AndroidImportance.LOW, // eslint-disable-line import/namespace
+});
+
 async function ensureChannels(lang: Lang) {
   if (Platform.OS !== 'android') return;
   await Notifications.setNotificationChannelAsync(REMINDER_CHANNEL, {
@@ -214,6 +220,7 @@ async function setPrayedCategory(lang: Lang) {
 /** Uygulama açılışında, öne gelişinde, yer ya da yöntem değişince sessizce yenile (izin istemeden). */
 export async function refreshSchedule(lang: Lang) {
   if (!notificationsSupported) return;
+  if (ANDROID) await nameListeningChannel(lang).catch(() => undefined);
   await applySchedule(await loadNotifPrefs(), lang).catch(() => undefined);
 }
 

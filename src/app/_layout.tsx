@@ -15,6 +15,7 @@ import { QuranPrefsProvider } from '@/services/QuranPrefs';
 import { ScreenRemount, ThemeProvider, useTheme } from '@/services/ThemeContext';
 import { ReportsProvider } from '@/services/ReportsContext';
 import { installErrorLog } from '@/services/errorLog';
+import '@/services/soundPlayer'; // web: ses ilk dokunuşta açılır, dinleyicisi baştan kurulu olmalı
 
 installErrorLog();
 // Hiçbir ekranın yakalamadığı hatalar için sade hata sayfası

@@ -14,6 +14,7 @@ import { useI18n } from '@/i18n';
 import { initNotifications, loadNotifPrefs, notificationsSupported, refreshSchedule } from '@/services/adhanNotify';
 import { useCoarseLocation } from '@/services/location';
 import { useMethod } from '@/services/method';
+import { takeSound } from '@/services/oneSound';
 import { PRAYED_ACTION, prayedFromResponse, prayedInBackground } from '@/services/prayedTask';
 import { markPrayed } from '@/services/usePrayerLog';
 
@@ -31,6 +32,7 @@ export function stopAdhan() {
 
 export async function playAdhan(uri: string) {
   stopAdhan();
+  takeSound({ pause: stopAdhan });
   try {
     await setAudioModeAsync({ playsInSilentMode: true, interruptionMode: 'duckOthers', shouldPlayInBackground: true });
     const p = createAudioPlayer({ uri });

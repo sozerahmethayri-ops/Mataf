@@ -6,6 +6,8 @@ import { playSequence, stopVoice, voiceRun, type SpeechItem } from './voice';
 
 export function useSpeech() {
   const [playing, setPlaying] = useState(false);
+  /** Cihaz sesi okuyamadı (telefonda Arapça ses yok, tarayıcı izin vermedi): ekran `VoiceNote` gösterir */
+  const [failed, setFailed] = useState(false);
   const mine = useRef(0);
   const toggle = (items: SpeechItem[]) => {
     if (playing) {
@@ -14,11 +16,16 @@ export function useSpeech() {
       return;
     }
     setPlaying(true);
+    setFailed(false);
     const done = playSequence(items);
     const run = voiceRun();
     mine.current = run;
-    done.catch(() => undefined).finally(() => { if (mine.current === run) setPlaying(false); });
+    done.catch(() => false).then((ok) => {
+      if (mine.current !== run) return;
+      setPlaying(false);
+      setFailed(!ok);
+    });
   };
   useEffect(() => () => { if (mine.current && mine.current === voiceRun()) stopVoice(); }, []);
-  return { playing, toggle };
+  return { playing, failed, toggle };
 }

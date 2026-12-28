@@ -5,7 +5,7 @@ description: MATAF'ın Android emülatör duman testini (android-smoke.yml, scri
 
 # Duman testi (Android emülatör)
 
-GitHub Actions'ta API 34 emülatörü kurulur, APK yüklenir, `scripts/smoke.sh` uygulamayı gezer: sekmeler, 25 ekran, beş kutunun eklenmesi, vakit alarmları, aç/kapat satırı, Arapçaya geçiş, bildirimdeki "Kıldım", kalıcı bildirim geniş ekranda, en sonda telefonu yeniden başlatma. Bir tur yaklaşık 30–35 dakika sürer. Sonuçlar "smoke-latest" sürüm sayfasına yüklenir; her tur öncekinin üstüne yazar.
+GitHub Actions'ta API 34 emülatörü kurulur, APK yüklenir, `scripts/smoke.sh` uygulamayı gezer: sekmeler, 25 ekran, beş kutunun eklenmesi, vakit alarmları, mushafta sayfa çevirme, ekran kapalıyken Kur'an dinleme, Arapça ses, aç/kapat satırı, Arapçaya geçiş, bildirimdeki "Kıldım", kalıcı bildirim geniş ekranda, en sonda telefonu yeniden başlatma. Bir tur yaklaşık 30–35 dakika sürer. Sonuçlar "smoke-latest" sürüm sayfasına yüklenir; her tur öncekinin üstüne yazar.
 
 Gerçek telefon denemesi henüz yok; yerel davranışın tek kanıtı bu test. Bu yüzden kutu, bildirim, alarm, yama, izin ya da derin bağlantı değiştiyse "bitti" demeden önce çalıştır.
 
@@ -37,6 +37,9 @@ curl -sSL -o status.txt https://github.com/sozerahmethayri-ops/Mataf/releases/do
 - `vakit alarmı: 24 (farklı an: 24)`
 - `tam zamanlı alarm: 24`: alarmlar izin sorulmadan tam zamanlı (`USE_EXACT_ALARM`, 0.28.0).
 - `arapça: uygulama açık evet, düzen sağdan-sola`: Arapça seçilince uygulama kendini yeniden açtı ve yön döndü (0.28.0).
+- `mushaf: 2 3 4 3` ve `mushaf (Arapça): 2 3 4 3`: görünen sayfanın numarası; iki sayfa ileri, bir sayfa geri (0.28.0).
+- `dinleme: PLAYING, ekran kapalı evet, PLAYING, sıradaki âyete geçti evet, hizmet 1, duraklat PAUSED, sürdür PLAYING, durunca hizmet 0`: sûre ekran kapalıyken ve pilde okunmaya devam etti, medya düğmesi durdurup sürdürdü (0.28.0). Bekleme 75 sn; `DINLE_SN` ile uzatılır.
+- `arapça ses: … başka dilde 0`: "Dinlet" Arapça metni telefonun kendi diliyle okutmadı (0.28.0). İstek sayısı 0 ise 49 numaralı görüntüde "Telefonda Arapça ses yok" satırı olmalı; ayrıntı `tts.txt`'te.
 - `aç/kapat satırı: önce true, dokununca false, yeniden true`: Ayarlar'daki Titreşim satırının yazısına dokununca anahtar değişti (0.28.0).
 - `yeniden başlatma: açıldı evet, kalıcı bildirim 1, vakit alarmı 24`: telefon yeniden başlayınca bildirim ve alarmlar uygulama açılmadan geri geldi (0.28.0). `açıldı hayır` emülatörün dönmediğini gösterir; testi yeniden çalıştır.
 - `kıldım: süreç kapatıldı evet, bildirim önce 1, düğme 1, sonra 0, görev 1` (kalıcı vakit bildirimi ve sistemin grup özeti `ranker_group` bu sayıma girmez) — süreç kutu yenilemesi sürerken kapanmayabilir: betik `am kill`'i 15 kez dener
@@ -58,9 +61,11 @@ Emülatör ekranı 320×640 dp; gerçek telefonlar daha geniş olduğu için yaz
 | 12–35 | sırayla zikir, vakitler, kıble, cami, şehir, ulaşım, tavaf, umre, hac, cemerat, hac-harita, grup, sa'y, otel, acil, kaza, çevrimdışı, navigasyon, ayarlar, hadis-dua, bildirimler, yerlerim, tren, erişim (`-2` ve `-kaydir` ekleri ikinci görüntü) |
 | 30–33 | koyu tema, Zümrüt paleti, açık tema, harita teması |
 | 36–37 | Mekke otobüs tarifi ve adımları |
-| 38–39 | mushaf 2. sayfa, kaydırınca 3. sayfa (yön denetimi) |
+| 38–39 | mushaf: açılış, çevirmelerden sonra 3. sayfa |
+| 49 | Arapça ifadede "Dinlet"ten sonra (Arapça ses yoksa uyarı satırı) |
 | 52 | Kur'an'ın "Görünüm" penceresi (alttan açılır; yazı ve düğmeler ekrana sığmalı) |
-| 53–57 | Arapça: ayarlar, vakitler, harita, Kur'an; 57 Türkçeye dönüş |
+| 53–57, 64 | Arapça: ayarlar, vakitler, harita, Kur'an, mushaf (64); 57 Türkçeye dönüş |
+| 58–59 | sûre dinlerken alt çubuk; ekran açılınca bildirim panelindeki okuma denetimi |
 | 50–51 | canlı hutbe çevirisi: ekran ve "Dinlemeye başla"dan sonra (emülatörde konuşma hizmeti olmayabilir; ölçüt çökmemesi) |
 | 40–43 | kutu ekleme onayı, ana ekran, kutuya dokununca |
 | 44–47 | kare, uzun, tek satır, namaz takibi kutuları eklendikten sonra |
@@ -70,13 +75,14 @@ Emülatör ekranı 320×640 dp; gerçek telefonlar daha geniş olduğu için yaz
 | 62 | yeniden başlatmadan sonra bildirim paneli |
 | 63 | kalıcı bildirim 360 ve 411 dp genişlikte (ekran geçici büyütülür): kapalı görünümde "… vaktine kalan" ve tam sayaç |
 
-`logcat.txt`, `widget-log.txt` (Glance/kutu günlüğü), `alarm.txt`, `alarm-all.txt`, `alarm-sections.txt` (AlarmManager dökümü) ve `map-log.txt` de aynı sayfada.
+`logcat.txt`, `media.txt` (medya oturumu), `tts.txt` (cihaz sesi istekleri), `widget-log.txt` (Glance/kutu günlüğü), `alarm.txt`, `alarm-all.txt`, `alarm-sections.txt` (AlarmManager dökümü) ve `map-log.txt` de aynı sayfada.
 
 ## Bilinen aksaklıklar
 
 - **`widget eklendi: 0`:** Başlatıcının ekleme penceresi bazen arkada kalıyor. Bu kod hatası değil, otomasyon aksaklığı; testi yeniden çalıştır. O kutunun kodu son başarılı turdan beri değişmediyse bunu not et.
 - **Ana ekran tuşu:** Kutunun konduğu sayfayı her zaman açmıyor. 44–47 boş görünürse `48-ana-ekran-*` sayfalarına bak; `logcat.txt`'te `AddWorkspaceItemsTask` satırı kutunun konduğu sayfayı (`screen=`) gösterir.
 - **`vakit alarmı: 34`:** Çözüldü (0.23.0). Fazlalık, `dumpsys alarm`ın "Removal history" bölümündeki iptal edilmiş eski alarmlarmış; sayım artık o bölümden önce durur. Yine 24'ü aşarsa `alarm-all.txt`'te aynı vakte kurulmuş ikinci bekleyen alarmı (`origWhen`) ara.
+- **Kısa kaydırma boşa gider:** `input swipe` 250 ms sürünce ve ekran o sırada 100–190 ms takılınca (ilk çizim) aradaki hareket hiç gönderilmez, liste geri döner. 28.12.2026'da mushafta görüldü: 24 kaydırmadan yalnız biri, takılmanın 192 ms olduğu, tutmadı. Gerçek parmakta olmaz. Sayfa çeviren kaydırmayı 600 ms ver.
 - **Yarım kalan tur:** `status.txt` yalnız `running` içeriyorsa tur yarıda kesilmiştir; iş akışının günlüğüne bak (`gh api repos/sozerahmethayri-ops/Mataf/actions/runs/<id>/jobs`, sonra `…/actions/jobs/<iş>/logs`).
 
 ## Sonucu kaydetme
@@ -86,6 +92,7 @@ Temiz turdan sonra CLAUDE.md "Şu anki durum → Doğrulandı" satırına bu tur
 ## Akışa adım eklemek
 
 Adımlar `scripts/smoke.sh`'te:
-- Yardımcılar: `open "rota?param"` (derin bağlantı `mataf://…`), `step "NN-ad" bekleme_sn` (görüntü alır, uygulama ölmüşse `NOT RUNNING` yazar), `shot "ad"`, `tap x y` (binde birlik konum), `tapText "Metin|Diğer"` (uiautomator ile bul, dokun; metin düğmenin erişilebilirlik adı da olabilir), `centerOf "Metin"` (ortasının konumunu yazar), `seekText "Metin"` (sayfayı kaydırarak arar).
+- Yardımcılar: `open "rota?param"` (derin bağlantı `mataf://…`), `step "NN-ad" bekleme_sn` (görüntü alır, uygulama ölmüşse `NOT RUNNING` yazar), `shot "ad"`, `tap x y` (binde birlik konum), `tapText "Metin|Diğer"` (uiautomator ile bul, dokun; metin düğmenin erişilebilirlik adı da olabilir), `centerOf "Metin"` (ortasının konumunu yazar), `seekText "Metin"` (sayfayı aşağı, sonra yukarı kaydırarak arar).
 - Yeni ekran görüntüsüne boş bir numara ver. `status.txt`'e yazdığın yeni ölçütü bu skilldeki listeye ve `smoke_check.py`'ye de ekle.
+- Tek bir davranışı denemek için bütün turu bekleme: `scripts/` altına kısa bir betik yaz, dala gönder, `gh api -X POST …/dispatches -f ref=<dal> -f 'inputs[betik]=<betik>.sh'` ile çalıştır (~15 dk, çoğu APK derlemesi); iş bitince betiği sil.
 - RN ekranı sürekli güncellendiği için uiautomator çoğu zaman "idle" bekler; metinle dokunma tutmazsa binde birlik konumla dene.

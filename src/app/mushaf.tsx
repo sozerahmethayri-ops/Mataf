@@ -5,8 +5,7 @@
 // Sade okuma (0.25.0, proje sahibinin isteği): sayfa çerçevesiz, ekranın zemininde tek katman; sayfa numarası ekranın en
 // altında. Üst çubuk 6 sn dokunulmayınca, uzun basınca ya da boş yere dokununca gizlenir (yalnız Kur'an kalır); bir
 // dokunuş geri getirir. Çubuk açıkken âyete dokunmak âyet penceresini (ayraç) açar. Tecvid ve diğer biçimler "Görünüm"de.
-import { useLocalSearchParams } from 'expo-router';
-import { setAudioModeAsync, useAudioPlayer } from 'expo-audio';
+import { useIsFocused, useLocalSearchParams } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { memo, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, FlatList, I18nManager, Platform, Pressable, ScrollView, Text, View, useWindowDimensions } from 'react-native';
@@ -37,7 +36,7 @@ import { useTheme } from '@/services/ThemeContext';
 import { parseTajweed, stripTajweedBasmala } from '@/services/tajweed';
 import { useAsync } from '@/services/useAsync';
 import { useQuranFont } from '@/services/useQuranFont';
-import { stopVoice } from '@/services/voice';
+import { useRecitation } from '@/services/useRecitation';
 import { useAwake } from '@/services/useAwake';
 
 const L = {
@@ -45,6 +44,7 @@ const L = {
   juz: { tr: '{j}. cüz', en: 'Juz {j}', ar: 'الجزء {j}' },
   sajdah: { tr: 'Secde âyeti', en: 'Verse of prostration', ar: 'آية سجدة' },
   listen: { tr: 'Sayfayı dinle', en: 'Listen to the page', ar: 'استمع إلى الصفحة' },
+  pause: { tr: 'Duraklat', en: 'Pause', ar: 'إيقاف مؤقت' },
   stop: { tr: 'Durdur', en: 'Stop', ar: 'إيقاف' },
   goto: { tr: 'Git: sûre, cüz, sayfa, ayraç', en: 'Go to: surah, juz, page, bookmark', ar: 'انتقل إلى: سورة، جزء، صفحة، علامة' },
   view: { tr: 'Görünüm ve yazı boyu', en: 'View and text size', ar: 'طريقة العرض وحجم الخط' },
@@ -53,13 +53,12 @@ const L = {
 };
 const BASMALA = 'بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ';
 const IDLE_MS = 6000;
+const [, LAST_AYAH] = pageGlobalRange(PAGE_COUNT);
 const clampPage = (p: number) => Math.max(1, Math.min(PAGE_COUNT, Math.round(p) || 1));
 
 export default function MushafScreen() {
   useAwake();
-  const { p, s, a, b, dn } = useLocalSearchParams<{ p?: string; s?: string; a?: string; b?: string; dn?: string }>();
-  const v = Number(dn) || 0; // GEÇİCİ deneme (sayfa çevirme)
-  const log = (k: string, e: { nativeEvent: { contentOffset: { x: number }; velocity?: { x: number } } }) => console.log(`[mushaf] v${v} ${k} x=${Math.round(e.nativeEvent.contentOffset.x)} hiz=${e.nativeEvent.velocity?.x ?? '-'}`);
+  const { p, s, a, b } = useLocalSearchParams<{ p?: string; s?: string; a?: string; b?: string }>();
   const { t, lang: lg } = useI18n();
   const { prefs, setPrefs, bookmarks, saveBookmark } = useQuranPrefs();
   const { width, fontScale } = useWindowDimensions();
@@ -83,6 +82,8 @@ export default function MushafScreen() {
   };
 
   // ── Sade okuma: üst çubuk (chrome) boşta, uzun basınca ya da boş yere dokununca gizlenir; dokununca gelir ──
+  // Üstüne başka ekran açılınca süre durur ve durum çubuğu geri gelir: o ekran yerinden oynamasın
+  const focused = useIsFocused();
   const [chrome, setChrome] = useState(true);
   const chromeRef = useRef(true);
   useEffect(() => { chromeRef.current = chrome; });
@@ -92,9 +93,9 @@ export default function MushafScreen() {
     idle.current = setTimeout(() => setChrome(false), IDLE_MS);
   };
   useEffect(() => {
-    if (chrome && !sheet && !mark && v !== 5) arm();
+    if (chrome && focused && !sheet && !mark) arm();
     return () => { if (idle.current) clearTimeout(idle.current); };
-  }, [chrome, sheet, mark]);
+  }, [chrome, focused, sheet, mark]);
   // Sayfa bileşenleri hafızalı: dokunuşlar kararlı işlevlerden, güncel davranış effect'te yazılır
   const tapRef = useRef<(sn?: number, an?: number) => void>(() => undefined);
   useEffect(() => {
@@ -108,7 +109,9 @@ export default function MushafScreen() {
   const [onLong] = useState(() => () => setChrome(false));
 
   // Sayfayı dinle: sayfanın âyetleri sırayla (seçili kâri); sayfa bitince sonraki sayfaya geçip sürer
-  const player = useAudioPlayer(null);
+  const audio = useRecitation();
+  const reciter = RECITERS.find((r) => r.id === prefs.reciter);
+  const uriOf = (g: number) => localAyahAudio(g, prefs.reciter) ?? ayahAudioUrl(g, prefs.reciter);
   const [now, setNow] = useState<number | null>(null);
   const [audioErr, setAudioErr] = useState(false);
   const aq = useRef<{ g: number; end: number; page: number } | null>(null);
@@ -126,35 +129,35 @@ export default function MushafScreen() {
     }
     cur.g = g;
     setNow(g);
-    const uri = localAyahAudio(g, prefs.reciter) ?? ayahAudioUrl(g, prefs.reciter);
-    try { player.replace({ uri }); player.play(); } catch { setAudioErr(true); }
+    setAudioErr(false);
+    const [sn, an] = fromGlobalAyah(g);
+    audio.play({ uri: uriOf(g), next: g < LAST_AYAH ? uriOf(g + 1) : undefined, title: `${surahName(sn, lg)} ${an}`, artist: reciter && pick(reciter.name, lg) });
   };
-  const stopAudio = () => { aq.current = null; setNow(null); try { player.pause(); } catch { /* yok say */ } };
+  const stopAudio = () => { aq.current = null; setNow(null); audio.stop(); };
   const startAudio = async () => {
     setAudioErr(false);
-    stopVoice();
-    await setAudioModeAsync({ playsInSilentMode: true, shouldPlayInBackground: true, interruptionMode: 'doNotMix' }).catch(() => undefined);
+    await audio.prepare();
     const [a0, a1] = pageGlobalRange(page);
     aq.current = { g: a0, end: a1, page };
     playG(a0);
   };
-  useEffect(() => {
-    const sub = player.addListener('playbackStatusUpdate', (st) => {
-      const cur = aq.current;
-      if (!cur) return;
-      if (st.error) { stopAudio(); setAudioErr(true); } else if (st.didJustFinish) playG(cur.g + 1);
-    });
-    return () => sub.remove();
-  });
+  /** Çalarken duraklatır, duraklamışken kaldığı âyetten sürer; bu arada sayfa çevrildiyse görünen sayfadan başlar */
+  const togglePlay = () => {
+    const cur = aq.current;
+    if (!cur || (audio.paused && cur.page !== page)) startAudio();
+    else if (audioErr) playG(cur.g);
+    else audio.toggle();
+  };
+  useEffect(() => audio.listen(() => { if (aq.current) playG(aq.current.g + 1); }, () => { if (aq.current) setAudioErr(true); }));
   useEffect(() => () => { aq.current = null; }, []);
   const nowAt = now != null ? fromGlobalAyah(now) : null;
-  const reciter = RECITERS.find((r) => r.id === prefs.reciter);
+  const playing = now != null && !audio.paused && !audioErr;
   const d = (x: number) => (lg === 'ar' ? AR_DIGITS(x) : String(x));
 
   // Görünen sayfa (kaydırma bitince)
   const [onViewable] = useState(() => ({ viewableItems }: { viewableItems: { item?: unknown }[] }) => {
     const it = viewableItems[0]?.item;
-    if (typeof it === 'number') { console.log(`[mushaf] v${v} sayfa ${it}`); setPage(it); }
+    if (typeof it === 'number') setPage(it);
   });
   const [viewCfg] = useState(() => ({ itemVisiblePercentThreshold: 60 }));
 
@@ -171,7 +174,7 @@ export default function MushafScreen() {
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: C.bg }} edges={['top', 'left', 'right', 'bottom']}
       onTouchStart={() => { if (chromeRef.current && !sheet) arm(); }}>
-      <StatusBar hidden={!chrome && v !== 1} style={dark ? 'light' : 'dark'} />
+      <StatusBar hidden={!chrome && focused} style={dark ? 'light' : 'dark'} />
       {chrome && (
         <View style={{ paddingHorizontal: 12, paddingTop: 4, paddingBottom: 6, gap: 6 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
@@ -181,7 +184,7 @@ export default function MushafScreen() {
               <Text style={{ fontSize: Math.min(fs(17), (width - 224) / (surahName(fs0, lg).length * 0.68) / fontScale), fontWeight: '700', color: C.ink }} numberOfLines={1}>{surahName(fs0, lg)}</Text>
               <Text style={T.small}>{pick(QL.pageMark, lg).replace('{p}', d(page)).replace('{j}', d(juzOf(fs0, fa0)))}</Text>
             </View>
-            <IconBtn name={now != null ? 'pause' : 'play'} size={44} label={pick(now != null ? L.stop : L.listen, lg)} onPress={() => (now != null ? stopAudio() : void startAudio())} />
+            <IconBtn name={playing ? 'pause' : 'play'} size={44} label={pick(playing ? L.pause : L.listen, lg)} onPress={togglePlay} />
             <IconBtn name="search" size={44} label={pick(L.goto, lg)} onPress={() => setSheet('goto')} />
             <IconBtn name="book" size={44} label={pick(L.view, lg)} onPress={() => setSheet('view')} />
           </View>
@@ -193,14 +196,7 @@ export default function MushafScreen() {
         data={pages}
         keyExtractor={(x) => String(x)}
         horizontal
-        pagingEnabled={v !== 4}
-        snapToInterval={v === 4 ? width : undefined}
-        disableIntervalMomentum={v === 4}
-        onScrollBeginDrag={(e) => log('basla', e)}
-        onScrollEndDrag={(e) => log('birak', e)}
-        onMomentumScrollBegin={(e) => log('momentum', e)}
-        onMomentumScrollEnd={(e) => log('dur', e)}
-        onScroll={(e) => log('kay', e)}
+        pagingEnabled
         inverted={inverted}
         showsHorizontalScrollIndicator={false}
         getItemLayout={(_, i) => ({ length: width, offset: width * i, index: i })}
@@ -211,16 +207,19 @@ export default function MushafScreen() {
         onViewableItemsChanged={onViewable}
         viewabilityConfig={viewCfg}
         style={Platform.OS === 'web' ? { flex: 1, direction: 'ltr' } : { flex: 1 }}
-        renderItem={({ item }) => <MushafPage page={item} width={width} z={z} font={prefs.font} tajweed={tajweed} dark={dark} lang={lg} v={v} onTap={onTap} onLong={onLong} />}
+        renderItem={({ item }) => <MushafPage page={item} width={width} z={z} font={prefs.font} tajweed={tajweed} dark={dark} lang={lg} onTap={onTap} onLong={onLong} />}
       />
       {(now != null || audioErr) && (
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginHorizontal: 12, marginBottom: 4, padding: 10, borderRadius: 18, backgroundColor: C.ink }}>
-          <Icon name="speaker" size={18} color={C.onInk} />
-          <Text style={{ flex: 1, color: C.onInk, fontSize: fs(13), fontWeight: '700' }} numberOfLines={audioErr ? 2 : 1}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginHorizontal: 12, marginBottom: 4, padding: 6, borderRadius: 28, backgroundColor: C.ink }}>
+          <Pressable onPress={togglePlay} accessibilityRole="button" accessibilityLabel={pick(playing ? L.pause : L.listen, lg)}
+            style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: C.route, alignItems: 'center', justifyContent: 'center' }}>
+            <Icon name={playing ? 'pause' : 'play'} size={18} color="#FFFFFF" fill="#FFFFFF" />
+          </Pressable>
+          <Text style={{ flex: 1, color: C.onInk, fontSize: fs(13), fontWeight: '700' }} numberOfLines={audioErr ? 3 : 2}>
             {audioErr ? pick(L.audioErr, lg) : nowAt ? `${surahName(nowAt[0], lg)} ${d(nowAt[1])}${reciter ? ` · ${pick(reciter.name, lg)}` : ''}` : ''}
           </Text>
           <Pressable onPress={() => { stopAudio(); setAudioErr(false); }} accessibilityRole="button" accessibilityLabel={pick(L.stop, lg)}
-            style={{ width: 44, height: 44, margin: -10, alignItems: 'center', justifyContent: 'center' }}>
+            style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
             <Icon name="close" size={18} color={C.onInk} />
           </Pressable>
         </View>
@@ -246,11 +245,10 @@ export default function MushafScreen() {
   );
 }
 
-type PageProps = { page: number; width: number; z: number; font?: string; tajweed: boolean; dark: boolean; lang: Lang; v: number; onTap: (s?: number, a?: number) => void; onLong: () => void };
+type PageProps = { page: number; width: number; z: number; font?: string; tajweed: boolean; dark: boolean; lang: Lang; onTap: (s?: number, a?: number) => void; onLong: () => void };
 
 /** Tek mushaf sayfası, çerçevesiz: üstte ince cüz ve sûre satırı, sûre başlıkları ve besmele, âyetler */
-const MushafPage = memo(function MushafPage({ page, width, z, font, tajweed, dark, lang, v, onTap, onLong }: PageProps) {
-  const Wrap = (v === 2 ? View : Pressable) as typeof Pressable;
+const MushafPage = memo(function MushafPage({ page, width, z, font, tajweed, dark, lang, onTap, onLong }: PageProps) {
   const { t } = useI18n();
   const { f: qf, fontFamily: qff } = useQuranFont(font);
   const [attempt, setAttempt] = useState(0);
@@ -276,7 +274,7 @@ const MushafPage = memo(function MushafPage({ page, width, z, font, tajweed, dar
   return (
     <View style={{ width, flex: 1 }}>
       <ScrollView contentContainerStyle={{ flexGrow: 1 }}>
-        <Wrap onPress={() => { console.log('[mushaf] bosluk'); onTap(); }} onLongPress={onLong} delayLongPress={450} style={{ flexGrow: 1, paddingHorizontal: 16, paddingTop: 6, paddingBottom: 12, gap: 6 }}>
+        <Pressable onPress={() => onTap()} onLongPress={onLong} delayLongPress={450} style={{ flexGrow: 1, paddingHorizontal: 16, paddingTop: 6, paddingBottom: 12, gap: 6 }}>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8 }}>
             <Text style={{ fontSize: fs(11.5), fontWeight: '600', color: C.muted }}>{pick(L.juz, lang).replace('{j}', d(juzOf(s0, a0)))}</Text>
             <Text style={{ flexShrink: 1, fontSize: fs(11.5), fontWeight: '600', color: C.muted, textAlign: 'end' }} numberOfLines={1}>{onPage}</Text>
@@ -310,7 +308,7 @@ const MushafPage = memo(function MushafPage({ page, width, z, font, tajweed, dar
                       const sj = isSajdah(x.s, x.a);
                       const segs = tajweed ? stripTajweedBasmala(x.s, x.a, parseTajweed(x.text)) : null;
                       return (
-                        <Text key={x.a} onPress={v === 3 ? undefined : () => { console.log('[mushaf] ayet', x.a); onTap(x.s, x.a); }} onLongPress={v === 3 ? undefined : onLong} style={sj ? { backgroundColor: C.greenTint } : undefined}>
+                        <Text key={x.a} onPress={() => onTap(x.s, x.a)} onLongPress={onLong} style={sj ? { backgroundColor: C.greenTint } : undefined}>
                           {segs
                             ? segs.map((sg, k) => {
                               const tx = k === segs.length - 1 ? stripSajdahSign(sg.t) : sg.t;
@@ -327,7 +325,7 @@ const MushafPage = memo(function MushafPage({ page, width, z, font, tajweed, dar
               );
             })
           )}
-        </Wrap>
+        </Pressable>
       </ScrollView>
     </View>
   );
