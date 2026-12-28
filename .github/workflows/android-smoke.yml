@@ -4,6 +4,10 @@ name: Android smoke
 
 on:
   workflow_dispatch:
+    inputs:
+      betik:
+        description: "scripts/ altındaki betik (tek bir davranışı denemek için kısa betik yazılabilir)"
+        default: smoke.sh
 
 permissions:
   contents: write
@@ -47,7 +51,7 @@ jobs:
           target: google_apis
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
-          script: bash scripts/smoke.sh android/app/build/outputs/apk/release/app-release.apk
+          script: bash "scripts/${{ inputs.betik || 'smoke.sh' }}" android/app/build/outputs/apk/release/app-release.apk
       - name: Çökme satırları
         if: always()
         run: |

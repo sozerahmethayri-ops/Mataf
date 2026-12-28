@@ -57,7 +57,9 @@ const clampPage = (p: number) => Math.max(1, Math.min(PAGE_COUNT, Math.round(p) 
 
 export default function MushafScreen() {
   useAwake();
-  const { p, s, a, b } = useLocalSearchParams<{ p?: string; s?: string; a?: string; b?: string }>();
+  const { p, s, a, b, dn } = useLocalSearchParams<{ p?: string; s?: string; a?: string; b?: string; dn?: string }>();
+  const v = Number(dn) || 0; // GEÇİCİ deneme (sayfa çevirme)
+  const log = (k: string, e: { nativeEvent: { contentOffset: { x: number }; velocity?: { x: number } } }) => console.log(`[mushaf] v${v} ${k} x=${Math.round(e.nativeEvent.contentOffset.x)} hiz=${e.nativeEvent.velocity?.x ?? '-'}`);
   const { t, lang: lg } = useI18n();
   const { prefs, setPrefs, bookmarks, saveBookmark } = useQuranPrefs();
   const { width, fontScale } = useWindowDimensions();
@@ -90,7 +92,7 @@ export default function MushafScreen() {
     idle.current = setTimeout(() => setChrome(false), IDLE_MS);
   };
   useEffect(() => {
-    if (chrome && !sheet && !mark) arm();
+    if (chrome && !sheet && !mark && v !== 5) arm();
     return () => { if (idle.current) clearTimeout(idle.current); };
   }, [chrome, sheet, mark]);
   // Sayfa bileşenleri hafızalı: dokunuşlar kararlı işlevlerden, güncel davranış effect'te yazılır
@@ -152,7 +154,7 @@ export default function MushafScreen() {
   // Görünen sayfa (kaydırma bitince)
   const [onViewable] = useState(() => ({ viewableItems }: { viewableItems: { item?: unknown }[] }) => {
     const it = viewableItems[0]?.item;
-    if (typeof it === 'number') setPage(it);
+    if (typeof it === 'number') { console.log(`[mushaf] v${v} sayfa ${it}`); setPage(it); }
   });
   const [viewCfg] = useState(() => ({ itemVisiblePercentThreshold: 60 }));
 
@@ -169,7 +171,7 @@ export default function MushafScreen() {
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: C.bg }} edges={['top', 'left', 'right', 'bottom']}
       onTouchStart={() => { if (chromeRef.current && !sheet) arm(); }}>
-      <StatusBar hidden={!chrome} style={dark ? 'light' : 'dark'} />
+      <StatusBar hidden={!chrome && v !== 1} style={dark ? 'light' : 'dark'} />
       {chrome && (
         <View style={{ paddingHorizontal: 12, paddingTop: 4, paddingBottom: 6, gap: 6 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
@@ -191,7 +193,14 @@ export default function MushafScreen() {
         data={pages}
         keyExtractor={(x) => String(x)}
         horizontal
-        pagingEnabled
+        pagingEnabled={v !== 4}
+        snapToInterval={v === 4 ? width : undefined}
+        disableIntervalMomentum={v === 4}
+        onScrollBeginDrag={(e) => log('basla', e)}
+        onScrollEndDrag={(e) => log('birak', e)}
+        onMomentumScrollBegin={(e) => log('momentum', e)}
+        onMomentumScrollEnd={(e) => log('dur', e)}
+        onScroll={(e) => log('kay', e)}
         inverted={inverted}
         showsHorizontalScrollIndicator={false}
         getItemLayout={(_, i) => ({ length: width, offset: width * i, index: i })}
@@ -202,7 +211,7 @@ export default function MushafScreen() {
         onViewableItemsChanged={onViewable}
         viewabilityConfig={viewCfg}
         style={Platform.OS === 'web' ? { flex: 1, direction: 'ltr' } : { flex: 1 }}
-        renderItem={({ item }) => <MushafPage page={item} width={width} z={z} font={prefs.font} tajweed={tajweed} dark={dark} lang={lg} onTap={onTap} onLong={onLong} />}
+        renderItem={({ item }) => <MushafPage page={item} width={width} z={z} font={prefs.font} tajweed={tajweed} dark={dark} lang={lg} v={v} onTap={onTap} onLong={onLong} />}
       />
       {(now != null || audioErr) && (
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginHorizontal: 12, marginBottom: 4, padding: 10, borderRadius: 18, backgroundColor: C.ink }}>
@@ -237,10 +246,11 @@ export default function MushafScreen() {
   );
 }
 
-type PageProps = { page: number; width: number; z: number; font?: string; tajweed: boolean; dark: boolean; lang: Lang; onTap: (s?: number, a?: number) => void; onLong: () => void };
+type PageProps = { page: number; width: number; z: number; font?: string; tajweed: boolean; dark: boolean; lang: Lang; v: number; onTap: (s?: number, a?: number) => void; onLong: () => void };
 
 /** Tek mushaf sayfası, çerçevesiz: üstte ince cüz ve sûre satırı, sûre başlıkları ve besmele, âyetler */
-const MushafPage = memo(function MushafPage({ page, width, z, font, tajweed, dark, lang, onTap, onLong }: PageProps) {
+const MushafPage = memo(function MushafPage({ page, width, z, font, tajweed, dark, lang, v, onTap, onLong }: PageProps) {
+  const Wrap = (v === 2 ? View : Pressable) as typeof Pressable;
   const { t } = useI18n();
   const { f: qf, fontFamily: qff } = useQuranFont(font);
   const [attempt, setAttempt] = useState(0);
@@ -266,7 +276,7 @@ const MushafPage = memo(function MushafPage({ page, width, z, font, tajweed, dar
   return (
     <View style={{ width, flex: 1 }}>
       <ScrollView contentContainerStyle={{ flexGrow: 1 }}>
-        <Pressable onPress={() => onTap()} onLongPress={onLong} delayLongPress={450} style={{ flexGrow: 1, paddingHorizontal: 16, paddingTop: 6, paddingBottom: 12, gap: 6 }}>
+        <Wrap onPress={() => { console.log('[mushaf] bosluk'); onTap(); }} onLongPress={onLong} delayLongPress={450} style={{ flexGrow: 1, paddingHorizontal: 16, paddingTop: 6, paddingBottom: 12, gap: 6 }}>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8 }}>
             <Text style={{ fontSize: fs(11.5), fontWeight: '600', color: C.muted }}>{pick(L.juz, lang).replace('{j}', d(juzOf(s0, a0)))}</Text>
             <Text style={{ flexShrink: 1, fontSize: fs(11.5), fontWeight: '600', color: C.muted, textAlign: 'end' }} numberOfLines={1}>{onPage}</Text>
@@ -300,7 +310,7 @@ const MushafPage = memo(function MushafPage({ page, width, z, font, tajweed, dar
                       const sj = isSajdah(x.s, x.a);
                       const segs = tajweed ? stripTajweedBasmala(x.s, x.a, parseTajweed(x.text)) : null;
                       return (
-                        <Text key={x.a} onPress={() => onTap(x.s, x.a)} onLongPress={onLong} style={sj ? { backgroundColor: C.greenTint } : undefined}>
+                        <Text key={x.a} onPress={v === 3 ? undefined : () => { console.log('[mushaf] ayet', x.a); onTap(x.s, x.a); }} onLongPress={v === 3 ? undefined : onLong} style={sj ? { backgroundColor: C.greenTint } : undefined}>
                           {segs
                             ? segs.map((sg, k) => {
                               const tx = k === segs.length - 1 ? stripSajdahSign(sg.t) : sg.t;
@@ -317,7 +327,7 @@ const MushafPage = memo(function MushafPage({ page, width, z, font, tajweed, dar
               );
             })
           )}
-        </Pressable>
+        </Wrap>
       </ScrollView>
     </View>
   );
