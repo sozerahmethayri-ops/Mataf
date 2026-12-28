@@ -10,7 +10,7 @@ import { AppState, Linking, Platform, ScrollView, Text, View, type NativeScrollE
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Btn, Card, Header, IconBtn, Segmented, T, TextBtn, textDir } from '@/components/ui';
-import { C, fs, fsAr } from '@/constants/theme';
+import { C, fs, fsAr, hs } from '@/constants/theme';
 import type { ML } from '@/data/sites';
 import { pick, useI18n } from '@/i18n';
 import { logError } from '@/services/errorLog';
@@ -186,7 +186,7 @@ export default function HutbeCanli() {
   };
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: C.bg }} edges={['top', 'left', 'right', 'bottom']}>
+    <SafeAreaView style={{ flex: 1 }} edges={['top', 'left', 'right', 'bottom']}>
       <View style={{ paddingHorizontal: 16, gap: 10 }}>
         <Header back title={pick(L.title, lang)} subtitle={on ? `${pick(NAME[src], lang)}${translate && model !== 'none' ? ` ${rtl ? '←' : '→'} ${pick(NAME[dst], lang)}` : ''}` : pick(L.sub, lang)}
           right={cap.lines.length ? <IconBtn name="share" label={pick(L.share, lang)} onPress={() => { void shareText(t, captionText(cap)); }} /> : undefined} />
@@ -204,7 +204,7 @@ export default function HutbeCanli() {
         )}
         {on ? <Btn title={pick(L.stop, lang)} icon="stop" kind="secondary" onPress={stopListening} />
           : <Btn title={pick(L.start, lang)} icon="mic" onPress={() => void startListening()} />}
-        {on && <Text style={{ fontSize: fs(15), fontWeight: '700', color: C.accent }}>{pick(L.listening, lang)}</Text>}
+        {on && <Text style={{ ...hs(15), color: C.accent }}>{pick(L.listening, lang)}</Text>}
         {!!msg && <Text accessibilityRole="alert" style={{ fontSize: fs(15), fontWeight: '600', color: msg === 'net' ? C.limited : C.closed }}>{pick(L[msg], lang)}</Text>}
         {msg === 'noMic' && <TextBtn title={pick(L.settings, lang)} icon="settings" color={C.accent} style={{ alignSelf: 'flex-start', paddingHorizontal: 0 }} onPress={() => { Linking.openSettings().catch(() => undefined); }} />}
         {modelLine && !(on && model === 'ready') && <Text style={T.muted}>{pick(modelLine, lang)}</Text>}
@@ -214,7 +214,7 @@ export default function HutbeCanli() {
       </View>
 
       <ScrollView ref={scroll} style={{ flex: 1, marginTop: 10 }} contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 24, gap: 14 }}
-        onScroll={onScroll} scrollEventThrottle={100} onContentSizeChange={() => { if (atEnd.current) scroll.current?.scrollToEnd({ animated: true }); }}>
+        onScroll={onScroll} scrollEventThrottle={100} onContentSizeChange={() => { if (atEnd.current && cap.lines.length) scroll.current?.scrollToEnd({ animated: true }); }}>
         {/* Uyarı en üstte: altta olsaydı yeni satırların yerini kaplıyordu */}
         <Card><Text style={T.muted}>{pick(L.note, lang)}</Text></Card>
         {!on && !cap.lines.length && !cap.interim && <Text style={T.body}>{pick(L.empty, lang)}</Text>}

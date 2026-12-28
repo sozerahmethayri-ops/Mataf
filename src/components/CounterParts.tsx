@@ -4,12 +4,13 @@ import type { ReactNode } from 'react';
 import { Pressable, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { C, fs, shadow } from '@/constants/theme';
+import { C, fs, hs, shadow } from '@/constants/theme';
 import type { ML } from '@/data/sites';
 import { pick, useI18n } from '@/i18n';
 import { distance } from '@/i18n/format';
 import type { FeedSource } from '@/services/tawaf';
 import { stopVoice } from '@/services/voice';
+import { InkPressable, InkView, Tick } from './ink';
 import { Icon } from './Icon';
 import { Header, IconBtn, SectionTitle, Segmented, T, ToggleRow } from './ui';
 
@@ -62,10 +63,10 @@ export function FeedPill({ source, denied, quality, acc, away, style }: { source
           : weak ? [pick(L.weak, lang), C.limitedTint, C.limited]
             : [`${pick(L.good, lang)}${acc ? ` · ±${distance(acc, lang)}` : ''}`, C.openTint, C.open];
   return (
-    <View style={[{ flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 10, paddingVertical: 5, borderRadius: 14, backgroundColor: bg }, style]}>
+    <InkView style={[{ flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 10, paddingVertical: 5, borderRadius: 14, backgroundColor: bg }, style]}>
       <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: fg }} />
       <Text style={{ flexShrink: 1, fontSize: fs(12), fontWeight: '700', color: fg }}>{text}</Text>
-    </View>
+    </InkView>
   );
 }
 
@@ -73,11 +74,11 @@ export function PreviewBtn({ on, onPress, style }: { on: boolean; onPress: () =>
   const { lang } = useI18n();
   const fg = on ? C.onAccent : C.accent;
   return (
-    <Pressable onPress={onPress} accessibilityRole="button"
+    <InkPressable onPress={onPress} accessibilityRole="button"
       style={[{ minHeight: 44, paddingHorizontal: 14, borderRadius: 22, flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: on ? C.accent : C.bg }, shadow, style]}>
       <Icon name={on ? 'stop' : 'play'} size={14} color={fg} fill={fg} />
       <Text style={{ fontSize: fs(13), fontWeight: '700', color: fg }}>{pick(on ? L.previewOff : L.preview, lang)}</Text>
-    </Pressable>
+    </InkPressable>
   );
 }
 
@@ -111,9 +112,7 @@ export function AutoCount({ value, onChange }: { value: boolean; onChange: (v: b
 export function CheckLine({ children }: { children: ReactNode }) {
   return (
     <View style={{ flexDirection: 'row', gap: 10, alignItems: 'flex-start' }}>
-      <View style={{ width: 22, height: 22, borderRadius: 11, backgroundColor: C.openTint, alignItems: 'center', justifyContent: 'center', marginTop: 1 }}>
-        <Icon name="check" size={13} color={C.open} width={3} />
-      </View>
+      <Tick size={22} />
       <Text style={[T.body, { flex: 1 }]}>{children}</Text>
     </View>
   );
@@ -126,7 +125,7 @@ export function LockScreen({ big, line, onUnlock }: { big: string; line: string;
     <Pressable onLongPress={onUnlock} delayLongPress={1200} accessibilityRole="button" accessibilityLabel={pick(L.locked, lang)}
       style={{ position: 'absolute', start: 0, end: 0, top: 0, bottom: 0, backgroundColor: 'rgba(23,24,28,0.94)', alignItems: 'center', justifyContent: 'center', gap: 14, padding: 24 }}>
       <Text style={{ color: '#FFFFFF', fontSize: fs(64), fontWeight: '800' }}>{big}</Text>
-      <Text style={{ color: '#FFFFFF', fontSize: fs(18), fontWeight: '700', textAlign: 'center' }}>{line}</Text>
+      <Text style={{ ...hs(18), color: '#FFFFFF', textAlign: 'center' }}>{line}</Text>
       <Icon name="lock" size={22} color="#FFFFFF" />
       <Text style={{ color: '#D5D7DC', fontSize: fs(15), textAlign: 'center' }}>{pick(L.locked, lang)}</Text>
       <Text style={{ color: '#D5D7DC', fontSize: fs(15), textAlign: 'center' }}>{pick(L.keepOn, lang)}</Text>

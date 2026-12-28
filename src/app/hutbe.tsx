@@ -9,7 +9,7 @@ import { WebView as RNWebView, type WebViewProps } from 'react-native-webview';
 
 import { Icon, type IconName } from '@/components/Icon';
 import { Btn, Card, Header, IconBtn, Screen, T } from '@/components/ui';
-import { C, fs } from '@/constants/theme';
+import { C, hs } from '@/constants/theme';
 import type { ML } from '@/data/sites';
 import { pick, useI18n } from '@/i18n';
 
@@ -53,10 +53,10 @@ export default function HutbeScreen() {
 
   if (page) {
     return (
-      <SafeAreaView style={{ flex: 1, backgroundColor: C.bg }} edges={['top', 'left', 'right', 'bottom']}>
+      <SafeAreaView style={{ flex: 1 }} edges={['top', 'left', 'right', 'bottom']}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 12, paddingVertical: 6 }}>
           <IconBtn name="back" label={t('common.back')} onPress={() => setPage(null)} />
-          <Text style={{ flex: 1, fontSize: fs(16), fontWeight: '700', color: C.ink }} numberOfLines={1}>{pick(L.title, lang)}</Text>
+          <Text style={{ ...hs(17), flex: 1, color: C.ink }}>{pick(L.title, lang)}</Text>
           <IconBtn name="external" label={pick(L.open, lang)} onPress={() => browse(page)} />
         </View>
         <WebView key={tries} ref={web} source={{ uri: page }} startInLoadingState setSupportMultipleWindows={false} style={{ flex: 1, backgroundColor: C.bg }}

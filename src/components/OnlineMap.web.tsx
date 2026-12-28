@@ -4,7 +4,7 @@
 import { createElement, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, View } from 'react-native';
 
-import { C } from '@/constants/theme';
+import { C, mix } from '@/constants/theme';
 import { pick, useI18n, useLayoutRtl } from '@/i18n';
 import { loadMapLib, mapLibNow } from '@/services/mapLib';
 import { useTheme } from '@/services/ThemeContext';
@@ -44,7 +44,7 @@ export function OnlineMap(props: OnlineMapProps) {
     return () => { alive = false; };
   }, [lib]);
   const html = useMemo(
-    () => (lib === undefined ? '' : onlineMapHtml({ dark, bg: C.mapGround, ink: C.ink, user: C.user, building: dark ? '#2E3440' : '#DCD3C6', lib, frame: id })),
+    () => (lib === undefined ? '' : onlineMapHtml({ dark, bg: C.mapGround, ink: C.ink, user: C.user, building: mix(C.mapGround, C.lineSoft, 0.35), lib, frame: id })),
     [dark, lib, id],
   );
   const autoKey = `${pins.length}:${pins[0]?.id ?? ''}:${pins[pins.length - 1]?.id ?? ''}:${lines.map((l) => `${l.coords.length}`).join(',')}`;

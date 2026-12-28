@@ -49,6 +49,8 @@ export function buildTawafView(opts: {
   progress?: number; // bu şavttaki ilerleme (°)
   userR?: number;
   zone?: ZoneId;
+  /** Koyu tema: zemin gece parşömeni (nightColor bu sıcak tonları hardal sarısına çeviriyordu) */
+  dark?: boolean;
 }): TawafView {
   const { width, height, viewerBearing, radius } = opts;
   const R = Math.max(20, radius + 8);
@@ -67,10 +69,11 @@ export function buildTawafView(opts: {
   const prims: Prim[] = [];
   const ur = opts.userR ?? radius;
 
-  // Zemin: mataf mermeri ve mesafe halkaları
-  prims.push(flat(cam, ring(R + 30, 0, 360, 96), '#F7F5F0'));
+  // Zemin: parşömen üstünde mürekkep mesafe halkaları
+  const [ground, faint, line, arrow] = opts.dark ? ['#6A5B47', '#857457', '#B8A27A', '#E6D3AC'] : ['#FBF4E4', '#D8C49E', '#A88D62', '#6E573A'];
+  prims.push({ ...flat(cam, ring(R + 30, 0, 360, 96), ground), keep: true });
   for (const rr of [10, 20, 30, 40, 50, 60]) if (rr < R + 25)
-    prims.push({ t: 'path', d: pathOf(cam, ring(rr, 0, 360, 96)) + ' Z', stroke: '#E6E1D8', sw: 0.8, fill: 'none' });
+    prims.push({ t: 'path', d: pathOf(cam, ring(rr, 0, 360, 96)) + ' Z', stroke: faint, sw: 0.9, fill: 'none', keep: true });
 
   // Bulunulan bölgenin vurgusu (halka üzerinde)
   if (opts.zone) {
@@ -81,10 +84,10 @@ export function buildTawafView(opts: {
   }
 
   // Tavaf halkası ve yön okları (saat yönünün tersi)
-  prims.push({ t: 'path', d: pathOf(cam, ring(ur, 0, 360, 120)) + ' Z', stroke: '#CFC7B8', sw: 1.6, fill: 'none' });
+  prims.push({ t: 'path', d: pathOf(cam, ring(ur, 0, 360, 120)) + ' Z', stroke: line, sw: 1.7, fill: 'none', keep: true });
   for (let p = 20; p < 360; p += 40) {
     const [a, b, c] = [pointAt(p - 2.5, ur + 1.6), pointAt(p + 1.5, ur), pointAt(p - 2.5, ur - 1.6)];
-    prims.push({ t: 'path', d: pathOf(cam, [a, b, c]), stroke: '#A39A89', sw: 1.6, fill: 'none' });
+    prims.push({ t: 'path', d: pathOf(cam, [a, b, c]), stroke: arrow, sw: 1.8, fill: 'none', keep: true });
   }
 
   // Bu şavtta yürünen yay

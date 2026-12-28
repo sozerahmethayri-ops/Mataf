@@ -2,8 +2,9 @@
 // Örnekler tecvidli metnin işaretlemesiyle yazılır ve okuma ekranındaki aynı renklerle çizilir.
 import { Text, View } from 'react-native';
 
+import { InkView } from '@/components/ink';
 import { Header, Screen, SectionTitle, T } from '@/components/ui';
-import { C, fs, fsAr, isDark } from '@/constants/theme';
+import { C, fsAr, hs, isDark } from '@/constants/theme';
 import { lineFor, type QuranFont } from '@/data/quranFonts';
 import { OTHER_RULES, TAJWEED_RULES, ruleColor } from '@/data/tajweed';
 import { pick, useI18n } from '@/i18n';
@@ -33,11 +34,11 @@ const L = {
 function Example({ text, dark, f, family }: { text: string; dark: boolean; f: QuranFont; family?: string }) {
   const size = fsAr(28) * f.size;
   return (
-    <View style={{ backgroundColor: C.surface, borderRadius: 14, paddingVertical: 10, paddingHorizontal: 12 }}>
+    <InkView style={{ backgroundColor: C.surface, borderRadius: 14, paddingVertical: 10, paddingHorizontal: 12 }}>
       <Text style={[T.arabic, { fontFamily: family, fontSize: size, lineHeight: lineFor(f, size, fsAr(48)), textAlign: 'center' }]}>
         {parseTajweed(text).map((sg, k) => (sg.r ? <Text key={k} style={{ color: ruleColor(sg.r, dark) }}>{sg.t}</Text> : sg.t))}
       </Text>
-    </View>
+    </InkView>
   );
 }
 
@@ -54,10 +55,10 @@ export default function Tecvid() {
 
       <SectionTitle>{pick(L.colored, lg)}</SectionTitle>
       {TAJWEED_RULES.map((r, i) => (
-        <View key={r.id} style={{ borderWidth: 1, borderColor: C.border, borderRadius: 18, padding: 14, gap: 8 }}>
+        <InkView key={r.id} style={{ borderWidth: 1, borderColor: C.border, borderRadius: 18, padding: 14, gap: 8 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
             <View style={{ width: 18, height: 18, borderRadius: 9, backgroundColor: dark ? r.dark : r.light }} />
-            <Text style={{ flex: 1, fontSize: fs(16), fontWeight: '700', color: C.ink }} accessibilityRole="header">{i + 1}. {pick(r.name, lg)}</Text>
+            <Text style={{ ...hs(16), flex: 1, color: C.ink }} accessibilityRole="header">{i + 1}. {pick(r.name, lg)}</Text>
             {lg !== 'ar' && <Text style={{ fontSize: fsAr(17), color: C.muted }}>{r.name.ar}</Text>}
           </View>
           <Text style={T.body}>{pick(r.desc, lg)}</Text>
@@ -67,19 +68,19 @@ export default function Tecvid() {
             </Text>
           ) : null}
           <Example text={r.example} dark={dark} f={f} family={fontFamily} />
-        </View>
+        </InkView>
       ))}
 
       <SectionTitle>{pick(L.other, lg)}</SectionTitle>
       {OTHER_RULES.map((r) => (
-        <View key={r.name.tr} style={{ borderWidth: 1, borderColor: C.border, borderRadius: 18, padding: 14, gap: 8 }}>
+        <InkView key={r.name.tr} style={{ borderWidth: 1, borderColor: C.border, borderRadius: 18, padding: 14, gap: 8 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-            <Text style={{ flex: 1, fontSize: fs(16), fontWeight: '700', color: C.ink }} accessibilityRole="header">{pick(r.name, lg)}</Text>
+            <Text style={{ ...hs(16), flex: 1, color: C.ink }} accessibilityRole="header">{pick(r.name, lg)}</Text>
             {lg !== 'ar' && <Text style={{ fontSize: fsAr(17), color: C.muted }}>{r.name.ar}</Text>}
           </View>
           <Text style={T.body}>{pick(r.desc, lg)}</Text>
           <Example text={r.example} dark={dark} f={f} family={fontFamily} />
-        </View>
+        </InkView>
       ))}
       <Text style={T.muted}>{pick(L.note, lg)}</Text>
     </Screen>

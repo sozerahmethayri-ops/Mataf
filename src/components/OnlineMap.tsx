@@ -6,7 +6,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ComponentType, 
 import { ActivityIndicator, View } from 'react-native';
 import { WebView as RNWebView, type WebViewMessageEvent, type WebViewProps } from 'react-native-webview';
 
-import { C } from '@/constants/theme';
+import { C, mix } from '@/constants/theme';
 import { useLayoutRtl } from '@/i18n';
 import { logError } from '@/services/errorLog';
 import { loadMapLib, mapLibNow } from '@/services/mapLib';
@@ -49,7 +49,7 @@ export function OnlineMap(props: OnlineMapProps) {
     return () => { alive = false; };
   }, [lib]);
   const html = useMemo(
-    () => (lib === undefined ? '' : onlineMapHtml({ dark, bg: C.mapGround, ink: C.ink, user: C.user, building: dark ? '#2E3440' : '#DCD3C6', offline: off ? { style: off.style } : undefined, lib })),
+    () => (lib === undefined ? '' : onlineMapHtml({ dark, bg: C.mapGround, ink: C.ink, user: C.user, building: mix(C.mapGround, C.lineSoft, 0.35), offline: off ? { style: off.style } : undefined, lib })),
     [dark, off, lib],
   );
   const sendFile = async (id: number, url: string) => {

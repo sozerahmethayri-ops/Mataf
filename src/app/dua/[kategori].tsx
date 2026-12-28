@@ -4,6 +4,7 @@ import { ActivityIndicator, Pressable, Text, View } from 'react-native';
 
 import { DuaBlock } from '@/components/DuaBlock';
 import { Icon } from '@/components/Icon';
+import { InkView } from '@/components/ink';
 import { Btn, Header, Screen, T } from '@/components/ui';
 import { C } from '@/constants/theme';
 import { DUA_LIB, isQuranRef, type QuranRef } from '@/data/duas';
@@ -46,7 +47,7 @@ function QuranDua({ q }: { q: QuranRef }) {
   const ref = `${surahName(s, lang)} ${from}${to !== from ? `–${to}` : ''}${q.note ? ` · ${refText(q.note, lang)}` : ''}`;
   if (!res.data) {
     return (
-      <View style={{ backgroundColor: C.accentSoft, borderRadius: 16, padding: 14, gap: 6 }}>
+      <InkView style={{ backgroundColor: C.accentSoft, borderRadius: 16, padding: 14, gap: 6 }}>
         {q.when ? <Text style={[T.small, { color: C.accent, fontWeight: '700' }]}>{pick(q.when, lang)}</Text> : null}
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
           {res.error ? <Icon name="alert" size={16} color={C.muted} /> : <ActivityIndicator color={C.accent} />}
@@ -56,7 +57,7 @@ function QuranDua({ q }: { q: QuranRef }) {
         <Pressable onPress={() => router.push({ pathname: '/kuran/[sure]', params: { sure: String(s), a: String(from) } })} accessibilityRole="link" style={{ minHeight: 44, justifyContent: 'center' }}>
           <Text style={[T.small, { color: C.accent, fontWeight: '700' }]}>{ref}</Text>
         </Pressable>
-      </View>
+      </InkView>
     );
   }
   const ar = res.data.map((a) => a.ar).join(' ۝ ');

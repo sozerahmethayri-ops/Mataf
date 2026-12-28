@@ -1,12 +1,13 @@
 // Kaza namazı ve oruç takibi: borcu hesapla (dönem olarak ya da tek tek vakit), kıldıkça düş, haftalık ilerleme ve bitiş tahmini.
 import { useState } from 'react';
-import { Text, TextInput, View } from 'react-native';
+import { Text, View } from 'react-native';
 
+import { InkBar, InkLine } from '@/components/ink';
 import { BarChart } from '@/components/BarChart';
 import { Icon } from '@/components/Icon';
 import { LOG_NAMES } from '@/components/PrayerLogCard';
-import { Btn, Card, Header, IconBtn, NO_OUTLINE, Screen, SectionTitle, Segmented, T, ToggleRow } from '@/components/ui';
-import { C, fs } from '@/constants/theme';
+import { Btn, Card, Header, IconBtn, InkInput, NO_OUTLINE, Screen, SectionTitle, Segmented, T, ToggleRow } from '@/components/ui';
+import { C, fs, hs } from '@/constants/theme';
 import type { T3 } from '@/data/umre';
 import { pick, useI18n } from '@/i18n';
 import { count, dateText, latinDigits, num, percent } from '@/i18n/format';
@@ -97,9 +98,7 @@ export default function KazaScreen() {
             <Text style={T.muted}>{pick(L.left, lang)}</Text>
             <Text style={{ fontSize: fs(26), fontWeight: '800', color: C.ink }}>{left ? count(left, 'prayer', lang) : num(0, lang)}</Text>
             {remaining(s, 'oruc') > 0 && <Text style={{ fontSize: fs(16), fontWeight: '600', color: C.ink2 }}>{pick(L.fasts, lang).replace('{n}', count(remaining(s, 'oruc'), 'day', lang))}</Text>}
-            <View style={{ height: 8, borderRadius: 4, backgroundColor: C.borderStrong, overflow: 'hidden' }}>
-              <View style={{ width: `${pct}%`, height: 8, backgroundColor: C.open }} />
-            </View>
+            <InkBar value={pct / 100} color={C.open} />
             <Text style={T.body}>
               {left === 0 ? pick(L.done, lang) : pick(L.finish, lang).replace('{p}', percent(pct, lang)).replace('{n}', count(finishIn, 'day', lang)).replace('{d}', dateText(finishDate, lang, { day: 'numeric', month: 'long', year: 'numeric' }))}
             </Text>
@@ -111,9 +110,9 @@ export default function KazaScreen() {
           {rows.map((k) => {
             const r = remaining(s, k);
             return (
-              <View key={k} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 8, borderBottomWidth: 1, borderColor: C.border }}>
+              <View key={k} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 8 }}>
                 <View style={{ flex: 1, gap: 1 }}>
-                  <Text style={{ fontSize: fs(17), fontWeight: '700', color: C.ink }}>{pick(NAMES[k], lang)}</Text>
+                  <Text style={{ ...hs(17), color: C.ink }}>{pick(NAMES[k], lang)}</Text>
                   <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 12 }}>
                     <Text style={T.muted}>{pick(L.rowLeft, lang).replace('{n}', num(r, lang))}</Text>
                     <Text style={T.muted}>{pick(k === 'oruc' ? L.rowFast : L.rowPaid, lang).replace('{n}', num(s.done[k], lang))}</Text>
@@ -121,6 +120,7 @@ export default function KazaScreen() {
                 </View>
                 {s.done[k] > 0 && <IconBtn name="minus" label={`${pick(NAMES[k], lang)}, ${pick(L.undo, lang)}`} color={C.ink2} onPress={() => mark(k, -1)} />}
                 {r > 0 ? <Btn title={pick(k === 'oruc' ? L.fasted : L.prayed, lang)} kind="green" icon="check" onPress={() => mark(k, 1)} /> : <Icon name="check" size={24} color={C.open} width={3} />}
+                <InkLine at="bottom" />
               </View>
             );
           })}
@@ -183,7 +183,7 @@ function Calculator({ hasOwed, onSave, onCancel }: { hasOwed: boolean; onSave: (
 function NumField({ label, value, onChange }: { label: string; value: string; onChange: (v: string) => void }) {
   return (
     <View style={{ flex: 1, gap: 4 }}>
-      <TextInput value={value} onChangeText={onChange} keyboardType="number-pad" inputMode="numeric" placeholder="0" placeholderTextColor={C.muted} accessibilityLabel={label}
+      <InkInput value={value} onChangeText={onChange} keyboardType="number-pad" inputMode="numeric" placeholder="0" placeholderTextColor={C.muted} accessibilityLabel={label}
         style={[{ minWidth: 0, minHeight: 48, borderRadius: 12, backgroundColor: C.surface, paddingHorizontal: 8, fontSize: fs(18), fontWeight: '700', color: C.ink, textAlign: 'center' }, NO_OUTLINE]} />
       <Text style={[T.muted, { textAlign: 'center' }]}>{label}</Text>
     </View>

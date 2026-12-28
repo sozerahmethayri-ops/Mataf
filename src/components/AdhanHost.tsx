@@ -6,10 +6,11 @@ import { createAudioPlayer, setAudioModeAsync, type AudioPlayer } from 'expo-aud
 import * as Notifications from 'expo-notifications';
 import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { AppState, Pressable, Text, View } from 'react-native';
+import { AppState, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { C, shadow, fs } from '@/constants/theme';
+import { InkPressable, InkView } from './ink';
+import { C, hs, shadow } from '@/constants/theme';
 import { useI18n } from '@/i18n';
 import { initNotifications, loadNotifPrefs, notificationsSupported, refreshSchedule } from '@/services/adhanNotify';
 import { useCoarseLocation } from '@/services/location';
@@ -129,13 +130,13 @@ export function AdhanHost() {
   const stop = { tr: 'Durdur', en: 'Stop', ar: 'إيقاف' }[lang];
   return (
     <View pointerEvents="box-none" style={{ position: 'absolute', left: 0, right: 0, top: insets.top + 8, alignItems: 'center' }}>
-      <View style={[{ flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: C.ink, borderRadius: 999, paddingStart: 16, paddingEnd: 6, paddingVertical: 6 }, shadow]}>
-        <Text style={{ color: C.onInk, fontWeight: '700', fontSize: fs(15) }}>{label}</Text>
-        <Pressable onPress={stopAdhan} accessibilityRole="button" accessibilityLabel={stop}
+      <InkView style={[{ flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: C.ink, borderRadius: 999, paddingStart: 16, paddingEnd: 6, paddingVertical: 6 }, shadow]}>
+        <Text style={{ ...hs(15), color: C.onInk }}>{label}</Text>
+        <InkPressable onPress={stopAdhan} accessibilityRole="button" accessibilityLabel={stop}
           style={{ backgroundColor: C.onInk, borderRadius: 999, minHeight: 44, justifyContent: 'center', paddingHorizontal: 18 }}>
-          <Text style={{ color: C.ink, fontWeight: '700', fontSize: fs(15) }}>{stop}</Text>
-        </Pressable>
-      </View>
+          <Text style={{ ...hs(15), color: C.ink }}>{stop}</Text>
+        </InkPressable>
+      </InkView>
     </View>
   );
 }

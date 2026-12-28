@@ -3,12 +3,13 @@
 import * as Location from 'expo-location';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, AppState, Linking, Platform, Pressable, ScrollView, Text, View } from 'react-native';
+import { ActivityIndicator, AppState, Linking, Platform, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Icon, type IconName } from '@/components/Icon';
+import { InkPressable, InkView } from '@/components/ink';
 import { Btn, Segmented } from '@/components/ui';
-import { C, fs } from '@/constants/theme';
+import { C, fs, hs } from '@/constants/theme';
 import { pick, useI18n } from '@/i18n';
 import { LANGS } from '@/i18n/strings';
 import { askExactAlarm, changeNotif, exactAlarmGranted, notificationsSupported } from '@/services/adhanNotify';
@@ -83,9 +84,9 @@ export default function Welcome() {
   const allowExact = () => { askExactAlarm().then((ok) => { if (ok) { setNotif('ok'); changeNotif({}, lg); } }).catch(() => undefined); };
 
   return (
-    <ScrollView style={{ flex: 1, backgroundColor: C.bg }} contentContainerStyle={{ flexGrow: 1, paddingTop: insets.top + 36, paddingBottom: insets.bottom + 24, paddingHorizontal: 24, gap: 22 }}>
+    <ScrollView style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1, paddingTop: insets.top + 36, paddingBottom: insets.bottom + 24, paddingHorizontal: 24, gap: 22 }}>
       <View style={{ gap: 10 }}>
-        <Text style={{ fontSize: fs(30), fontWeight: '800', color: C.ink, letterSpacing: -0.5 }}>{pick(L.title, lg)}</Text>
+        <Text style={{ ...hs(28), color: C.ink }}>{pick(L.title, lg)}</Text>
         <Text style={{ fontSize: fs(15.5), color: C.ink2, lineHeight: fs(22) }}>{pick(L.sub, lg)}</Text>
       </View>
 
@@ -129,25 +130,25 @@ const webDevice: 'ios' | 'android' | null = (() => {
 
 function Step({ icon, title, sub, st, btn = '', doneLabel, onPress, info }: { icon: IconName; title: string; sub: string; st: St; btn?: string; doneLabel: string; onPress?: () => void; info?: boolean }) {
   return (
-    <View style={{ flexDirection: 'row', gap: 12, padding: 16, borderRadius: 20, backgroundColor: C.surface }}>
+    <InkView style={{ flexDirection: 'row', gap: 12, padding: 16, borderRadius: 20, backgroundColor: C.surface }}>
       <View style={{ paddingTop: 1 }}>
         <Icon name={icon} size={22} color={C.accent} />
       </View>
       <View style={{ flex: 1, gap: 8 }}>
-        <Text style={{ fontSize: fs(16), fontWeight: '700', color: C.ink }}>{title}</Text>
+        <Text style={{ ...hs(16.5), color: C.ink }}>{title}</Text>
         <Text style={{ fontSize: fs(14), color: st === 'no' || st === 'place' ? C.limited : C.muted, lineHeight: fs(20) }}>{sub}</Text>
         {info ? null : st === 'ok' ? (
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
             <Icon name="check" size={16} color={C.greenText} />
-            <Text style={{ fontSize: fs(14), fontWeight: '700', color: C.greenText }}>{doneLabel}</Text>
+            <Text style={{ ...hs(14), color: C.greenText }}>{doneLabel}</Text>
           </View>
         ) : st === 'busy' ? <ActivityIndicator color={C.accent} style={{ alignSelf: 'flex-start', minHeight: 44 }} /> : (
-          <Pressable onPress={onPress} accessibilityRole="button"
+          <InkPressable onPress={onPress} accessibilityRole="button"
             style={({ pressed }) => ({ alignSelf: 'flex-start', minHeight: 44, paddingHorizontal: 18, paddingVertical: 8, borderRadius: 22, backgroundColor: C.accent, justifyContent: 'center', opacity: pressed ? 0.85 : 1 })}>
-            <Text style={{ fontSize: fs(15), fontWeight: '700', color: C.onAccent }}>{btn}</Text>
-          </Pressable>
+            <Text style={{ ...hs(15), color: C.onAccent }}>{btn}</Text>
+          </InkPressable>
         )}
       </View>
-    </View>
+    </InkView>
   );
 }

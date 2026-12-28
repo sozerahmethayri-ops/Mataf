@@ -114,11 +114,11 @@ Ayrıntı (renk tablosu, paletler, yazı ölçeği, aralıklar, hazır parçalar
 19. **Canlı hutbe çevirisi (0.27.0):** mikrofon yalnız "Dinlemeye başla"ya basınca açılır; tanıma telefonun konuşma hizmetiyle (Android'de Google; internet ister, yoksa telefondaki dil modeliyle denenir), çeviri telefonda ML Kit'le (dil modeli bir kez iner, ~30 MB). Ses ve yazı kaydedilmez. Hazır paket yerine kendi yerel modülümüz: `@react-native-ml-kit/translate-text` üretimde kullanılmamasını söylüyor.
 20. **Ses (0.28.0):** Android'de ekran kapalıyken çalmak için medya hizmeti gerekir (`setActiveForLockScreen`, `doNotMixPersistent`, `keepAudioSessionActive`); yoksa sistem birkaç dakikada durdurur. Arka planda JS zamanlayıcıları durduğu için âyet sırası yalnız çaların olaylarıyla ilerler. iPhone'da ses ve konuşma yalnız dokunuşla açılır, izin `<audio>` öğesine aittir: web'de tek öğe kullanılır ve ilk dokunuşta açılır (`soundPlayer.web.ts`). `expo-speech` Android'de bölgeli dil kodunu ("ar-SA") tanımayıp telefonun diline geçiyor: orada yalnız "ar" verilir.
 
-## Tamamlanan özellikler (0.28.0)
+## Tamamlanan özellikler (0.29.0)
 Envanter, dosya yerleri ve özellik başına kararlar `docs/OZELLIKLER.md`'de; bir özelliğe dokunmadan önce oradaki maddesine bak, değişince güncelle. Sürüm sırasıyla kullanıcıya dönük ayrıntı README.md'nin başında. Gruplar: ana sayfa ve vakitler; namaz takibi, hatim, cuma, zikir (bağlılık); bildirimler ve "Kıldım"; ana ekran kutuları (Android); Harem haritası (3D/2D) ve navigasyon; hac ve umre; ulaşım (yürüme, araç, toplu taşıma, tren); yer (cami, şehir, otel, acil, aile); Kur'an okuma (mushaf, tecvid, hatlar, sayfa numaraları); ibadet içerikleri; genel (dil, tema, çevrimdışı, yedek, güncelleme, web).
 
 ## Şu anki durum
-- Sürüm 0.28.0 (versionCode 41) `claude/modest-davinci-wns5ad` dalında, `main`'e alınmadı; yayında 0.27.0 var. APK: https://github.com/sozerahmethayri-ops/Mataf/releases/download/apk-latest/mataf.apk; web: https://sozerahmethayri-ops.github.io/Mataf/.
+- Sürüm 0.29.0 (versionCode 42) `claude/modest-davinci-wns5ad` dalında, `main`'e alınmadı; yayında 0.27.0 var. APK: https://github.com/sozerahmethayri-ops/Mataf/releases/download/apk-latest/mataf.apk; web: https://sozerahmethayri-ops.github.io/Mataf/.
 - Doğrulandı (0.28.0, 28.12.2026):
   - Mantık: 459 test. Supabase şeması ve yetkileri yerel Postgres 16'da.
   - Web görüntüsü: bütün ekranlar üç dilde, açık ve koyu temada, 320 px genişlikte ve en büyük yazıyla; internetsiz açılış.

@@ -1,7 +1,7 @@
 // Medine rehberi: Mescid-i Nebevî'de ve şehirde ziyaret edilen yerler. Her satır uygulamanın içinde açılır (kapı ekranı,
 // yapının hikâyesi ya da yol tarifi); 0.28.0'a kadar şehirdeki yerler tarayıcıda harita sitesine gidiyordu.
 import { router } from 'expo-router';
-import { Text, View } from 'react-native';
+import { Text } from 'react-native';
 
 import { Icon, type IconName } from '@/components/Icon';
 import { Header, ListRow, Screen, SectionTitle, T } from '@/components/ui';
@@ -55,7 +55,7 @@ export default function MadinahGuide() {
   };
   const row = (x: Item, still?: boolean) => (
     <ListRow key={x.title.tr} title={pick(x.title, lang)} subtitle={pick(x.sub, lang)} onPress={still ? undefined : () => open(x)}
-      left={<View style={{ width: 40, height: 40, borderRadius: 12, backgroundColor: C.accentTint, alignItems: 'center', justifyContent: 'center' }}><Icon name={x.icon} size={18} color={C.accent} /></View>}
+      left={<Icon name={x.icon} size={24} color={C.accent} />}
       right={still ? undefined : <Icon name={x.at ? 'nav' : 'chevron'} size={16} color={C.muted} />} />
   );
   return (

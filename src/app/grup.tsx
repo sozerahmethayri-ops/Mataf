@@ -3,15 +3,16 @@
 // Sunucu yapılandırılmadıysa yalnız bu cihazda çalışan önizleme kullanılabilir.
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Icon } from '@/components/Icon';
 import { NeedLocation } from '@/components/NeedLocation';
 import { OnlineMap } from '@/components/OnlineMap';
 import type { PlainPin } from '@/components/PlainMap';
-import { Btn, Card, Header, SectionTitle, T, ToggleRow, a11y, ago, inputFs, textDir } from '@/components/ui';
-import { C, fs } from '@/constants/theme';
+import { GoldEdges, InkView } from '@/components/ink';
+import { Btn, Card, Header, InkInput, SectionTitle, T, ToggleRow, a11y, ago, inputFs, textDir } from '@/components/ui';
+import { C, fs, hs } from '@/constants/theme';
 import { ANCHORS } from '@/data/sites';
 import type { T3 } from '@/data/umre';
 import { pick, useI18n } from '@/i18n';
@@ -85,7 +86,7 @@ export default function GrupScreen() {
   const g = grp.st.group;
   const name = g ? (g.kind === 'demo' ? pick(L.sampleGroup, lang) : g.name) : null;
   return (
-    <View style={{ flex: 1, backgroundColor: C.bg }}>
+    <View style={{ flex: 1 }}>
       <View style={{ paddingTop: insets.top, paddingHorizontal: 16, paddingBottom: 8 }}>
         <Header back title={name ?? pick(L.title, lang)} subtitle={pick(name ? L.title : L.sub, lang)} />
       </View>
@@ -117,15 +118,15 @@ function Setup() {
         </Card>
       ) : (
         <>
-          <TextInput value={myName} onChangeText={setMyName} placeholder={pick(L.myName, lang)} accessibilityLabel={pick(L.myName, lang)} placeholderTextColor={C.muted} style={input} maxLength={30} />
+          <InkInput value={myName} onChangeText={setMyName} placeholder={pick(L.myName, lang)} accessibilityLabel={pick(L.myName, lang)} placeholderTextColor={C.muted} style={input} maxLength={30} />
           <Card style={{ gap: 10 }}>
             <Text style={T.h3}>{pick(L.create, lang)}</Text>
-            <TextInput value={groupName} onChangeText={setGroupName} placeholder={pick(L.groupName, lang)} accessibilityLabel={pick(L.groupName, lang)} placeholderTextColor={C.muted} style={input} maxLength={40} />
+            <InkInput value={groupName} onChangeText={setGroupName} placeholder={pick(L.groupName, lang)} accessibilityLabel={pick(L.groupName, lang)} placeholderTextColor={C.muted} style={input} maxLength={40} />
             <Btn title={pick(L.create, lang)} icon="plus" disabled={busy || !nameOk || groupName.trim().length < 2} onPress={() => run(() => grp.create(groupName, myName))} />
           </Card>
           <Card style={{ gap: 10 }}>
             <Text style={T.h3}>{pick(L.join, lang)}</Text>
-            <TextInput value={code} onChangeText={(v) => setCode(normalizeCode(v))} placeholder={pick(L.code, lang)} accessibilityLabel={pick(L.code, lang)} placeholderTextColor={C.muted}
+            <InkInput value={code} onChangeText={(v) => setCode(normalizeCode(v))} placeholder={pick(L.code, lang)} accessibilityLabel={pick(L.code, lang)} placeholderTextColor={C.muted}
               autoCapitalize="characters" autoCorrect={false} style={[input, code ? { letterSpacing: 4, fontWeight: '700' } : null]} maxLength={6} />
             <Btn title={pick(L.join, lang)} icon="users" disabled={busy || !nameOk || !isValidCode(code)} onPress={() => run(() => grp.join(code, myName))} />
           </Card>
@@ -184,6 +185,7 @@ function GroupView() {
           lines={r ? [{ coords: r.coords, color: C.route, width: 6, dashed: r.approximate }] : []}
           fitKey={`${others.length}:${sel ?? ''}`} fitTo={selAt && here ? [here, selAt] : undefined}
           center={here ?? ANCHORS[city]} padding={{ top: 30, bottom: 30, left: 30, right: 30 }} />
+        <GoldEdges />
       </View>
       <ScrollView contentContainerStyle={{ padding: 16, gap: 10, paddingBottom: insets.bottom + 24 }}>
         {demo ? <Text style={[T.muted, { fontWeight: '700', color: C.limited }]}>{pick(L.previewTag, lang)}</Text> : (
@@ -209,14 +211,14 @@ function GroupView() {
           const active = !m.me && sel === m.userId;
           const tappable = !!at && !m.me;
           return (
-            <View key={m.userId} style={{ borderRadius: 14, borderWidth: active ? 1.5 : 1, borderColor: active ? C.accent : C.border }}>
+            <InkView key={m.userId} style={{ borderRadius: 14, borderWidth: active ? 1.5 : 1, borderColor: active ? C.accent : C.border }}>
               <Pressable onPress={tappable ? () => setSel(active ? null : m.userId) : undefined} {...a11y(tappable ? 'button' : undefined, { selected: active })}
                 style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12 }}>
-                <View style={{ width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: m.color }}>
+                <InkView style={{ width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: m.color }}>
                   <Text style={{ color: '#FFFFFF', fontWeight: '800', fontSize: 15 }}>{capital(nameOf(m).slice(0, 1), lang)}</Text>
-                </View>
+                </InkView>
                 <View style={{ flex: 1, gap: 2 }}>
-                  <Text style={{ fontSize: fs(15), fontWeight: '700', color: C.ink }}>{nameOf(m)}</Text>
+                  <Text style={{ ...hs(15), color: C.ink }}>{nameOf(m)}</Text>
                   <Text style={[T.muted, { color: fr === 'live' && m.sharing ? C.open : C.muted }]}>
                     {!m.sharing ? pick(L.off, lang) : at ? ago(m.updatedAt ?? undefined, t, lang) : pick(L.noPos, lang)}
                   </Text>
@@ -229,7 +231,7 @@ function GroupView() {
                   <Btn title={pick(L.open, lang)} icon="nav" onPress={() => goToPrivate({ ...at, name: nameOf(m) })} />
                 </View>
               )}
-            </View>
+            </InkView>
           );
         })}
         {!demo && <Text style={T.muted}>{pick(L.privacy, lang)}</Text>}
@@ -238,7 +240,7 @@ function GroupView() {
             message: pick(L.leaveText, lang), yes: pick(L.leave, lang), danger: true, onYes: () => { grp.leave().catch(() => inform(t, pick(L.leaveErr, lang))); },
           }))}>
           <Icon name="close" size={16} color={C.closed} />
-          <Text style={{ fontSize: fs(14), fontWeight: '700', color: C.closed }}>{demo ? t('common.close') : pick(L.leave, lang)}</Text>
+          <Text style={{ ...hs(14.5), color: C.closed }}>{demo ? t('common.close') : pick(L.leave, lang)}</Text>
         </Pressable>
       </ScrollView>
     </View>

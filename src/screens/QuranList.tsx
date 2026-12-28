@@ -6,8 +6,9 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Icon } from '@/components/Icon';
 import { AR_DIGITS } from '@/components/QuranParts';
+import { InkBar, InkLine, InkPressable, InkView, Medal } from '@/components/ink';
 import { Header, SearchBox, Segmented, T } from '@/components/ui';
-import { C, fs, fsAr } from '@/constants/theme';
+import { C, fsAr, hs } from '@/constants/theme';
 import { AYAH_COUNTS, quranProgress } from '@/data/quranEditions';
 import { pageOf } from '@/data/quranPages';
 import type { ML } from '@/data/sites';
@@ -71,32 +72,32 @@ function ContinueCard({ lang }: { lang: Lang }) {
   const last = prefs.last;
   if (!last) {
     return (
-      <Pressable onPress={() => router.push({ pathname: '/mushaf', params: { p: String(prefs.page ?? 1) } })} accessibilityRole="button"
+      <InkPressable onPress={() => router.push({ pathname: '/mushaf', params: { p: String(prefs.page ?? 1) } })} accessibilityRole="button"
         style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 16, borderRadius: 18, backgroundColor: C.accentTint, opacity: pressed ? 0.85 : 1 })}>
         <Icon name="book" size={22} color={C.accent} />
-        <Text style={{ flex: 1, fontSize: fs(16), fontWeight: '700', color: C.ink }}>{pick(L.startHere, lang)}</Text>
+        <Text style={{ ...hs(16), flex: 1, color: C.ink }}>{pick(L.startHere, lang)}</Text>
         <Icon name="chevron" size={16} color={C.muted} />
-      </Pressable>
+      </InkPressable>
     );
   }
   const btn = (label: string, primary: boolean, onPress: () => void) => (
-    <Pressable onPress={onPress} accessibilityRole="button"
+    <InkPressable onPress={onPress} accessibilityRole="button"
       style={({ pressed }) => ({ flex: 1, minHeight: 46, paddingHorizontal: 8, paddingVertical: 6, borderRadius: 23, alignItems: 'center', justifyContent: 'center', backgroundColor: primary ? C.accent : C.bg, borderWidth: primary ? 0 : 1, borderColor: C.borderStrong, opacity: pressed ? 0.85 : 1 })}>
-      <Text style={{ fontSize: fs(15), fontWeight: '700', textAlign: 'center', color: primary ? C.onAccent : C.ink }}>{label}</Text>
-    </Pressable>
+      <Text style={{ ...hs(15), textAlign: 'center', color: primary ? C.onAccent : C.ink }}>{label}</Text>
+    </InkPressable>
   );
   return (
-    <View style={{ padding: 16, gap: 12, borderRadius: 18, backgroundColor: C.accentTint }}>
+    <InkView style={{ padding: 16, gap: 12, borderRadius: 18, backgroundColor: C.accentTint }}>
       <View style={{ gap: 2 }}>
         <Text style={[T.section, { color: C.accent }]}>{pick(L.last, lang)}</Text>
-        <Text style={{ fontSize: fs(20), fontWeight: '700', color: C.ink }}>{surahName(last.s, lang)}</Text>
+        <Text style={{ ...hs(20), color: C.ink }}>{surahName(last.s, lang)}</Text>
         <Text style={T.muted}>{pick(L.lastSub, lang).replace('{a}', d(last.a, lang)).replace('{p}', d(last.p, lang)).replace('{j}', d(juzOf(last.s, last.a), lang))}</Text>
       </View>
       <View style={{ flexDirection: 'row', gap: 10 }}>
         {btn(pick(L.mushaf, lang), true, () => router.push({ pathname: '/mushaf', params: { p: String(last.p) } }))}
         {btn(pick(L.meal, lang), false, () => router.push({ pathname: '/kuran/[sure]', params: { sure: String(last.s), a: String(last.a) } }))}
       </View>
-    </View>
+    </InkView>
   );
 }
 
@@ -107,27 +108,25 @@ function Marks({ items, onRemove }: { items: Bookmark[]; onRemove: (id: string) 
       {items.map((b) => {
         const pct = Math.round(quranProgress(b.surah, b.ayah) * 100);
         return (
-          <Pressable key={b.id} onPress={() => router.push({ pathname: '/kuran/[sure]', params: { sure: String(b.surah), b: b.id, a: String(b.ayah) } })}
+          <InkPressable key={b.id} onPress={() => router.push({ pathname: '/kuran/[sure]', params: { sure: String(b.surah), b: b.id, a: String(b.ayah) } })}
             accessibilityRole="button" accessibilityLabel={`${b.name}, ${surahName(b.surah, lang)} ${b.ayah}`}
             style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, borderRadius: 16, backgroundColor: b.hatim ? C.greenTint : C.surface, opacity: pressed ? 0.8 : 1 })}>
             <Icon name="bookmark" size={20} color={b.hatim ? C.greenText : C.accent} />
             <View style={{ flex: 1, gap: 4 }}>
-              <Text style={{ fontSize: fs(15), fontWeight: '700', color: C.ink }}>{b.name}</Text>
+              <Text style={{ ...hs(15), color: C.ink }}>{b.name}</Text>
               <Text style={T.small}>{surahName(b.surah, lang)} · {pick(L.ayah, lang).replace('{n}', d(b.ayah, lang))} · {pageText(pageOf(b.surah, b.ayah), lang)}{b.hatim ? ` · ${pick(L.done, lang).replace('{p}', percent(pct, lang))}` : ''}</Text>
               {b.hatim && (
-                <View style={{ height: 4, borderRadius: 2, backgroundColor: C.border, overflow: 'hidden' }}>
-                  <View style={{ width: `${Math.max(1, pct)}%`, height: 4, backgroundColor: C.greenText }} />
-                </View>
+                <InkBar value={pct / 100} height={10} color={C.greenText} />
               )}
             </View>
-            <Text style={{ fontSize: fs(13), fontWeight: '700', color: b.hatim ? C.greenText : C.accent }}>{pick(L.go, lang)}</Text>
+            <Text style={{ ...hs(14), color: b.hatim ? C.greenText : C.accent }}>{pick(L.go, lang)}</Text>
             {!b.hatim && (
               <Pressable onPress={() => confirm(t, pick(L.remove, lang).replace('{n}', b.name), { yes: t('common.delete'), danger: true, onYes: () => onRemove(b.id) })}
                 accessibilityRole="button" accessibilityLabel={`${t('common.delete')}: ${b.name}`} style={{ width: 44, height: 44, margin: -8, alignItems: 'center', justifyContent: 'center' }}>
                 <Icon name="trash" size={18} color={C.muted} />
               </Pressable>
             )}
-          </Pressable>
+          </InkPressable>
         );
       })}
       <Text style={T.small}>{pick(L.hint, lang)}</Text>
@@ -139,7 +138,7 @@ function LinkRow({ icon, label, onPress }: { icon: 'bookmark' | 'text' | 'settin
   return (
     <Pressable onPress={onPress} accessibilityRole="button" style={({ pressed }) => ({ minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 8, opacity: pressed ? 0.7 : 1 })}>
       <Icon name={icon} size={18} color={C.accent} />
-      <Text style={{ flex: 1, fontSize: fs(15), fontWeight: '700', color: C.accent }}>{label}</Text>
+      <Text style={{ ...hs(15), flex: 1, color: C.accent }}>{label}</Text>
       <Icon name="chevron" size={16} color={C.muted} />
     </Pressable>
   );
@@ -167,12 +166,12 @@ export default function QuranList({ back = false }: { back?: boolean } = {}) {
   const header = (
     <View style={{ gap: 12, paddingBottom: 8 }}>
       {target && (
-        <Pressable onPress={() => openTarget(target)} accessibilityRole="button"
+        <InkPressable onPress={() => openTarget(target)} accessibilityRole="button"
           style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 10, padding: 14, borderRadius: 16, backgroundColor: C.accent, opacity: pressed ? 0.85 : 1 })}>
           <Icon name="book" size={18} color={C.onAccent} />
-          <Text style={{ flex: 1, fontSize: fs(15), fontWeight: '700', color: C.onAccent }}>{targetLabel}</Text>
+          <Text style={{ ...hs(15), flex: 1, color: C.onAccent }}>{targetLabel}</Text>
           <Icon name="chevron" size={16} color={C.onAccent} />
-        </Pressable>
+        </InkPressable>
       )}
       {!q && <ContinueCard lang={lang} />}
       {!q && (
@@ -194,7 +193,7 @@ export default function QuranList({ back = false }: { back?: boolean } = {}) {
   const juzRows = JUZ_STARTS.map(([s, a], i) => ({ j: i + 1, s, a, p: juzStartPage(i + 1) }));
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: C.bg }} edges={['top', 'left', 'right']}>
+    <SafeAreaView style={{ flex: 1 }} edges={['top', 'left', 'right']}>
       <View style={{ paddingHorizontal: 16, gap: 10, paddingBottom: 8 }}>
         <Header back={back} title={t('quran.title')} right={(
           <Pressable onPress={() => router.push('/kuran-ayarlar')} accessibilityRole="button" accessibilityLabel={pick(L.settings, lang)} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
@@ -211,15 +210,14 @@ export default function QuranList({ back = false }: { back?: boolean } = {}) {
           ListHeaderComponent={header}
           renderItem={({ item: r }) => (
             <Pressable onPress={() => router.push({ pathname: '/mushaf', params: { p: String(r.p) } })} accessibilityRole="button"
-              style={{ minHeight: 60, flexDirection: 'row', alignItems: 'center', gap: 12, borderBottomWidth: 1, borderBottomColor: C.border }}>
-              <View style={{ width: 36, height: 36, borderRadius: 18, borderWidth: 1.5, borderColor: C.route, alignItems: 'center', justifyContent: 'center' }}>
-                <Text style={{ fontSize: fs(12), fontWeight: '700', color: C.accent }}>{d(r.j, lang)}</Text>
-              </View>
+              style={{ minHeight: 60, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+              <Medal label={d(r.j, lang)} size={44} />
               <View style={{ flex: 1 }}>
-                <Text style={{ fontSize: fs(15), fontWeight: '600', color: C.ink }}>{pick(L.juzRow, lang).replace('{j}', d(r.j, lang))}</Text>
+                <Text style={{ ...hs(15), color: C.ink }}>{pick(L.juzRow, lang).replace('{j}', d(r.j, lang))}</Text>
                 <Text style={T.small}>{pick(L.juzFrom, lang).replace('{s}', surahName(r.s, lang)).replace('{a}', d(r.a, lang)).replace('{p}', d(r.p, lang))}</Text>
               </View>
               <Icon name="chevron" size={16} color={C.muted} />
+              <InkLine at="bottom" />
             </Pressable>
           )}
         />
@@ -233,15 +231,14 @@ export default function QuranList({ back = false }: { back?: boolean } = {}) {
           keyboardShouldPersistTaps="handled"
           renderItem={({ item: n }) => (
             <Pressable onPress={() => router.push({ pathname: '/kuran/[sure]', params: { sure: String(n) } })} accessibilityRole="button"
-              style={{ minHeight: 60, paddingVertical: 6, flexDirection: 'row', alignItems: 'center', gap: 12, borderBottomWidth: 1, borderBottomColor: C.border }}>
-              <View style={{ minWidth: 36, height: 36, borderRadius: 18, borderWidth: 1.5, borderColor: C.route, alignItems: 'center', justifyContent: 'center' }}>
-                <Text style={{ fontSize: fs(12), fontWeight: '700', color: C.accent }}>{d(n, lang)}</Text>
-              </View>
+              style={{ minHeight: 60, paddingVertical: 6, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+              <Medal label={d(n, lang)} size={44} />
               <View style={{ flex: 1 }}>
-                <Text style={{ fontSize: fs(16), fontWeight: '600', color: C.ink }}>{surahName(n, lang)}</Text>
+                <Text style={{ ...hs(16), color: C.ink }}>{surahName(n, lang)}</Text>
                 <Text style={T.small}>{pick(isMedinan(n) ? REV.medinan : REV.meccan, lang)} · {pick(L.ayahs, lang).replace('{n}', d(AYAH_COUNTS[n - 1], lang))} · {pageText(pageOf(n, 1), lang)}</Text>
               </View>
               {lang !== 'ar' && <Text style={{ fontSize: fsAr(20), color: C.ink }}>{SURAH_AR[n - 1]}</Text>}
+              <InkLine at="bottom" />
             </Pressable>
           )}
           ListFooterComponent={showTab === 'surah' ? <Text style={[T.small, { marginTop: 12 }]}>{t('quran.source')}</Text> : undefined}

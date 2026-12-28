@@ -1,9 +1,10 @@
 // Kurban Bayramı teşrik günlerinde (Arefe sabahı – bayramın 4. günü ikindisi, 23 vakit) farzlardan sonra getirilen tekbir.
 import { Text, View } from 'react-native';
 
+import { InkView } from './ink';
 import { Icon } from '@/components/Icon';
 import { textDir } from '@/components/ui';
-import { C, fsAr, fs } from '@/constants/theme';
+import { C, fs, fsAr, hs } from '@/constants/theme';
 import { pick } from '@/i18n';
 import type { Lang } from '@/i18n/strings';
 import { isTesrik } from '@/services/adhanPlan';
@@ -24,14 +25,14 @@ export function tesrikActive(today: Record<PrayerKey, Date>, now: Date, next: { 
 
 export function TesrikNote({ lang }: { lang: Lang }) {
   return (
-    <View accessible style={{ gap: 6, paddingVertical: 12, paddingHorizontal: 14, borderRadius: 16, backgroundColor: C.greenTint }}>
+    <InkView accessible style={{ gap: 6, paddingVertical: 12, paddingHorizontal: 14, borderRadius: 16, backgroundColor: C.greenTint }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
         <Icon name="beads" size={18} color={C.greenText} />
-        <Text style={{ flex: 1, fontSize: fs(14.5), fontWeight: '700', color: C.ink }}>{pick(TXT.title, lang)}</Text>
+        <Text style={{ ...hs(15), flex: 1, color: C.ink }}>{pick(TXT.title, lang)}</Text>
       </View>
       <Text style={{ fontSize: fs(12.5), color: C.muted }}>{pick(TXT.sub, lang)}</Text>
       <Text style={{ fontSize: fsAr(19), color: C.ink, lineHeight: fsAr(32), ...textDir(true) }}>{ARABIC}</Text>
       {lang !== 'ar' && <Text style={{ fontSize: fs(13.5), color: C.ink, lineHeight: fs(19) }}>{pick(TXT.latin, lang)}</Text>}
-    </View>
+    </InkView>
   );
 }

@@ -3,13 +3,14 @@
 import { router } from 'expo-router';
 import { Pressable, Text, View } from 'react-native';
 
-import { C, fs, fsAr } from '@/constants/theme';
+import { C, fs, fsAr, hs } from '@/constants/theme';
 import { allTextDuas } from '@/data/duas';
 import { refText } from '@/data/refs';
 import { pick, useI18n } from '@/i18n';
 import { reading } from '@/i18n/reading';
 import { dailyIndex } from '@/services/daily';
 import { shareText } from '@/services/share';
+import { InkView } from './ink';
 import { IconBtn, T } from './ui';
 
 type Lang = 'tr' | 'en' | 'ar';
@@ -32,10 +33,10 @@ export function DailyDuaCard({ now, lg }: { now: Date; lg: Lang }) {
   const latin = reading(d.tr, lg);
   const share = () => shareText(t, [d.ar, latin, mean, `(${source})`].filter(Boolean).join('\n\n'));
   return (
-    <View style={{ borderWidth: 1, borderColor: C.border, borderRadius: 18, padding: 14, gap: 8 }}>
+    <InkView style={{ borderWidth: 1, borderColor: C.border, borderRadius: 18, padding: 14, gap: 8 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
         <View style={{ flex: 1, gap: 1 }}>
-          <Text style={{ fontSize: fs(15), fontWeight: '700', color: C.ink }} accessibilityRole="header">{pick(L.title, lg)}</Text>
+          <Text style={{ ...hs(15.5), color: C.ink }} accessibilityRole="header">{pick(L.title, lg)}</Text>
           {when ? <Text style={{ fontSize: fs(12.5), fontWeight: '600', color: C.accent }}>{when}</Text> : null}
         </View>
         <IconBtn name="share" label={pick(L.share, lg)} onPress={share} />
@@ -48,9 +49,9 @@ export function DailyDuaCard({ now, lg }: { now: Date; lg: Lang }) {
         <View style={{ flex: 1 }} />
         <Pressable onPress={() => router.push({ pathname: '/dua/[kategori]', params: { kategori: cat } })} accessibilityRole="button" hitSlop={8}
           style={({ pressed }) => ({ minHeight: 44, justifyContent: 'center', opacity: pressed ? 0.7 : 1 })}>
-          <Text style={{ fontSize: fs(13.5), fontWeight: '700', color: C.accent }}>{pick(L.more, lg)} ›</Text>
+          <Text style={{ ...hs(14), color: C.accent }}>{pick(L.more, lg)} ›</Text>
         </Pressable>
       </View>
-    </View>
+    </InkView>
   );
 }

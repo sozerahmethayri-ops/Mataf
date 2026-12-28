@@ -4,10 +4,11 @@ import { router } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { ScrollView, Text, View } from 'react-native';
 
+import { InkView } from './ink';
 import { Icon, type IconName } from '@/components/Icon';
 import type { PlainArea, PlainPin } from '@/components/PlainMap';
 import { IconBtn, ToggleRow } from '@/components/ui';
-import { C, fs, shadow } from '@/constants/theme';
+import { C, hs, shadow } from '@/constants/theme';
 import { ARAFAT_AREA, HAC_PLACES, HARAM_BOUNDARY, MINA_AREA, NAMIRA_MOSQUE, type LL2 } from '@/data/osm/hacSites';
 import { SERVICES } from '@/data/services';
 import { toLatLng, type City } from '@/data/sites';
@@ -140,20 +141,20 @@ export function LayersPanel({ layers, onChange, available, notes, width, maxHeig
 }) {
   const { t, lang } = useI18n();
   return (
-    <View style={[{ width, maxHeight, borderRadius: 18, backgroundColor: C.bg }, shadow]}>
+    <InkView style={[{ width, maxHeight, borderRadius: 18, backgroundColor: C.bg }, shadow]}>
       <View style={{ flexDirection: 'row', alignItems: 'center', paddingStart: 14, paddingEnd: 4, paddingTop: 4 }}>
-        <Text style={{ flex: 1, fontSize: fs(15), fontWeight: '800', color: C.ink }}>{pick(L.title, lang)}</Text>
+        <Text style={{ ...hs(16), flex: 1, color: C.ink }}>{pick(L.title, lang)}</Text>
         <IconBtn name="close" label={t('common.close')} tint={C.bg} color={C.muted} onPress={onClose} />
       </View>
       <ScrollView contentContainerStyle={{ paddingHorizontal: 12, paddingBottom: 12, gap: 4 }}>
         {available.map((x) => (
           <ToggleRow key={x.id} title={pick(x.label, lang)} sub={notes[x.id]} value={layers[x.id]} onChange={(v) => onChange({ ...layers, [x.id]: v })} left={(
-            <View style={{ width: 30, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center', backgroundColor: `${x.color}22` }}>
+            <InkView style={{ width: 30, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center', backgroundColor: `${x.color}22` }}>
               <Icon name={x.icon} size={16} color={x.color} />
-            </View>
+            </InkView>
           )} />
         ))}
       </ScrollView>
-    </View>
+    </InkView>
   );
 }

@@ -2,7 +2,7 @@
   "expo": {
     "name": "MATAF",
     "slug": "mataf",
-    "version": "0.28.0",
+    "version": "0.29.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "mataf",
@@ -34,7 +34,7 @@
         "RECEIVE_BOOT_COMPLETED",
         "VIBRATE"
       ],
-      "versionCode": 41
+      "versionCode": 42
     },
     "web": {
       "output": "single",
@@ -45,7 +45,7 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#FBF7F1",
+          "backgroundColor": "#F8EDD7",
           "image": "./assets/images/splash-icon.png",
           "imageWidth": 200
         }
@@ -86,7 +86,7 @@
         "expo-notifications",
         {
           "icon": "./assets/images/notification-icon.png",
-          "color": "#C2410C",
+          "color": "#9A3B26",
           "sounds": [
             "./assets/sounds/zil.wav",
             "./assets/sounds/can_sesi.wav",

@@ -1,9 +1,10 @@
 // Resimli sahnenin kara katmanı (400 × 360 birimlik çizim; zemin çizgisi y = 283, altı meydan):
 // uzak dağlar, şehir silueti ve meydan. Renkler gün saatine göre ScenePalette'ten gelir; gece pencereler,
-// kemerler ve minare şerefeleri yanar.
-import { Circle, Ellipse, G, Line, Path, Polygon, Rect } from 'react-native-svg';
+// kemerler ve minare şerefeleri yanar. Şekillerin kenarı titrek mürekkep teliyle çizilir (0.29.0).
+import { Circle, Ellipse, G, Line, Path as SvgPath, type PathProps } from 'react-native-svg';
 
 import { mix } from '@/constants/theme';
+import { roughPath } from '@/services/ink';
 import type { SceneKind, ScenePalette } from '@/services/skyScene';
 
 export const VBW = 400;
@@ -13,12 +14,28 @@ export const GROUND = 283;
 const GOLD = '#D4AF37';
 const LAMP = '#FFD98A';
 
+// ── Kalem: aşağıdaki Path, Rect ve Polygon düz şekli elle çizilmiş kenarıyla verir; `ink={false}` çizgisiz bırakır ──
+const INK = { stroke: '#2A1C10', strokeWidth: 0.75, strokeOpacity: 0.6, strokeLinejoin: 'round', strokeLinecap: 'round' } as const;
+const cache = new Map<string, string>();
+/** Yolun elle çizilmiş hâli; şekiller sabit olduğu için bir kez hesaplanır */
+export function penned(d: string) {
+  let r = cache.get(d);
+  if (r === undefined) { r = roughPath(d, 0.5, 1 + (d.length % 89)); cache.set(d, r); }
+  return r;
+}
+type Shape = { fill: string; opacity?: number; ink?: boolean };
+function Path({ d, ink = true, ...rest }: Omit<PathProps, 'd'> & { d: string; ink?: boolean }) {
+  return <SvgPath d={penned(d)} {...(ink ? INK : null)} {...rest} />;
+}
+const Rect = ({ x, y, width, height, ...rest }: Shape & { x: number; y: number; width: number; height: number }) => <Path d={`M${x} ${y}h${width}v${height}h${-width}Z`} {...rest} />;
+const Polygon = ({ points, ...rest }: Shape & { points: string }) => <Path d={`M${points.split(' ').join('L')}Z`} {...rest} />;
+
 /** Gece yapı rengini karart (gündüz rengi korunur). */
 const nightOf = (p: ScenePalette, c: string, k = 0.85) => mix(c, p.shade, p.dark * k);
 
 /** Yukarı bakan hilal (minare ve kule alemi). */
 function Crescent({ x, y, r, fill }: { x: number; y: number; r: number; fill: string }) {
-  return <Path d={`M${x - r} ${y} A${r} ${r} 0 0 0 ${x + r} ${y} A${r * 0.78} ${r * 0.78} 0 0 1 ${x - r} ${y} Z`} fill={fill} />;
+  return <SvgPath d={`M${x - r} ${y} A${r} ${r} 0 0 0 ${x + r} ${y} A${r * 0.78} ${r * 0.78} 0 0 1 ${x - r} ${y} Z`} fill={fill} />;
 }
 
 /** Kemer dizisi: gündüz gölge, gece sıcak ışık. */
@@ -38,7 +55,7 @@ function Windows({ x0, x1, y0, y1, dx, dy, p, seed = 1 }: { x0: number; x1: numb
     k = (k * 9301 + 49297) % 233280;
     if (k / 233280 < 0.62) out.push(`M${x} ${y}h1.6v1.4h-1.6Z`);
   }
-  return <Path d={out.join('')} fill={LAMP} opacity={p.lights * 0.85} />;
+  return <SvgPath d={out.join('')} fill={LAMP} opacity={p.lights * 0.85} />;
 }
 
 /** İnce minare: gövde, şerefeler, külah ya da küçük kubbe, alem. */

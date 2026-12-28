@@ -2,12 +2,13 @@ import { useMemo } from 'react';
 import { Text, View } from 'react-native';
 import Svg, { Ellipse } from 'react-native-svg';
 
-import { C, fs } from '@/constants/theme';
+import { C, fs, isDark } from '@/constants/theme';
 import type { ML, Pt } from '@/data/sites';
 import { pick, useI18n } from '@/i18n';
 import { keepInside, placeLabels, textWidth, type Box } from '@/scene/layout';
 import { buildTawafView } from '@/scene/tawafScene';
 import type { ZoneId } from '@/services/tawaf';
+import { GoldEdges } from './ink';
 import { Prims } from './SvgPrims';
 
 const LABELS: { id: string; text: ML; tone?: 'green' | 'gold' }[] = [
@@ -31,9 +32,10 @@ export function TawafScene({
 }) {
   const { lang } = useI18n();
   const userR = user ? Math.hypot(user[0], user[1]) : radius;
+  const dark = isDark();
   const view = useMemo(
-    () => buildTawafView({ width, height, viewerBearing, radius: Math.max(radius, userR), progress, userR: radius, zone }),
-    [width, height, viewerBearing, radius, userR, progress, zone],
+    () => buildTawafView({ width, height, viewerBearing, radius: Math.max(radius, userR), progress, userR: radius, zone, dark }),
+    [width, height, viewerBearing, radius, userR, progress, zone, dark],
   );
   const { cam } = view;
   // Üst katta ve dış halkada (60 m'den uzak) kullanıcı sahnenin dışına düşer: nokta aynı yönde, kenarda durur
@@ -52,7 +54,7 @@ export function TawafScene({
 
   return (
     // direction: Android sağdan sola düzende `left`i çevirir; etiketler ve konum noktası çizimin ters tarafına düşüyordu
-    <View style={{ width, height, overflow: 'hidden', backgroundColor: C.mapGround, direction: 'ltr' }} accessibilityLabel={pick(VIEW, lang)}>
+    <View accessible style={{ width, height, overflow: 'hidden', backgroundColor: C.mapGround, direction: 'ltr' }} accessibilityLabel={pick(VIEW, lang)}>
       <Svg width={width} height={height}>
         <Prims prims={view.prims} />
         {u && acc ? (
@@ -75,6 +77,7 @@ export function TawafScene({
           <View style={{ width: 16, height: 16, borderRadius: 8, backgroundColor: demo ? '#7A8396' : C.user, borderWidth: 3, borderColor: '#FFFFFF' }} />
         </View>
       )}
+      <GoldEdges />
     </View>
   );
 }

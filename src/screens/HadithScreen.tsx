@@ -4,8 +4,9 @@ import { Pressable, Text, View } from 'react-native';
 
 import { DuaBlock } from '@/components/DuaBlock';
 import { Icon } from '@/components/Icon';
+import { InkPressable } from '@/components/ink';
 import { Card, Header, IconBtn, ListRow, Screen, SearchBox, SectionTitle, T } from '@/components/ui';
-import { C, fs, fsAr } from '@/constants/theme';
+import { C, fs, fsAr, hs } from '@/constants/theme';
 import { BUKHARI_BOOKS } from '@/data/bukhari';
 import { DUA_LIB, allTextDuas } from '@/data/duas';
 import { refText } from '@/data/refs';
@@ -49,7 +50,7 @@ export default function HadithDua({ back = false }: { back?: boolean }) {
       <Header back={back} title={t('hadith.title')} />
       <Card>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-          <Text style={{ flex: 1, fontSize: fs(14), fontWeight: '700', color: C.accent }} accessibilityRole="header">{t('hadith.daily')}</Text>
+          <Text style={{ ...hs(15), flex: 1, color: C.accent }} accessibilityRole="header">{t('hadith.daily')}</Text>
           <IconBtn name="share" label={t('common.share')} onPress={() => shareText(t, [h.ar, meaning, `(${source})`].filter(Boolean).join('\n\n'))} />
         </View>
         <Text style={[T.arabic, { fontSize: fsAr(26), lineHeight: fsAr(44) }]}>{h.ar}</Text>
@@ -64,13 +65,13 @@ export default function HadithDua({ back = false }: { back?: boolean }) {
       ) : (
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
           {DUA_LIB.map((c) => (
-            <Pressable key={c.id} onPress={() => router.push({ pathname: '/dua/[kategori]', params: { kategori: c.id } })} accessibilityRole="button"
+            <InkPressable key={c.id} onPress={() => router.push({ pathname: '/dua/[kategori]', params: { kategori: c.id } })} accessibilityRole="button"
               accessibilityLabel={`${pick(c.title, lang)}, ${count(c.items.length, 'dua', lang)}`}
               style={({ pressed }) => ({ width: tile, minHeight: 88, borderRadius: 16, backgroundColor: c.id === 'tavaf' ? C.accentTint : C.surface, alignItems: 'center', justifyContent: 'center', padding: 8, gap: 6, opacity: pressed ? 0.7 : 1 })}>
               <Icon name={c.icon} size={20} color={C.accent} />
-              <Text style={{ fontSize: fs(12.5), fontWeight: '600', textAlign: 'center', color: C.ink }}>{pick(c.title, lang)}</Text>
+              <Text style={{ ...hs(13.5), textAlign: 'center', color: C.ink }}>{pick(c.title, lang)}</Text>
               <Text style={{ fontSize: fs(12), color: C.muted }}>{c.items.length}</Text>
-            </Pressable>
+            </InkPressable>
           ))}
         </View>
       )}
@@ -81,7 +82,7 @@ export default function HadithDua({ back = false }: { back?: boolean }) {
       ))}
       {!showAll && (
         <Pressable onPress={() => setShowAll(true)} accessibilityRole="button" style={{ minHeight: 44, justifyContent: 'center' }}>
-          <Text style={{ color: C.accent, fontSize: fs(15), fontWeight: '700' }}>{pick(L.all, lang).replace('{n}', String(BUKHARI_BOOKS.length))}</Text>
+          <Text style={{ ...hs(15), color: C.accent }}>{pick(L.all, lang).replace('{n}', String(BUKHARI_BOOKS.length))}</Text>
         </Pressable>
       )}
       <Text style={T.small}>{pick(L.note, lang)}</Text>

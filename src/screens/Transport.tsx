@@ -12,8 +12,9 @@ import { Icon, type IconName } from '@/components/Icon';
 import { NeedLocation } from '@/components/NeedLocation';
 import { TransportMap } from '@/components/TransportMap';
 import type { MapSeg } from '@/components/TransportMap.types';
+import { GoldEdges, InkLine, InkPressable, InkView } from '@/components/ink';
 import { Btn, Card, IconBtn, SearchBox, Segmented, T, a11y } from '@/components/ui';
-import { C, R, fs } from '@/constants/theme';
+import { C, R, fs, hs } from '@/constants/theme';
 import istanbulRail from '@/data/istanbulRail.json';
 import makkahBus from '@/data/makkahBus.json';
 import { ANCHORS } from '@/data/sites';
@@ -285,9 +286,9 @@ export default function TransportScreen({ back = false }: { back?: boolean } = {
   const hereCard = (compact: boolean) => (!here ? <NeedLocation denied={denied} why={l('why')} /> : (
     <Card style={{ gap: 8 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-        <View style={{ width: 34, height: 34, borderRadius: 17, backgroundColor: C.userTint, alignItems: 'center', justifyContent: 'center' }}>
+        <InkView style={{ width: 34, height: 34, borderRadius: 17, backgroundColor: C.userTint, alignItems: 'center', justifyContent: 'center' }}>
           <Icon name="locate" color={C.user} />
-        </View>
+        </InkView>
         <View style={{ flex: 1 }}>
           <Text style={T.section}>{l('here')}</Text>
           <Text style={T.body}>{address || coords(here)}</Text>
@@ -307,15 +308,16 @@ export default function TransportScreen({ back = false }: { back?: boolean } = {
   };
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: C.bg }} edges={['top', 'left', 'right']}>
+    <SafeAreaView style={{ flex: 1 }} edges={['top', 'left', 'right']}>
       <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingVertical: 8, gap: 12 }}>
         {back ? <IconBtn name="back" label={t('common.back')} onPress={goBack} /> : null}
         <Text style={[T.h1, { flex: 1 }]} accessibilityRole="header">{l('title')}</Text>
         <IconBtn name="settings" label={t('settings.title')} color={C.accent} onPress={() => router.push('/ayarlar')} />
       </View>
-      <View style={{ height: Math.round(height * 0.36), borderTopWidth: 1, borderBottomWidth: 1, borderColor: C.border }}>
+      <View style={{ height: Math.round(height * 0.36) }}>
         <TransportMap user={here} dest={dest} segments={segments} onLongPress={pickPoint}
           fitKey={`${dest?.id ?? ''}|${mode}|${sel}|${segments.length}|${here ? 1 : 0}`} />
+        <GoldEdges />
       </View>
 
       <ScrollView contentContainerStyle={{ padding: 16, gap: 14, paddingBottom: 40 }} keyboardShouldPersistTaps="handled">
@@ -329,24 +331,25 @@ export default function TransportScreen({ back = false }: { back?: boolean } = {
             {q3 && results ? (
               results.length ? results.map((p) => (
                 <Pressable key={p.id} onPress={() => choose(p)} accessibilityRole="button"
-                  style={({ pressed }) => ({ flexDirection: 'row', gap: 10, alignItems: 'center', minHeight: 48, paddingVertical: 10, borderBottomWidth: 1, borderColor: C.border, opacity: pressed ? 0.7 : 1 })}>
+                  style={({ pressed }) => ({ flexDirection: 'row', gap: 10, alignItems: 'center', minHeight: 48, paddingVertical: 10, opacity: pressed ? 0.7 : 1 })}>
                   <Icon name="pin" color={C.accent} />
                   <View style={{ flex: 1 }}>
                     <Text style={[T.body, { fontWeight: '600' }]} numberOfLines={1}>{p.name}</Text>
                     {p.sub ? <Text style={T.small} numberOfLines={1}>{p.sub}</Text> : null}
                   </View>
                   {here && <Text style={T.small}>{distance(meters(here, p), lg)}</Text>}
+                  <InkLine at="bottom" />
                 </Pressable>
               )) : <Text style={T.muted}>{searchErr ? l('searchErr') : l('noResult')}</Text>
             ) : (
               <>
                 <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
                   {quick.map((q) => (
-                    <Pressable key={q.label} onPress={q.onPress} accessibilityRole="button"
+                    <InkPressable key={q.label} onPress={q.onPress} accessibilityRole="button"
                       style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 14, paddingVertical: 6, minHeight: 44, borderRadius: 22, backgroundColor: C.surface, opacity: pressed ? 0.7 : 1 })}>
                       <Icon name={q.icon} color={C.accent} size={17} />
-                      <Text style={{ flexShrink: 1, color: C.ink, fontWeight: '600', fontSize: fs(14.5) }}>{q.label}</Text>
-                    </Pressable>
+                      <Text style={{ ...hs(14.5), flexShrink: 1, color: C.ink }}>{q.label}</Text>
+                    </InkPressable>
                   ))}
                 </View>
                 {recent.items.length > 0 && (
@@ -354,7 +357,7 @@ export default function TransportScreen({ back = false }: { back?: boolean } = {
                     <View style={{ flexDirection: 'row', alignItems: 'center' }}>
                       <Text style={[T.section, { flex: 1 }]}>{l('recent')}</Text>
                       <Pressable onPress={() => setRecent({ items: [] })} accessibilityRole="button" style={{ minHeight: 44, paddingHorizontal: 8, justifyContent: 'center' }}>
-                        <Text style={{ fontSize: fs(13), fontWeight: '700', color: C.accent }}>{t('common.clear')}</Text>
+                        <Text style={{ ...hs(14), color: C.accent }}>{t('common.clear')}</Text>
                       </Pressable>
                     </View>
                     {recent.items.map((p) => (
@@ -376,7 +379,7 @@ export default function TransportScreen({ back = false }: { back?: boolean } = {
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
                 <Icon name="flag" color={C.accent} />
                 <View style={{ flex: 1 }}>
-                  <Text style={[T.h3]} numberOfLines={2}>{dest.name}</Text>
+                  <Text style={T.h3}>{dest.name}</Text>
                   {dest.sub ? <Text style={T.small} numberOfLines={2}>{dest.sub}</Text> : null}
                 </View>
                 <IconBtn name="close" label={l('change')} onPress={() => { setDest(null); setFrom(null); }} />
@@ -469,7 +472,7 @@ function Retry({ text, onPress }: { text: string; onPress: () => void }) {
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
       <Text style={[T.muted, { flex: 1 }]}>{text}</Text>
       <Pressable onPress={onPress} accessibilityRole="button" style={{ minHeight: 44, paddingHorizontal: 8, justifyContent: 'center' }}>
-        <Text style={{ fontSize: fs(14), fontWeight: '700', color: C.accent }}>{t('common.retry')}</Text>
+        <Text style={{ ...hs(14), color: C.accent }}>{t('common.retry')}</Text>
       </Pressable>
     </View>
   );
@@ -478,10 +481,10 @@ function Retry({ text, onPress }: { text: string; onPress: () => void }) {
 function Badge({ kind, label, color, textColor }: { kind: LegKind; label: string; color?: string; textColor?: string }) {
   const bg = color ?? KIND[kind].color;
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 8, minHeight: 26, borderRadius: 8, backgroundColor: bg }}>
+    <InkView style={{ flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 8, minHeight: 26, borderRadius: 8, backgroundColor: bg }}>
       <Icon name={KIND[kind].icon} color={textColor ?? '#FFFFFF'} size={14} />
       {label ? <Text style={{ color: textColor ?? '#FFFFFF', fontWeight: '700', fontSize: fs(13) }}>{label}</Text> : null}
-    </View>
+    </InkView>
   );
 }
 
@@ -489,7 +492,7 @@ function ItinCard({ it, lang, active, onPress, l, names }: { it: Itinerary; lang
   // MOTIS, koordinatla verilen başlangıç ve hedefi "START" / "END" diye adlandırır
   const nm = (n: string) => names[n] ?? n;
   return (
-    <Pressable onPress={onPress} {...a11y('button', { selected: active })}
+    <InkPressable onPress={onPress} {...a11y('button', { selected: active })}
       style={{ borderWidth: active ? 2 : 1, borderColor: active ? C.accent : C.border, borderRadius: R.lg, padding: 12, gap: 10, backgroundColor: C.bg }}>
       <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 8 }}>
         <Text style={{ fontSize: fs(20), fontWeight: '800', color: C.ink }}>{it.approx ? '≈\u00a0' : ''}{duration(it.minutes, lang)}</Text>
@@ -506,7 +509,8 @@ function ItinCard({ it, lang, active, onPress, l, names }: { it: Itinerary; lang
         ))}
       </View>
       {active && (
-        <View style={{ gap: 8, borderTopWidth: 1, borderColor: C.border, paddingTop: 8 }}>
+        <View style={{ gap: 8, paddingTop: 8 }}>
+          <InkLine at="top" />
           {it.legs.map((g, i) => {
             const next = it.legs.slice(i + 1).find((x) => x.kind !== 'walk');
             const isEnd = g.to.name === 'END' || !g.to.name;
@@ -534,6 +538,6 @@ function ItinCard({ it, lang, active, onPress, l, names }: { it: Itinerary; lang
           })}
         </View>
       )}
-    </Pressable>
+    </InkPressable>
   );
 }

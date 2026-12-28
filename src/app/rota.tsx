@@ -13,6 +13,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Icon, type IconName } from '@/components/Icon';
 import { NeedLocation } from '@/components/NeedLocation';
 import { OnlineMap } from '@/components/OnlineMap';
+import { InkView } from '@/components/ink';
 import { Btn, Header, IconBtn, Screen, T } from '@/components/ui';
 import { C, fs, shadow } from '@/constants/theme';
 import { sideName, type ML } from '@/data/sites';
@@ -176,9 +177,9 @@ function Guide({ dest, destName, mode, itin, byCar, other }: {
   const under = { color: C.onInk, opacity: 0.9, fontSize: fs(15), fontWeight: '600' } as const;
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: C.bg }} edges={['top', 'left', 'right', 'bottom']}>
+    <SafeAreaView style={{ flex: 1 }} edges={['top', 'left', 'right', 'bottom']}>
       {/* Üstte sıradaki talimat */}
-      <View accessibilityLiveRegion="polite" style={[{ margin: 12, marginBottom: 8, padding: 12, borderRadius: 20, backgroundColor: C.ink, flexDirection: 'row', alignItems: 'center', gap: 12 }, shadow]}>
+      <InkView accessibilityLiveRegion="polite" style={[{ margin: 12, marginBottom: 8, padding: 12, borderRadius: 20, backgroundColor: C.ink, flexDirection: 'row', alignItems: 'center', gap: 12 }, shadow]}>
         <IconBtn name="back" label={pick(L.end, lang)} tint="rgba(127,127,127,0.25)" color={C.onInk} onPress={goBack} />
         {leg ? (
           <View style={{ flex: 1 }}>
@@ -194,9 +195,9 @@ function Guide({ dest, destName, mode, itin, byCar, other }: {
           </View>
         ) : (
           <>
-            <View style={{ width: 52, height: 52, borderRadius: 26, backgroundColor: C.onInk, alignItems: 'center', justifyContent: 'center', transform: straight ? [{ rotate: `${Math.round(brg - (heading ?? 0))}deg` }] : undefined }}>
+            <InkView style={{ width: 52, height: 52, borderRadius: 26, backgroundColor: C.onInk, alignItems: 'center', justifyContent: 'center', transform: straight ? [{ rotate: `${Math.round(brg - (heading ?? 0))}deg` }] : undefined }}>
               <Icon name={prog?.arrived ? 'flag' : turnIcon(next)} size={28} color={C.accent} width={2.6} />
-            </View>
+            </InkView>
             <View style={{ flex: 1 }}>
               {prog?.arrived ? <Text style={[big, { fontSize: fs(20) }]}>{pick(L.arrived, lang)}</Text> : (
                 <>
@@ -207,7 +208,7 @@ function Guide({ dest, destName, mode, itin, byCar, other }: {
             </View>
           </>
         )}
-      </View>
+      </InkView>
       {(rerouting || straight) && <Text style={[T.muted, { textAlign: 'center', marginHorizontal: 16, marginBottom: 6 }]}>{pick(rerouting ? L.rerouting : L.approx, lang)}</Text>}
 
       <View style={{ flex: 1 }}>
@@ -225,7 +226,7 @@ function Guide({ dest, destName, mode, itin, byCar, other }: {
       </View>
 
       {/* Altta kalan yol, varış saati, ses ve adımlar */}
-      <View style={[{ backgroundColor: C.bg, borderTopLeftRadius: 22, borderTopRightRadius: 22, padding: 14, gap: 10 }, shadow]}>
+      <InkView style={[{ backgroundColor: C.bg, borderTopLeftRadius: 22, borderTopRightRadius: 22, padding: 14, gap: 10 }, shadow]}>
         {!fix && <NeedLocation denied={denied} why={pick(L.why, lang)} />}
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
           <View style={{ flex: 1 }}>
@@ -274,7 +275,7 @@ function Guide({ dest, destName, mode, itin, byCar, other }: {
             {itin?.approx ? <Text style={T.small}>{pick(L.approxTimes, lang)}</Text> : null}
           </ScrollView>
         )}
-      </View>
+      </InkView>
     </SafeAreaView>
   );
 }

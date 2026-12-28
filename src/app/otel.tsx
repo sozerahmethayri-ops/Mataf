@@ -1,14 +1,15 @@
 // Otelime dön: oteli bir kez kaydet, tek dokunuşla yürüyüş tarifi; uzaksa taksi ve şoföre gösterilecek Arapça kart.
 import { useEffect, useMemo, useState } from 'react';
-import { Linking, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { Linking, Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { DriverCard } from '@/components/DriverCard';
 import { Icon } from '@/components/Icon';
 import { NeedLocation } from '@/components/NeedLocation';
 import { OnlineMap } from '@/components/OnlineMap';
-import { Btn, Card, Header, SearchBox, SectionTitle, Segmented, T, inputFs, textDir } from '@/components/ui';
-import { C, fs } from '@/constants/theme';
+import { InkView } from '@/components/ink';
+import { Btn, Card, Header, InkInput, SearchBox, SectionTitle, Segmented, T, inputFs, textDir } from '@/components/ui';
+import { C, fs, hs } from '@/constants/theme';
 import { ANCHORS, type City } from '@/data/sites';
 import type { T3 } from '@/data/umre';
 import { pick, useI18n } from '@/i18n';
@@ -121,7 +122,7 @@ export default function HotelScreen() {
   const lines = r && !far ? [{ coords: r.coords, color: C.route, width: 6, dashed: r.approximate }] : [];
 
   return (
-    <View style={{ flex: 1, backgroundColor: C.bg }}>
+    <View style={{ flex: 1 }}>
       <View style={{ paddingTop: insets.top, paddingHorizontal: 16, paddingBottom: 8 }}>
         <Header back title={pick(L.title, lang)} />
       </View>
@@ -130,10 +131,10 @@ export default function HotelScreen() {
           <Segmented value={city} onChange={(v) => setCityPick(v)} options={[{ value: 'makkah', label: t('city.makkah') }, { value: 'madinah', label: t('city.madinah') }]} />
         </View>
 
-        <View style={{ height: 300, marginHorizontal: 16, borderRadius: 18, overflow: 'hidden', backgroundColor: C.mapGround }}>
+        <InkView style={{ height: 300, marginHorizontal: 16, borderRadius: 18, overflow: 'hidden', backgroundColor: C.mapGround }}>
           <OnlineMap pins={pins} lines={lines} user={here} center={hotel ?? ANCHORS[city]} fitUser={!far}
             fitKey={`${city}:${toKey}:${r ? 1 : 0}`} onLongPress={longPress} padding={{ top: 30, bottom: 30, left: 30, right: 60 }} />
-        </View>
+        </InkView>
 
         {loaded && !hotel && (
           <View style={{ paddingHorizontal: 16, gap: 10 }}>
@@ -158,7 +159,7 @@ export default function HotelScreen() {
         {hotel && (
           <View style={{ paddingHorizontal: 16, gap: 10 }}>
             <Card tint={C.accentSoft} style={{ gap: 6 }}>
-              <Text style={{ fontSize: fs(18), fontWeight: '800', color: C.ink }}>{hotelName}</Text>
+              <Text style={{ ...hs(18), color: C.ink }}>{hotelName}</Text>
               {hotel.address ? <Text style={T.muted}>{hotel.address}</Text> : null}
               {here && (
                 <Text style={{ fontSize: fs(16), fontWeight: '700', color: at ? C.open : C.accent }}>
@@ -191,7 +192,7 @@ export default function HotelScreen() {
             </View>
             <Pressable onPress={() => confirm(t, pick(L.removeQ, lang), { message: pick(L.removeText, lang), yes: t('common.delete'), danger: true, onYes: () => save(null) })}
               accessibilityRole="button" style={{ alignSelf: 'flex-start', minHeight: 44, justifyContent: 'center' }}>
-              <Text style={{ fontSize: fs(14), fontWeight: '700', color: C.closed }}>{pick(L.remove, lang)}</Text>
+              <Text style={{ ...hs(14.5), color: C.closed }}>{pick(L.remove, lang)}</Text>
             </Pressable>
           </View>
         )}
@@ -216,7 +217,7 @@ function Field({ label, value, onSave, arabic, phone }: { label: string; value?:
   return (
     <View style={{ gap: 4 }}>
       <Text style={T.small}>{label}</Text>
-      <TextInput value={v} onChangeText={setV} onEndEditing={done} onBlur={done} keyboardType={phone ? 'phone-pad' : 'default'} accessibilityLabel={label}
+      <InkInput value={v} onChangeText={setV} onEndEditing={done} onBlur={done} keyboardType={phone ? 'phone-pad' : 'default'} accessibilityLabel={label}
         style={[{ minHeight: 46, borderRadius: 12, borderWidth: 1, borderColor: C.borderStrong, backgroundColor: C.bg, paddingHorizontal: 12, paddingVertical: 8, fontSize: inputFs(), color: C.ink }, textDir(!!arabic || (rtl && !phone))]} />
     </View>
   );

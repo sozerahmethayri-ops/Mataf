@@ -27,7 +27,7 @@ function listLayout(props: PrayerWidgetProps, env: { colorScheme?: 'light' | 'da
   'widget';
   const dk = props.mode === 'dark' || (props.mode !== 'light' && env.colorScheme === 'dark');
   let c = dk ? props.dark : props.light;
-  if (!c) c = { bg: '#17120E99', ink: '#F6EFE7', muted: '#B3A393', accent: '#F7934F', tint: '#3A2214', fill: '#F7934F', onFill: '#1F0F05' };
+  if (!c) c = { bg: '#1B151099', ink: '#F5EBDA', muted: '#B8A78E', accent: '#F0916A', tint: '#43231A', fill: '#F0916A', onFill: '#260F06' };
   const fill = c.fill || c.accent;
   const onFill = c.onFill || c.bg;
   const Countdown = Text as unknown as (p: CountdownProps) => ReactElement;

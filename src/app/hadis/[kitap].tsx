@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { ActivityIndicator, FlatList, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { InkLine } from '@/components/ink';
 import { Btn, Header, T } from '@/components/ui';
 import { C, fs } from '@/constants/theme';
 import { BUKHARI_BOOKS } from '@/data/bukhari';
@@ -28,7 +29,7 @@ export default function BukhariBook() {
   const { data, error } = useAsync(() => bukhariSection(book.no, lang), [book.no, lang, attempt]);
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: C.bg }}>
+    <SafeAreaView style={{ flex: 1 }}>
       <View style={{ paddingHorizontal: 16 }}>
         <Header back title={pick(book.name, lang)} subtitle={`${t('hadith.bukhari')}${data ? ` · ${count(data.length, 'hadith', lang)}` : ''}`} />
       </View>
@@ -44,9 +45,10 @@ export default function BukhariBook() {
           contentContainerStyle={{ padding: 16, paddingBottom: 32 }}
           ListFooterComponent={<Text style={[T.muted, { paddingTop: 16 }]}>{pick(NOTE, lang)}</Text>}
           renderItem={({ item: h }) => (
-            <View style={{ paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: C.border, gap: 6 }}>
+            <View style={{ paddingVertical: 12, gap: 6 }}>
               <Text style={{ fontSize: fs(12.5), fontWeight: '700', color: C.accent }}>{refText(`Buhârî, ${h.number}`, lang)}</Text>
               <Text style={lang === 'ar' ? T.arabic : T.body}>{h.text}</Text>
+              <InkLine at="bottom" />
             </View>
           )}
         />

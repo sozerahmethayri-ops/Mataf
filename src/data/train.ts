@@ -6,7 +6,7 @@ export type Station = { id: string; lat: number; lng: number; name: T3; note?: T
 
 export const HHR_STATIONS: Station[] = [
   { id: 'makkah', lat: 21.41766, lng: 39.78853, name: { tr: 'Mekke', en: 'Makkah', ar: 'مكة المكرمة' }, note: { tr: 'Rusayfa', en: 'Al-Rusaifah', ar: 'الرصيفة' } },
-  { id: 'jeddah', lat: 21.5166, lng: 39.24526, name: { tr: 'Cidde – Süleymaniye', en: 'Jeddah – Al-Sulaymaniyah', ar: 'جدة – السليمانية' } },
+  { id: 'jeddah', lat: 21.5166, lng: 39.24526, name: { tr: 'Cidde · Süleymaniye', en: 'Jeddah · Al-Sulaymaniyah', ar: 'جدة · السليمانية' } },
   { id: 'kaia', lat: 21.6605, lng: 39.17382, name: { tr: 'Cidde Havalimanı (KAIA)', en: 'Jeddah Airport (KAIA)', ar: 'مطار الملك عبدالعزيز الدولي' }, note: { tr: '1. Terminal’e bağlı', en: 'Connected to Terminal 1', ar: 'متصلة بالصالة 1' } },
   { id: 'kaec', lat: 22.42182, lng: 39.19175, name: { tr: 'Kral Abdullah Ekonomik Şehri', en: 'King Abdullah Economic City', ar: 'مدينة الملك عبدالله الاقتصادية' }, note: { tr: 'Rabiğ', en: 'Rabigh', ar: 'رابغ' } },
   { id: 'madinah', lat: 24.4723, lng: 39.6996, name: { tr: 'Medine', en: 'Madinah', ar: 'المدينة المنورة' } },

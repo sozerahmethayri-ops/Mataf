@@ -8,7 +8,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { GuideProgress, IhramRules, NotReviewed } from '@/components/GuideParts';
 import { GuideStepCard } from '@/components/GuideStepCard';
 import { Header, SectionTitle, T } from '@/components/ui';
-import { C, fs } from '@/constants/theme';
+import { C, hs } from '@/constants/theme';
 import { SPECIAL_CASES, UMRE_STEPS, type T3 } from '@/data/umre';
 import { pick, useI18n } from '@/i18n';
 import { readUmre, writeUmre, type UmreProgress } from '@/services/umreProgress';
@@ -54,7 +54,7 @@ export default function UmreScreen() {
   };
 
   return (
-    <View style={{ flex: 1, backgroundColor: C.bg }}>
+    <View style={{ flex: 1 }}>
       <View style={{ paddingTop: insets.top, paddingHorizontal: 16, paddingBottom: 8 }}>
         <Header back title={pick(L.title, lang)} subtitle={pick(L.sub, lang)} />
       </View>
@@ -76,7 +76,7 @@ export default function UmreScreen() {
             <Text style={T.body}>{pick(c.text, lang)}</Text>
             {c.to && c.link && (
               <Pressable onPress={() => router.push(c.to as never)} accessibilityRole="link" style={{ minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start' }}>
-                <Text style={{ fontSize: fs(14), fontWeight: '700', color: C.accent }}>{pick(c.link, lang)}</Text>
+                <Text style={{ ...hs(14.5), color: C.accent }}>{pick(c.link, lang)}</Text>
               </Pressable>
             )}
           </View>

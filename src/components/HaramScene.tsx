@@ -249,8 +249,8 @@ export function HaramScene(props: SceneProps) {
       <Animated.View style={{ position: 'absolute', left: 0, top: 0, width, height, direction: 'ltr', transform: [...pan.getTranslateTransform(), { scale: pinch }, { rotate: twistDeg }] }}>
         <Svg width={width} height={height} accessibilityLabel={pick(VIEW[city], lang)}>
           <G transform={sceneTf}>
-            <Prims prims={scene.below} />
-            <Prims prims={scene.above} />
+            <Prims prims={scene.below} ink />
+            <Prims prims={scene.above} ink />
             {scene.ghost.length > 0 && (
               <G opacity={xray ? 0.3 : 1}>
                 <Prims prims={scene.ghost} />

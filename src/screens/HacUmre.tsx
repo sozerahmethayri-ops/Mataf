@@ -1,12 +1,13 @@
 // Hac ve umre bölümü (0.25.0): umre ve hac rehberi, tavaf, sa'y, cemerat, hac yerleri, kapılar, hazırlık ve erişim
 // tek sayfada büyük düğmelerle. Alt sekmeye konabilir (Ayarlar → Alt sekmeler) ya da /hac-umre ile açılır.
 import { router } from 'expo-router';
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Icon, type IconName } from '@/components/Icon';
+import { InkPressable } from '@/components/ink';
 import { Header, T } from '@/components/ui';
-import { C, fs } from '@/constants/theme';
+import { C, hs } from '@/constants/theme';
 import type { ML } from '@/data/sites';
 import { pick, useI18n } from '@/i18n';
 
@@ -32,20 +33,18 @@ export default function HacUmre({ back = false }: { back?: boolean }) {
   const { lang } = useI18n();
   const insets = useSafeAreaInsets();
   return (
-    <ScrollView style={{ flex: 1, backgroundColor: C.bg }} contentContainerStyle={{ padding: 16, paddingTop: insets.top, paddingBottom: insets.bottom + 32, gap: 8 }}>
+    <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: 16, paddingTop: insets.top, paddingBottom: insets.bottom + 32, gap: 8 }}>
       <Header back={back} title={pick(L.title, lang)} subtitle={pick(L.sub, lang)} />
       {ITEMS.map((it) => (
-        <Pressable key={it.to} onPress={() => router.push(it.to as never)} accessibilityRole="button"
+        <InkPressable key={it.to} onPress={() => router.push(it.to as never)} accessibilityRole="button"
           style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 68, paddingHorizontal: 14, paddingVertical: 10, borderRadius: 16, backgroundColor: C.surface, opacity: pressed ? 0.8 : 1 })}>
-          <View style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: C.accentSoft, alignItems: 'center', justifyContent: 'center' }}>
-            <Icon name={it.icon} size={22} color={C.accent} />
-          </View>
+          <Icon name={it.icon} size={26} color={C.accent} />
           <View style={{ flex: 1 }}>
-            <Text style={{ fontSize: fs(16), fontWeight: '700', color: C.ink }}>{pick(it.title, lang)}</Text>
+            <Text style={{ ...hs(17), color: C.ink }}>{pick(it.title, lang)}</Text>
             <Text style={T.small} numberOfLines={2}>{pick(it.sub, lang)}</Text>
           </View>
           <Icon name="chevron" size={18} color={C.muted} />
-        </Pressable>
+        </InkPressable>
       ))}
       <Text style={[T.small, { marginTop: 8 }]}>{pick(L.note, lang)}</Text>
     </ScrollView>

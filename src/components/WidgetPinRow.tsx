@@ -5,9 +5,10 @@
 import { useCallback, useEffect, useState } from 'react';
 import { AppState, Pressable, Text, View } from 'react-native';
 
+import { InkPressable } from './ink';
 import { Icon, type IconName } from '@/components/Icon';
 import { ListRow, Segmented, SelectRow } from '@/components/ui';
-import { C, fs } from '@/constants/theme';
+import { C, fs, hs } from '@/constants/theme';
 import { pick, useI18n } from '@/i18n';
 import { percent } from '@/i18n/format';
 import { askExactAlarm, exactAlarmGranted } from '@/services/adhanNotify';
@@ -70,16 +71,16 @@ export function WidgetPinRow() {
       {open && (
         <View style={{ gap: 6, paddingStart: 12, paddingBottom: 6 }}>
           {SIZES.map((w) => (
-            <Pressable key={w.name} accessibilityRole="button" accessibilityLabel={pick(w.title, lg)}
+            <InkPressable key={w.name} accessibilityRole="button" accessibilityLabel={pick(w.title, lg)}
               onPress={() => { pinPrayerWidget(w.name); setAsked(true); setTimeout(refresh, 4000); }}
               style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 52, paddingVertical: 10, paddingHorizontal: 12, borderRadius: 14, backgroundColor: pressed ? C.accentTint : C.surface })}>
               <Icon name={w.icon} size={18} color={C.accent} />
               <View style={{ flex: 1, gap: 1 }}>
-                <Text style={{ fontSize: fs(14.5), fontWeight: '700', color: C.ink }}>{pick(w.title, lg)}</Text>
+                <Text style={{ ...hs(15), color: C.ink }}>{pick(w.title, lg)}</Text>
                 <Text style={{ fontSize: fs(13), color: C.muted }}>{pick(w.sub, lg)}</Text>
               </View>
               <Icon name="plus" size={16} color={C.muted} />
-            </Pressable>
+            </InkPressable>
           ))}
         </View>
       )}
@@ -87,7 +88,7 @@ export function WidgetPinRow() {
         left={<Icon name="palette" size={20} color={C.accent} />}
         options={WIDGET_STYLES.map((v) => ({ value: v, label: pick(STYLES[v].label, lg), sub: pick(STYLES[v].sub, lg) }))} />
       <View style={{ gap: 8, paddingVertical: 10 }}>
-        <Text style={{ fontSize: fs(15), fontWeight: '600', color: C.ink }}>{pick(L.clear, lg)}</Text>
+        <Text style={{ ...hs(15), color: C.ink }}>{pick(L.clear, lg)}</Text>
         <Segmented value={String(prefs.widgetClear ?? DEFAULT_WIDGET_CLEAR)} onChange={(v) => setTheme({ widgetClear: Number(v) })}
           options={WIDGET_CLEAR.map((n) => ({ value: String(n), label: n === 0 ? pick(L.none, lg) : percent(n, lg) }))} />
       </View>

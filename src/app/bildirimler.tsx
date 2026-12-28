@@ -8,6 +8,7 @@ import { AppState, Linking, Platform, Pressable, Text, View } from 'react-native
 
 import { playAdhan, stopAdhan } from '@/components/AdhanHost';
 import { Icon } from '@/components/Icon';
+import { InkCheck, InkLine, InkPressable, InkView } from '@/components/ink';
 import { Btn, Card, Chip, Header, Screen, SectionTitle, Segmented, T, ToggleRow, a11y } from '@/components/ui';
 import { C } from '@/constants/theme';
 import { pick, useI18n } from '@/i18n';
@@ -267,28 +268,27 @@ function NotificationSettings() {
         <ToggleRow title={l('friday')} sub={l('fridaySub')} value={prefs.friday} onChange={(v) => setPrefs({ friday: v })} />
 
         <SectionTitle>{l('sound')}</SectionTitle>
-        <View style={{ borderWidth: 1, borderColor: C.border, borderRadius: 16, overflow: 'hidden' }}>
+        <InkView style={{ borderWidth: 1, borderColor: C.border, borderRadius: 16, overflow: 'hidden' }}>
           {SOUNDS.map((s, i) => {
             const on = prefs.sound === s.id;
             const src = PREVIEW[s.id];
             return (
               <Pressable key={s.id} onPress={() => setPrefs({ sound: s.id })} {...a11y('radio', { selected: on })}
-                style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 14, minHeight: 52, borderTopWidth: i ? 1 : 0, borderColor: C.border, backgroundColor: pressed ? C.surface : C.bg })}>
-                <View style={{ width: 22, height: 22, borderRadius: 11, borderWidth: 2, borderColor: on ? C.accent : C.borderStrong, alignItems: 'center', justifyContent: 'center' }}>
-                  {on && <View style={{ width: 12, height: 12, borderRadius: 6, backgroundColor: C.accent }} />}
-                </View>
+                style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 14, minHeight: 52, backgroundColor: pressed ? C.surface : undefined })}>
+                {i > 0 && <InkLine at="top" />}
+                <InkCheck on={on} />
                 <Text style={[T.body, { flex: 1, fontWeight: on ? '700' : '400' }]}>{pick(s.ml, lg)}</Text>
                 {src != null && (
-                  <Pressable onPress={() => (preview === s.id ? stopPreview() : playPreview(s.id, src))} hitSlop={8} accessibilityRole="button"
+                  <InkPressable onPress={() => (preview === s.id ? stopPreview() : playPreview(s.id, src))} hitSlop={8} accessibilityRole="button"
                     accessibilityLabel={`${preview === s.id ? l('stop') : l('listen')}: ${pick(s.ml, lg)}`}
                     style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: C.accentTint, alignItems: 'center', justifyContent: 'center' }}>
                     <Icon name={preview === s.id ? 'stop' : 'play'} color={C.accent} size={16} />
-                  </Pressable>
+                  </InkPressable>
                 )}
               </Pressable>
             );
           })}
-        </View>
+        </InkView>
         <Btn title={l('test')} kind="secondary" icon="bell" onPress={() => sendTest(prefs, lg).then((ok) => { setTestMsg(ok); if (!ok) setStatus({ ok: false, count: 0, reason: 'permission' }); })} />
         {testMsg && <Text style={T.small}>{l('testSent')}</Text>}
 

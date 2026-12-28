@@ -4,14 +4,15 @@
 // Numaralar: Suudi Arabistan acil numaraları (911 birleşik hat Mekke, Medine, Riyad ve Doğu Bölgesi'nde) ve
 // T.C. Cidde Başkonsolosluğu'nun sitesindeki iletişim bilgileri; Aralık 2026'da kontrol edildi (docs/VERI-KAYNAKLARI.md).
 import { useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, Linking, Modal, Platform, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Linking, Modal, Platform, Pressable, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Icon, type IconName } from '@/components/Icon';
 import { NeedLocation } from '@/components/NeedLocation';
 import { OnlineMap } from '@/components/OnlineMap';
-import { Btn, Card, Header, IconBtn, Screen, SectionTitle, T, a11y, inputFs, textDir } from '@/components/ui';
-import { C, fs } from '@/constants/theme';
+import { InkPressable, InkView, PaperView } from '@/components/ink';
+import { Btn, Card, Header, IconBtn, InkInput, Screen, SectionTitle, T, a11y, inputFs, textDir } from '@/components/ui';
+import { C, fs, hs } from '@/constants/theme';
 import type { ML } from '@/data/sites';
 import { pick, useI18n } from '@/i18n';
 import { coords, distance, ltrText } from '@/i18n/format';
@@ -141,15 +142,15 @@ export default function EmergencyScreen() {
   const hasHealth = Object.values(health).some((v) => v.trim());
   const numbers = country === 'sa' ? NUMBERS : [country === 'tr' ? TR112 : OTHER112];
   const numberRow = (x: Num) => (
-    <Pressable key={x.n} onPress={() => callPhone(x.n)} accessibilityRole="button" accessibilityLabel={`${pick(x.title, lang)} ${x.n}`}
+    <InkPressable key={x.n} onPress={() => callPhone(x.n)} accessibilityRole="button" accessibilityLabel={`${pick(x.title, lang)} ${x.n}`}
       style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, padding: x.main ? 16 : 12, borderRadius: 18, backgroundColor: x.main ? C.closed : C.closedTint, opacity: pressed ? 0.85 : 1 })}>
       <Text style={{ fontSize: fs(x.main ? 34 : 26), fontWeight: '900', color: x.main ? C.onStatus : C.closed, minWidth: x.main ? 80 : 64 }}>{x.n}</Text>
       <View style={{ flex: 1 }}>
-        <Text style={{ fontSize: fs(16), fontWeight: '800', color: x.main ? C.onStatus : C.ink }}>{pick(x.title, lang)}</Text>
+        <Text style={{ ...hs(16), color: x.main ? C.onStatus : C.ink }}>{pick(x.title, lang)}</Text>
         <Text style={{ fontSize: fs(12.5), color: x.main ? C.onStatus : C.ink2 }}>{pick(x.sub, lang)}</Text>
       </View>
       <Icon name="phone" size={22} color={x.main ? C.onStatus : C.closed} />
-    </Pressable>
+    </InkPressable>
   );
 
   return (
@@ -174,10 +175,10 @@ export default function EmergencyScreen() {
         {here && (
           <>
             <SectionTitle>{pick(L.hospitals, lang)}</SectionTitle>
-            <View style={{ height: 220, borderRadius: 16, overflow: 'hidden', backgroundColor: C.mapGround }}>
+            <InkView style={{ height: 220, borderRadius: 16, overflow: 'hidden', backgroundColor: C.mapGround }}>
               <OnlineMap pins={hospitals.map((h) => ({ id: h.id, lat: h.lat, lng: h.lng, color: C.closed, label: h.name, big: h.id === sel }))} user={here} fitUser
                 selectedId={sel} onPin={setSel} fitKey={`${found?.key ?? ''}:${hospitals.length}`} controls={false} threeD={false} />
-            </View>
+            </InkView>
             {found?.failed && hospitals.length > 0 && <Text style={T.small}>{pick(L.offline, lang)}</Text>}
             {hospitals.map((h) => (
               <View key={h.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
@@ -207,7 +208,7 @@ export default function EmergencyScreen() {
         <SectionTitle>{pick(L.turkey, lang)}</SectionTitle>
         {MISSIONS.map((m) => (
           <Pressable key={m.phone} onPress={() => callPhone(m.phone)} accessibilityRole="button" style={({ pressed }) => ({ minHeight: 52, flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 6, opacity: pressed ? 0.7 : 1 })}>
-            <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: C.surface, alignItems: 'center', justifyContent: 'center' }}><Icon name="phone" size={18} color={C.accent} /></View>
+            <InkView style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: C.surface, alignItems: 'center', justifyContent: 'center' }}><Icon name="phone" size={18} color={C.accent} /></InkView>
             <View style={{ flex: 1 }}>
               <Text style={[T.body, { fontWeight: '600' }]}>{pick(m.title, lang)}</Text>
               <Text style={T.small}>{ltrText(m.show)} · {pick(m.sub, lang)}</Text>
@@ -221,7 +222,7 @@ export default function EmergencyScreen() {
         {HEALTH_FIELDS.map((f) => (
           <View key={f.key} style={{ gap: 4 }}>
             <Text style={T.small}>{pick(f.label, lang)}{lang === 'ar' ? '' : ` · ${f.label.ar}`}</Text>
-            <TextInput value={health[f.key]} onChangeText={(v) => setHealth({ [f.key]: v } as Partial<Health>)} keyboardType={f.phone ? 'phone-pad' : 'default'} accessibilityLabel={pick(f.label, lang)}
+            <InkInput value={health[f.key]} onChangeText={(v) => setHealth({ [f.key]: v } as Partial<Health>)} keyboardType={f.phone ? 'phone-pad' : 'default'} accessibilityLabel={pick(f.label, lang)}
               style={{ minHeight: 48, borderRadius: 12, backgroundColor: C.surface, paddingHorizontal: 12, paddingVertical: 8, fontSize: inputFs(), color: C.ink, textAlign: textDir(rtl).textAlign }} />
           </View>
         ))}
@@ -231,16 +232,17 @@ export default function EmergencyScreen() {
         <Text style={T.small}>{pick(L.phrasesNote, lang)}</Text>
         <View style={{ gap: 8 }}>
           {PHRASES.map((p) => (
-            <Pressable key={p.en} onPress={() => setBig(p)} accessibilityRole="button" style={({ pressed }) => ({ padding: 12, borderRadius: 14, backgroundColor: C.surface, gap: 4, opacity: pressed ? 0.75 : 1 })}>
+            <InkPressable key={p.en} onPress={() => setBig(p)} accessibilityRole="button" style={({ pressed }) => ({ padding: 12, borderRadius: 14, backgroundColor: C.surface, gap: 4, opacity: pressed ? 0.75 : 1 })}>
               <Text style={[T.body, { fontWeight: '600' }]}>{pick(p, lang)}</Text>
               {lang !== 'ar' && <Text style={{ fontSize: fs(16), color: C.ink2, ...textDir(true) }}>{p.ar}</Text>}
-            </Pressable>
+            </InkPressable>
           ))}
         </View>
       </Screen>
 
       <Modal visible={!!big} animationType="fade" onRequestClose={() => setBig(null)} supportedOrientations={['portrait', 'landscape']}>
-        <SafeAreaView style={{ flex: 1, backgroundColor: C.bg }}>
+        <PaperView>
+        <SafeAreaView style={{ flex: 1 }}>
           <ScrollView contentContainerStyle={{ flexGrow: 1, padding: 24, gap: 20, justifyContent: 'center' }}>
             <Text style={{ fontSize: fs(40), fontWeight: '800', color: C.ink, textAlign: 'center', writingDirection: 'rtl', lineHeight: fs(60) }}>{big?.ar}</Text>
             <Text style={{ fontSize: fs(24), color: C.ink2, textAlign: 'center', writingDirection: 'ltr' }}>{big?.en}</Text>
@@ -248,10 +250,12 @@ export default function EmergencyScreen() {
             <Btn title={t('common.close')} kind="secondary" onPress={() => setBig(null)} />
           </ScrollView>
         </SafeAreaView>
+        </PaperView>
       </Modal>
 
       <Modal visible={cardOpen} animationType="slide" onRequestClose={() => setCardOpen(false)}>
-        <SafeAreaView style={{ flex: 1, backgroundColor: C.bg }}>
+        <PaperView>
+        <SafeAreaView style={{ flex: 1 }}>
           <ScrollView contentContainerStyle={{ padding: 24, gap: 14 }}>
             <Text style={{ fontSize: fs(30), fontWeight: '900', color: C.closed, textAlign: 'center' }}>بطاقة طبية · Medical card</Text>
             {HEALTH_FIELDS.filter((f) => health[f.key].trim()).map((f) => (
@@ -264,6 +268,7 @@ export default function EmergencyScreen() {
             <Btn title={t('common.close')} kind="secondary" onPress={() => setCardOpen(false)} />
           </ScrollView>
         </SafeAreaView>
+        </PaperView>
       </Modal>
     </>
   );

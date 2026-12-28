@@ -7,8 +7,9 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Icon } from '@/components/Icon';
 import { OnlineMap } from '@/components/OnlineMap';
 import type { PlainPin } from '@/components/PlainMap';
+import { GoldEdges, InkLine, InkPressable, InkView } from '@/components/ink';
 import { Btn, Card, Header, SectionTitle, T, a11y } from '@/components/ui';
-import { C, fs } from '@/constants/theme';
+import { C, fs, hs } from '@/constants/theme';
 import { HHR_LINKS, HHR_STATIONS, HHR_TIMES, HHR_TIPS } from '@/data/train';
 import { pick, useI18n } from '@/i18n';
 import { distance } from '@/i18n/format';
@@ -41,7 +42,7 @@ export default function TrainScreen() {
   const nearest = here ? [...HHR_STATIONS].sort((a, b) => meters(here, a) - meters(here, b))[0] : null;
 
   return (
-    <View style={{ flex: 1, backgroundColor: C.bg }}>
+    <View style={{ flex: 1 }}>
       <View style={{ paddingTop: insets.top, paddingHorizontal: 16, paddingBottom: 8 }}>
         <Header back title={pick(L.title, lg)} subtitle={pick(L.sub, lg)} />
       </View>
@@ -49,6 +50,7 @@ export default function TrainScreen() {
         <OnlineMap pins={pins} lines={[line]} user={here} selectedId={sel ?? undefined} onPin={(id) => setSel(id === sel ? null : id)}
           fitTo={HHR_STATIONS.map((s) => ({ lat: s.lat, lng: s.lng }))} fitKey={sel ?? 'all'} center={{ lat: 22.9, lng: 39.4 }}
           padding={{ top: 30, bottom: 30, left: 40, right: 40 }} />
+        <GoldEdges />
       </View>
       <ScrollView contentContainerStyle={{ padding: 16, gap: 12, paddingBottom: insets.bottom + 24 }}>
         <View style={{ flexDirection: 'row', gap: 8 }}>
@@ -59,8 +61,9 @@ export default function TrainScreen() {
         <SectionTitle>{pick(L.times, lg)}</SectionTitle>
         <Card style={{ gap: 0, paddingVertical: 4 }}>
           {HHR_TIMES.map((x, i) => (
-            <View key={i} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 10, borderTopWidth: i ? 1 : 0, borderTopColor: C.border }}>
-              <Text style={{ flex: 1, fontSize: fs(14.5), color: C.ink, fontWeight: '600' }}>{pick(x.from, lg)} ↔ {pick(x.to, lg)}</Text>
+            <View key={i} style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', columnGap: 10, paddingVertical: 10 }}>
+              {i > 0 && <InkLine at="top" />}
+              <Text style={{ ...hs(15), color: C.ink }}>{pick(x.from, lg)} ↔ {pick(x.to, lg)}</Text>
               <Text style={{ fontSize: fs(14), color: C.accent, fontWeight: '700' }}>{pick(x.time, lg)}</Text>
             </View>
           ))}
@@ -70,17 +73,20 @@ export default function TrainScreen() {
         {HHR_STATIONS.map((s) => {
           const on = s.id === sel;
           return (
-            <View key={s.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 4, paddingHorizontal: 10, borderRadius: 14, backgroundColor: on ? C.accentSoft : 'transparent' }}>
+            <InkView key={s.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 4, paddingHorizontal: 10, borderRadius: 14, backgroundColor: on ? C.accentSoft : 'transparent' }}>
               <Icon name="train" size={20} color={C.open} />
               <Pressable onPress={() => setSel(on ? null : s.id)} {...a11y('button', { selected: on })} style={{ flex: 1, minHeight: 48, justifyContent: 'center' }}>
-                <Text style={{ fontSize: fs(15), fontWeight: '600', color: C.ink }}>{pick(s.name, lg)}{nearest?.id === s.id && <Text style={{ fontSize: fs(12.5), fontWeight: '700', color: C.greenText }}>{`  ${pick(L.nearest, lg)}`}</Text>}</Text>
+                <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', columnGap: 8 }}>
+                  <Text style={{ ...hs(15), color: C.ink }}>{pick(s.name, lg)}</Text>
+                  {nearest?.id === s.id && <Text style={{ fontSize: fs(12.5), fontWeight: '700', color: C.greenText }}>{pick(L.nearest, lg)}</Text>}
+                </View>
                 {(s.note || here) && <Text style={T.small}>{[s.note && pick(s.note, lg), here && distance(meters(here, s), lg)].filter(Boolean).join(' · ')}</Text>}
               </Pressable>
-              <Pressable onPress={() => goTo({ lat: s.lat, lng: s.lng, name: `${pick(L.title, lg)}: ${pick(s.name, lg)}`, local: `${L.station.ar} ${s.name.ar}` }, here)} accessibilityRole="button" accessibilityLabel={`${pick(L.route, lg)}: ${pick(s.name, lg)}`}
+              <InkPressable onPress={() => goTo({ lat: s.lat, lng: s.lng, name: `${pick(L.title, lg)}: ${pick(s.name, lg)}`, local: `${L.station.ar} ${s.name.ar}` }, here)} accessibilityRole="button" accessibilityLabel={`${pick(L.route, lg)}: ${pick(s.name, lg)}`}
                 style={{ minHeight: 44, paddingHorizontal: 14, borderRadius: 22, backgroundColor: C.surface, justifyContent: 'center' }}>
-                <Text style={{ fontSize: fs(13), fontWeight: '700', color: C.accent }}>{pick(L.route, lg)}</Text>
-              </Pressable>
-            </View>
+                <Text style={{ ...hs(14), color: C.accent }}>{pick(L.route, lg)}</Text>
+              </InkPressable>
+            </InkView>
           );
         })}
 

@@ -1,12 +1,13 @@
 import { useMemo, useState } from 'react';
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Icon } from '@/components/Icon';
 import { ModeList } from '@/components/QuranModes';
 import { nextZoom } from '@/components/QuranParts';
+import { InkCheck, InkPressable, InkView } from '@/components/ink';
 import { ChipRow, Header, SectionTitle, Segmented, T, a11y } from '@/components/ui';
-import { C, fs, fsAr } from '@/constants/theme';
+import { C, fs, fsAr, hs } from '@/constants/theme';
 import { QURAN_FONTS, lineFor, quranFont } from '@/data/quranFonts';
 import { LANG_NAMES, MEAL_AUDIO, RECITERS, TAFSIRS } from '@/data/quranEditions';
 import type { ML } from '@/data/sites';
@@ -68,24 +69,24 @@ export default function QuranSettings() {
   const fontNow = quranFont(prefs.font).id;
 
   return (
-    <ScrollView style={{ flex: 1, backgroundColor: C.bg }} contentContainerStyle={{ padding: 16, paddingTop: insets.top, paddingBottom: insets.bottom + 32, gap: 10 }}>
+    <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: 16, paddingTop: insets.top, paddingBottom: insets.bottom + 32, gap: 10 }}>
       <Header back title={pick(L.title, lang)} />
 
       <SectionTitle>{pick(L.view, lang)}</SectionTitle>
       <Text style={T.small}>{pick(L.viewSub, lang)}</Text>
       <ModeList lang={lang} value={prefs.view ?? 'ar+meal'} onPick={(v) => setPrefs({ view: v })} />
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 52, paddingHorizontal: 12, borderRadius: 14, backgroundColor: C.surface }}>
-        <Text style={{ flex: 1, fontSize: fs(15), fontWeight: '600', color: C.ink }}>{pick(L.size, lang)}</Text>
-        <Pressable onPress={() => setPrefs({ zoom: nextZoom(prefs.zoom ?? 1, -1) })} accessibilityRole="button" accessibilityLabel={`${pick(L.size, lang)} −`}
+      <InkView style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 52, paddingHorizontal: 12, borderRadius: 14, backgroundColor: C.surface }}>
+        <Text style={{ ...hs(15), flex: 1, color: C.ink }}>{pick(L.size, lang)}</Text>
+        <InkPressable onPress={() => setPrefs({ zoom: nextZoom(prefs.zoom ?? 1, -1) })} accessibilityRole="button" accessibilityLabel={`${pick(L.size, lang)} −`}
           style={{ width: 48, height: 44, borderRadius: 12, backgroundColor: C.bg, alignItems: 'center', justifyContent: 'center' }}>
           <Text style={{ fontSize: fs(15), fontWeight: '700', color: C.ink }}>A−</Text>
-        </Pressable>
+        </InkPressable>
         <Text style={{ minWidth: 48, textAlign: 'center', fontSize: fs(14), fontWeight: '700', color: C.accent }}>{percent((prefs.zoom ?? 1) * 100, lang)}</Text>
-        <Pressable onPress={() => setPrefs({ zoom: nextZoom(prefs.zoom ?? 1, 1) })} accessibilityRole="button" accessibilityLabel={`${pick(L.size, lang)} +`}
+        <InkPressable onPress={() => setPrefs({ zoom: nextZoom(prefs.zoom ?? 1, 1) })} accessibilityRole="button" accessibilityLabel={`${pick(L.size, lang)} +`}
           style={{ width: 48, height: 44, borderRadius: 12, backgroundColor: C.bg, alignItems: 'center', justifyContent: 'center' }}>
           <Text style={{ fontSize: fs(18), fontWeight: '700', color: C.ink }}>A+</Text>
-        </Pressable>
-      </View>
+        </InkPressable>
+      </InkView>
 
       <SectionTitle>{pick(L.font, lang)}</SectionTitle>
       <Text style={T.small}>{pick(L.fontSub, lang)}</Text>
@@ -93,17 +94,17 @@ export default function QuranSettings() {
         const on = fontNow === f.id;
         const size = fsAr(24) * f.size;
         return (
-          <Pressable key={f.id} onPress={() => setPrefs({ font: f.id })} {...a11y('radio', { selected: on })} accessibilityLabel={pick(f.name, lang)}
+          <InkPressable key={f.id} onPress={() => setPrefs({ font: f.id })} {...a11y('radio', { selected: on })} accessibilityLabel={pick(f.name, lang)}
             style={({ pressed }) => ({ borderWidth: on ? 2 : 1, borderColor: on ? C.accent : C.border, borderRadius: 16, paddingVertical: 10, paddingHorizontal: 14, gap: 4, backgroundColor: on ? C.accentSoft : C.bg, opacity: pressed ? 0.8 : 1 })}>
             <Text style={{ fontFamily: f.family && fontsReady.has(f.family) ? f.family : undefined, fontSize: size, lineHeight: lineFor(f, size, fsAr(42)), color: C.ink, textAlign: 'center', writingDirection: 'rtl' }}>{BESMELE}</Text>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
               <View style={{ flex: 1, gap: 1 }}>
-                <Text style={{ fontSize: fs(15), fontWeight: '700', color: on ? C.accent : C.ink }}>{pick(f.name, lang)}</Text>
+                <Text style={{ ...hs(15), color: on ? C.accent : C.ink }}>{pick(f.name, lang)}</Text>
                 <Text style={T.small}>{pick(f.desc, lang)}</Text>
               </View>
               {on && <Icon name="check" size={18} color={C.accent} />}
             </View>
-          </Pressable>
+          </InkPressable>
         );
       })}
 
@@ -142,10 +143,10 @@ function LangChips({ langs, value, onChange }: { langs: string[]; value: string;
   return (
     <ChipRow>
       {langs.map((l) => (
-        <Pressable key={l} onPress={() => onChange(l)} {...a11y('radio', { selected: value === l })}
+        <InkPressable key={l} onPress={() => onChange(l)} {...a11y('radio', { selected: value === l })}
           style={{ minHeight: 44, minWidth: 44, paddingHorizontal: 14, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: value === l ? C.ink : C.surface }}>
           <Text style={{ fontSize: fs(14), fontWeight: '600', color: value === l ? C.onInk : C.ink }}>{LANG_NAMES[l] ?? l}</Text>
-        </Pressable>
+        </InkPressable>
       ))}
     </ChipRow>
   );
@@ -153,15 +154,13 @@ function LangChips({ langs, value, onChange }: { langs: string[]; value: string;
 
 function Option({ label, sub, selected, onPress, check }: { label: string; sub?: string; selected: boolean; onPress: () => void; check?: boolean }) {
   return (
-    <Pressable onPress={onPress} {...a11y(check ? 'checkbox' : 'radio', { checked: selected })}
+    <InkPressable onPress={onPress} {...a11y(check ? 'checkbox' : 'radio', { checked: selected })}
       style={{ minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 14, paddingVertical: 8, borderRadius: 14, backgroundColor: selected ? C.accentSoft : C.surface }}>
-      <View style={{ width: 22, height: 22, borderRadius: check ? 6 : 11, borderWidth: 2, borderColor: selected ? C.accent : C.borderStrong, backgroundColor: selected ? C.accent : 'transparent', alignItems: 'center', justifyContent: 'center' }}>
-        {selected ? <Icon name="check" size={13} color={C.onAccent} width={3} /> : null}
-      </View>
+      <InkCheck on={selected} />
       <View style={{ flex: 1 }}>
-        <Text style={{ fontSize: fs(15), fontWeight: '600', color: C.ink }}>{label}</Text>
+        <Text style={{ ...hs(15), color: C.ink }}>{label}</Text>
         {sub ? <Text style={T.small}>{sub}</Text> : null}
       </View>
-    </Pressable>
+    </InkPressable>
   );
 }

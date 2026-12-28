@@ -4,11 +4,12 @@
 import { router } from 'expo-router';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 
+import { InkPressable, InkView } from './ink';
 import { Icon } from '@/components/Icon';
 import { QL, nextZoom } from '@/components/QuranParts';
 import { Sheet } from '@/components/Sheet';
 import { T, a11y } from '@/components/ui';
-import { C, fs } from '@/constants/theme';
+import { C, fs, hs } from '@/constants/theme';
 import type { QuranView } from '@/data/quranEditions';
 import { MODES, isPageMode } from '@/data/quranModes';
 import { pageOf } from '@/data/quranPages';
@@ -39,15 +40,15 @@ export function ModeList({ lang, value, onPick }: { lang: Lang; value: QuranView
       {MODES.map((m) => {
         const on = m.v === value;
         return (
-          <Pressable key={m.v} onPress={() => onPick(m.v)} {...a11y('radio', { selected: on })}
+          <InkPressable key={m.v} onPress={() => onPick(m.v)} {...a11y('radio', { selected: on })}
             style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 56, paddingHorizontal: 12, paddingVertical: 8, borderRadius: 14, backgroundColor: on ? C.accentSoft : C.surface, opacity: pressed ? 0.8 : 1 })}>
             <Icon name={m.page ? 'book' : 'list'} size={20} color={on ? C.accent : C.muted} />
             <View style={{ flex: 1 }}>
-              <Text style={{ fontSize: fs(15), fontWeight: on ? '700' : '600', color: on ? C.accent : C.ink }}>{pick(m.title, lang)}</Text>
+              <Text style={{ ...hs(15), color: on ? C.accent : C.ink }}>{pick(m.title, lang)}</Text>
               <Text style={T.muted}>{pick(m.sub, lang)}</Text>
             </View>
             {on ? <Icon name="check" size={18} color={C.accent} /> : null}
-          </Pressable>
+          </InkPressable>
         );
       })}
     </View>
@@ -62,22 +63,22 @@ export function ModeSheet({ visible, lang, value, zoom, onPick, onZoom, onClose 
     <Sheet visible={visible} title={pick(L.title, lang)} onClose={onClose}>
       <ScrollView style={{ flexGrow: 0, flexShrink: 1 }} contentContainerStyle={{ gap: 12 }}>
         <ModeList lang={lang} value={value} onPick={onPick} />
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 52, paddingHorizontal: 12, borderRadius: 14, backgroundColor: C.surface }}>
-          <Text style={{ flex: 1, fontSize: fs(15), fontWeight: '600', color: C.ink }}>{pick(L.size, lang)}</Text>
-          <Pressable onPress={() => onZoom(nextZoom(zoom, -1))} accessibilityRole="button" accessibilityLabel={pick(QL.zoomOut, lang)}
+        <InkView style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 52, paddingHorizontal: 12, borderRadius: 14, backgroundColor: C.surface }}>
+          <Text style={{ ...hs(15), flex: 1, color: C.ink }}>{pick(L.size, lang)}</Text>
+          <InkPressable onPress={() => onZoom(nextZoom(zoom, -1))} accessibilityRole="button" accessibilityLabel={pick(QL.zoomOut, lang)}
             style={{ width: 48, height: 44, borderRadius: 12, backgroundColor: C.bg, alignItems: 'center', justifyContent: 'center' }}>
             <Text style={{ fontSize: fs(15), fontWeight: '700', color: C.ink }}>A−</Text>
-          </Pressable>
+          </InkPressable>
           <Text style={{ minWidth: 48, textAlign: 'center', fontSize: fs(14), fontWeight: '700', color: C.accent }}>{percent(zoom * 100, lang)}</Text>
-          <Pressable onPress={() => onZoom(nextZoom(zoom, 1))} accessibilityRole="button" accessibilityLabel={pick(QL.zoomIn, lang)}
+          <InkPressable onPress={() => onZoom(nextZoom(zoom, 1))} accessibilityRole="button" accessibilityLabel={pick(QL.zoomIn, lang)}
             style={{ width: 48, height: 44, borderRadius: 12, backgroundColor: C.bg, alignItems: 'center', justifyContent: 'center' }}>
             <Text style={{ fontSize: fs(18), fontWeight: '700', color: C.ink }}>A+</Text>
-          </Pressable>
-        </View>
+          </InkPressable>
+        </InkView>
         <Pressable onPress={() => { onClose(); router.push('/kuran-ayarlar'); }} accessibilityRole="button"
           style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 48, paddingHorizontal: 12 }}>
           <Icon name="settings" size={18} color={C.accent} />
-          <Text style={{ flex: 1, fontSize: fs(14), fontWeight: '600', color: C.accent }}>{pick(L.more, lang)}</Text>
+          <Text style={{ ...hs(14), flex: 1, color: C.accent }}>{pick(L.more, lang)}</Text>
           <Icon name="chevron" size={16} color={C.muted} />
         </Pressable>
       </ScrollView>

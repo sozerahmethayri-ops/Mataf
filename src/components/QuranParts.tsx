@@ -2,12 +2,13 @@
 // ayraç penceresi, tecvid lejantı ve sayfa işareti.
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { Pressable, ScrollView, Text, View } from 'react-native';
 
+import { InkView } from './ink';
 import { Icon } from '@/components/Icon';
 import { Sheet } from '@/components/Sheet';
-import { Btn, T, inputFs, textDir } from '@/components/ui';
-import { C, fs } from '@/constants/theme';
+import { Btn, InkInput, T, inputFs, textDir } from '@/components/ui';
+import { C, fs, hs } from '@/constants/theme';
 import { TAJWEED_RULES } from '@/data/tajweed';
 import { pick } from '@/i18n';
 import type { Lang } from '@/i18n/strings';
@@ -49,14 +50,14 @@ export function MarkSheet({ visible, ayah, surah, lang, bookmarks, onPick, onClo
             style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 52, paddingVertical: 6, opacity: pressed ? 0.7 : 1 })}>
             <Icon name="bookmark" size={18} color={bm.hatim ? C.greenText : C.accent} />
             <View style={{ flex: 1 }}>
-              <Text style={{ fontSize: fs(15), fontWeight: '600', color: C.ink }}>{bm.name}</Text>
+              <Text style={{ ...hs(15), color: C.ink }}>{bm.name}</Text>
               <Text style={T.muted}>{surahName(bm.surah, lang)} {d(bm.ayah)}</Text>
             </View>
           </Pressable>
         ))}
       </ScrollView>
       <View style={{ flexDirection: 'row', gap: 8 }}>
-        <TextInput value={name} onChangeText={setName} placeholder={pick(QL.newMark, lang)} placeholderTextColor={C.muted} maxLength={40}
+        <InkInput value={name} onChangeText={setName} placeholder={pick(QL.newMark, lang)} placeholderTextColor={C.muted} maxLength={40}
           onFocus={() => setTyping(true)} onBlur={() => setTyping(false)} onSubmitEditing={add} returnKeyType="done"
           style={[{ flex: 1, minWidth: 0, minHeight: 48, borderRadius: 14, backgroundColor: C.surface, paddingHorizontal: 12, fontSize: inputFs(), color: C.ink }, textDir(lang === 'ar')]} />
         <Btn title={pick(QL.add, lang)} kind="secondary" disabled={!name.trim()} onPress={add} />
@@ -71,16 +72,16 @@ export function TajweedLegend({ lang, dark }: { lang: Lang; dark: boolean }) {
   return (
     <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6, alignItems: 'center' }}>
       {common.map((r) => (
-        <View key={r.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 5, minHeight: 30, paddingHorizontal: 10, borderRadius: 15, backgroundColor: C.surface }}>
+        <InkView key={r.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 5, minHeight: 30, paddingHorizontal: 10, borderRadius: 15, backgroundColor: C.surface }}>
           <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: dark ? r.dark : r.light }} />
           <Text style={{ fontSize: fs(12), color: C.ink }}>{pick(r.name, lang)}</Text>
-        </View>
+        </InkView>
       ))}
       <Pressable onPress={() => router.push('/tecvid')} accessibilityRole="button" style={{ minHeight: 44, justifyContent: 'center' }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 2, minHeight: 30, paddingStart: 12, paddingEnd: 8, borderRadius: 15, backgroundColor: C.accent }}>
-          <Text style={{ fontSize: fs(12), fontWeight: '700', color: C.onAccent }}>{pick(QL.rules, lang)}</Text>
+        <InkView style={{ flexDirection: 'row', alignItems: 'center', gap: 2, minHeight: 30, paddingStart: 12, paddingEnd: 8, borderRadius: 15, backgroundColor: C.accent }}>
+          <Text style={{ ...hs(13), color: C.onAccent }}>{pick(QL.rules, lang)}</Text>
           <Icon name="chevron" size={14} color={C.onAccent} />
-        </View>
+        </InkView>
       </Pressable>
     </ScrollView>
   );

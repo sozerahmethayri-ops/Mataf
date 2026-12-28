@@ -1,9 +1,10 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 
+import { InkPressable, InkView } from '@/components/ink';
 import { Btn, Chip, ChipRow, Header, IconBtn, Screen, STATUS_TONE, SearchBox, Segmented, StatusPill, T, ago } from '@/components/ui';
-import { C, fs } from '@/constants/theme';
+import { C, fs, hs } from '@/constants/theme';
 import { GATES, sideIndex, sideName, type Gate, type ML } from '@/data/sites';
 import { pick, useI18n } from '@/i18n';
 import { count } from '@/i18n/format';
@@ -83,21 +84,21 @@ export default function GatesScreen() {
         const by = s?.source === 'official' ? t('detail.official') : backend === 'local' ? t('gates.mine') : count(s?.confirmations ?? 0, 'confirm', lang);
         const meta = st === 'unknown' ? '' : [by, ago(s?.lastAt, t, lang)].filter(Boolean).join(' · ');
         return (
-          <Pressable key={g.id} onPress={() => openGate(g)} accessibilityRole="button"
+          <InkPressable key={g.id} onPress={() => openGate(g)} accessibilityRole="button"
             style={({ pressed }) => [{ borderWidth: 1, borderColor: C.border, borderRadius: 18, padding: 14, gap: 10, opacity: pressed ? 0.8 : 1 }]}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-              <View style={{ minWidth: 48, minHeight: 48, paddingHorizontal: 6, borderRadius: 12, backgroundColor: tone.bg, alignItems: 'center', justifyContent: 'center' }}>
+              <InkView style={{ minWidth: 48, minHeight: 48, paddingHorizontal: 6, borderRadius: 12, backgroundColor: tone.bg, alignItems: 'center', justifyContent: 'center' }}>
                 <Text style={{ fontSize: fs(17), fontWeight: '700', color: tone.fg }}>{g.no}</Text>
-              </View>
+              </InkView>
               <View style={{ flex: 1, gap: 2 }}>
-                <Text style={{ fontSize: fs(16), fontWeight: '700', color: C.ink }}>{pick(g.name, lang)}</Text>
+                <Text style={{ ...hs(16), color: C.ink }}>{pick(g.name, lang)}</Text>
                 <Text style={T.muted}>{pick(g.side, lang)}</Text>
               </View>
               {st !== 'unknown' && <StatusPill status={st} />}
             </View>
             {last?.comment ? <Text style={T.body} numberOfLines={2}>{last.comment}</Text> : null}
             {meta ? <Text style={T.small}>{meta}</Text> : null}
-          </Pressable>
+          </InkPressable>
         );
       })}
       {bySide.length > 0 && <Text style={[T.section, { marginTop: 6 }]}>{pick(L.others, lang)}</Text>}
@@ -109,12 +110,12 @@ export default function GatesScreen() {
               const st = shownStatus(summaries[g.id]);
               const tone = STATUS_TONE[st];
               return (
-                <Pressable key={g.id} onPress={() => openGate(g)} accessibilityRole="button"
+                <InkPressable key={g.id} onPress={() => openGate(g)} accessibilityRole="button"
                   accessibilityLabel={`${pick(g.name, lang)}, ${pick(g.side, lang)}${st === 'unknown' ? '' : `, ${t(tone.key)}`}`}
                   style={({ pressed }) => ({ minWidth: 58, minHeight: 48, paddingHorizontal: 8, paddingVertical: 4, borderRadius: 12, backgroundColor: tone.bg, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.8 : 1 })}>
                   <Text style={{ fontSize: fs(16), fontWeight: '700', color: tone.fg }}>{g.no}</Text>
                   {g.women ? <Text style={{ fontSize: fs(12), color: tone.fg }}>{pick(L.women, lang)}</Text> : null}
-                </Pressable>
+                </InkPressable>
               );
             })}
           </View>

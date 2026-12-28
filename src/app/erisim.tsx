@@ -4,6 +4,7 @@ import { router } from 'expo-router';
 import { Linking, Text, View } from 'react-native';
 
 import { Icon } from '@/components/Icon';
+import { InkView } from '@/components/ink';
 import { Btn, Card, Header, Screen, T } from '@/components/ui';
 import { C } from '@/constants/theme';
 import { ACCESS_CARDS, ACCESS_NOTE, ACCESS_SITE } from '@/data/access';
@@ -27,9 +28,9 @@ export default function AccessScreen() {
       {ACCESS_CARDS.map((c) => (
         <Card key={c.title.tr} style={{ gap: 8 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-            <View style={{ width: 34, height: 34, borderRadius: 17, backgroundColor: C.accentSoft, alignItems: 'center', justifyContent: 'center' }}>
+            <InkView style={{ width: 34, height: 34, borderRadius: 17, backgroundColor: C.accentSoft, alignItems: 'center', justifyContent: 'center' }}>
               <Icon name={c.icon} size={18} color={C.accent} />
-            </View>
+            </InkView>
             <Text style={[T.h3, { flex: 1 }]} accessibilityRole="header">{pick(c.title, lang)}</Text>
           </View>
           <Text style={T.body}>{pick(c.text, lang)}</Text>

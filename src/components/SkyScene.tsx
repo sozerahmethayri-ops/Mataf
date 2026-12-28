@@ -3,15 +3,16 @@
 // bulutlar süzülür, gündüz kuşlar geçer, gece yıldızlar göz kırpar, Mekke'de Kâbe'nin çevresinde tavaf akar.
 // Hepsi yerel sürücüyle (useNativeDriver) çalışır; ekran görünmezken ya da "Hareketleri azalt" açıkken durur.
 import { useIsFocused } from 'expo-router';
-import { useEffect, useId, useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useId, useMemo, useState } from 'react';
 import { Animated, AppState, Easing, StyleSheet, View, type LayoutChangeEvent, type StyleProp, type ViewStyle } from 'react-native';
 import Svg, { Circle, Defs, Ellipse, LinearGradient, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
 
-import { Kaaba, Land, VBH, VBW } from '@/components/sceneArt';
+import { Paper, blot } from './ink';
+import { Kaaba, Land, VBH, VBW, penned } from '@/components/sceneArt';
 import { mix } from '@/constants/theme';
 import { useTheme } from '@/services/ThemeContext';
 import { moonLitPath, skyNow } from '@/services/sky';
-import { bodyPos, horizonGlow, scenePalette, type SceneKind, type ScenePalette } from '@/services/skyScene';
+import { bodyPos, horizonGlow, scenePalette, type SceneKind } from '@/services/skyScene';
 
 type Props = {
   now: Date;
@@ -22,8 +23,6 @@ type Props = {
   style?: StyleProp<ViewStyle>;
   /** Ekran okuyucu için sahnenin özeti */
   label?: string;
-  /** Sahnenin üstüne çizilen içerik; gökyüzü renklerini alır */
-  children?: (p: ScenePalette) => ReactNode;
 };
 
 // Güneş ve ayın yolu (çizim birimi): ufuk y = 236, tepe noktası y = 74
@@ -47,6 +46,9 @@ const sparkle = (x: number, y: number, r: number) => `M${x} ${y - r}Q${x + r * 0
 const CLOUD = 'M12 30C3 30 1 21 9 18C8 10 17 5 25 9C30 1 44 0 50 8C56 2 69 3 72 13C81 11 90 17 88 25C96 26 98 30 91 30Z';
 const CLOUD_SHADE = 'M12 30C6 30 4 26 8 24C20 27 40 25 56 26C70 27 84 24 92 27C96 29 95 30 91 30Z';
 const CLOUDS = [{ y: 150, sc: 1, ph: 0.15, dur: 150000 }, { y: 112, sc: 0.62, ph: 0.62, dur: 230000 }, { y: 176, sc: 0.78, ph: 0.85, dur: 190000 }];
+/** Gökyüzündeki suluboya lekeleri: düz renk geçişini böler. [x, y, en, boy, koyu mu] */
+const WASHES = ([[-30, -30, 230, 130, 1], [150, -10, 290, 110, 0], [-50, 80, 250, 110, 0], [210, 70, 240, 120, 1], [40, 150, 330, 90, 0]] as const)
+  .map(([x, y, w, h, dark], i) => ({ x, y, dark: dark === 1, d: blot(w, h, 31 + i * 7) }));
 const BIRD = 'M0 3Q3.5 0 7 3.2Q10.5 0 14 3Q10.5 1.4 7 4.6Q3.5 1.4 0 3Z';
 
 // Tavaf: Kâbe'nin çevresinde (merkez 142, 307) elips üzerinde dönen kalabalık
@@ -64,7 +66,7 @@ const CROWD = (() => {
 })();
 const STEPS = 24;
 
-export function SkyScene({ now, lat, lng, kind, height, style, label, children }: Props) {
+export function SkyScene({ now, lat, lng, kind, height, style, label }: Props) {
   const { prefs } = useTheme();
   const uid = useId().replace(/[^a-zA-Z0-9]/g, '');
   const minute = Math.floor(now.getTime() / 60e3);
@@ -183,6 +185,7 @@ export function SkyScene({ now, lat, lng, kind, height, style, label, children }
           </RadialGradient>
         </Defs>
         <Rect x={-20} y={-40} width={VBW + 40} height={VBH + 40} fill={`url(#sky${uid})`} />
+        {WASHES.map((k, i) => <Path key={i} d={k.d} transform={`translate(${k.x} ${k.y})`} fill={k.dark ? p.skyTop : p.cloud} opacity={k.dark ? 0.2 : 0.13} />)}
         {glow > 0.02 && <Ellipse cx={sun.x} cy={HORIZON + 6} rx={230} ry={120} fill={`url(#hz${uid})`} opacity={glow * 0.85} />}
       </Svg>
 
@@ -240,7 +243,7 @@ export function SkyScene({ now, lat, lng, kind, height, style, label, children }
                 </Svg>
               </Animated.View>
               <Svg style={fill} width="100%" height="100%" viewBox="-75 -75 150 150">
-                <Circle r={13 + glow * 2.5} fill={p.sun} />
+                <Circle r={13 + glow * 2.5} fill={p.sun} stroke="#2A1C10" strokeOpacity={0.35} strokeWidth={0.8} />
                 <Circle r={8} cx={-2.5} cy={-2.5} fill="#FFFFFF" opacity={0.35} />
               </Svg>
             </Animated.View>
@@ -254,7 +257,7 @@ export function SkyScene({ now, lat, lng, kind, height, style, label, children }
             return (
               <Animated.View key={i} pointerEvents="none" style={{ position: 'absolute', left: 0, top: Y(c.y) - h / 2, width: w, height: h, opacity: cloudOpacity, transform: [{ translateX: tx }] }}>
                 <Svg style={fill} width="100%" height="100%" viewBox="0 0 100 32">
-                  <Path d={CLOUD} fill={p.cloud} />
+                  <Path d={penned(CLOUD)} fill={p.cloud} stroke="#2A1C10" strokeOpacity={0.5} strokeWidth={1.1} />
                   <Path d={CLOUD_SHADE} fill={p.cloudShade} opacity={0.8} />
                 </Svg>
               </Animated.View>
@@ -298,7 +301,7 @@ export function SkyScene({ now, lat, lng, kind, height, style, label, children }
       )}
       </View>
 
-      {children && <View style={fill} pointerEvents="box-none">{children(p)}</View>}
+      <Paper />
     </View>
   );
 }

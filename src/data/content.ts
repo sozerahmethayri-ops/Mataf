@@ -57,6 +57,8 @@ export const SOURCES: Source[] = [
   { id: 'hacsites', title: { tr: 'Hac yerleri ve sınırlar', en: 'Hajj sites and boundaries', ar: 'المشاعر والحدود' },
     meta: { tr: 'OpenStreetMap, 26 Kasım 2026; Arafat, Mina ve Harem sınırları yaklaşıktır', en: 'OpenStreetMap, 26 November 2026; the Arafat, Mina and Haram boundaries are approximate', ar: 'OpenStreetMap، 26 نوفمبر 2026؛ وحدود عرفات ومنى والحرم تقريبية' } },
   { id: 'rawdah', title: { tr: 'Ravza ziyaret saatleri', en: 'Rawdah visiting hours', ar: 'أوقات زيارة الروضة' }, meta: RAWDAH.source },
-  { id: 'landmarks', title: { tr: 'İslam eserleri (ana sayfa fotoğrafı)', en: 'Islamic landmarks (home photo)', ar: 'المعالم الإسلامية (صورة الصفحة الرئيسية)' },
-    meta: { tr: 'Wikimedia Commons (her fotoğrafta çeken ve lisans), Wikidata (CC0)', en: 'Wikimedia Commons (photographer and licence shown), Wikidata (CC0)', ar: 'ويكيميديا كومنز (المصور والترخيص مع كل صورة)، ويكي بيانات (CC0)' } },
+  { id: 'landmarks', title: { tr: 'İslam eserlerinin fotoğraf ve çizimleri', en: 'Photos and drawings of Islamic landmarks', ar: 'صور المعالم الإسلامية ورسومها' },
+    meta: { tr: 'Fotoğraflar: Wikimedia Commons (çeken ve lisans yanında yazar). Ana sayfadaki çizimler bu fotoğraflardan uyarlandı ve aynı lisansla paylaşılır. Bilgiler: Wikidata (CC0)', en: 'Photos: Wikimedia Commons (photographer and licence shown beside each). The home screen drawings are adapted from these photos and shared under the same licence. Facts: Wikidata (CC0)', ar: 'الصور من ويكيميديا كومنز (المصور والترخيص بجانب كل صورة). ورسوم الصفحة الرئيسية مقتبسة منها ومتاحة بالترخيص نفسه. والمعلومات من ويكي بيانات (CC0)' } },
+  { id: 'fonts', title: { tr: 'Başlık yazıları', en: 'Heading typefaces', ar: 'خطوط العناوين' },
+    meta: { tr: 'Türkçe ve İngilizcede Charm (Cadson Demak), Arapçada Aref Ruqaa; SIL Open Font License 1.1', en: 'Charm (Cadson Demak) for Turkish and English, Aref Ruqaa for Arabic; SIL Open Font License 1.1', ar: 'Charm (Cadson Demak) للتركية والإنجليزية، وعارف رقعة للعربية؛ SIL Open Font License 1.1' } },
 ];

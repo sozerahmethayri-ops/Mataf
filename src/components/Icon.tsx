@@ -1,6 +1,7 @@
 import Svg, { Circle, Path } from 'react-native-svg';
 
 import { useLayoutRtl } from '@/i18n';
+import { hash, roughPath } from '@/services/ink';
 
 const P = {
   map: 'M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2zM9 4v14M15 6v14',
@@ -109,13 +110,28 @@ export type IconName = keyof typeof P;
 /** Sağdan sola düzende aynalanan yön simgeleri (liste oku, geri). Dönüş okları (left, right) aynalanmaz: sol hep soldur. */
 const MIRROR = new Set<string>(['chevron', 'back']);
 
+/** Simgelerin kalemle çizilmiş hâli (0.29.0): yol bir kez titretilir, sonra saklanır */
+const drawn = new Map<string, string>();
+const penPath = (name: IconName) => {
+  let d = drawn.get(name);
+  if (d === undefined) drawn.set(name, (d = roughPath(P[name], 0.34, hash(name))));
+  return d;
+};
+const penCircle = (name: string, [cx, cy, r]: [number, number, number]) => {
+  const key = `${name}:${cx},${cy},${r}`;
+  let d = drawn.get(key);
+  // Halka başladığı yere tam oturmaz, ucu biraz geçer
+  if (d === undefined) drawn.set(key, (d = roughPath(`M${cx - r * 0.7} ${cy - r * 0.714}A${r} ${r} 0 1 1 ${cx - r} ${cy}A${r} ${r} 0 0 1 ${cx - r * 0.5} ${cy - r * 0.92}`, 0.3, hash(key))));
+  return d;
+};
+
 export function Icon({ name, size = 20, color = '#17181C', width = 2, fill = 'none' }: { name: IconName; size?: number; color?: string; width?: number; fill?: string }) {
   const flip = useLayoutRtl() && MIRROR.has(name);
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24" fill={fill} stroke={color} strokeWidth={width} strokeLinecap="round" strokeLinejoin="round"
       style={flip ? { transform: [{ scaleX: -1 }] } : undefined}>
-      {(CIRCLES[name] ?? []).map(([cx, cy, r], i) => <Circle key={i} cx={cx} cy={cy} r={r} />)}
-      <Path d={P[name]} />
+      {(CIRCLES[name] ?? []).map((c, i) => (c[2] < 2.2 ? <Circle key={i} cx={c[0]} cy={c[1]} r={c[2]} /> : <Path key={i} d={penCircle(name, c)} />))}
+      <Path d={penPath(name)} />
     </Svg>
   );
 }

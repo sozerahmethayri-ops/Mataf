@@ -7,6 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { CityMap, POI_COLORS } from '@/components/CityMap';
 import { Icon } from '@/components/Icon';
+import { InkPressable, InkView } from '@/components/ink';
 import { Btn, Chip, ChipRow, IconBtn, T, a11y } from '@/components/ui';
 import { C, shadow, fs } from '@/constants/theme';
 import { ANCHORS, GATES, gateLabel, toLatLng } from '@/data/sites';
@@ -79,30 +80,30 @@ export default function CityScreen() {
         onGatePress={(id) => router.push({ pathname: '/kapi/[id]', params: { id } })} />
 
       <View onLayout={(e) => setBarH(Math.round(e.nativeEvent.layout.height))} style={{ position: 'absolute', left: 12, right: 12, top: insets.top + 8, gap: 10 }}>
-        <View style={[{ flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 52, borderRadius: 26, backgroundColor: C.bg, paddingStart: 4, paddingEnd: 16 }, shadow]}>
+        <InkView style={[{ flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 52, borderRadius: 26, backgroundColor: C.bg, paddingStart: 4, paddingEnd: 16 }, shadow]}>
           <IconBtn name="back" label={t('common.back')} tint={C.bg} onPress={goBack} />
           <Text accessibilityRole="header" style={[T.h3, { flex: 1 }]}>{t('city.title')}</Text>
           {loading && <ActivityIndicator color={C.accent} />}
-        </View>
+        </InkView>
         <ChipRow bleed={12}>
-          <View style={[{ flexDirection: 'row', borderRadius: 22, backgroundColor: C.bg }, shadow]}>
+          <InkView style={[{ flexDirection: 'row', borderRadius: 22, backgroundColor: C.bg }, shadow]}>
             {(['makkah', 'madinah'] as const).map((c) => (
-              <Pressable key={c} onPress={() => { setSelId(null); setCity(c); }} {...a11y('button', { selected: city === c })}
+              <InkPressable key={c} onPress={() => { setSelId(null); setCity(c); }} {...a11y('button', { selected: city === c })}
                 style={{ minHeight: 44, paddingHorizontal: 14, borderRadius: 22, justifyContent: 'center', backgroundColor: city === c ? C.ink : 'transparent' }}>
                 <Text style={{ fontSize: fs(13.5), fontWeight: city === c ? '700' : '500', color: city === c ? C.onInk : C.muted }}>{t(c === 'makkah' ? 'city.makkah' : 'city.madinah')}</Text>
-              </Pressable>
+              </InkPressable>
             ))}
-          </View>
+          </InkView>
           {CATS.map((c) => <Chip key={c.id} label={t(c.key)} dot={POI_COLORS[c.id]} active={cat === c.id} onPress={() => { setSelId(null); setCat(cat === c.id ? null : c.id); }} />)}
         </ChipRow>
       </View>
 
-      <View onLayout={(e) => setSheetH(Math.round(e.nativeEvent.layout.height))} style={[{ position: 'absolute', left: 0, right: 0, bottom: 0, backgroundColor: C.bg, borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 16, paddingBottom: insets.bottom + 12, gap: 10 }, shadow]}>
+      <InkView onLayout={(e) => setSheetH(Math.round(e.nativeEvent.layout.height))} style={[{ position: 'absolute', left: 0, right: 0, bottom: 0, backgroundColor: C.bg, borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 16, paddingBottom: insets.bottom + 12, gap: 10 }, shadow]}>
         {sel ? (
           <>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
               <View style={{ flex: 1, gap: 2 }}>
-                <Text style={T.h2} numberOfLines={2}>{nameOf(sel)}</Text>
+                <Text style={T.h2}>{nameOf(sel)}</Text>
                 <Text style={T.muted}>{[sel.name ? catLabel(sel.cat) : '', me ? distance(meters(me, sel), lang) : pick(L.fromHaram, lang).replace('{d}', distance(meters(center, sel), lang))].filter(Boolean).join(' · ')}</Text>
               </View>
               <IconBtn name="close" label={t('common.close')} onPress={() => setSelId(null)} />
@@ -136,7 +137,7 @@ export default function CityScreen() {
           </>
         )}
         <Text style={[T.small, { fontSize: fs(10.5) }]}>© OpenStreetMap</Text>
-      </View>
+      </InkView>
     </View>
   );
 }

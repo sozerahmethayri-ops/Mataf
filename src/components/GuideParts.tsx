@@ -2,10 +2,11 @@
 import { useState, type ReactNode } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
-import { C, fs } from '@/constants/theme';
+import { C, hs } from '@/constants/theme';
 import { IHRAM_RULES, RULES_NOTE, type T3 } from '@/data/umre';
 import { pick, useI18n } from '@/i18n';
 import { confirm } from '@/services/dialog';
+import { InkLine, InkPressable, InkView } from './ink';
 import { Icon, type IconName } from './Icon';
 import { Card, T, a11y } from './ui';
 
@@ -24,15 +25,15 @@ export function GuideProgress({ text, done, doneText, reset, onReset }: { text: 
   return (
     <Card tint={all ? C.openTint : C.accentSoft} style={{ gap: 10 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 28 }}>
-        <Text style={{ flex: 1, fontSize: fs(16), fontWeight: '700', color: C.ink }}>{pick(text, lang).replace('{d}', String(n)).replace('{n}', String(done.length))}</Text>
+        <Text style={{ ...hs(16), flex: 1, color: C.ink }}>{pick(text, lang).replace('{d}', String(n)).replace('{n}', String(done.length))}</Text>
         {n > 0 && (
           <Pressable onPress={ask} accessibilityRole="button" style={{ minHeight: 44, justifyContent: 'center', paddingHorizontal: 6, marginVertical: -8 }}>
-            <Text style={{ fontSize: fs(14), fontWeight: '700', color: C.accent }}>{pick(reset, lang)}</Text>
+            <Text style={{ ...hs(14), color: C.accent }}>{pick(reset, lang)}</Text>
           </Pressable>
         )}
       </View>
       <View style={{ flexDirection: 'row', gap: 4 }}>
-        {done.map((d, i) => <View key={i} style={{ flex: 1, height: 6, borderRadius: 3, backgroundColor: d ? C.open : C.borderStrong }} />)}
+        {done.map((d, i) => <InkView key={i} style={{ flex: 1, height: 10, borderRadius: 5, backgroundColor: d ? C.open : C.card }} />)}
       </View>
       {all && <Text style={[T.body, { color: C.open, fontWeight: '700' }]}>{pick(doneText, lang)}</Text>}
     </Card>
@@ -44,12 +45,12 @@ export function Collapse({ title, icon, tint, color = C.accent, children }: { ti
   const [open, setOpen] = useState(false);
   return (
     <>
-      <Pressable onPress={() => setOpen((v) => !v)} {...a11y('button', { expanded: open })}
+      <InkPressable onPress={() => setOpen((v) => !v)} {...a11y('button', { expanded: open })}
         style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 52, padding: 14, borderRadius: 16, backgroundColor: tint }}>
         <Icon name={icon} size={20} color={color} />
-        <Text style={{ flex: 1, fontSize: fs(15), fontWeight: '700', color: C.ink }}>{title}</Text>
+        <Text style={{ ...hs(15.5), flex: 1, color: C.ink }}>{title}</Text>
         <Icon name={open ? 'chevUp' : 'chevDown'} size={18} color={C.muted} />
-      </Pressable>
+      </InkPressable>
       {open && children}
     </>
   );
@@ -61,9 +62,10 @@ export function IhramRules() {
     <Collapse title={pick(L.rules, lang)} icon="alert" tint={C.closedTint} color={C.closed}>
       <View style={{ gap: 10 }}>
         {IHRAM_RULES.map((r) => (
-          <View key={r.rule.tr} style={{ gap: 3, paddingBottom: 10, borderBottomWidth: 1, borderColor: C.border }}>
+          <View key={r.rule.tr} style={{ gap: 3, paddingBottom: 10 }}>
             <Text style={[T.body, { fontWeight: '600', color: C.ink }]}>{pick(r.rule, lang)}</Text>
             <Text style={[T.muted, { color: C.closed }]}>{pick(r.penalty, lang)}</Text>
+            <InkLine at="bottom" />
           </View>
         ))}
         <Text style={T.muted}>{pick(RULES_NOTE, lang)}</Text>

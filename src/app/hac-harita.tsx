@@ -7,11 +7,12 @@ import { useMemo, useState } from 'react';
 import { ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { GoldEdges } from '@/components/ink';
 import { NeedLocation } from '@/components/NeedLocation';
 import { OnlineMap } from '@/components/OnlineMap';
 import type { PlainArea, PlainPin } from '@/components/PlainMap';
 import { Btn, Card, Chip, ChipRow, Header, IconBtn, T } from '@/components/ui';
-import { C, fs } from '@/constants/theme';
+import { C, hs } from '@/constants/theme';
 import { ARAFAT_AREA, HAC_PLACES, HARAM_BOUNDARY, JAMARAT_BRIDGE, MINA_AREA, NAMIRA_MOSQUE, type HacPlace, type HacPlaceKind, type LL2 } from '@/data/osm/hacSites';
 import type { T3 } from '@/data/umre';
 import { pick, useI18n } from '@/i18n';
@@ -32,9 +33,9 @@ const L = {
   why: { tr: 'Arafat, Mina ve Harem sınırlarının içinde olup olmadığınıza bakmak için gerekir.', en: 'It is needed to check whether you are inside Arafat, Mina and the Haram.', ar: 'يلزم لمعرفة ما إذا كنت داخل حدود عرفات ومنى والحرم.' },
   away: { tr: 'Hac yerlerinden {d} uzaktasınız. Oradayken sınırların içinde olup olmadığınız burada yazar.', en: 'You are {d} from the Hajj sites. Once there, this shows whether you are inside the boundaries.', ar: 'أنت على بعد {d} من المشاعر. عند وصولك يظهر هنا هل أنت داخل الحدود.' },
   acc: { tr: 'GPS hassasiyeti ±{m}', en: 'GPS accuracy ±{m}', ar: 'دقة الموقع ±{m}' },
-  inside: { tr: '{z} sınırları içindesiniz (sınıra ~{d})', en: 'You are inside {z} (~{d} to the boundary)', ar: 'أنت داخل {z} (~{d} إلى الحد)' },
-  near: { tr: '{z} sınırına çok yakınsınız (~{d}). Tabelalara bakın; emin olmak için içeri doğru ilerleyin.', en: 'You are very close to the {z} boundary (~{d}). Check the signs; move further in to be sure.', ar: 'أنت قريب جدًا من حد {z} (~{d}). انظر إلى اللوحات، وتقدّم إلى الداخل لتتأكد.' },
-  outside: { tr: '{z} dışındasınız (en yakın sınır ~{d})', en: 'You are outside {z} (nearest boundary ~{d})', ar: 'أنت خارج {z} (أقرب حد ~{d})' },
+  inside: { tr: '{z} sınırları içindesiniz (sınıra ≈\u00a0{d})', en: 'You are inside {z} (≈\u00a0{d} to the boundary)', ar: 'أنت داخل {z} (≈\u00a0{d} إلى الحد)' },
+  near: { tr: '{z} sınırına çok yakınsınız (≈\u00a0{d}). Tabelalara bakın; emin olmak için içeri doğru ilerleyin.', en: 'You are very close to the {z} boundary (≈\u00a0{d}). Check the signs; move further in to be sure.', ar: 'أنت قريب جدًا من حد {z} (≈\u00a0{d}). انظر إلى اللوحات، وتقدّم إلى الداخل لتتأكد.' },
+  outside: { tr: '{z} dışındasınız (en yakın sınır ≈\u00a0{d})', en: 'You are outside {z} (nearest boundary ≈\u00a0{d})', ar: 'أنت خارج {z} (أقرب حد ≈\u00a0{d})' },
   haram: { tr: 'Harem bölgesi', en: 'the Haram', ar: 'الحرم' },
   approx: { tr: 'Sınırlar OpenStreetMap’ten, yaklaşıktır. Vakfe ve diğer görevler için sahadaki sınır tabelalarını esas alın.', en: 'Boundaries come from OpenStreetMap and are approximate. Rely on the boundary signs on site.', ar: 'الحدود من OpenStreetMap وهي تقريبية. اعتمد للوقوف وسائر المناسك على لوحات الحدود في الموقع.' },
   route: { tr: 'Yürüyüş rotası', en: 'Walking route', ar: 'مسار المشي' },
@@ -124,7 +125,7 @@ export default function HacHaritaScreen() {
   const z = here ? { arafat: arafatCheck(here, accuracy), haram: haramCheck(here, accuracy), mina: minaCheck(here, accuracy) } : null;
 
   return (
-    <View style={{ flex: 1, backgroundColor: C.bg }}>
+    <View style={{ flex: 1 }}>
       <View style={{ paddingTop: insets.top, paddingHorizontal: 16, paddingBottom: 8, gap: 8 }}>
         <Header back title={pick(L.title, lg)} subtitle={pick(L.sub, lg)} />
         <ChipRow>
@@ -135,14 +136,15 @@ export default function HacHaritaScreen() {
         <OnlineMap pins={pins} lines={lines} areas={areas} user={here} selectedId={sel?.id} fitTo={fitTo} fitKey={focus}
           onPin={(id) => setSel(HAC_PLACES.find((p) => p.id === id) ?? null)} center={CENTER.mina}
           padding={{ top: 30, bottom: 40, left: 30, right: 30 }} />
+        <GoldEdges />
       </View>
       {/* Büyük yazıda kart uzar: harita ezilmesin diye kart kendi içinde kayar */}
-      <ScrollView style={{ flexGrow: 0, borderTopWidth: 1, borderColor: C.border, backgroundColor: C.bg }} contentContainerStyle={{ padding: 12, paddingBottom: insets.bottom + 12 }}>
+      <ScrollView style={{ flexGrow: 0 }} contentContainerStyle={{ padding: 12, paddingBottom: insets.bottom + 12 }}>
         {sel ? (
           <Card style={{ gap: 8 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
               <View style={{ width: 12, height: 12, borderRadius: 6, backgroundColor: KIND_COLOR[sel.kind] }} />
-              <Text style={{ flex: 1, fontSize: fs(16), fontWeight: '700', color: C.ink }}>{pick(sel.name, lg)}</Text>
+              <Text style={{ ...hs(16.5), flex: 1, color: C.ink }}>{pick(sel.name, lg)}</Text>
               <IconBtn name="close" label={t('common.close')} onPress={() => setSel(null)} />
             </View>
             {here && (
@@ -154,7 +156,7 @@ export default function HacHaritaScreen() {
           </Card>
         ) : (
           <Card style={{ gap: 6 }}>
-            <Text style={{ fontSize: fs(15), fontWeight: '700', color: C.ink }}>{pick(L.where, lg)}</Text>
+            <Text style={{ ...hs(15), color: C.ink }}>{pick(L.where, lg)}</Text>
             {!here && <NeedLocation denied={denied} why={pick(L.why, lg)} />}
             {here && !near && <Text style={T.body}>{pick(L.away, lg).replace('{d}', distance(meters(here, CENTER.mina), lg))}</Text>}
             {z && near && (

@@ -1,9 +1,10 @@
 // "Dinle" okuyamayınca nedeni ve çaresi. Android'de dokununca sistemin ses ayarları açılır (Arapça ses oradan iner).
-import { Linking, Platform, Pressable, Text } from 'react-native';
+import { Linking, Platform, Text } from 'react-native';
 
 import { C, fs } from '@/constants/theme';
 import type { ML } from '@/data/sites';
 import { pick, useI18n } from '@/i18n';
+import { InkPressable } from './ink';
 import { Icon } from './Icon';
 
 const L = {
@@ -18,10 +19,10 @@ export function VoiceNote({ recorded }: { recorded?: boolean }) {
   const text = { fontSize: fs(13), lineHeight: fs(19), color: C.limited, fontWeight: '600' } as const;
   if (recorded || Platform.OS !== 'android') return <Text accessibilityLiveRegion="polite" style={text}>{pick(recorded ? L.net : L.web, lang)}</Text>;
   return (
-    <Pressable onPress={() => { Linking.sendIntent('com.android.settings.TTS_SETTINGS').catch(() => Linking.openSettings()).catch(() => undefined); }} accessibilityRole="button"
+    <InkPressable onPress={() => { Linking.sendIntent('com.android.settings.TTS_SETTINGS').catch(() => Linking.openSettings()).catch(() => undefined); }} accessibilityRole="button"
       style={{ minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 8, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 8, backgroundColor: C.limitedTint }}>
       <Icon name="settings" size={16} color={C.limited} />
       <Text accessibilityLiveRegion="polite" style={[text, { flex: 1 }]}>{pick(L.voice, lang)}</Text>
-    </Pressable>
+    </InkPressable>
   );
 }

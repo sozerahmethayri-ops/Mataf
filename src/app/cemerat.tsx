@@ -4,13 +4,14 @@
 import * as Haptics from 'expo-haptics';
 import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { Pressable, Text, TextInput, View } from 'react-native';
+import { Text, View } from 'react-native';
 
 import { DuaBlock } from '@/components/DuaBlock';
 import { NotReviewed } from '@/components/GuideParts';
 import { Icon } from '@/components/Icon';
-import { Btn, Card, Chip, Header, NO_OUTLINE, Screen, SectionTitle, Segmented, T, TextBtn, ToggleRow, inputFs, textDir } from '@/components/ui';
-import { C, fs } from '@/constants/theme';
+import { InkPressable, InkView } from '@/components/ink';
+import { Btn, Card, Chip, Header, InkInput, NO_OUTLINE, Screen, SectionTitle, Segmented, T, TextBtn, ToggleRow, inputFs, textDir } from '@/components/ui';
+import { C, fs, hs } from '@/constants/theme';
 import { CEMRE_TEKBIR, HAC_STEPS, TESRIK_TEKBIR } from '@/data/hac';
 import { refText } from '@/data/refs';
 import type { T3 } from '@/data/umre';
@@ -178,7 +179,7 @@ export default function CemeratScreen() {
       </View>
       {adding && (
         <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
-          <TextInput value={name} onChangeText={setName} placeholder={pick(L.personName, lg)} placeholderTextColor={C.muted} accessibilityLabel={pick(L.personName, lg)} autoFocus onSubmitEditing={addPerson} maxLength={40}
+          <InkInput value={name} onChangeText={setName} placeholder={pick(L.personName, lg)} placeholderTextColor={C.muted} accessibilityLabel={pick(L.personName, lg)} autoFocus onSubmitEditing={addPerson} maxLength={40}
             style={[{ flex: 1, minWidth: 0, minHeight: 48, borderRadius: 12, borderWidth: 1, borderColor: C.borderStrong, paddingHorizontal: 12, color: C.ink, fontSize: inputFs(), textAlign: textDir(rtl).textAlign }, NO_OUTLINE]} />
           <Btn title={pick(L.add, lg)} onPress={addPerson} />
         </View>
@@ -199,12 +200,12 @@ export default function CemeratScreen() {
         return (
           <Card key={id} tint={full ? C.openTint : undefined} style={{ gap: 10 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-              <Text style={{ flex: 1, fontSize: fs(16), fontWeight: '700', color: C.ink }}>{pick(NAMES[id], lg)}</Text>
+              <Text style={{ ...hs(16), flex: 1, color: C.ink }}>{pick(NAMES[id], lg)}</Text>
               <Text style={{ fontSize: fs(16), fontWeight: '800', color: full ? C.open : C.accent }}>{n}/7</Text>
             </View>
             <View style={{ flexDirection: 'row', gap: 8, justifyContent: 'center' }}>
               {Array.from({ length: 7 }, (_, i) => (
-                <View key={i} style={{ width: 22, height: 22, borderRadius: 11, backgroundColor: i < n ? (full ? C.open : C.accent) : C.surface, borderWidth: 1, borderColor: i < n ? 'transparent' : C.borderStrong }} />
+                <InkView key={i} style={{ width: 22, height: 22, borderRadius: 11, backgroundColor: i < n ? (full ? C.open : C.accent) : C.surface, borderWidth: 1, borderColor: i < n ? 'transparent' : C.borderStrong }} />
               ))}
             </View>
             {full ? (
@@ -213,10 +214,10 @@ export default function CemeratScreen() {
                 <Text style={[T.body, { flex: 1, color: C.ink }]}>{pick(id === 'akabe' ? L.afterAkabe : L.afterSmall, lg)}</Text>
               </View>
             ) : (
-              <Pressable onPress={() => doThrow(id)} accessibilityRole="button" accessibilityLabel={`${pick(NAMES[id], lg)} ${pick(L.throw, lg).replace('{n}', String(n + 1))}`}
+              <InkPressable onPress={() => doThrow(id)} accessibilityRole="button" accessibilityLabel={`${pick(NAMES[id], lg)} ${pick(L.throw, lg).replace('{n}', String(n + 1))}`}
                 style={({ pressed }) => ({ minHeight: 64, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: C.accent, opacity: pressed ? 0.75 : 1 })}>
-                <Text style={{ fontSize: fs(18), fontWeight: '800', color: C.onAccent }}>{pick(L.throw, lg).replace('{n}', String(n + 1))}</Text>
-              </Pressable>
+                <Text style={{ ...hs(18), color: C.onAccent }}>{pick(L.throw, lg).replace('{n}', String(n + 1))}</Text>
+              </InkPressable>
             )}
             {n > 0 && <TextBtn title={pick(L.undo, lg)} icon="rotl" onPress={() => doUndo(id)} />}
           </Card>

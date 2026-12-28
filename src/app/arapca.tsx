@@ -4,9 +4,10 @@ import { useState } from 'react';
 import { Modal, Pressable, ScrollView, Text, View } from 'react-native';
 
 import { Icon, type IconName } from '@/components/Icon';
+import { InkPressable, InkView } from '@/components/ink';
 import { Header, Screen, SectionTitle, T } from '@/components/ui';
 import { VoiceNote } from '@/components/VoiceNote';
-import { C, fs, fsAr } from '@/constants/theme';
+import { C, fs, fsAr, hs } from '@/constants/theme';
 import { PHRASES, type Phrase } from '@/data/phrases';
 import type { ML } from '@/data/sites';
 import { pick, useI18n } from '@/i18n';
@@ -36,7 +37,7 @@ export default function Arapca() {
       ))}
       <Text style={T.muted}>{pick(L.note, lang)}</Text>
       <Modal visible={!!show} animationType="fade" onRequestClose={() => setShow(null)}>
-        <ScrollView style={{ backgroundColor: C.bg }} contentContainerStyle={{ flexGrow: 1 }}>
+        <ScrollView contentContainerStyle={{ flexGrow: 1 }}>
           <Pressable onPress={() => setShow(null)} accessibilityRole="button" accessibilityLabel={pick(L.close, lang)}
             style={{ flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 24, paddingVertical: 48, gap: 24 }}>
             <Text style={{ fontSize: fsAr(46), lineHeight: fsAr(74), color: C.ink, textAlign: 'center', writingDirection: 'rtl' }}>{show?.ar}</Text>
@@ -53,7 +54,7 @@ function PhraseCard({ p, onShow }: { p: Phrase; onShow: () => void }) {
   const { lang } = useI18n();
   const { playing, failed, toggle } = useSpeech();
   return (
-    <View style={{ borderWidth: 1, borderColor: C.border, borderRadius: 18, padding: 14, gap: 6 }}>
+    <InkView style={{ borderWidth: 1, borderColor: C.border, borderRadius: 18, padding: 14, gap: 6 }}>
       <Text style={[T.arabic, { fontSize: fsAr(26), lineHeight: fsAr(42) }]}>{p.ar}</Text>
       {lang !== 'ar' && <Text style={{ fontSize: fs(15), fontStyle: 'italic', color: C.ink2 }}>{p[lang]}</Text>}
       {lang !== 'ar' && <Text style={T.body}>{pick(p.mean, lang)}</Text>}
@@ -62,16 +63,16 @@ function PhraseCard({ p, onShow }: { p: Phrase; onShow: () => void }) {
         <Small icon={playing ? 'stop' : 'speaker'} label={pick(playing ? L.stop : L.play, lang)} onPress={() => toggle([{ kind: 'speak', text: p.ar, lang: 'ar', rate: 0.85 }])} />
       </View>
       {failed && <VoiceNote />}
-    </View>
+    </InkView>
   );
 }
 
 function Small({ icon, label, onPress }: { icon: IconName; label: string; onPress: () => void }) {
   return (
-    <Pressable onPress={onPress} accessibilityRole="button"
+    <InkPressable onPress={onPress} accessibilityRole="button"
       style={({ pressed }) => ({ minHeight: 44, paddingHorizontal: 14, borderRadius: 22, backgroundColor: C.surface, flexDirection: 'row', alignItems: 'center', gap: 6, opacity: pressed ? 0.7 : 1 })}>
       <Icon name={icon} size={16} color={C.accent} />
-      <Text style={{ fontSize: fs(14), fontWeight: '700', color: C.ink }}>{label}</Text>
-    </Pressable>
+      <Text style={{ ...hs(14.5), color: C.ink }}>{label}</Text>
+    </InkPressable>
   );
 }

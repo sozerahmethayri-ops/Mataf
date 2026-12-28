@@ -1,8 +1,8 @@
 import { useState, type ReactNode } from 'react';
-import { ActivityIndicator, I18nManager, Platform, Pressable, ScrollView, Switch, Text, TextInput, View, type AccessibilityRole, type AccessibilityState, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
+import { ActivityIndicator, I18nManager, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View, type AccessibilityRole, type AccessibilityState, type StyleProp, type TextInputProps, type TextStyle, type ViewStyle } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { C, R, S, fs, fsAr, onThemeChange, shadow } from '@/constants/theme';
+import { C, R, S, fs, fsAr, getTextScale, hs, onThemeChange, shadow } from '@/constants/theme';
 import { useI18n } from '@/i18n';
 import { count, duration } from '@/i18n/format';
 import type { Key, Lang } from '@/i18n/strings';
@@ -10,6 +10,7 @@ import { ariaState } from '@/services/ariaState';
 import { goBack } from '@/services/goBack';
 import type { ShownStatus } from '@/services/reports';
 import { Icon, type IconName } from './Icon';
+import { InkLine, InkMark, InkPressable, InkRule, InkSwitch, InkView, Tick } from './ink';
 
 /**
  * Ekran okuyucu için rol ve durum (seçili, işaretli, açık): `<Pressable {...a11y('radio', { selected: on })}>`.
@@ -23,7 +24,7 @@ export function Screen({ children, scroll = true, pad = true, style }: { childre
   const { bottom } = useSafeAreaInsets();
   const inner = <View style={[pad && { paddingHorizontal: S.lg }, { gap: S.md, paddingBottom: S.xxl + bottom }, style]}>{children}</View>;
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: C.bg }} edges={['top', 'left', 'right']}>
+    <SafeAreaView style={{ flex: 1 }} edges={['top', 'left', 'right']}>
       {scroll ? <ScrollView contentContainerStyle={{ flexGrow: 1 }} keyboardShouldPersistTaps="handled">{inner}</ScrollView> : inner}
     </SafeAreaView>
   );
@@ -44,37 +45,41 @@ export function Header({ title, subtitle, back, right }: { title: string; subtit
   // Arapça bir ad (ör. "الروضة الشريفة") Türkçe başlığın altında öbür kenara kaçmasın: ikisi de arayüzün yönüne yaslanır
   const { textAlign } = textDir(rtl);
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: S.md, paddingTop: S.sm }}>
-      {back && (
-        <IconBtn name="back" label={t('common.back')} onPress={goBack} />
-      )}
-      <View style={{ flex: 1 }}>
-        <Text style={[T.h1, { textAlign }, back && { fontSize: fs(20) }]} accessibilityRole="header">{title}</Text>
-        {subtitle ? <Text style={[T.muted, { textAlign }]}>{subtitle}</Text> : null}
+    <View style={{ gap: S.sm, paddingTop: S.sm }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: S.md }}>
+        {back && (
+          <IconBtn name="back" label={t('common.back')} onPress={goBack} />
+        )}
+        <View style={{ flex: 1 }}>
+          <Text style={[T.h1, { textAlign }, back && hs(20)]} accessibilityRole="header">{title}</Text>
+          {subtitle ? <Text style={[T.muted, { textAlign }]}>{subtitle}</Text> : null}
+        </View>
+        {right}
       </View>
-      {right}
+      <InkRule />
     </View>
   );
 }
 
-export function IconBtn({ name, label, onPress, tint = C.surface, color = C.ink, size = 44, elevated }: { name: IconName; label: string; onPress?: () => void; tint?: string; color?: string; size?: number; elevated?: boolean }) {
+/** Yuvarlak simge düğmesi; `tint="transparent"` çerçevesiz */
+export function IconBtn({ name, label, onPress, tint = C.card, color = C.ink, size = 44, elevated }: { name: IconName; label: string; onPress?: () => void; tint?: string; color?: string; size?: number; elevated?: boolean }) {
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} hitSlop={6}
+    <InkPressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} hitSlop={6} line={tint === 'transparent' ? false : undefined}
       style={({ pressed }) => [{ width: size, height: size, borderRadius: size / 2, backgroundColor: tint, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.7 : 1 }, elevated && shadow]}>
       <Icon name={name} color={color} size={20} />
-    </Pressable>
+    </InkPressable>
   );
 }
 
 export function Btn({ title, onPress, kind = 'primary', icon, style, disabled }: { title: string; onPress?: () => void; kind?: 'primary' | 'secondary' | 'green'; icon?: IconName; style?: StyleProp<ViewStyle>; disabled?: boolean }) {
-  const bg = kind === 'primary' ? C.accent : kind === 'green' ? C.green : C.bg;
+  const bg = kind === 'primary' ? C.accent : kind === 'green' ? C.green : C.card;
   const fg = kind === 'secondary' ? C.ink : kind === 'green' ? '#FFFFFF' : C.onAccent;
   return (
-    <Pressable accessibilityRole="button" onPress={onPress} disabled={disabled}
-      style={({ pressed }) => [{ minHeight: 48, borderRadius: 24, paddingHorizontal: 18, paddingVertical: 8, backgroundColor: bg, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, opacity: disabled ? 0.5 : pressed ? 0.8 : 1 }, kind === 'secondary' && { borderWidth: 1.5, borderColor: C.borderStrong }, style]}>
-      {icon && <Icon name={icon} color={fg} size={18} />}
-      <Text style={{ flexShrink: 1, color: fg, fontSize: fs(15), fontWeight: '700', textAlign: 'center' }}>{title}</Text>
-    </Pressable>
+    <InkPressable accessibilityRole="button" onPress={onPress} disabled={disabled} line={kind === 'secondary' ? C.line : undefined}
+      style={({ pressed }) => [{ minHeight: 50, borderRadius: 24, paddingHorizontal: 18, paddingVertical: 8, backgroundColor: bg, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, opacity: disabled ? 0.5 : pressed ? 0.8 : 1 }, style]}>
+      {icon && <Icon name={icon} color={fg} size={19} />}
+      <Text style={[hs(15.5), { flexShrink: 1, color: fg, textAlign: 'center' }]}>{title}</Text>
+    </InkPressable>
   );
 }
 
@@ -83,18 +88,20 @@ export function TextBtn({ title, icon, onPress, color = C.ink2, style }: { title
   return (
     <Pressable onPress={onPress} accessibilityRole="button" style={({ pressed }) => [{ alignSelf: 'center', minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 12, opacity: pressed ? 0.7 : 1 }, style]}>
       {icon && <Icon name={icon} size={16} color={color} />}
-      <Text style={{ flexShrink: 1, fontSize: fs(14), fontWeight: '700', color }}>{title}</Text>
+      <Text style={[hs(14.5), { flexShrink: 1, color }]}>{title}</Text>
     </Pressable>
   );
 }
 
+/** Seçenek düğmesi: seçiliyken fosforlu kalemle işaretlenir ve halka içine alınır */
 export function Chip({ label, active, onPress, dot }: { label: string; active?: boolean; onPress?: () => void; dot?: string }) {
   return (
-    <Pressable {...a11y('button', { selected: !!active })} onPress={onPress} hitSlop={4}
-      style={[{ minHeight: 44, paddingHorizontal: 16, paddingVertical: 6, borderRadius: 22, flexDirection: 'row', alignItems: 'center', gap: 6 }, active ? { backgroundColor: C.accent } : { backgroundColor: C.bg, borderWidth: 1, borderColor: C.borderStrong }]}>
-      {dot && <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: active ? C.onAccent : dot }} />}
-      <Text style={{ flexShrink: 1, fontSize: fs(13.5), fontWeight: active ? '700' : '500', color: active ? C.onAccent : C.ink }}>{label}</Text>
-    </Pressable>
+    <InkPressable {...a11y('button', { selected: !!active })} onPress={onPress} hitSlop={4} line={active ? false : undefined}
+      style={[{ maxWidth: '100%', minHeight: 44, paddingHorizontal: 16, paddingVertical: 6, borderRadius: 22, flexDirection: 'row', alignItems: 'center', gap: 6 }, !active && { backgroundColor: C.card }]}>
+      {active && <InkMark />}
+      {dot && <View style={{ width: 9, height: 9, borderRadius: 5, backgroundColor: dot }} />}
+      <Text style={{ flexShrink: 1, fontSize: fs(13.5), fontWeight: active ? '700' : '500', color: C.ink }}>{label}</Text>
+    </InkPressable>
   );
 }
 
@@ -107,6 +114,21 @@ export const inputFs = (n = 15) => (Platform.OS === 'web' ? Math.max(16, fs(n)) 
 
 export const NO_OUTLINE = (Platform.OS === 'web' ? { outlineStyle: 'none' } : null) as TextStyle | null;
 
+const BOX = /^(margin|flex|width|minWidth|maxWidth|minHeight|height|alignSelf|border|backgroundColor)/;
+/** Yazı alanı (`TextInput` yerine): kutu ve yazı stili birlikte verilir; kutu kalemle çizilir, yazarken çizgisi vurgu renginde */
+export function InkInput({ style, onFocus, onBlur, ...rest }: TextInputProps) {
+  const [on, setOn] = useState(false);
+  const all = Object.entries(StyleSheet.flatten(style) ?? {});
+  const box = Object.fromEntries(all.filter(([k]) => BOX.test(k))) as ViewStyle;
+  const text = Object.fromEntries(all.filter(([k]) => !BOX.test(k))) as TextStyle;
+  return (
+    <InkView style={[box, { backgroundColor: C.card, borderWidth: 1.5, borderColor: on ? C.accent : C.line }]}>
+      <TextInput {...rest} onFocus={(e) => { setOn(true); onFocus?.(e); }} onBlur={(e) => { setOn(false); onBlur?.(e); }}
+        style={[{ flexGrow: 1, minHeight: box.minHeight ?? box.height, paddingVertical: 8 }, text, NO_OUTLINE]} />
+    </InkView>
+  );
+}
+
 /** Arama kutusu: büyüteç, yazı alanı, temizle düğmesi (ya da `busy` iken dönen simge). */
 export function SearchBox({ value, onChange, placeholder, label, busy, autoFocus, onSubmit, style }: {
   value: string; onChange: (v: string) => void; placeholder: string; label?: string; busy?: boolean; autoFocus?: boolean; onSubmit?: () => void; style?: StyleProp<ViewStyle>;
@@ -114,7 +136,7 @@ export function SearchBox({ value, onChange, placeholder, label, busy, autoFocus
   const { t, rtl } = useI18n();
   const [on, setOn] = useState(false);
   return (
-    <View style={[{ minHeight: 48, borderRadius: 24, borderWidth: 1.5, borderColor: on ? C.accent : C.borderStrong, backgroundColor: C.bg, flexDirection: 'row', alignItems: 'center', gap: 8, paddingStart: 14 }, style]}>
+    <InkView style={[{ minHeight: 48, borderRadius: 24, borderWidth: 1.5, borderColor: on ? C.accent : C.line, backgroundColor: C.card, flexDirection: 'row', alignItems: 'center', gap: 8, paddingStart: 14 }, style]}>
       <Icon name="search" size={18} color={C.muted} />
       <TextInput value={value} onChangeText={onChange} placeholder={placeholder} placeholderTextColor={C.muted} accessibilityLabel={label ?? placeholder}
         autoFocus={autoFocus} autoCorrect={false} returnKeyType="search" onSubmitEditing={onSubmit} onFocus={() => setOn(true)} onBlur={() => setOn(false)}
@@ -124,31 +146,29 @@ export function SearchBox({ value, onChange, placeholder, label, busy, autoFocus
           <Icon name="close" size={16} color={C.muted} />
         </Pressable>
       ) : <View style={{ width: 6 }} />}
-    </View>
+    </InkView>
   );
 }
 
 export function Card({ children, style, tint }: { children: ReactNode; style?: StyleProp<ViewStyle>; tint?: string }) {
-  return <View style={[{ padding: S.lg, borderRadius: R.lg, backgroundColor: tint ?? C.bg, borderWidth: tint ? 0 : 1, borderColor: C.border, gap: S.sm }, style]}>{children}</View>;
+  return <InkView style={[{ padding: S.lg, borderRadius: R.lg, backgroundColor: tint ?? C.card, gap: S.sm }, style]}>{children}</InkView>;
 }
 
 /**
  * Aç/kapat satırı: satırın her yeri dokunulur, küçük anahtarı tutturmak gerekmez (0.28.0). `sub` açıklama, `left` simge.
  * Anahtar yalnız görüntüdür; dokunuşu ve ekran okuyucuyu satır karşılar.
  */
-export function ToggleRow({ title, sub, value, onChange, left, style }: { title: string; sub?: string; value: boolean; onChange: (v: boolean) => void; left?: ReactNode; style?: StyleProp<ViewStyle> }) {
-  const web = Platform.OS === 'web' ? ({ activeThumbColor: '#FFFFFF', activeTrackColor: C.accent } as object) : {};
+export function ToggleRow({ title, sub, value, onChange, left, line }: { title: string; sub?: string; value: boolean; onChange: (v: boolean) => void; left?: ReactNode; /** Altında ayırıcı çizgi (listede) */ line?: boolean }) {
   return (
     <Pressable onPress={() => onChange(!value)} accessibilityLabel={sub ? `${title}. ${sub}` : title} {...a11y('switch', { checked: value })}
-      style={({ pressed }) => [{ minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: S.md, paddingVertical: 4, opacity: pressed ? 0.7 : 1 }, style]}>
+      style={({ pressed }) => ({ minHeight: line ? 56 : 48, flexDirection: 'row', alignItems: 'center', gap: S.md, paddingVertical: line ? 8 : 4, opacity: pressed ? 0.7 : 1 })}>
       {left}
       <View style={{ flex: 1, gap: 2 }}>
-        <Text style={{ fontSize: fs(15), fontWeight: '600', color: C.ink }}>{title}</Text>
+        <Text style={T.label}>{title}</Text>
         {sub ? <Text style={T.small}>{sub}</Text> : null}
       </View>
-      <View style={{ pointerEvents: 'none' }} aria-hidden {...(Platform.OS === 'web' ? { inert: true } : null)}>
-        <Switch value={value} trackColor={{ true: C.accent, false: C.borderStrong }} thumbColor="#FFFFFF" ios_backgroundColor={C.borderStrong} {...web} />
-      </View>
+      <InkSwitch on={value} />
+      {line && <InkLine at="bottom" />}
     </Pressable>
   );
 }
@@ -158,18 +178,22 @@ export function SectionTitle({ children }: { children: ReactNode }) {
 }
 
 export function Segmented<V extends string>({ value, options, onChange }: { value: V; options: { value: V; label: string }[]; onChange: (v: V) => void }) {
+  // Normal yazıda gözler eşittir. Büyük yazıda uzun ada daha çok yer verilir ve boy sınırlanır: ad halkanın dışına taşıyordu
+  const big = getTextScale() > 1.1;
+  const size = Math.min(fs(13.5), options.length > 3 ? 15 : 17);
   return (
-    <View style={{ flexDirection: 'row', padding: 4, borderRadius: 14, backgroundColor: C.surface }}>
+    <InkView style={{ flexDirection: 'row', padding: 4, borderRadius: 18, backgroundColor: C.card }}>
       {options.map((o) => {
         const on = o.value === value;
         return (
           <Pressable key={o.value} {...a11y('button', { selected: on })} onPress={() => onChange(o.value)}
-            style={[{ flex: 1, minHeight: 44, borderRadius: 10, paddingHorizontal: 4, paddingVertical: 6, alignItems: 'center', justifyContent: 'center' }, on && { backgroundColor: C.bg, ...shadow, shadowOpacity: 0.08, elevation: 1 }]}>
-            <Text style={{ fontSize: fs(13.5), fontWeight: on ? '700' : '600', color: on ? C.accent : C.muted, textAlign: 'center' }}>{o.label}</Text>
+            style={{ flexGrow: 1, flexShrink: 1, flexBasis: big ? 'auto' : 0, minWidth: 44, minHeight: 44, paddingHorizontal: big ? 6 : 4, paddingVertical: 6, alignItems: 'center', justifyContent: 'center' }}>
+            {on && <InkMark out={big && options.length > 3 ? 4 : 0} />}
+            <Text style={{ fontSize: size, fontWeight: on ? '700' : '600', color: on ? C.ink : C.muted, textAlign: 'center' }}>{o.label}</Text>
           </Pressable>
         );
       })}
-    </View>
+    </InkView>
   );
 }
 
@@ -189,9 +213,9 @@ export function StatusPill({ status }: { status: ShownStatus }) {
   const { t } = useI18n();
   const tone = STATUS_TONE[status];
   return (
-    <View style={{ paddingHorizontal: 10, paddingVertical: 5, borderRadius: 12, backgroundColor: tone.bg }}>
+    <InkView style={{ paddingHorizontal: 11, paddingVertical: 5, borderRadius: 12, backgroundColor: tone.bg }}>
       <Text style={{ fontSize: fs(12), fontWeight: '700', color: tone.fg }}>{t(tone.key)}</Text>
-    </View>
+    </InkView>
   );
 }
 
@@ -200,33 +224,35 @@ export function SelectRow<V extends string>({ title, value, options, onChange, l
   const [open, setOpen] = useState(false);
   const cur = options.find((o) => o.value === value);
   return (
-    <View style={{ borderBottomWidth: 1, borderBottomColor: C.border }}>
+    <View>
       <Pressable onPress={() => setOpen((v) => !v)} {...a11y('button', { expanded: open })} accessibilityLabel={`${title}: ${cur?.label ?? value}`}
         style={({ pressed }) => ({ minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: S.md, paddingVertical: S.sm, opacity: pressed ? 0.7 : 1 })}>
         {left}
         <View style={{ flex: 1, gap: 2 }}>
-          <Text style={{ fontSize: fs(15), fontWeight: '600', color: C.ink }}>{title}</Text>
+          <Text style={T.label}>{title}</Text>
           <Text style={{ fontSize: fs(13), fontWeight: '600', color: C.accent }}>{cur?.label ?? value}</Text>
         </View>
         <Icon name={open ? 'chevUp' : 'chevDown'} color={C.muted} size={18} />
       </Pressable>
       {open && (
-        <View style={{ marginBottom: S.sm, borderRadius: R.md, backgroundColor: C.surface, overflow: 'hidden' }}>
+        <InkView style={{ marginBottom: S.sm, borderRadius: R.md, backgroundColor: C.card }}>
           {options.map((o, i) => {
             const on = o.value === value;
             return (
               <Pressable key={o.value} onPress={() => { onChange(o.value); setOpen(false); }} {...a11y('radio', { selected: on })}
-                style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: S.sm, paddingVertical: 12, paddingHorizontal: 14, borderTopWidth: i ? 1 : 0, borderTopColor: C.border, opacity: pressed ? 0.7 : 1 })}>
+                style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: S.sm, paddingVertical: 12, paddingHorizontal: 14, opacity: pressed ? 0.7 : 1 })}>
+                {i > 0 && <InkLine style={{ position: 'absolute', top: -2, start: 12, end: 12 }} />}
                 <View style={{ flex: 1, gap: 1 }}>
                   <Text style={{ fontSize: fs(14.5), color: on ? C.accent : C.ink, fontWeight: on ? '700' : '500' }}>{o.label}</Text>
                   {o.sub ? <Text style={T.small}>{o.sub}</Text> : null}
                 </View>
-                {on && <Icon name="check" size={16} color={C.accent} />}
+                {on && <Tick size={20} />}
               </Pressable>
             );
           })}
-        </View>
+        </InkView>
       )}
+      <InkLine />
     </View>
   );
 }
@@ -234,13 +260,14 @@ export function SelectRow<V extends string>({ title, value, options, onChange, l
 export function ListRow({ title, subtitle, onPress, right, left }: { title: string; subtitle?: string; onPress?: () => void; right?: ReactNode; left?: ReactNode }) {
   return (
     <Pressable onPress={onPress} accessibilityRole={onPress ? 'button' : undefined}
-      style={({ pressed }) => [{ minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: S.md, borderBottomWidth: 1, borderBottomColor: C.border, paddingVertical: S.sm, opacity: pressed && onPress ? 0.7 : 1 }]}>
+      style={({ pressed }) => [{ minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: S.md, paddingTop: S.sm, paddingBottom: S.sm + 2, opacity: pressed && onPress ? 0.7 : 1 }]}>
       {left}
       <View style={{ flex: 1, gap: 2 }}>
-        <Text style={{ fontSize: fs(15), fontWeight: '600', color: C.ink }}>{title}</Text>
+        <Text style={T.label}>{title}</Text>
         {subtitle ? <Text style={T.small}>{subtitle}</Text> : null}
       </View>
       {right ?? (onPress ? <Icon name="chevron" color={C.muted} size={18} /> : null)}
+      <InkLine style={{ position: 'absolute', bottom: -1, start: 0, end: 0 }} />
     </Pressable>
   );
 }
@@ -264,14 +291,17 @@ export const textDir = (rtl: boolean): TextStyle => ({
 });
 
 const buildT = () => ({
-  h1: { fontSize: fs(26), fontWeight: '700', color: C.ink, letterSpacing: -0.3 } as TextStyle,
-  h2: { fontSize: fs(18), fontWeight: '700', color: C.ink } as TextStyle,
-  h3: { fontSize: fs(16), fontWeight: '700', color: C.ink, lineHeight: fs(22) } as TextStyle,
+  // Başlıklar kalem hattıyla (hs); üstlerine fontWeight ya da fontSize yazma, başka boy gerekiyorsa `hs(n)` ver
+  h1: { ...hs(25), color: C.ink } as TextStyle,
+  h2: { ...hs(18), color: C.ink } as TextStyle,
+  h3: { ...hs(16), color: C.ink } as TextStyle,
+  /** Liste satırının, düğmenin, anahtarın adı */
+  label: { ...hs(15), color: C.ink } as TextStyle,
   body: { fontSize: fs(15), lineHeight: fs(22), color: C.ink2 } as TextStyle,
   muted: { fontSize: fs(13), color: C.muted } as TextStyle,
   small: { fontSize: fs(12), color: C.muted } as TextStyle,
   // Bölüm başlığı cümle düzeninde ve palet renginde: büyük harf dönüşümü Türkçe "i"yi "I" yapıyordu
-  section: { fontSize: fs(14), fontWeight: '700', color: C.accent, marginTop: S.sm } as TextStyle,
+  section: { ...hs(15.5), color: C.accent, marginTop: S.sm } as TextStyle,
   arabic: { fontSize: fsAr(24), lineHeight: fsAr(40), color: C.ink, ...textDir(true) } as TextStyle,
 });
 /** Yazı stilleri — tema değişince aynı nesne yeni renklerle güncellenir. */

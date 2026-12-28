@@ -3,10 +3,12 @@ import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Linking, Platform, Pressable, Text, View } from 'react-native';
 
+import type { HeroMode } from '@/components/HomeHero';
 import { Icon } from '@/components/Icon';
+import { InkPressable, InkView } from '@/components/ink';
 import { Card, Header, ListRow, Screen, SectionTitle, Segmented, SelectRow, T, ToggleRow, a11y } from '@/components/ui';
 import { WidgetPinRow } from '@/components/WidgetPinRow';
-import { C, PALETTES, colorsFor, fs, type PaletteId, type ThemeMode } from '@/constants/theme';
+import { C, PALETTES, colorsFor, fs, hs, type PaletteId, type ThemeMode } from '@/constants/theme';
 import { pick, useI18n } from '@/i18n';
 import { count, dateText, duration, num } from '@/i18n/format';
 import { LANGS } from '@/i18n/strings';
@@ -90,9 +92,13 @@ const L = {
   home: { tr: 'Ana sayfa', en: 'Home screen', ar: 'الصفحة الرئيسية' },
   tabs: { tr: 'Alt sekmeler', en: 'Bottom tabs', ar: 'التبويبات السفلية' },
   tabsSub: { tr: 'Alttaki 1., 2. ve 4. sekmeye istediğiniz bölümü koyun. Ana sayfa ortada, Menü sonda kalır.', en: 'Choose what tabs 1, 2 and 4 show. Home stays in the middle, Menu at the end.', ar: 'اختر ما تعرضه التبويبات 1 و2 و4. تبقى الرئيسية في الوسط والقائمة في الآخر.' },
+  pen: { tr: 'Başlıklar kalem yazısıyla', en: 'Headings in pen lettering', ar: 'العناوين بخط القلم' },
+  penSub: { tr: 'Okumakta zorlanırsanız kapatın', en: 'Turn this off if they are hard to read', ar: 'أوقفه إن صعبت قراءتها' },
   hero: { tr: 'Üstteki görsel', en: 'Picture at the top', ar: 'الصورة في الأعلى' },
+  heroPen: { tr: 'Yakındaki İslam eserinin çizimi', en: 'Drawing of a nearby Islamic landmark', ar: 'رسم معلم إسلامي قريب' },
+  heroPenSub: { tr: 'Çizimi yoksa fotoğrafı; dokununca hikâyesi', en: 'Its photo if there is no drawing; tap for its story', ar: 'أو صورته إن لم يوجد رسم؛ المس لقصته' },
   heroPhoto: { tr: 'Yakındaki İslam eserinin fotoğrafı', en: 'Photo of a nearby Islamic landmark', ar: 'صورة معلم إسلامي قريب' },
-  heroPhotoSub: { tr: 'Gece fotoğrafı güneş batınca; dokununca hikâyesi', en: 'Night photo after sunset; tap for its story', ar: 'صورة ليلية بعد الغروب؛ المس لقصته' },
+  heroPhotoSub: { tr: 'Gece fotoğrafı güneş batınca', en: 'Night photo after sunset', ar: 'صورة ليلية بعد الغروب' },
   heroArt: { tr: 'Gökyüzü çizimi (güneş ve ay)', en: 'Sky drawing (sun and moon)', ar: 'رسم السماء (الشمس والقمر)' },
   behaviour: { tr: 'Kullanım', en: 'Behaviour', ar: 'الاستخدام' },
   map3d: { tr: 'Haram/Nebevî haritası 3D açılsın', en: 'Open the Haram/Nabawi map in 3D', ar: 'فتح الخريطة ثلاثية الأبعاد' },
@@ -152,7 +158,6 @@ export default function Settings() {
   const notifSub = !notif ? '' : !notif.enabled ? l('notifOff')
     : [notif.before ? l('before').replace('{t}', duration(notif.before, lg)) : '', notif.atTime ? l('atTime') : '', pick((SOUNDS.find((x) => x.id === notif.sound) ?? SOUNDS[0]).ml, lg)].filter(Boolean).join(' · ');
 
-  const lineRow = { minHeight: 56, paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: C.border };
   return (
     <Screen>
       <Header back title={t('settings.title')} />
@@ -166,18 +171,18 @@ export default function Settings() {
           const on = id === theme.palette;
           const c = colorsFor(dark, id);
           return (
-            <Pressable key={id} onPress={() => setTheme({ palette: id })} {...a11y('radio', { selected: on })}
+            <InkPressable key={id} onPress={() => setTheme({ palette: id })} {...a11y('radio', { selected: on })}
               accessibilityLabel={pick(PALETTES[id].name, lg)}
               style={({ pressed }) => ({ width: '31%', minWidth: 84, padding: 8, gap: 6, borderRadius: 14, borderWidth: on ? 2 : 1, borderColor: on ? C.accent : C.border, backgroundColor: c.bg, opacity: pressed ? 0.8 : 1 })}>
               <View style={{ flexDirection: 'row', gap: 4 }}>
-                <View style={{ flex: 2, height: 22, borderRadius: 6, backgroundColor: c.accent, alignItems: 'center', justifyContent: 'center' }}>
+                <InkView style={{ flex: 2, height: 22, borderRadius: 6, backgroundColor: c.accent, alignItems: 'center', justifyContent: 'center' }}>
                   {on && <Icon name="check" color={c.onAccent} size={14} width={3} />}
-                </View>
-                <View style={{ flex: 1, height: 22, borderRadius: 6, backgroundColor: c.route }} />
-                <View style={{ flex: 1, height: 22, borderRadius: 6, backgroundColor: c.accentTint }} />
+                </InkView>
+                <InkView style={{ flex: 1, height: 22, borderRadius: 6, backgroundColor: c.route }} />
+                <InkView style={{ flex: 1, height: 22, borderRadius: 6, backgroundColor: c.accentTint }} />
               </View>
-              <Text style={{ fontSize: fs(12), fontWeight: on ? '700' : '500', color: c.ink }}>{pick(PALETTES[id].name, lg)}</Text>
-            </Pressable>
+              <Text style={{ ...hs(13), color: c.ink }}>{pick(PALETTES[id].name, lg)}</Text>
+            </InkPressable>
           );
         })}
       </View>
@@ -192,6 +197,7 @@ export default function Settings() {
         <Text style={T.arabic}>بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ</Text>
         <Text style={T.body}>{l('sample')}</Text>
       </Card>
+      <ToggleRow title={l('pen')} sub={l('penSub')} value={!theme.plainHead} onChange={(v) => setTheme({ plainHead: !v })} />
 
       <SectionTitle>{t('settings.language')}</SectionTitle>
       <Segmented<string> value={lg} onChange={(code) => {
@@ -210,8 +216,8 @@ export default function Settings() {
       <SectionTitle>{l('home')}</SectionTitle>
       <SelectRow<HomeId> title={l('homeScreen')} value={theme.home} options={HOMES.map((h) => ({ value: h.id, label: pick(h.l, lg) }))}
         onChange={(id) => setTheme({ home: id })} left={<Icon name="home" color={C.accent} />} />
-      <SelectRow<'photo' | 'art'> title={l('hero')} value={theme.hero ?? 'photo'}
-        options={[{ value: 'photo', label: l('heroPhoto'), sub: l('heroPhotoSub') }, { value: 'art', label: l('heroArt') }]}
+      <SelectRow<HeroMode> title={l('hero')} value={theme.hero ?? 'pen'}
+        options={[{ value: 'pen', label: l('heroPen'), sub: l('heroPenSub') }, { value: 'photo', label: l('heroPhoto'), sub: l('heroPhotoSub') }, { value: 'art', label: l('heroArt') }]}
         onChange={(v) => setTheme({ hero: v })} left={<Icon name="camera" color={C.accent} />} />
 
       <SectionTitle>{l('tabs')}</SectionTitle>
@@ -222,10 +228,10 @@ export default function Settings() {
       ))}
 
       <SectionTitle>{l('behaviour')}</SectionTitle>
-      <ToggleRow style={lineRow} title={l('map3d')} sub={l('map3dSub')} value={theme.map3d} onChange={(v) => setTheme({ map3d: v })} />
-      <ToggleRow style={lineRow} title={l('swipe')} value={theme.swipeTabs} onChange={(v) => setTheme({ swipeTabs: v })} />
-      <ToggleRow style={lineRow} title={l('motion')} sub={l('motionSub')} value={theme.reduceMotion} onChange={(v) => setTheme({ reduceMotion: v })} />
-      <ToggleRow style={lineRow} title={l('haptics')} sub={l('hapticsSub')} value={theme.haptics} onChange={(v) => setTheme({ haptics: v })} />
+      <ToggleRow line title={l('map3d')} sub={l('map3dSub')} value={theme.map3d} onChange={(v) => setTheme({ map3d: v })} />
+      <ToggleRow line title={l('swipe')} value={theme.swipeTabs} onChange={(v) => setTheme({ swipeTabs: v })} />
+      <ToggleRow line title={l('motion')} sub={l('motionSub')} value={theme.reduceMotion} onChange={(v) => setTheme({ reduceMotion: v })} />
+      <ToggleRow line title={l('haptics')} sub={l('hapticsSub')} value={theme.haptics} onChange={(v) => setTheme({ haptics: v })} />
 
       <SectionTitle>{l('data')}</SectionTitle>
       <ListRow title={l('offline')} subtitle={l('offlineSub')} onPress={() => router.push('/cevrimdisi')}

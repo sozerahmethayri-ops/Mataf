@@ -8,8 +8,9 @@ import Svg, { Path } from 'react-native-svg';
 
 import { Icon } from '@/components/Icon';
 import { MosqueMap } from '@/components/MosqueMap';
+import { GoldEdges, InkPressable, InkView } from '@/components/ink';
 import { Btn, Card, Header, T, ago } from '@/components/ui';
-import { C, shadow, fs } from '@/constants/theme';
+import { C, fs, hs, shadow } from '@/constants/theme';
 import type { ML } from '@/data/sites';
 import { pick, useI18n } from '@/i18n';
 import { distance, duration } from '@/i18n/format';
@@ -34,7 +35,7 @@ const L = {
   offline: { tr: 'İnternet yok: son aramadaki camiler gösteriliyor', en: 'Offline: showing mosques from your last search', ar: 'لا يوجد اتصال: تُعرض مساجد آخر بحث' },
   directions: { tr: 'Yol tarifi', en: 'Directions', ar: 'الاتجاهات' },
   route: { tr: 'Rotayı haritada göster', en: 'Show the route on the map', ar: 'اعرض المسار على الخريطة' },
-  walk: { tr: '~{d} yürüme', en: '~{d} walk', ar: '~{d} سيرًا' },
+  walk: { tr: '≈\u00a0{d} yürüme', en: '≈\u00a0{d} walk', ar: '≈\u00a0{d} سيرًا' },
   others: { tr: 'Diğer yakın camiler', en: 'Other mosques nearby', ar: 'مساجد قريبة أخرى' },
   unnamed: { tr: 'İsimsiz cami', en: 'Unnamed mosque', ar: 'مسجد بلا اسم' },
   mosque: { tr: 'Cami', en: 'Mosque', ar: 'مسجد' },
@@ -143,7 +144,7 @@ export default function NearestMosque() {
   const go = () => { if (sel) router.push({ pathname: '/rota', params: { to: `${sel.lat.toFixed(6)},${sel.lng.toFixed(6)}`, name: nameOf(sel), mode: 'walk' } }); };
 
   return (
-    <View style={{ flex: 1, backgroundColor: C.bg }}>
+    <View style={{ flex: 1 }}>
       <View style={{ paddingTop: insets.top, paddingHorizontal: 16, paddingBottom: 8 }}>
         <Header back title={pick(L.title, lang)} subtitle={pos?.acc ? pick(L.accuracy, lang).replace('{d}', distance(pos.acc, lang)) : undefined} />
       </View>
@@ -170,13 +171,14 @@ export default function NearestMosque() {
           {pos && list.length > 0 && (
             <View style={{ height: 300 }}>
               <MosqueMap user={pos} mosques={list} selectedId={sel?.id} route={route} onSelect={(id) => { setSelId(id); setRoute(undefined); }} />
+              <GoldEdges />
             </View>
           )}
           <View style={{ padding: 16, gap: 12 }}>
             {result?.offline && (
-              <View style={{ padding: 10, borderRadius: 12, backgroundColor: C.limitedTint }}>
+              <InkView style={{ padding: 10, borderRadius: 12, backgroundColor: C.limitedTint }}>
                 <Text style={{ fontSize: fs(13), fontWeight: '600', color: C.limited }}>{pick(L.offline, lang)} ({ago(result.at, t, lang)})</Text>
-              </View>
+              </InkView>
             )}
             {np && (
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
@@ -186,11 +188,11 @@ export default function NearestMosque() {
             )}
 
             {sel ? (
-              <View style={[{ borderRadius: 22, backgroundColor: C.green, padding: 16, gap: 14 }, shadow]}>
+              <InkView style={[{ borderRadius: 22, backgroundColor: C.green, padding: 16, gap: 14 }, shadow]}>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
                   <Arrow deg={rel(sel)} size={68} color="#FFFFFF" bg="rgba(255,255,255,0.16)" />
                   <View style={{ flex: 1, gap: 2 }}>
-                    <Text style={{ color: '#FFFFFF', fontSize: fs(19), fontWeight: '800' }} numberOfLines={2}>{nameOf(sel)}</Text>
+                    <Text style={{ ...hs(19), color: '#FFFFFF' }}>{nameOf(sel)}</Text>
                     <Text style={{ color: '#D8F0E0', fontSize: fs(13) }}>{kindLabel(sel)}</Text>
                     <Text style={{ color: '#FFFFFF', fontSize: fs(28), fontWeight: '800', marginTop: 4 }}>{distance(sel.dist, lang)}</Text>
                     <Text style={{ color: '#D8F0E0', fontSize: fs(13) }}>{walk(sel)}</Text>
@@ -204,17 +206,17 @@ export default function NearestMosque() {
                   </View>
                 )}
                 <View style={{ flexDirection: 'row', gap: 10 }}>
-                  <Pressable onPress={go} accessibilityRole="button"
+                  <InkPressable onPress={go} accessibilityRole="button"
                     style={{ flex: 1, minHeight: 48, borderRadius: 24, backgroundColor: '#FFFFFF', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
                     <Icon name="nav" size={18} color={C.green} />
-                    <Text style={{ fontSize: fs(15), fontWeight: '700', color: C.green }}>{pick(L.directions, lang)}</Text>
-                  </Pressable>
-                  <Pressable onPress={showRoute} accessibilityRole="button" accessibilityLabel={pick(L.route, lang)} disabled={routing}
-                    style={{ width: 48, height: 48, borderRadius: 24, borderWidth: 1.5, borderColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' }}>
+                    <Text style={{ ...hs(15), color: C.green }}>{pick(L.directions, lang)}</Text>
+                  </InkPressable>
+                  <InkPressable onPress={showRoute} accessibilityRole="button" accessibilityLabel={pick(L.route, lang)} disabled={routing}
+                    style={{ width: 48, height: 48, borderRadius: 24, backgroundColor: 'rgba(255,255,255,0.16)', borderWidth: 1.5, borderColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' }}>
                     {routing ? <ActivityIndicator color="#FFFFFF" /> : <Icon name="map" size={20} color="#FFFFFF" />}
-                  </Pressable>
+                  </InkPressable>
                 </View>
-              </View>
+              </InkView>
             ) : (
               <Card style={{ gap: 12 }}>
                 <Text style={T.body}>{pick(L.empty, lang)}</Text>
@@ -226,15 +228,15 @@ export default function NearestMosque() {
               <>
                 <Text style={[T.section, { marginTop: 4 }]}>{pick(L.others, lang)}</Text>
                 {list.slice(0, 15).filter((m) => m.id !== sel?.id).map((m) => (
-                  <Pressable key={m.id} onPress={() => { setSelId(m.id); setRoute(undefined); }} accessibilityRole="button"
+                  <InkPressable key={m.id} onPress={() => { setSelId(m.id); setRoute(undefined); }} accessibilityRole="button"
                     style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, borderRadius: 16, backgroundColor: C.surface }}>
                     <Arrow deg={rel(m)} size={36} color={C.greenText} bg={C.greenTint} />
                     <View style={{ flex: 1 }}>
-                      <Text style={{ fontSize: fs(15), fontWeight: '600', color: C.ink }} numberOfLines={2}>{nameOf(m)}</Text>
+                      <Text style={{ ...hs(15), color: C.ink }}>{nameOf(m)}</Text>
                       <Text style={T.small}>{kindLabel(m)} · {walk(m)}</Text>
                     </View>
                     <Text style={{ fontSize: fs(15), fontWeight: '700', color: C.ink }}>{distance(m.dist, lang)}</Text>
-                  </Pressable>
+                  </InkPressable>
                 ))}
               </>
             )}
@@ -260,21 +262,21 @@ export default function NearestMosque() {
 
 function Arrow({ deg, size, color, bg }: { deg: number; size: number; color: string; bg: string }) {
   return (
-    <View style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: bg, alignItems: 'center', justifyContent: 'center' }}>
+    <InkView style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: bg, alignItems: 'center', justifyContent: 'center' }}>
       <View style={{ transform: [{ rotate: `${Math.round(deg)}deg` }] }}>
         <Svg width={size * 0.56} height={size * 0.56} viewBox="0 0 24 24">
           <Path d="M12 2 L20 11 H14.6 V22 H9.4 V11 H4 Z" fill={color} />
         </Svg>
       </View>
-    </View>
+    </InkView>
   );
 }
 
 function Pill({ text }: { text: string }) {
   return (
-    <View style={{ paddingHorizontal: 10, paddingVertical: 4, borderRadius: 10, backgroundColor: 'rgba(255,255,255,0.18)' }}>
+    <InkView style={{ paddingHorizontal: 10, paddingVertical: 4, borderRadius: 10, backgroundColor: 'rgba(255,255,255,0.18)' }}>
       <Text style={{ color: '#FFFFFF', fontSize: fs(12), fontWeight: '600' }}>{text}</Text>
-    </View>
+    </InkView>
   );
 }
 

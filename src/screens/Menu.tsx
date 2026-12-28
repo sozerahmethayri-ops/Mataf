@@ -5,8 +5,9 @@ import { Linking, Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Icon, type IconName } from '@/components/Icon';
+import { InkLine, InkPressable, InkView } from '@/components/ink';
 import { SearchBox } from '@/components/ui';
-import { C, fs } from '@/constants/theme';
+import { C, fs, hs } from '@/constants/theme';
 import { RAWDAH } from '@/data/content';
 import { pick, useI18n } from '@/i18n';
 import type { Lang } from '@/i18n/strings';
@@ -106,40 +107,41 @@ export default function Menu() {
   // Harita, Kur'an ve Ulaşım alt sekmedeyse o sekmeye, değilse kendi ekranına (0.25.0: sekmeler değiştirilebilir)
   const open = (it: Item) => (it.url ? Linking.openURL(it.url) : it.to === 'share:app' ? shareApp(t, lg) : router.push(resolveTabPath(it.to ?? '/', theme.tabs) as never));
   return (
-    <ScrollView style={{ flex: 1, backgroundColor: C.bg }} contentContainerStyle={{ paddingTop: insets.top + 12, paddingHorizontal: 16, paddingBottom: 28, gap: 18 }} keyboardShouldPersistTaps="handled">
+    <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingTop: insets.top + 12, paddingHorizontal: 16, paddingBottom: 28, gap: 18 }} keyboardShouldPersistTaps="handled">
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-        <Text style={{ flex: 1, fontSize: fs(26), fontWeight: '700', color: C.ink, letterSpacing: -0.3 }} accessibilityRole="header">{pick(L.title, lg)}</Text>
-        <Pressable onPress={() => router.push('/acil')} accessibilityRole="button"
+        <Text style={{ ...hs(25), flex: 1, color: C.ink }} accessibilityRole="header">{pick(L.title, lg)}</Text>
+        <InkPressable onPress={() => router.push('/acil')} accessibilityRole="button"
           style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44, paddingHorizontal: 16, borderRadius: 22, backgroundColor: C.closed, opacity: pressed ? 0.85 : 1 })}>
           <Icon name="sos" size={16} color={C.onStatus} />
-          <Text style={{ fontSize: fs(14), fontWeight: '800', color: C.onStatus }}>{pick(L.sos, lg)}</Text>
-        </Pressable>
+          <Text style={{ ...hs(15), color: C.onStatus }}>{pick(L.sos, lg)}</Text>
+        </InkPressable>
       </View>
       <SearchBox value={q} onChange={setQ} placeholder={pick(L.search, lg)} />
       {found ? (
         found.length === 0
           ? <Text style={{ fontSize: fs(14), color: C.muted, paddingVertical: 8 }}>{pick(L.none, lg)}</Text>
-          : <View style={listBox()}>{found.map((it, i) => <Row key={it.title.tr} it={it} lg={lg} first={i === 0} onPress={() => open(it)} />)}</View>
+          : <InkView style={listBox()}>{found.map((it, i) => <Row key={it.title.tr} it={it} lg={lg} first={i === 0} onPress={() => open(it)} />)}</InkView>
       ) : GROUPS.map((g) => (
         <View key={g.title.tr} style={{ gap: 8 }}>
-          <Text style={{ fontSize: fs(14), fontWeight: '700', color: C.accent }} accessibilityRole="header">{pick(g.title, lg)}</Text>
-          <View style={listBox()}>{g.items.map((it, i) => <Row key={it.title.tr} it={it} lg={lg} first={i === 0} onPress={() => open(it)} />)}</View>
+          <Text style={{ ...hs(15.5), color: C.accent }} accessibilityRole="header">{pick(g.title, lg)}</Text>
+          <InkView style={listBox()}>{g.items.map((it, i) => <Row key={it.title.tr} it={it} lg={lg} first={i === 0} onPress={() => open(it)} />)}</InkView>
         </View>
       ))}
     </ScrollView>
   );
 }
 
-// Grup kutusu: Vakitler listesiyle aynı ince çerçeve (renk çizim anında okunur; tema değişebilir)
+// Grup kutusu: Vakitler listesiyle aynı kalem çerçevesi (renk çizim anında okunur; tema değişebilir)
 const listBox = () => ({ borderWidth: 1, borderColor: C.border, borderRadius: 18, paddingHorizontal: 14 });
 
 /** Menü satırı: simge, ad, ok; dokunma alanı 52 px. */
 function Row({ it, lg, first, onPress }: { it: Item; lg: Lang; first: boolean; onPress: () => void }) {
   return (
     <Pressable accessibilityRole="button" onPress={onPress}
-      style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 52, paddingVertical: 6, borderTopWidth: first ? 0 : 1, borderTopColor: C.border, opacity: pressed ? 0.7 : 1 })}>
+      style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 52, paddingVertical: 6, opacity: pressed ? 0.7 : 1 })}>
+      {!first && <InkLine at="top" />}
       <Icon name={it.icon} size={20} color={it.sos ? C.closed : C.accent} />
-      <Text style={{ flex: 1, fontSize: fs(15.5), fontWeight: '600', color: it.sos ? C.closed : C.ink }}>{pick(it.title, lg)}</Text>
+      <Text style={{ ...hs(15.5), flex: 1, color: it.sos ? C.closed : C.ink }}>{pick(it.title, lg)}</Text>
       <Icon name="chevron" size={16} color={C.muted} />
     </Pressable>
   );

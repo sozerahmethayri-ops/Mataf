@@ -1,6 +1,6 @@
-import { Pressable, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 
-import { C, fs, fsAr } from '@/constants/theme';
+import { C, fs, fsAr, hs } from '@/constants/theme';
 import { refText } from '@/data/refs';
 import type { DuaText } from '@/data/tawaf';
 import { pick, useI18n } from '@/i18n';
@@ -9,6 +9,7 @@ import { reading } from '@/i18n/reading';
 import { shareText } from '@/services/share';
 import { useSpeech } from '@/services/useSpeech';
 import { duaSpeech } from '@/services/voice';
+import { InkPressable, InkView } from './ink';
 import { Icon } from './Icon';
 import { IconBtn, T } from './ui';
 import { VoiceNote } from './VoiceNote';
@@ -30,24 +31,24 @@ export function DuaBlock({ d, tint = C.accentSoft, compact, right }: { d: DuaTex
   const when = [d.when ? pick(d.when, lang) : '', d.count ? count(d.count, 'time', lang) : ''].filter(Boolean).join(' · ');
   const fg = playing ? C.onAccent : C.accent;
   return (
-    <View style={{ backgroundColor: tint, borderRadius: 16, padding: compact ? 12 : 14, gap: 8 }}>
+    <InkView style={{ backgroundColor: tint, borderRadius: 16, padding: compact ? 12 : 14, gap: 8 }}>
       {when ? <Text style={[T.small, { color: C.accent, fontWeight: '700' }]}>{when}</Text> : null}
       <Text style={[T.arabic, compact && { fontSize: fsAr(22), lineHeight: fsAr(40) }]}>{d.ar}</Text>
       {latin ? <Text style={{ fontSize: fs(14), fontStyle: 'italic', color: C.ink2, lineHeight: fs(20) }}>{latin}</Text> : null}
       {meaning ? <Text style={T.body}>{meaning}</Text> : null}
       <Text style={T.small}>{source}</Text>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-        <Pressable onPress={() => toggle(duaSpeech(d))} accessibilityRole="button" accessibilityLabel={pick(playing ? L.stop : L.listen, lang)}
+        <InkPressable onPress={() => toggle(duaSpeech(d))} accessibilityRole="button" accessibilityLabel={pick(playing ? L.stop : L.listen, lang)}
           style={{ flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44, paddingHorizontal: 14, borderRadius: 22, backgroundColor: playing ? C.accent : C.bg }}>
           <Icon name={playing ? 'stop' : 'play'} size={14} color={fg} fill={fg} />
-          <Text style={{ fontSize: fs(13.5), fontWeight: '700', color: fg }}>{pick(playing ? L.stop : L.listen, lang)}</Text>
-        </Pressable>
+          <Text style={{ ...hs(14), color: fg }}>{pick(playing ? L.stop : L.listen, lang)}</Text>
+        </InkPressable>
         <Text style={[T.small, { flex: 1 }]}>{pick(d.quran ? L.reciter : L.tts, lang)}</Text>
         {right}
         <IconBtn name="share" label={t('common.share')} tint={C.bg} color={C.ink2}
           onPress={() => shareText(t, [d.ar, latin, meaning, `(${source})`].filter(Boolean).join('\n\n'))} />
       </View>
       {failed && <VoiceNote recorded={!!d.quran} />}
-    </View>
+    </InkView>
   );
 }

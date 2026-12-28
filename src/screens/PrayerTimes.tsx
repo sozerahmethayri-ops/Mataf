@@ -6,11 +6,13 @@ import { Text, View } from 'react-native';
 import { getTimes } from 'suncalc';
 
 import { Icon, type IconName } from '@/components/Icon';
+import { GoldFrame } from '@/components/PenDraw';
 import { SkyScene } from '@/components/SkyScene';
 import { TesrikNote, tesrikActive } from '@/components/TesrikNote';
 import { WidgetPinRow } from '@/components/WidgetPinRow';
+import { InkLine, InkView } from '@/components/ink';
 import { Header, ListRow, Screen, SectionTitle, Segmented, T } from '@/components/ui';
-import { C, fs } from '@/constants/theme';
+import { C, fs, hs } from '@/constants/theme';
 import { pick, useI18n } from '@/i18n';
 import { capital, dateText, duration, inDays, percent } from '@/i18n/format';
 import type { Lang } from '@/i18n/strings';
@@ -93,46 +95,53 @@ export default function PrayerTimes({ back = false }: { back?: boolean }) {
       ]} />
 
       {/* Gökyüzü ve sonraki vakit */}
-      <SkyScene now={now} lat={loc.lat} lng={loc.lng} kind={sceneKind(loc.lat, loc.lng)} height={196} style={{ borderRadius: 24 }}
-        label={`${altitudeText(sky.sun.alt, lg)}, ${directionText(sky.sun.az, lg)}. ${moonPhaseName(sky.moon.phase, lg)}`} />
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, paddingHorizontal: 16, borderRadius: 18, backgroundColor: C.surface }}>
+      <GoldFrame h={204}>
+        <SkyScene now={now} lat={loc.lat} lng={loc.lng} kind={sceneKind(loc.lat, loc.lng)} height={192}
+          label={`${altitudeText(sky.sun.alt, lg)}, ${directionText(sky.sun.az, lg)}. ${moonPhaseName(sky.moon.phase, lg)}`} />
+      </GoldFrame>
+      <InkView style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, paddingHorizontal: 16, borderRadius: 18, backgroundColor: C.surface }}>
         <View style={{ flex: 1, gap: 2 }}>
           <Text style={{ fontSize: fs(13), fontWeight: '600', color: C.muted }}>{t('times.next')}</Text>
-          <Text style={{ fontSize: fs(22), fontWeight: '700', color: C.ink }} numberOfLines={2}>{names[nx.key]} <Text style={{ color: C.accent }}>{fmtTime(nx.at, loc.tz)}</Text></Text>
+          {/* Ad ve saat yan yana; sığmazsa (büyük yazı) saat alt satıra iner */}
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', columnGap: 10 }}>
+            <Text style={{ ...hs(22), color: C.ink }}>{names[nx.key]}</Text>
+            <Text style={{ fontSize: fs(22), fontWeight: '700', color: C.accent, fontVariant: ['tabular-nums'] }}>{fmtTime(nx.at, loc.tz)}</Text>
+          </View>
         </View>
         <Countdown to={nx.at} size={20} />
-      </View>
+      </InkView>
 
       {tesrikActive(tt, now, nx) && <TesrikNote lang={lg} />}
 
       {/* Günün vakitleri */}
-      <View style={{ borderWidth: 1, borderColor: C.border, borderRadius: 20, paddingHorizontal: 16 }}>
+      <InkView style={{ borderWidth: 1, borderColor: C.border, borderRadius: 20, paddingHorizontal: 16 }}>
         {PRAYERS.map((p, i) => {
           const on = nx.key === p;
           return (
-            <View key={p} accessible style={{ minHeight: 52, paddingVertical: 8, flexDirection: 'row', alignItems: 'center', gap: 10, borderBottomWidth: i < 5 ? 1 : 0, borderBottomColor: C.border }}>
+            <View key={p} accessible style={{ minHeight: 52, paddingVertical: 8, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
               <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: on ? C.route : 'transparent' }} />
-              <Text style={{ flex: 1, fontSize: fs(15), fontWeight: on ? '700' : '500', color: on ? C.accent : p === 'sunrise' ? C.muted : C.ink }}>{t(`pray.${p}` as const)}</Text>
+              <Text style={{ ...hs(15.5), flex: 1, color: on ? C.accent : p === 'sunrise' ? C.muted : C.ink }}>{t(`pray.${p}` as const)}</Text>
               <Text style={{ fontSize: fs(16), fontWeight: on ? '700' : '600', color: on ? C.accent : C.ink, fontVariant: ['tabular-nums'] }}>{fmtTime(day.t[p], loc.tz)}</Text>
+              {i < 5 && <InkLine at="bottom" />}
             </View>
           );
         })}
-      </View>
+      </InkView>
       <Text style={T.small}>{day.tomorrow ? `${pick(L.tomorrow, lg)} · ` : ''}{dateText(day.date, lg, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })} · {hijriText(day.date, lg)} · {t('times.method', { m: methodLabel(method, lg) })}</Text>
 
       {/* Güneş, ay ve konum */}
       <SectionTitle>{pick(L.skyTitle, lg)}</SectionTitle>
-      <View style={{ borderWidth: 1, borderColor: C.border, borderRadius: 20, paddingHorizontal: 16 }}>
+      <InkView style={{ borderWidth: 1, borderColor: C.border, borderRadius: 20, paddingHorizontal: 16 }}>
         <SkyRow icon="sun" title={`${pick(L.sun, lg)} · ${altitudeText(sky.sun.alt, lg)}, ${directionText(sky.sun.az, lg)}`}
           sub={[sunT.sunrise && `${pick(L.rise, lg)} ${fmtTime(sunT.sunrise, loc.tz)}`, sunT.sunset && `${pick(L.set, lg)} ${fmtTime(sunT.sunset, loc.tz)}`, dayLen].filter(Boolean).join(' · ')} />
         <SkyRow icon="moon" title={`${pick(L.moon, lg)} · ${moonPhaseName(sky.moon.phase, lg)}, ${percent(sky.moon.fraction * 100, lg)} ${pick(L.lit, lg)}`}
           sub={[`${altitudeText(sky.moon.alt, lg)}, ${directionText(sky.moon.az, lg)}`, sky.moonRise && `${pick(L.rise, lg)} ${fmtTime(sky.moonRise, loc.tz)}`, sky.moonSet && `${pick(L.set, lg)} ${fmtTime(sky.moonSet, loc.tz)}`].filter(Boolean).join(' · ')} />
         <SkyRow icon="pin" title={`${pick(L.place, lg)} · ${placeName || pick(L.here, lg)}`} sub={coordText(loc.lat, loc.lng, lg)} last />
-      </View>
+      </InkView>
 
       {/* 7 gün */}
       <SectionTitle>{pick(L.week, lg)}</SectionTitle>
-      <View style={{ borderRadius: 16, backgroundColor: C.surface, padding: 12, gap: 2 }}>
+      <InkView style={{ borderRadius: 16, backgroundColor: C.surface, padding: 12, gap: 2 }}>
         <View style={{ flexDirection: 'row', paddingBottom: 6 }}>
           <Text style={[T.small, { flex: 1.6 }]} />
           <Text style={[T.small, { flex: 1, textAlign: 'end', fontWeight: '700' }]}>{pick(L.imsak, lg)}</Text>
@@ -148,7 +157,7 @@ export default function PrayerTimes({ back = false }: { back?: boolean }) {
             <Text style={{ flex: 1, textAlign: 'end', fontSize: fs(14), color: C.ink, fontVariant: ['tabular-nums'] }}>{fmtTime(w.t.maghrib, loc.tz)}</Text>
           </View>
         ))}
-      </View>
+      </InkView>
 
       {/* Mübarek günler */}
       <SectionTitle>{pick(L.special, lg)}</SectionTitle>
@@ -156,7 +165,7 @@ export default function PrayerTimes({ back = false }: { back?: boolean }) {
         <View key={x.s.name.en + x.date.toDateString()} accessible style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 6 }}>
           <Icon name="moon" size={18} color={C.greenText} />
           <View style={{ flex: 1 }}>
-            <Text style={{ fontSize: fs(15), fontWeight: '600', color: C.ink }}>{pick(x.s.name, lg)}</Text>
+            <Text style={{ ...hs(15), color: C.ink }}>{pick(x.s.name, lg)}</Text>
             <Text style={T.small}>{dateText(x.date, lg, { day: 'numeric', month: 'long', weekday: 'long' })}{x.s.night ? ` ${pick(L.night, lg)}` : ''}</Text>
           </View>
           <Text style={{ fontSize: fs(13), fontWeight: '700', color: C.greenText }}>{x.s.night && x.inDays === 0 ? pick(L.tonight, lg) : capital(inDays(x.inDays, lg), lg)}</Text>
@@ -175,12 +184,13 @@ export default function PrayerTimes({ back = false }: { back?: boolean }) {
 
 function SkyRow({ icon, title, sub, last }: { icon: IconName; title: string; sub: string; last?: boolean }) {
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, borderBottomWidth: last ? 0 : 1, borderBottomColor: C.border }}>
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12 }}>
       <Icon name={icon} size={20} color={icon === 'sun' ? C.gold : icon === 'moon' ? C.user : C.accent} />
       <View style={{ flex: 1, gap: 2 }}>
-        <Text style={{ fontSize: fs(14.5), fontWeight: '600', color: C.ink }}>{title}</Text>
+        <Text style={{ ...hs(15), color: C.ink }}>{title}</Text>
         {!!sub && <Text style={T.small}>{sub}</Text>}
       </View>
+      {!last && <InkLine at="bottom" />}
     </View>
   );
 }

@@ -26,9 +26,9 @@ writeFileSync(page, html.replace('</head>', [
 copyFileSync(page, join(dist, '404.html'));
 writeFileSync(join(dist, '.nojekyll'), '');
 
-// Baştan inenler: sayfa, bütün kodlar, varsayılan Kur'an hattı, harita kütüphanesi. Diğer yazı tipleri, fotoğraflar ve
-// sesler ilk kullanımda saklanır (ilk açılışta gereksiz veri harcanmasın).
-const first = (f) => f === 'index.html' || f === 'manifest.json' || f === 'favicon.ico' || f.startsWith('_expo/') || /\/(MatafMadina|maplibre-gl)[^/]*$/.test(f);
+// Baştan inenler: sayfa, bütün kodlar, varsayılan Kur'an hattı, başlık hatları, kâğıt dokusu, harita kütüphanesi. Diğer
+// yazı tipleri, çizimler, fotoğraflar ve sesler ilk kullanımda saklanır (ilk açılışta gereksiz veri harcanmasın).
+const first = (f) => f === 'index.html' || f === 'manifest.json' || f === 'favicon.ico' || f.startsWith('_expo/') || /\/(MatafMadina|MatafKalem|MatafRika|paper-|maplibre-gl)[^/]*$/.test(f);
 const files = walk(dist).map((f) => relative(dist, f).split(sep).join('/')).filter(first).sort();
 if (!files.some((f) => f.includes('MatafMadina')) || !files.some((f) => f.includes('maplibre-gl')) || files.filter((f) => f.endsWith('.js')).length < 2) throw new Error('beklenen dosyalar dist içinde yok');
 const hash = createHash('sha256');

@@ -2,7 +2,7 @@
 import { router } from 'expo-router';
 import { Pressable, Text, View } from 'react-native';
 
-import { C, fs } from '@/constants/theme';
+import { C, fs, hs } from '@/constants/theme';
 import { pick } from '@/i18n';
 import { count, num, percent } from '@/i18n/format';
 import type { Lang } from '@/i18n/strings';
@@ -10,6 +10,7 @@ import { hatimToday, readFromMark, readShare } from '@/services/hatim';
 import { surahName } from '@/services/quran';
 import { useQuranPrefs } from '@/services/QuranPrefs';
 import { useHatimPlan } from '@/services/useHatimPlan';
+import { InkBar, InkPressable, InkView } from './ink';
 import { Icon } from './Icon';
 
 export const HL = {
@@ -49,33 +50,31 @@ export function HatimCard({ now, lg }: { now: Date; lg: Lang }) {
   const pct = Math.round(readShare(read) * 100);
   const open = () => (hb ? router.push({ pathname: '/kuran/[sure]', params: { sure: String(hb.surah), b: hb.id, a: String(hb.ayah) } }) : router.push('/hatim'));
   return (
-    <View style={{ borderWidth: 1, borderColor: C.border, borderRadius: 18, padding: 14, gap: 8 }}>
+    <InkView style={{ borderWidth: 1, borderColor: C.border, borderRadius: 18, padding: 14, gap: 8 }}>
       <Pressable onPress={() => router.push('/hatim')} accessibilityRole="button" style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 44, opacity: pressed ? 0.7 : 1 })}>
         <Icon name="book" size={18} color={C.accent} />
-        <Text style={{ flex: 1, fontSize: fs(15), fontWeight: '700', color: C.ink }}>{pick(HL.title, lg)}</Text>
+        <Text style={{ ...hs(15.5), flex: 1, color: C.ink }}>{pick(HL.title, lg)}</Text>
         <Text style={{ fontSize: fs(13), fontWeight: '600', color: C.muted }}>{pick(HL.day, lg).replace('{d}', String(Math.min(s.day, plan.days))).replace('{n}', String(plan.days))}</Text>
         <Icon name="chevron" size={16} color={C.muted} />
       </Pressable>
       {s.finished ? (
-        <Text style={{ fontSize: fs(15), fontWeight: '700', color: C.accent }}>{pick(HL.finished, lg)}</Text>
+        <Text style={{ ...hs(15), color: C.accent }}>{pick(HL.finished, lg)}</Text>
       ) : s.left > 0 ? (
         <View style={{ gap: 2 }}>
-          <Text style={{ fontSize: fs(15), fontWeight: '600', color: C.ink }}>{pick(HL.today, lg)}: {place(s.from, lg)} → {place(s.to, lg)}</Text>
+          <Text style={{ ...hs(15), color: C.ink }}>{pick(HL.today, lg)}: {place(s.from, lg)} → {place(s.to, lg)}</Text>
           <Text style={{ fontSize: fs(13.5), color: C.muted }}>{pageRange(s.pageFrom, s.pageTo, lg)} · {portionText(s.juzLeft, s.pagesLeft, lg)}</Text>
         </View>
       ) : (
-        <Text style={{ fontSize: fs(15), fontWeight: '700', color: C.accent }}>{pick(HL.done, lg)}</Text>
+        <Text style={{ ...hs(15), color: C.accent }}>{pick(HL.done, lg)}</Text>
       )}
-      <View style={{ height: 6, borderRadius: 3, backgroundColor: C.surface, overflow: 'hidden' }} accessibilityLabel={percent(pct, lg)}>
-        <View style={{ width: `${Math.max(1, pct)}%`, height: 6, backgroundColor: C.accent }} />
-      </View>
+      <InkBar value={pct / 100} label={percent(pct, lg)} />
       {!s.finished && (
-        <Pressable onPress={open} accessibilityRole="button"
+        <InkPressable onPress={open} accessibilityRole="button"
           style={({ pressed }) => ({ alignSelf: 'flex-start', minHeight: 44, paddingHorizontal: 16, borderRadius: 22, backgroundColor: C.accent, flexDirection: 'row', alignItems: 'center', gap: 8, opacity: pressed ? 0.85 : 1 })}>
           <Icon name="book" size={16} color={C.onAccent} />
-          <Text style={{ fontSize: fs(14.5), fontWeight: '700', color: C.onAccent }}>{pick(HL.read, lg)}</Text>
-        </Pressable>
+          <Text style={{ ...hs(15), color: C.onAccent }}>{pick(HL.read, lg)}</Text>
+        </InkPressable>
       )}
-    </View>
+    </InkView>
   );
 }

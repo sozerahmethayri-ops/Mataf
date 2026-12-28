@@ -1,10 +1,11 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, Text, TextInput, View } from 'react-native';
+import { Text, View } from 'react-native';
 
 import { Icon } from '@/components/Icon';
-import { Btn, Chip, ChipRow, Header, Screen, Segmented, SectionTitle, T, a11y, inputFs, textDir } from '@/components/ui';
-import { C, fs } from '@/constants/theme';
+import { InkPressable } from '@/components/ink';
+import { Btn, Chip, ChipRow, Header, InkInput, Screen, SectionTitle, Segmented, T, a11y, inputFs, textDir } from '@/components/ui';
+import { C, fs, hs } from '@/constants/theme';
 import { GATES, dist, gateLabel, toLocal, type ML } from '@/data/sites';
 import { pick, useI18n } from '@/i18n';
 import type { Key } from '@/i18n/strings';
@@ -101,11 +102,11 @@ export default function ReportScreen() {
         {OPTIONS.map((o) => {
           const on = o.v === status;
           return (
-            <Pressable key={o.v} onPress={() => setStatus(o.v)} {...a11y('radio', { checked: on })}
+            <InkPressable key={o.v} onPress={() => setStatus(o.v)} {...a11y('radio', { checked: on })}
               style={{ width: '48%', flexGrow: 1, minHeight: 52, borderRadius: 14, paddingHorizontal: 10, paddingVertical: 8, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 6, borderWidth: on ? 2 : 1, borderColor: on ? C.accent : C.borderStrong, backgroundColor: on ? C.accentTint : C.bg }}>
               {on && <Icon name="check" size={16} color={C.accent} width={2.6} />}
-              <Text style={{ flexShrink: 1, textAlign: 'center', fontSize: fs(15), fontWeight: on ? '700' : '500', color: on ? C.accent : C.ink }}>{t(o.k)}</Text>
-            </Pressable>
+              <Text style={{ ...hs(15), flexShrink: 1, textAlign: 'center', color: on ? C.accent : C.ink }}>{t(o.k)}</Text>
+            </InkPressable>
           );
         })}
       </View>
@@ -117,7 +118,7 @@ export default function ReportScreen() {
       ]} />
 
       <SectionTitle>{t('report.comment')}</SectionTitle>
-      <TextInput value={comment} onChangeText={setComment} multiline maxLength={500} placeholder={t('detail.write')} accessibilityLabel={t('report.comment')} placeholderTextColor={C.muted}
+      <InkInput value={comment} onChangeText={setComment} multiline maxLength={500} placeholder={t('detail.write')} accessibilityLabel={t('report.comment')} placeholderTextColor={C.muted}
         style={{ minHeight: 88, borderWidth: 1, borderColor: C.borderStrong, borderRadius: 14, padding: 12, fontSize: inputFs(), color: C.ink, textAlign: textDir(rtl).textAlign, textAlignVertical: 'top' }} />
 
       <Btn title={!gate ? pick(L.pickGate, lang) : !status ? pick(L.pickStatus, lang) : t('report.send')} onPress={submit} disabled={busy || !gate || !status} style={{ marginTop: 8 }} />

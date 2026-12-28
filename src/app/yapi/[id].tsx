@@ -1,5 +1,5 @@
-// İslam eseri (0.26.0): büyük fotoğraf (gündüz/gece), hikâye, yapım yılı ve mimar, uzaklık, yol tarifi ve fotoğraf
-// atfı (çeken, lisans, Commons sayfası). Ana sayfadaki fotoğrafa dokununca ya da İslam eserleri listesinden açılır.
+// İslam eseri (0.26.0): altın çerçevede gerçek fotoğraf (gündüz/gece), hikâye, yapım yılı ve mimar, uzaklık, yol tarifi
+// ve fotoğraf atfı (çeken, lisans, Commons sayfası). Ana sayfadaki çizime dokununca ya da İslam eserleri listesinden açılır.
 // Dinî bilgi içerdiği için ilahiyatçı kontrolü notu durur.
 import { Image } from 'expo-image';
 import { router, useLocalSearchParams } from 'expo-router';
@@ -7,8 +7,9 @@ import { useMemo, useState } from 'react';
 import { Linking, Pressable, Text, View } from 'react-native';
 
 import { Icon } from '@/components/Icon';
+import { GoldFrame } from '@/components/PenDraw';
 import { Btn, Card, Header, ListRow, Screen, Segmented, T } from '@/components/ui';
-import { C, fs } from '@/constants/theme';
+import { C, fs, hs } from '@/constants/theme';
 import { LANDMARK_ASSETS } from '@/data/landmarkAssets';
 import { COUNTRIES } from '@/data/landmarks';
 import type { ML } from '@/data/sites';
@@ -64,14 +65,14 @@ export default function YapiScreen() {
   return (
     <Screen>
       <Header back title={pick(lm.name, lg)} subtitle={place} />
-      <View style={{ borderRadius: 18, overflow: 'hidden', backgroundColor: C.surface, aspectRatio: 4 / 3 }}>
+      <GoldFrame ratio={4 / 3}>
         {failed !== key ? (
           <Image source={source} style={{ width: '100%', height: '100%' }} contentFit="cover" cachePolicy="disk" transition={250}
             onError={() => setFailed(key)} accessibilityLabel={pick(lm.name, lg)} />
         ) : (
           <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}><Icon name="camera" size={36} color={C.muted} /></View>
         )}
-      </View>
+      </GoldFrame>
       {lm.night && (
         <Segmented<'d' | 'n'> value={night ? 'n' : 'd'} onChange={(v) => setPickNight(v === 'n')}
           options={[{ value: 'd', label: pick(L.day, lg) }, { value: 'n', label: pick(L.night, lg) }]} />
@@ -116,7 +117,7 @@ function LinkRow({ label, url }: { label: string; url: string }) {
     <Pressable onPress={() => Linking.openURL(url)} accessibilityRole="link" hitSlop={4}
       style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 44, opacity: pressed ? 0.7 : 1 })}>
       <Icon name="external" size={16} color={C.accent} />
-      <Text style={{ fontSize: fs(14), fontWeight: '600', color: C.accent }}>{label}</Text>
+      <Text style={{ ...hs(14), color: C.accent }}>{label}</Text>
     </Pressable>
   );
 }

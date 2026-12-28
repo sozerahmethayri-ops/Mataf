@@ -2,9 +2,9 @@
 import { router } from 'expo-router';
 import { Pressable, Text, View } from 'react-native';
 
-import { CheckDot } from '@/components/PrayerLogCard';
+import { InkBar, InkCheck, InkLine, InkView } from '@/components/ink';
 import { Header, Screen, SectionTitle, T, TextBtn, a11y } from '@/components/ui';
-import { C, fs } from '@/constants/theme';
+import { C, fs, hs } from '@/constants/theme';
 import { CHECKLIST, CHECK_TOTAL } from '@/data/checklist';
 import { pick, useI18n } from '@/i18n';
 import { confirm } from '@/services/dialog';
@@ -43,37 +43,36 @@ export default function Hazirlik() {
     <Screen>
       <Header back title={pick(L.title, lg)} subtitle={pick(L.sub, lg)} />
       <View style={{ gap: 6 }}>
-        <Text style={{ fontSize: fs(15), fontWeight: '700', color: done === CHECK_TOTAL ? C.accent : C.ink }}>
+        <Text style={{ ...hs(15.5), color: done === CHECK_TOTAL ? C.accent : C.ink }}>
           {pick(L.ready, lg).replace('{n}', String(done)).replace('{t}', String(CHECK_TOTAL))}
         </Text>
-        <View style={{ height: 8, borderRadius: 4, backgroundColor: C.surface, overflow: 'hidden' }}>
-          <View style={{ width: `${Math.max(1, pct)}%`, height: 8, backgroundColor: C.accent }} />
-        </View>
+        <InkBar value={pct / 100} />
       </View>
       {CHECKLIST.map((g) => (
         <View key={g.id} style={{ gap: 8 }}>
           <SectionTitle>{pick(g.title, lg)}</SectionTitle>
-          <View style={{ borderWidth: 1, borderColor: C.border, borderRadius: 18, paddingHorizontal: 14 }}>
+          <InkView style={{ borderWidth: 1, borderColor: C.border, borderRadius: 18, paddingHorizontal: 14 }}>
             {g.items.map((it, i) => {
               const k = key(g.id, it.id);
               const on = !!checks[k];
               return (
-                <View key={k} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, borderTopWidth: i ? 1 : 0, borderTopColor: C.border }}>
+                <View key={k} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                  {i > 0 && <InkLine at="top" />}
                   <Pressable onPress={() => flip(k)} {...a11y('checkbox', { checked: on })}
                     style={({ pressed }) => ({ flex: 1, minHeight: 54, flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 8, opacity: pressed ? 0.7 : 1 })}>
-                    <CheckDot on={on} size={28} />
+                    <InkCheck on={on} size={28} />
                     <Text style={{ flex: 1, fontSize: fs(15), color: on ? C.muted : C.ink, textDecorationLine: on ? 'line-through' : 'none' }}>{pick(it.text, lg)}</Text>
                   </Pressable>
                   {it.to && (
                     <Pressable onPress={() => router.push(it.to as never)} accessibilityRole="button" accessibilityLabel={`${pick(L.open, lg)}: ${pick(it.text, lg)}`}
                       style={({ pressed }) => ({ minHeight: 44, minWidth: 56, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.7 : 1 })}>
-                      <Text style={{ fontSize: fs(14), fontWeight: '700', color: C.accent }}>{pick(L.open, lg)} ›</Text>
+                      <Text style={{ ...hs(14), color: C.accent }}>{pick(L.open, lg)} ›</Text>
                     </Pressable>
                   )}
                 </View>
               );
             })}
-          </View>
+          </InkView>
         </View>
       ))}
       <Text style={T.muted}>{pick(L.note, lg)}</Text>

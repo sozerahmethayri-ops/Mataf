@@ -26,7 +26,9 @@ step() { # $1 ad, $2 bekleme
 open() { adb shell "am start -W -a android.intent.action.VIEW -d 'mataf://$1' $PKG" >/dev/null 2>&1; }
 
 # İlk açılış ekranı ("Hoş geldiniz") görüntüsü 01'de; derin bağlantıyla kapat ki sekme dokunuşları ana sayfaya düşsün
-adb shell "am start -W -a android.intent.action.VIEW -d 'mataf://hosgeldin?bitti=1' $PKG" >/dev/null 2>&1; sleep 4
+adb shell "am start -W -a android.intent.action.VIEW -d 'mataf://hosgeldin?bitti=1' $PKG" >/dev/null 2>&1
+# Ana sayfa (0.29.0): çizim kalemle açılırken ve bitince
+sleep 1; shot "01b-ana-kalem"; sleep 3; shot "01c-ana"
 SIZE=$(adb shell wm size | grep -oE '[0-9]+x[0-9]+' | tail -1)
 W=${SIZE%x*}; H=${SIZE#*x}
 Y=$(( H * 950 / 1000 ))
@@ -212,9 +214,10 @@ echo "dinleme: ${s0:-yok}, ekran kapalı $off, ${s1:-yok}, sıradaki âyete geç
 # Arapça okuma (0.28.0): "Dinlet" telefonun Arapça sesini istemeli, telefonun kendi dilini değil. Emülatörde Arapça ses
 # yoksa ekranda "Telefonda Arapça ses yok" satırı çıkar; ikisi de geçerli, Arapça metnin başka dille okunması değil.
 open "arapca"; sleep 6
-t0=$(adb shell date '+%m-%d %H:%M:%S.000' | tr -d '\r')
+t0=$(adb shell "date '+%m-%d %H:%M:%S.000'" | tr -d '\r') # tırnaklar içeride: adb bağımsız değişkenleri boşlukla birleştirir
 if tapText "Dinlet|Play|استمع"; then sleep 7; shot "49-arapca-dinlet"; fi
-adb logcat -d -T "$t0" | grep -iE 'synthesis|synthesize|tts' | head -60 > smoke/tts.txt || true
+# İlk satır başlık: boş dosyayı sürüm sayfası kabul etmiyor, yükleme adımı düşüyordu
+{ echo "# Dinlet: $t0"; adb logcat -d -T "$t0" | grep -iE 'synthesis|synthesize|tts' | head -60; } > smoke/tts.txt || true
 echo "arapça ses: Arapça istek $(grep -ciE 'locale (ara|ar)\b' smoke/tts.txt), başka dilde $(grep -iE 'request for locale' smoke/tts.txt | grep -civE 'locale (ara|ar)\b')" >> smoke/status.txt
 
 # Canlı hutbe çevirisi (0.27.0): mikrofon izni verilir, ekran açılır, dinleme başlar ve durur. Emülatörde konuşma
@@ -233,6 +236,21 @@ tapText "Koyu|Dark" || tap 500 230; step "30-tema-koyu" 4
 tapText "Zümrüt|Emerald" || tap 545 380; step "31-palet-zumrut" 4
 tapText "Açık|Light" || tap 200 230; step "32-tema-acik" 4
 open harita; step "33-harita-tema" 8
+open ayarlar; sleep 5
+tapText "Koyu|Dark" || tap 500 230; sleep 3
+open tavaf; step "66-tavaf-koyu" 7
+open "/"; step "67-ana-koyu" 6
+open ayarlar; sleep 5
+tapText "Açık|Light" || tap 200 230; sleep 3
+
+# Kaydırma akıcılığı (0.29.0): kalemle çizilen satırlar listeyi ağırlaştırmamalı. Emülatörün ekran kartı yazılımla
+# çalıştığı için sayılar yalnız kendi aralarında ve sonraki turlarla karşılaştırılır.
+for r in kuran menu ayarlar tecvid mushaf; do
+  open "$r"; sleep 6
+  adb shell dumpsys gfxinfo "$PKG" reset >/dev/null 2>&1
+  for k in 1 2 3; do adb shell input swipe $(( W / 2 )) $(( H * 75 / 100 )) $(( W / 2 )) $(( H * 25 / 100 )) 400; sleep 1; done
+  echo "akıcılık $r: $(adb shell dumpsys gfxinfo "$PKG" | grep -E 'Total frames|Janky frames:|50th percentile|90th percentile' | head -4 | sed 's/^ *//' | tr -d '\r' | tr '\n' ' ')" >> smoke/status.txt
+done
 
 # Aç/kapat satırı (0.28.0): küçük anahtara değil satırın yazısına dokununca değişmeli, ikinci dokunuş geri almalı
 haptics="(Titreşim|Haptics)[^\"]*"
@@ -253,6 +271,7 @@ open ayarlar; sleep 5
 if at=$(seekText "العربية"); then
   adb shell input tap $at; sleep 15
   alive && ar=evet
+  shot "65-arapca-ana"
   open ayarlar; sleep 5
   if at=$(seekText "Türkçe"); then [ "${at% *}" -gt $(( W / 2 )) ] && yon=sağdan-sola || yon=soldan-sağa; fi
   shot "53-arapca-ayarlar"

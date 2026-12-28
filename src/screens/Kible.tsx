@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Animated, Easing, Text, View, useWindowDimensions } from 'react-native';
 import Svg, { Circle, G, Path, Text as SvgText } from 'react-native-svg';
 
+import { Rosette } from '@/components/ink';
 import { SVG_FONT } from '@/components/SvgPrims';
 import { Btn, Header, Screen, T } from '@/components/ui';
 import { C } from '@/constants/theme';
@@ -11,6 +12,7 @@ import { pick, useI18n } from '@/i18n';
 import { distance } from '@/i18n/format';
 import { askLocation } from '@/services/askLocation';
 import { inform } from '@/services/dialog';
+import { roughPath } from '@/services/ink';
 import { askCompass, compassNeedsTap, kmTo, useCoarseLocation, useHeading } from '@/services/location';
 import { qiblaDeg } from '@/services/prayer';
 import { useTheme } from '@/services/ThemeContext';
@@ -31,6 +33,18 @@ const L = {
 };
 
 /** `back`: yığın ekranında geri düğmesi; alt sekmede (0.25.0) yok. */
+/** Pusulanın kalem çizgileri: beş derecede bir kısa, otuz derecede bir uzun çentik; ibre, Kâbe ve üstteki işaret */
+const tick = (deg: number, r0: number, r1: number) => {
+  const a = (deg * Math.PI) / 180, s = Math.sin(a), c = Math.cos(a);
+  return `M${150 + r0 * s} ${150 - r0 * c}L${150 + r1 * s} ${150 - r1 * c}`;
+};
+const every = (step: number, r0: number, r1: number) => roughPath(Array.from({ length: 360 / step }, (_, i) => tick(i * step, r0, r1)).join(''), 0.4, step);
+const TICKS = { minor: every(5, 117, 122), major: every(30, 111, 122) };
+const NEEDLE = {
+  front: roughPath('M150 32L162 146 150 150 138 146Z', 0.7, 2), back: roughPath('M150 262L138 154 150 150 162 154Z', 0.7, 3),
+  kaaba: roughPath('M139 7H161V29H139Z', 0.6, 4), top: roughPath('M150 -4L161 17H139Z', 0.6, 5),
+};
+
 export default function Qibla({ back = true }: { back?: boolean } = {}) {
   const { t, lang } = useI18n();
   const { prefs } = useTheme();
@@ -72,22 +86,19 @@ export default function Qibla({ back = true }: { back?: boolean } = {}) {
 
   const dial = useMemo(() => (
     <Svg width={size} height={size} viewBox="0 0 300 300">
-      <Circle cx={150} cy={150} r={140} fill={C.bg} stroke={C.borderStrong} strokeWidth={2} />
-      {Array.from({ length: 72 }, (_, i) => {
-        const a = (i * 5 * Math.PI) / 180;
-        const r0 = i % 6 === 0 ? 124 : 130;
-        return <Path key={i} d={`M${150 + r0 * Math.sin(a)} ${150 - r0 * Math.cos(a)} L${150 + 138 * Math.sin(a)} ${150 - 138 * Math.cos(a)}`} stroke={C.border} strokeWidth={i % 6 === 0 ? 2 : 1} />;
-      })}
+      <Rosette />
+      <Path d={TICKS.minor} stroke={C.lineSoft} strokeWidth={1.1} strokeLinecap="round" />
+      <Path d={TICKS.major} stroke={C.line} strokeWidth={1.9} strokeLinecap="round" />
       {(lang === 'en' ? ['N', 'E', 'S', 'W'] : lang === 'ar' ? ['ش', 'ق', 'ج', 'غ'] : ['K', 'D', 'G', 'B']).map((l, i) => (
-        <SvgText key={i} x={150 + 106 * Math.sin((i * Math.PI) / 2)} y={156 - 106 * Math.cos((i * Math.PI) / 2)} fontSize={16} fontWeight="700" fill={i === 0 ? C.accent : C.muted} textAnchor="middle" fontFamily={SVG_FONT}>{l}</SvgText>
+        <SvgText key={i} x={150 + 97 * Math.sin((i * Math.PI) / 2)} y={156 - 97 * Math.cos((i * Math.PI) / 2)} fontSize={17} fontWeight="700" fill={i === 0 ? C.accent : C.muted} textAnchor="middle" fontFamily={SVG_FONT}>{l}</SvgText>
       ))}
       {q != null && (
         <G rotation={q} origin="150, 150">
-          <Path d="M150 34 L163 150 L137 150 Z" fill={C.accent} />
-          <Path d="M150 266 L137 150 L163 150 Z" fill={C.borderStrong} />
+          <Path d={NEEDLE.front} fill={C.accent} stroke={C.line} strokeWidth={1.3} strokeLinejoin="round" />
+          <Path d={NEEDLE.back} fill={C.mark} stroke={C.line} strokeWidth={1.3} strokeLinejoin="round" />
           {/* Açık çizgi: koyu temada siyah küp zeminde kayboluyordu */}
-          <Path d="M142 18 h16 v14 h-16 z" fill="#1A1A1A" stroke={C.ink} strokeWidth={1.5} />
-          <Path d="M142 22 h16" stroke="#C9A227" strokeWidth={2} />
+          <Path d={NEEDLE.kaaba} fill="#1A1A1A" stroke={C.ink} strokeWidth={1.4} strokeLinejoin="round" />
+          <Path d="M139.5 13.6h21" stroke="#D9B440" strokeWidth={2.6} />
         </G>
       )}
     </Svg>
@@ -101,8 +112,8 @@ export default function Qibla({ back = true }: { back?: boolean } = {}) {
         <View style={{ width: size, height: size }}>
           <Animated.View style={{ width: size, height: size, transform: [{ rotate: spin }] }}>{dial}</Animated.View>
           <Svg width={size} height={size} viewBox="0 0 300 300" style={{ position: 'absolute' }} pointerEvents="none">
-            <Path d="M150 2 L159 20 L141 20 Z" fill={aligned ? C.open : C.ink} />
-            <Circle cx={150} cy={150} r={10} fill={aligned ? C.open : C.ink} />
+            <Path d={NEEDLE.top} fill={aligned ? C.open : C.ink} stroke={C.bg} strokeWidth={1.5} strokeLinejoin="round" />
+            <Circle cx={150} cy={150} r={11} fill={C.rule} stroke={aligned ? C.open : C.line} strokeWidth={aligned ? 4 : 1.6} />
           </Svg>
         </View>
       </View>

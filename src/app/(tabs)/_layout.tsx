@@ -10,6 +10,7 @@ import { Platform, Pressable, Text, View, useWindowDimensions } from 'react-nati
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Icon, type IconName } from '@/components/Icon';
+import { InkMark } from '@/components/ink';
 import { a11y } from '@/components/ui';
 import { C, fs } from '@/constants/theme';
 import { pick, useI18n } from '@/i18n';
@@ -34,7 +35,10 @@ function BottomBar({ state, descriptors, emitter, navigateToTab, webRtl, icons }
   const longest = Math.max(...state.routes.map((r) => titleOf(r).length));
   const size = Math.min(fs(11), (width / state.routes.length - 4) / (longest * 0.58) / fontScale);
   return (
-    <View accessibilityRole="tablist" style={{ direction: webRtl ? 'rtl' : undefined, flexDirection: 'row', backgroundColor: C.bg, borderTopWidth: 1, borderTopColor: C.border, paddingBottom: Math.max(insets.bottom, 6), paddingTop: 6 }}>
+    <View accessibilityRole="tablist" style={{ direction: webRtl ? 'rtl' : undefined, flexDirection: 'row', backgroundColor: C.card, paddingBottom: Math.max(insets.bottom, 6), paddingTop: 9 }}>
+      {/* Üst kenar: altın cetvel ve altında mürekkep teli */}
+      <View style={{ position: 'absolute', top: 0, start: 0, end: 0, height: 2, backgroundColor: C.rule }} />
+      <View style={{ position: 'absolute', top: 3.5, start: 0, end: 0, height: 0.8, backgroundColor: C.line, opacity: 0.7 }} />
       {state.routes.map((route, i) => {
         const on = state.index === i;
         const label = titleOf(route);
@@ -44,9 +48,12 @@ function BottomBar({ state, descriptors, emitter, navigateToTab, webRtl, icons }
         };
         return (
           <Pressable key={route.key} onPress={go} {...a11y('tab', { selected: on })} accessibilityLabel={label}
-            style={{ flex: 1, alignItems: 'center', gap: 3, paddingVertical: 4 }}>
-            <Icon name={icons[route.name] ?? 'grid'} size={22} color={on ? C.accent : C.muted} width={on ? 2.1 : 1.9} />
-            <Text style={{ fontSize: size, fontWeight: on ? '700' : '600', color: on ? C.accent : C.muted }} numberOfLines={1}>{label}</Text>
+            style={{ flex: 1, alignItems: 'center', gap: 2, paddingVertical: 2 }}>
+            <View style={{ width: 54, height: 30, alignItems: 'center', justifyContent: 'center' }}>
+              {on && <InkMark />}
+              <Icon name={icons[route.name] ?? 'grid'} size={22} color={on ? C.ink : C.muted} width={on ? 2 : 1.8} />
+            </View>
+            <Text style={{ fontSize: size, fontWeight: on ? '700' : '600', color: on ? C.ink : C.muted }} numberOfLines={1}>{label}</Text>
           </Pressable>
         );
       })}
@@ -72,7 +79,7 @@ export default function TabLayout() {
       tabBarPosition="bottom"
       style={webRtl ? { direction: 'ltr' } : undefined}
       tabBar={(p) => <BottomBar {...p} webRtl={webRtl} icons={icons} />}
-      screenOptions={{ swipeEnabled: prefs.swipeTabs && !webRtl, lazy: true, animationEnabled: !prefs.reduceMotion, sceneStyle: { backgroundColor: C.bg, direction: webRtl ? 'rtl' : undefined } }}>
+      screenOptions={{ swipeEnabled: prefs.swipeTabs && !webRtl, lazy: true, animationEnabled: !prefs.reduceMotion, sceneStyle: { backgroundColor: 'transparent', direction: webRtl ? 'rtl' : undefined } }}>
       <TopTabs.Screen name="s1" options={opts(slots[0])} />
       <TopTabs.Screen name="s2" options={opts(slots[1])} />
       <TopTabs.Screen name="index" options={{ title: home }} />

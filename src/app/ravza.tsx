@@ -3,8 +3,9 @@
 import { Linking, Text, View } from 'react-native';
 
 import { Icon } from '@/components/Icon';
+import { InkView, Medal } from '@/components/ink';
 import { Btn, Card, Header, Screen, SectionTitle, T } from '@/components/ui';
-import { C, fs } from '@/constants/theme';
+import { C, hs } from '@/constants/theme';
 import { RAWDAH, type Slot } from '@/data/content';
 import { refText } from '@/data/refs';
 import type { ML } from '@/data/sites';
@@ -53,7 +54,7 @@ export default function Rawdah() {
       <Card>
         {(['men', 'women'] as const).map((g) => (
           <View key={g} style={{ gap: 6, paddingVertical: 4 }}>
-            <Text style={{ fontSize: fs(15), fontWeight: '700', color: C.ink }}>{t(g === 'men' ? 'rawdah.men' : 'rawdah.women')}</Text>
+            <Text style={{ ...hs(15), color: C.ink }}>{t(g === 'men' ? 'rawdah.men' : 'rawdah.women')}</Text>
             {(['satThu', 'fri'] as const).map((d) => (
               <View key={d} style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 12 }}>
                 <Text style={[T.muted, { minWidth: 130 }]}>{t(d === 'fri' ? 'rawdah.fri' : 'rawdah.satThu')}</Text>
@@ -70,9 +71,7 @@ export default function Rawdah() {
       <SectionTitle>{t('rawdah.steps')}</SectionTitle>
       {RAWDAH.steps.map((s, i) => (
         <View key={i} style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-          <View style={{ width: 30, height: 30, borderRadius: 15, backgroundColor: C.accent, alignItems: 'center', justifyContent: 'center' }}>
-            <Text style={{ color: C.onAccent, fontWeight: '700', fontSize: fs(13) }}>{i + 1}</Text>
-          </View>
+          <Medal label={String(i + 1)} size={40} />
           <Text style={[T.body, { flex: 1 }]}>{pick(s, lang)}</Text>
         </View>
       ))}
@@ -83,9 +82,9 @@ export default function Rawdah() {
 
       <Card>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
-          <View style={{ width: 52, height: 52, borderRadius: 18, backgroundColor: C.green, alignItems: 'center', justifyContent: 'center' }}>
+          <InkView style={{ width: 52, height: 52, borderRadius: 18, backgroundColor: C.green, alignItems: 'center', justifyContent: 'center' }}>
             <Icon name="tour" color="#FFFFFF" size={28} width={1.8} />
-          </View>
+          </InkView>
           <View style={{ flex: 1, gap: 2 }}>
             <Text style={T.h2}>{t('rawdah.tour')}</Text>
             <Text style={T.small}>{t('rawdah.tourSub')}</Text>

@@ -1,10 +1,8 @@
-// Ana sayfa (varsayılan): üstte yakındaki İslam eserinin gerçek fotoğrafı (0.26.0; gece fotoğrafı güneş batınca,
-// dokununca hikâyesi) ya da Ayarlar'dan seçilirse resimli, hareketli gökyüzü (güneş ve ay gerçek yerlerinde; Mekke'de
-// Kâbe, Medine'de Yeşil Kubbe, başka yerde bir cami); fotoğraf gelene dek de gökyüzü görünür (components/HomeHero).
-// Üstüne binen vakit kartı (sonraki vakte geri sayım ve günün altı vakti), yaklaşan mübarek gün ve kısayollar.
+// Ana sayfa (varsayılan): üstte yer ve tarih, altında yakındaki İslam eserinin kalem çizimi (gece çizimi güneş batınca,
+// dokununca hikâyesi); Ayarlar'dan gerçek fotoğrafı ya da hareketli gökyüzü çizimi seçilebilir (components/HomeHero).
+// Sonra vakit kartı (sonraki vakte geri sayım ve günün altı vakti), yaklaşan mübarek gün ve kısayollar.
 // Geri sayım kendi bileşeninde saniyede bir güncellenir.
-import { router, useIsFocused } from 'expo-router';
-import { StatusBar } from 'expo-status-bar';
+import { router } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Linking, Pressable, ScrollView, Text, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -16,9 +14,11 @@ import { Icon, type IconName } from '@/components/Icon';
 import { PrayerLogCard } from '@/components/PrayerLogCard';
 import { HomeHero } from '@/components/HomeHero';
 import { TesrikNote, tesrikActive } from '@/components/TesrikNote';
-import { a11y } from '@/components/ui';
+import { InkMark, InkPressable, InkRule, InkView, Medal } from '@/components/ink';
+import { Chip, a11y } from '@/components/ui';
 import { ZikirCard } from '@/components/ZikirCard';
-import { C, fs, getTextScale, isDark, shadow } from '@/constants/theme';
+import { C, fs, getTextScale, hs } from '@/constants/theme';
+import { LANDMARK_DRAWINGS } from '@/data/landmarkAssets';
 import { pick, useI18n } from '@/i18n';
 import { capital, count, dateText, inDays, percent } from '@/i18n/format';
 import type { Lang } from '@/i18n/strings';
@@ -121,132 +121,118 @@ export default function HomePrayer() {
   const [asking, setAsking] = useState(false);
   const allow = useCallback(() => { setAsking(true); askLocation(t, lg).finally(() => setAsking(false)); }, [t, lg]);
   const [upd, later] = useUpdate();
-  const focused = useIsFocused();
   const { width: winW, fontScale } = useWindowDimensions();
   // Büyük yazıda ve dar ekranda ("görüntü boyutu" büyütülmüş telefon ≈ 320 dp) altı vakit iki satıra (3 + 3) iner;
   // tek satırda saatler kesiliyordu ("02:…")
   const twoRows = getTextScale() > 1.1 || (winW - 62) / 6 - 4 < fs(15) * fontScale * 2.8;
   // Geri sayıma kalan genişlik: ekran − kenarlar − yandaki saat (çok büyük yazıda "00:33:1 / 0" diye bölünüyordu)
   const countW = winW - 78 - fs(26) * 2.9;
-  // Üstteki fotoğraf: konum alınırken gösterilmez (önce Mekke, sonra asıl yer gelip fotoğraf iki kez değişmesin)
-  const heroPhoto = (theme.hero ?? 'photo') === 'photo' && !(place === 'auto' && waiting);
+  // Üstteki görsel: konum alınırken gösterilmez (önce Mekke, sonra asıl yer gelip görsel iki kez değişmesin)
+  const hero = theme.hero ?? 'pen';
+  const heroReady = hero !== 'art' && !(place === 'auto' && waiting);
   const night = sky.sun.alt < NIGHT_ALT;
-  const lm = useMemo(() => (heroPhoto ? landmarkFor({ lat: loc.lat, lng: loc.lng }, new Date(dayKey), night) : null), [heroPhoto, loc.lat, loc.lng, dayKey, night]);
+  const lm = useMemo(() => (heroReady ? landmarkFor({ lat: loc.lat, lng: loc.lng }, new Date(dayKey), night, hero === 'pen' ? (k) => k in LANDMARK_DRAWINGS : undefined) : null), [heroReady, hero, loc.lat, loc.lng, dayKey, night]);
   const shot = lm ? shotFor(lm, sky.sun.alt) : null;
   const skyLabel = `${pick(L.sunWord, lg)}: ${altitudeText(sky.sun.alt, lg)}, ${directionText(sky.sun.az, lg)}. ${pick(L.moonWord, lg)}: ${moonPhaseName(sky.moon.phase, lg)}, ${percent(sky.moon.fraction * 100, lg)}${sky.moon.alt < 0 ? `, ${pick(L.moonDown, lg)}` : ''}.`;
+  const hijri = hijriText(now, lg);
+  const hijriDay = hijri.slice(0, hijri.indexOf(' '));
   return (
-    <ScrollView style={{ flex: 1, backgroundColor: C.bg }} contentContainerStyle={{ paddingBottom: 28 }}>
-      {focused && <StatusBar style="light" />}
-      {/* Fotoğraf ya da resimli gökyüzü: yer seçimi ve tarih üstünde */}
-      <HomeHero key={shot?.key ?? 'sky'} lm={lm} shot={shot} lang={lg} now={now} lat={loc.lat} lng={loc.lng} kind={sceneKind(loc.lat, loc.lng)}
-        height={320 + insets.top} label={skyLabel} overlap={34} style={{ borderBottomLeftRadius: 32, borderBottomRightRadius: 32 }}>
-        {(sp) => (
-          <View style={{ paddingTop: insets.top + 10, paddingHorizontal: 16, gap: 8 }} pointerEvents="box-none">
-            {/* Yer ve tarih çipleri: sığmazsa tarih alt satıra iner (kesilmez) */}
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-start', justifyContent: 'space-between', gap: 8 }} pointerEvents="box-none">
-              <Pressable onPress={() => setPickOpen((v) => !v)} {...a11y('button', { expanded: pickOpen })}
-                accessibilityLabel={`${placeLabel}. ${pick(L.change, lg)}`}
-                style={{ minHeight: 44, maxWidth: '100%', paddingHorizontal: 14, borderRadius: 22, flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: sp.glass, borderWidth: 1, borderColor: sp.glassBorder }}>
-                <Icon name={place === 'auto' ? 'locate' : 'pin'} size={14} color={sp.text} />
-                <Text style={{ flexShrink: 1, fontSize: fs(14), fontWeight: '700', color: sp.text }} numberOfLines={1}>{placeLabel}</Text>
-                <Icon name={pickOpen ? 'chevUp' : 'chevDown'} size={14} color={sp.text} />
-              </Pressable>
-              <View style={{ maxWidth: '100%', paddingVertical: 6, paddingHorizontal: 12, borderRadius: 16, backgroundColor: sp.glass, borderWidth: 1, borderColor: sp.glassBorder }}>
-                <Text style={{ fontSize: fs(13.5), fontWeight: '800', color: sp.text }} numberOfLines={1}>{hijriText(now, lg)}</Text>
-                <Text style={{ fontSize: fs(11.5), fontWeight: '600', color: sp.textSoft }} numberOfLines={1}>{greg}</Text>
-              </View>
-            </View>
-            {pickOpen && (
-              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
-                {(['auto', 'makkah', 'madinah'] as PlaceId[]).map((p) => {
-                  const on = p === place;
-                  return (
-                    <Pressable key={p} onPress={() => { setPlace(p); setPickOpen(false); }} {...a11y('radio', { checked: on })}
-                      style={{ minHeight: 44, paddingHorizontal: 16, borderRadius: 22, flexDirection: 'row', alignItems: 'center', gap: 5, backgroundColor: on ? '#FFFFFF' : sp.glass, borderWidth: 1, borderColor: on ? '#FFFFFF' : sp.glassBorder }}>
-                      {p === 'auto' && <Icon name="locate" size={13} color={on ? '#1D2735' : sp.text} />}
-                      <Text style={{ fontSize: fs(14), fontWeight: '700', color: on ? '#1D2735' : sp.text }} numberOfLines={1}>{pick(p === 'auto' ? L.here : L[p], lg)}</Text>
-                    </Pressable>
-                  );
-                })}
-              </View>
-            )}
-            {place === 'auto' && denied ? (
-              <Pressable onPress={allow} disabled={asking} accessibilityRole="button"
-                style={{ alignSelf: 'flex-start', minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 14, paddingVertical: 6, borderRadius: 22, backgroundColor: '#FFFFFF' }}>
-                <Icon name="locate" size={15} color="#1D2735" />
-                <Text style={{ flexShrink: 1, fontSize: fs(14), fontWeight: '700', color: '#1D2735' }}>{pick(asking ? L.waiting : off ? L.off : L.noPerm, lg)}</Text>
-              </Pressable>
-            ) : place === 'auto' && waiting ? (
-              <Text style={{ alignSelf: 'flex-start', fontSize: fs(12), fontWeight: '600', color: sp.text, paddingHorizontal: 10, paddingVertical: 4, borderRadius: 12, backgroundColor: sp.glass, overflow: 'hidden' }} numberOfLines={2}>{pick(L.waiting, lg)}</Text>
-            ) : null}
+    <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingTop: insets.top + 8, paddingHorizontal: 16, paddingBottom: 28, gap: 14 }}>
+      {/* Yer seçimi ve tarih: hicrî gün rozette; sığmazsa tarih alt satıra iner (kesilmez) */}
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+        <InkPressable onPress={() => setPickOpen((v) => !v)} {...a11y('button', { expanded: pickOpen })} line={C.line}
+          accessibilityLabel={`${placeLabel}. ${pick(L.change, lg)}`}
+          style={{ minHeight: 44, maxWidth: '100%', paddingHorizontal: 14, borderRadius: 22, flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: C.card }}>
+          <Icon name={place === 'auto' ? 'locate' : 'pin'} size={15} color={C.accent} />
+          <Text style={{ ...hs(15), flexShrink: 1, color: C.ink }}>{placeLabel}</Text>
+          <Icon name={pickOpen ? 'chevUp' : 'chevDown'} size={14} color={C.ink} />
+        </InkPressable>
+        <View accessible accessibilityLabel={`${hijri}, ${greg}`} style={{ flexDirection: 'row', alignItems: 'center', gap: 6, maxWidth: '100%' }}>
+          <Medal label={hijriDay} size={46} />
+          <View style={{ flexShrink: 1 }}>
+            <Text style={{ ...hs(14.5), color: C.ink }}>{hijri.slice(hijriDay.length + 1)}</Text>
+            <Text style={{ fontSize: fs(12), fontWeight: '600', color: C.muted }}>{greg}</Text>
           </View>
-        )}
-      </HomeHero>
+        </View>
+      </View>
+      {pickOpen && (
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+          {(['auto', 'makkah', 'madinah'] as PlaceId[]).map((p) => (
+            <Chip key={p} label={pick(p === 'auto' ? L.here : L[p], lg)} active={p === place} onPress={() => { setPlace(p); setPickOpen(false); }} />
+          ))}
+        </View>
+      )}
+      {place === 'auto' && denied && (
+        <InkPressable onPress={allow} disabled={asking} accessibilityRole="button"
+          style={{ alignSelf: 'flex-start', minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 16, paddingVertical: 6, borderRadius: 22, backgroundColor: C.accent }}>
+          <Icon name="locate" size={15} color={C.onAccent} />
+          <Text style={{ ...hs(14.5), flexShrink: 1, color: C.onAccent }}>{pick(asking ? L.waiting : off ? L.off : L.noPerm, lg)}</Text>
+        </InkPressable>
+      )}
 
-      <View style={{ paddingHorizontal: 16, gap: 16 }}>
-        {/* Vakit kartı: sonraki vakte geri sayım ve günün altı vakti (sahnenin üstüne biner) */}
-        <Pressable onPress={() => router.push('/vakitler')} accessibilityRole="button" accessibilityHint={pick(L.all, lg)}
-          style={[{ marginTop: -34, borderRadius: 24, backgroundColor: isDark() ? C.surface : C.bg, borderWidth: 1, borderColor: C.border, paddingTop: 16, paddingBottom: 12, paddingHorizontal: 14, gap: 12 }, shadow]}>
-          <View style={{ flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', gap: 10, paddingHorizontal: 4 }}>
-            <View style={{ flexShrink: 1, gap: 1 }}>
-              <Text style={{ fontSize: fs(13.5), color: C.muted, fontWeight: '600' }} numberOfLines={2}>{pick(L.until, lg).replace('{p}', names[nx.key])}</Text>
-              <Countdown to={nx.at} size={36} maxWidth={countW} />
-            </View>
-            <View style={{ alignItems: 'flex-end', paddingBottom: 4 }}>
-              <Text style={{ fontSize: fs(26), color: C.accent, fontWeight: '800', fontVariant: ['tabular-nums'] }}>{fmtTime(nx.at, loc.tz)}</Text>
-            </View>
+      <HomeHero key={`${hero}-${shot?.key ?? 'sky'}`} mode={hero} lm={lm} shot={shot} lang={lg} now={now} lat={loc.lat} lng={loc.lng} kind={sceneKind(loc.lat, loc.lng)} label={skyLabel} />
+      <InkRule />
+
+      {/* Vakit kartı: sonraki vakte geri sayım ve günün altı vakti */}
+      <InkPressable onPress={() => router.push('/vakitler')} accessibilityRole="button" accessibilityHint={pick(L.all, lg)} line={C.line}
+        style={{ borderRadius: 22, backgroundColor: C.card, paddingTop: 14, paddingBottom: 12, paddingHorizontal: 14, gap: 12 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', gap: 10, paddingHorizontal: 4 }}>
+          <View style={{ flexShrink: 1 }}>
+            <Text style={{ ...hs(15), color: C.accent }}>{pick(L.until, lg).replace('{p}', names[nx.key])}</Text>
+            <Countdown to={nx.at} size={36} maxWidth={countW} />
           </View>
-          {day.tomorrow && (
-            <Text style={{ fontSize: fs(12), fontWeight: '700', color: C.muted, paddingHorizontal: 4, marginBottom: -6 }} numberOfLines={1}>{pick(L.tomorrowTimes, lg)}</Text>
-          )}
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', rowGap: 6 }}>
-            {PRAYERS.map((p) => {
-              const on = nx.key === p;
-              const past = !on && !day.tomorrow && day.t[p] < now;
-              return (
-                <View key={p} style={{ width: twoRows ? '33.333%' : '16.666%', paddingHorizontal: 2 }}>
-                  <View style={{ paddingVertical: 9, borderRadius: 16, alignItems: 'center', gap: 3, backgroundColor: on ? C.accent : 'transparent' }}>
-                    <Text style={{ fontSize: fs(11.5), fontWeight: '600', color: on ? C.onAccent : past ? C.muted : C.ink2 }} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>{names[p]}</Text>
-                    <Text style={{ fontSize: fs(15), fontWeight: '700', color: on ? C.onAccent : past ? C.muted : C.ink, fontVariant: ['tabular-nums'] }} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>{fmtTime(day.t[p], loc.tz)}</Text>
-                  </View>
-                </View>
-              );
-            })}
-          </View>
-        </Pressable>
+          <Text style={{ fontSize: fs(26), color: C.accent, fontWeight: '800', fontVariant: ['tabular-nums'], paddingBottom: 4 }}>{fmtTime(nx.at, loc.tz)}</Text>
+        </View>
+        {day.tomorrow && (
+          <Text style={{ fontSize: fs(12), fontWeight: '700', color: C.muted, paddingHorizontal: 4, marginBottom: -6 }}>{pick(L.tomorrowTimes, lg)}</Text>
+        )}
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', rowGap: 6 }}>
+          {PRAYERS.map((p) => {
+            const on = nx.key === p;
+            const past = !on && !day.tomorrow && day.t[p] < now;
+            return (
+              <View key={p} style={{ width: twoRows ? '33.333%' : '16.666%', paddingVertical: 8, alignItems: 'center', gap: 1 }}>
+                {on && <InkMark out={twoRows ? 0 : 3} />}
+                <Text style={{ ...hs(13), color: past ? C.muted : C.ink }} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>{names[p]}</Text>
+                <Text style={{ fontSize: fs(15), fontWeight: '700', color: past ? C.muted : C.ink, fontVariant: ['tabular-nums'] }} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>{fmtTime(day.t[p], loc.tz)}</Text>
+              </View>
+            );
+          })}
+        </View>
+      </InkPressable>
 
       {upd && (
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 8, paddingStart: 14, paddingEnd: 4, borderRadius: 16, backgroundColor: C.userTint }}>
+        <InkView style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 8, paddingStart: 14, paddingEnd: 4, borderRadius: 16, backgroundColor: C.userTint }}>
           <Icon name="refresh" size={18} color={C.user} />
           <Text style={{ flex: 1, fontSize: fs(13.5), fontWeight: '600', color: C.ink }}>{pick(L.update, lg).replace('{v}', upd.version)}</Text>
-          <Pressable onPress={() => Linking.openURL(upd.apk)} accessibilityRole="button" style={{ minHeight: 44, paddingHorizontal: 18, borderRadius: 22, backgroundColor: C.user, justifyContent: 'center' }}>
-            <Text style={{ fontSize: fs(14), fontWeight: '700', color: C.onStatus }}>{pick(L.download, lg)}</Text>
-          </Pressable>
+          <InkPressable onPress={() => Linking.openURL(upd.apk)} accessibilityRole="button" style={{ minHeight: 44, paddingHorizontal: 18, borderRadius: 22, backgroundColor: C.user, justifyContent: 'center' }}>
+            <Text style={{ ...hs(14.5), color: C.onStatus }}>{pick(L.download, lg)}</Text>
+          </InkPressable>
           <Pressable onPress={later} accessibilityRole="button" accessibilityLabel={pick(L.later, lg)} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
             <Icon name="close" size={16} color={C.muted} />
           </Pressable>
-        </View>
+        </InkView>
       )}
 
       {special && special.inDays <= 60 && (
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 12, paddingHorizontal: 14, borderRadius: 16, backgroundColor: C.surface }}>
+        <InkView style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 11, paddingHorizontal: 14, borderRadius: 16, backgroundColor: C.card }}>
           <Icon name="moon" size={18} color={C.greenText} />
-          <Text style={{ flex: 1, fontSize: fs(14), fontWeight: '700', color: C.ink }}>{pick(special.s.name, lg)}</Text>
+          <Text style={{ ...hs(15.5), flex: 1, color: C.ink }}>{pick(special.s.name, lg)}</Text>
           <Text style={{ fontSize: fs(13), color: C.greenText, fontWeight: '700' }}>{specialWhen(special, lg)}</Text>
-        </View>
+        </InkView>
       )}
 
       {tesrikActive(tt, now, nx) && <TesrikNote lang={lg} />}
 
       {hajj && (
-        <Pressable onPress={() => router.push((hajj.phase.kind === 'during' && hajj.phase.dh >= 10 ? '/cemerat' : '/hac') as never)} accessibilityRole="button"
+        <InkPressable onPress={() => router.push((hajj.phase.kind === 'during' && hajj.phase.dh >= 10 ? '/cemerat' : '/hac') as never)} accessibilityRole="button"
           style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, paddingHorizontal: 14, borderRadius: 16, backgroundColor: C.accentSoft, borderWidth: 1, borderColor: C.accent }}>
           <Icon name={hajj.phase.kind === 'during' && hajj.phase.dh >= 10 ? 'flag' : 'sun'} size={20} color={C.accent} />
           <View style={{ flex: 1, gap: 2 }}>
-            <Text style={{ fontSize: fs(14.5), fontWeight: '700', color: C.ink }}>{hajjTitle(hajj.phase, lg)}</Text>
+            <Text style={{ ...hs(15.5), color: C.ink }}>{hajjTitle(hajj.phase, lg)}</Text>
             <Text style={{ fontSize: fs(12.5), color: C.accent, fontWeight: '700' }}>{pick(hajj.phase.kind === 'during' && hajj.phase.dh >= 10 ? L.hajjJamarat : L.hajjGuide, lg)} ›</Text>
           </View>
-        </Pressable>
+        </InkPressable>
       )}
 
       {/* Kısayollar: iki sütun, simge ve ad yan yana (sayı hep çift: 4 ya da 8) */}
@@ -270,9 +256,8 @@ export default function HomePrayer() {
       <ZikirCard lg={lg} />
       <DailyDuaCard now={now} lg={lg} />
       <Pressable onPress={() => router.push('/vakitler')} accessibilityRole="link" style={{ alignSelf: 'center', minHeight: 44, paddingHorizontal: 16, justifyContent: 'center' }}>
-        <Text style={{ fontSize: fs(13), color: C.accent, fontWeight: '700' }}>{pick(L.all, lg)} ›</Text>
+        <Text style={{ ...hs(14.5), color: C.accent }}>{pick(L.all, lg)} ›</Text>
       </Pressable>
-      </View>
     </ScrollView>
   );
 }
@@ -294,10 +279,10 @@ export function Countdown({ to, size = 40, maxWidth = Infinity }: { to: Date; si
 /** Kısayol: simge ve ad yan yana, yarım genişlik. Renkli simge zemini yok (şablon gibi duruyordu, 0.13.5); yalnız Acil kırmızı. */
 function Shortcut({ icon, label, onPress, tint }: { icon: IconName; label: string; onPress: () => void; tint?: string }) {
   return (
-    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={label}
-      style={({ pressed }) => ({ flexGrow: 1, flexBasis: '40%', minHeight: 52, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 14, borderRadius: 14, backgroundColor: C.surface, opacity: pressed ? 0.7 : 1 })}>
-      <Icon name={icon} size={20} color={tint ?? C.accent} />
-      <Text style={{ flexShrink: 1, paddingVertical: 6, fontSize: fs(15), color: tint ?? C.ink, fontWeight: '600' }} numberOfLines={2}>{label}</Text>
-    </Pressable>
+    <InkPressable onPress={onPress} accessibilityRole="button" accessibilityLabel={label}
+      style={({ pressed }) => ({ flexGrow: 1, flexBasis: '40%', minHeight: 54, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 14, borderRadius: 14, backgroundColor: C.card, opacity: pressed ? 0.7 : 1 })}>
+      <Icon name={icon} size={21} color={tint ?? C.accent} />
+      <Text style={{ ...hs(16), flexShrink: 1, paddingVertical: 4, color: tint ?? C.ink }}>{label}</Text>
+    </InkPressable>
   );
 }

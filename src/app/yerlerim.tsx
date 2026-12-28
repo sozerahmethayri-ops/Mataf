@@ -2,15 +2,16 @@
 // görün, yürüyüş rotasıyla dönün ya da konumu WhatsApp'la paylaşın. Kayıtlar yalnız bu telefonda.
 import { router, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Icon, type IconName } from '@/components/Icon';
 import { NeedLocation } from '@/components/NeedLocation';
 import { OnlineMap } from '@/components/OnlineMap';
 import type { PlainPin } from '@/components/PlainMap';
-import { Btn, Card, Chip, Header, IconBtn, SectionTitle, T, inputFs, textDir } from '@/components/ui';
-import { C, fs } from '@/constants/theme';
+import { GoldEdges, InkLine, InkView } from '@/components/ink';
+import { Btn, Card, Chip, Header, IconBtn, InkInput, SectionTitle, T, inputFs, textDir } from '@/components/ui';
+import { C, fs, hs } from '@/constants/theme';
 import type { T3 } from '@/data/umre';
 import { pick, useI18n } from '@/i18n';
 import { dateText, distance, duration } from '@/i18n/format';
@@ -84,7 +85,7 @@ export default function MyPlacesScreen() {
 
   const weak = fix && (fix.accuracy ?? 0) > 35;
   return (
-    <View style={{ flex: 1, backgroundColor: C.bg }}>
+    <View style={{ flex: 1 }}>
       <View style={{ paddingTop: insets.top, paddingHorizontal: 16, paddingBottom: 8 }}>
         <Header back title={pick(L.title, lg)} subtitle={pick(L.sub, lg)} />
       </View>
@@ -93,6 +94,7 @@ export default function MyPlacesScreen() {
           lines={r ? [{ coords: r.coords, color: C.route, width: 6, dashed: r.approximate }] : []}
           fitKey={`${places.length}:${sel ?? ''}`} fitTo={selP && here ? [here, { lat: selP.lat, lng: selP.lng }] : places.length ? places.map((p) => ({ lat: p.lat, lng: p.lng })) : undefined}
           center={here ?? { lat: 21.4225, lng: 39.8262 }} padding={{ top: 30, bottom: 30, left: 30, right: 30 }} />
+        <GoldEdges />
       </View>
       <ScrollView contentContainerStyle={{ padding: 16, gap: 12, paddingBottom: insets.bottom + 24 }} keyboardShouldPersistTaps="handled">
         {!fix ? <NeedLocation denied={denied} why={pick(L.why, lg)} /> : !form ? (
@@ -102,8 +104,8 @@ export default function MyPlacesScreen() {
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
               {QUICK.map((q) => <Chip key={q.tr} label={pick(q, lg)} active={name === pick(q, lg)} onPress={() => setName(pick(q, lg))} />)}
             </View>
-            <TextInput value={name} onChangeText={setName} placeholder={pick(L.name, lg)} accessibilityLabel={pick(L.name, lg)} placeholderTextColor={C.muted} maxLength={60} style={input} />
-            <TextInput value={note} onChangeText={setNote} placeholder={pick(L.note, lg)} accessibilityLabel={pick(L.note, lg)} placeholderTextColor={C.muted} maxLength={120} style={input} />
+            <InkInput value={name} onChangeText={setName} placeholder={pick(L.name, lg)} accessibilityLabel={pick(L.name, lg)} placeholderTextColor={C.muted} maxLength={60} style={input} />
+            <InkInput value={note} onChangeText={setNote} placeholder={pick(L.note, lg)} accessibilityLabel={pick(L.note, lg)} placeholderTextColor={C.muted} maxLength={120} style={input} />
             {weak && <Text style={[T.muted, { color: C.limited }]}>{pick(L.weak, lg).replace('{m}', distance(fix.accuracy ?? 0, lg))}</Text>}
             <View style={{ flexDirection: 'row', gap: 8 }}>
               <Btn title={t('common.cancel')} kind="secondary" style={{ flex: 1 }} onPress={() => setForm(false)} />
@@ -117,7 +119,7 @@ export default function MyPlacesScreen() {
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
               <Icon name={KIND[selP.kind].icon} size={22} color={KIND[selP.kind].color} />
               <View style={{ flex: 1 }}>
-                <Text style={{ fontSize: fs(17), fontWeight: '700', color: C.ink }}>{selP.name}</Text>
+                <Text style={{ ...hs(17), color: C.ink }}>{selP.name}</Text>
                 {!!selP.note && <Text style={T.small}>{selP.note}</Text>}
               </View>
               <IconBtn name="close" label={t('common.close')} onPress={() => setSel(null)} />
@@ -137,26 +139,28 @@ export default function MyPlacesScreen() {
 
         <SectionTitle>{pick(L.title, lg)}</SectionTitle>
         <Pressable onPress={() => router.push('/otel')} accessibilityRole="button"
-          style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: C.border, opacity: pressed ? 0.7 : 1 })}>
+          style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10, opacity: pressed ? 0.7 : 1 })}>
           <Icon name="hotel" size={20} color={C.accent} />
           <View style={{ flex: 1 }}>
-            <Text style={{ fontSize: fs(15), fontWeight: '600', color: C.ink }}>{pick(L.hotel, lg)}</Text>
+            <Text style={{ ...hs(15), color: C.ink }}>{pick(L.hotel, lg)}</Text>
             <Text style={T.small}>{pick(L.hotelSub, lg)}</Text>
           </View>
           <Icon name="chevron" size={16} color={C.muted} />
+          <InkLine at="bottom" />
         </Pressable>
         {places.length === 0 && <Text style={[T.body, { paddingVertical: 6 }]}>{pick(L.empty, lg)}</Text>}
         {places.map((p) => (
           <Pressable key={p.id} onPress={() => setSel(p.id)} onLongPress={() => del(p)} accessibilityRole="button"
-            style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: C.border, opacity: pressed ? 0.7 : 1 })}>
-            <View style={{ width: 34, height: 34, borderRadius: 17, backgroundColor: C.surface, alignItems: 'center', justifyContent: 'center' }}>
+            style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10, opacity: pressed ? 0.7 : 1 })}>
+            <InkView style={{ width: 34, height: 34, borderRadius: 17, backgroundColor: C.surface, alignItems: 'center', justifyContent: 'center' }}>
               <Icon name={KIND[p.kind].icon} size={18} color={KIND[p.kind].color} />
-            </View>
+            </InkView>
             <View style={{ flex: 1 }}>
-              <Text style={{ fontSize: fs(15), fontWeight: '600', color: C.ink }} numberOfLines={1}>{p.name}</Text>
+              <Text style={{ ...hs(15), color: C.ink }}>{p.name}</Text>
               <Text style={T.small} numberOfLines={1}>{[p.note, dateText(p.at, lg, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })].filter(Boolean).join(' · ')}</Text>
             </View>
             {here && <Text style={{ fontSize: fs(13), fontWeight: '700', color: C.ink2 }}>{distance(meters(here, p), lg)}</Text>}
+            <InkLine at="bottom" />
           </Pressable>
         ))}
       </ScrollView>

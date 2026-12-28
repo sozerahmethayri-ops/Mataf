@@ -9,6 +9,7 @@ import { C, fs, shadow } from '@/constants/theme';
 import { pick, useI18n } from '@/i18n';
 import { distance } from '@/i18n/format';
 import { niceScale } from '@/scene/layout';
+import { InkView } from './ink';
 import { Icon } from './Icon';
 import { SVG_FONT } from './SvgPrims';
 
@@ -187,7 +188,7 @@ export function PlainMap({ pins, lines = [], areas = [], user, selectedId, onPin
         </Animated.View>
       )}
       {buttons && (
-        <View style={[{ position: 'absolute', end: 12, top: '42%', width: 44, borderRadius: 22, backgroundColor: C.bg, overflow: 'hidden' }, shadow]}>
+        <InkView style={[{ position: 'absolute', end: 12, top: '42%', width: 44, borderRadius: 22, backgroundColor: C.bg, overflow: 'hidden' }, shadow]}>
           <Pressable onPress={() => setOwn((n) => n + 1)} accessibilityRole="button" accessibilityLabel={pick(L.zin, lang)} style={{ height: 44, alignItems: 'center', justifyContent: 'center' }}>
             <Icon name="plus" color={C.ink} />
           </Pressable>
@@ -195,12 +196,12 @@ export function PlainMap({ pins, lines = [], areas = [], user, selectedId, onPin
           <Pressable onPress={() => setOwn((n) => n - 1)} accessibilityRole="button" accessibilityLabel={pick(L.zout, lang)} style={{ height: 44, alignItems: 'center', justifyContent: 'center' }}>
             <Icon name="minus" color={C.ink} />
           </Pressable>
-        </View>
+        </InkView>
       )}
-      <View pointerEvents="none" style={{ position: 'absolute', start: 10, bottom: 10, backgroundColor: C.overlay, borderRadius: 8, paddingHorizontal: 7, paddingVertical: 4 }}>
+      <InkView pointerEvents="none" style={{ position: 'absolute', start: 10, bottom: 10, backgroundColor: C.overlay, borderRadius: 8, paddingHorizontal: 7, paddingVertical: 4 }}>
         <Text style={{ fontSize: fs(10), fontWeight: '700', color: C.ink2 }}>{distance(step, lang)}</Text>
         <View style={{ width: step * k, height: 4, borderWidth: 1.5, borderTopWidth: 0, borderColor: C.ink }} />
-      </View>
+      </InkView>
     </View>
   );
 }

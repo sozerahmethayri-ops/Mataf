@@ -2,11 +2,12 @@
 // gösterilir ve "Önizleme" ile yürünür. Sesli yönlendirme sıradaki adımı cihazın metin okuma sesiyle söyler.
 import { router } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { HaramScene } from '@/components/HaramScene';
 import { Icon, type IconName } from '@/components/Icon';
+import { InkPressable, InkView } from '@/components/ink';
 import { Btn, Header, IconBtn, Screen, T, a11y } from '@/components/ui';
 import { C, shadow, fs } from '@/constants/theme';
 import { DESTINATIONS, GATES, dist, gateLabel, type Pt } from '@/data/sites';
@@ -108,49 +109,49 @@ export default function Navigation() {
         onGatePress={(id) => router.push({ pathname: '/kapi/[id]', params: { id } })} />
 
       <View onLayout={(e) => setTopH(Math.round(e.nativeEvent.layout.height))} pointerEvents="box-none" style={{ position: 'absolute', left: 12, right: 12, top: insets.top + 8, gap: 8 }}>
-        <View accessibilityLiveRegion="polite" style={[{ minHeight: 76, borderRadius: 20, backgroundColor: C.ink, padding: 10, flexDirection: 'row', alignItems: 'center', gap: 12 }, shadow]}>
-          <View style={{ width: 56, height: 56, borderRadius: 14, backgroundColor: C.onInk, alignItems: 'center', justifyContent: 'center' }}>
+        <InkView accessibilityLiveRegion="polite" style={[{ minHeight: 76, borderRadius: 20, backgroundColor: C.ink, padding: 10, flexDirection: 'row', alignItems: 'center', gap: 12 }, shadow]}>
+          <InkView style={{ width: 56, height: 56, borderRadius: 14, backgroundColor: C.onInk, alignItems: 'center', justifyContent: 'center' }}>
             <Icon name={icon} size={30} color={C.accent} width={2.6} />
-          </View>
+          </InkView>
           <View style={{ flex: 1 }}>
             {!arrived && <Text style={{ color: C.onInk, fontSize: fs(26), fontWeight: '700' }}>{distance(step.distM, lang)}</Text>}
             <Text style={{ color: C.onInk, fontSize: fs(arrived ? 20 : 15), fontWeight: arrived ? '700' : '500' }}>{instruction}</Text>
           </View>
-        </View>
+        </InkView>
 
         {banner && (
-          <View style={[{ borderRadius: 16, backgroundColor: C.bg, paddingVertical: 6, paddingStart: 12, paddingEnd: 6, flexDirection: 'row', alignItems: 'center', gap: 10 }, shadow]}>
+          <InkView style={[{ borderRadius: 16, backgroundColor: C.bg, paddingVertical: 6, paddingStart: 12, paddingEnd: 6, flexDirection: 'row', alignItems: 'center', gap: 10 }, shadow]}>
             <Icon name="alert" color={C.closed} />
             <Text style={{ flex: 1, fontSize: fs(13.5), fontWeight: '700', color: C.ink }}>{banner}</Text>
             <IconBtn name="close" label={t('common.close')} tint={C.bg} onPress={() => setDismissed(avoided!.id)} />
-          </View>
+          </InkView>
         )}
 
         {demo && (
-          <View style={[{ borderRadius: 16, backgroundColor: C.bg, paddingVertical: 6, paddingStart: 12, paddingEnd: 6, flexDirection: 'row', alignItems: 'center', gap: 8 }, shadow]}>
+          <InkView style={[{ borderRadius: 16, backgroundColor: C.bg, paddingVertical: 6, paddingStart: 12, paddingEnd: 6, flexDirection: 'row', alignItems: 'center', gap: 8 }, shadow]}>
             <Text style={{ flex: 1, fontSize: fs(13), fontWeight: '600', color: C.ink2 }}>{pick(denied ? L.denied : fix ? L.sample : L.waiting, lang)}</Text>
             {denied && <IconBtn name="locate" label={t('loc.allow')} tint={C.userTint} color={C.user} onPress={() => { askLocation(t, lang).catch(() => undefined); }} />}
-            <Pressable onPress={() => { if (atEnd) setWalked(0); setWalking(atEnd || !walking); }} accessibilityRole="button"
+            <InkPressable onPress={() => { if (atEnd) setWalked(0); setWalking(atEnd || !walking); }} accessibilityRole="button"
               style={{ minHeight: 44, paddingHorizontal: 14, borderRadius: 22, flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: C.accentTint }}>
               <Icon name={walking && !atEnd ? 'pause' : 'play'} size={14} color={C.accent} fill={C.accent} />
               <Text style={{ fontSize: fs(13), fontWeight: '700', color: C.accent }}>{pick(walking && !atEnd ? L.pause : L.preview, lang)}</Text>
-            </Pressable>
-          </View>
+            </InkPressable>
+          </InkView>
         )}
       </View>
 
-      <View onLayout={(e) => setBotH(Math.round(e.nativeEvent.layout.height))}
+      <InkView onLayout={(e) => setBotH(Math.round(e.nativeEvent.layout.height))}
         style={[{ position: 'absolute', left: 12, right: 12, bottom: insets.bottom + 16, minHeight: 84, borderRadius: 24, backgroundColor: C.bg, padding: 12, flexDirection: 'row', alignItems: 'center', gap: 12 }, shadow]}>
         <IconBtn name="close" label={t('nav.end')} tint={C.closedTint} color={C.closed} onPress={goBack} />
         <View style={{ flex: 1 }}>
           <Text style={{ fontSize: fs(15), fontWeight: '700', color: C.ink }}>{t(dest.label).split(' · ')[0]} · <Text style={{ color: C.accent }}>{duration(Math.max(1, remaining / 60), lang)}</Text></Text>
           <Text style={T.small}>{[distance(remaining, lang), plan.gate ? gateLabel(plan.gate, lang) : ''].filter(Boolean).join(' · ')}</Text>
         </View>
-        <Pressable onPress={() => { if (voice) stopVoice(); setVoice(!voice); }} {...a11y('switch', { checked: voice })} accessibilityLabel={t('nav.voice')}
+        <InkPressable onPress={() => { if (voice) stopVoice(); setVoice(!voice); }} {...a11y('switch', { checked: voice })} accessibilityLabel={t('nav.voice')}
           style={{ width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: voice ? C.accentTint : C.surface }}>
           <Icon name={voice ? 'speaker' : 'mute'} color={voice ? C.accent : C.muted} />
-        </Pressable>
-      </View>
+        </InkPressable>
+      </InkView>
     </View>
   );
 }

@@ -36,10 +36,10 @@ function isDark(hex: string) {
 export function contextPrims(cam: Cam, city: City): Prim[] {
   const l = contextLayer(city);
   const dark = isDark(C.mapGround);
-  const road = dark ? '#33363D' : '#FBF9F5';
-  const roadEdge = dark ? '#25282D' : '#DDD5C8';
-  const bld = dark ? ['#2A2D33', '#31343A', '#383B42'] : ['#DCD4C7', '#D1C8B9', '#C6BCAB'];
-  const bldEdge = dark ? '#3A3D44' : '#C9BFAF';
+  const road = dark ? '#3A3128' : '#FDF8EC';
+  const roadEdge = dark ? '#2B241C' : '#D9C8A6';
+  const bld = dark ? ['#2E261E', '#352C22', '#3D3327'] : ['#E3D5BA', '#DACAAA', '#CFBC98'];
+  const bldEdge = dark ? '#574634' : '#AB926A';
   const f = (v: number) => v.toFixed(1);
   const line = (pts: Pt[]) => pts.map((p, i) => {
     const [x, y] = cam.P(p[0], p[1]);

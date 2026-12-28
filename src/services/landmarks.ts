@@ -22,11 +22,16 @@ export function byDistance(p: LatLng): { lm: Landmark; km: number }[] {
   return LANDMARKS.map((lm) => ({ lm, km: meters(p, lm) / 1000 })).sort((a, b) => a.km - b.km);
 }
 
-/** Ana sayfada bugün gösterilecek yapı; gece ise gece fotoğrafı olanlar arasından (varsa) */
-export function landmarkFor(p: LatLng, day: Date, night = false): Landmark {
+/**
+ * Ana sayfada bugün gösterilecek yapı; gece ise gece fotoğrafı olanlar arasından (varsa). `drawn` verilirse (kalem
+ * çizimi görünümü) önce çizimi olanlar; yakında çizimi olan yoksa yine yakındaki yapı.
+ */
+export function landmarkFor(p: LatLng, day: Date, night = false, drawn?: (key: string) => boolean): Landmark {
   const all = byDistance(p);
   const near = all.filter((x) => x.km <= NEAR_KM);
-  const pool = near.length ? near : all.slice(0, REGION_COUNT);
+  const zone = near.length ? near : all.slice(0, REGION_COUNT);
+  const inked = drawn ? zone.filter((x) => drawn(`${x.lm.id}-d`)) : [];
+  const pool = inked.length ? inked : zone;
   const lit = night ? pool.filter((x) => x.lm.night) : [];
   const from = lit.length ? lit : pool;
   return from[dailyIndex(day, from.length)].lm;
@@ -50,8 +55,14 @@ export const commonsPage = (file: string) => `https://commons.wikimedia.org/wiki
 /** Fotoğraf atfı: "Foto: Arild Vågen · CC BY-SA 3.0"; çeken bilinmiyorsa Commons */
 export function creditText(p: LandmarkPhoto, lang: Lang): string {
   const word = { tr: 'Foto', en: 'Photo', ar: 'تصوير' }[lang];
-  const lic = /^public domain/i.test(p.license) ? { tr: 'kamu malı', en: 'public domain', ar: 'ملكية عامة' }[lang] : p.license;
-  return p.artist ? `${word}: ${p.artist} · ${lic}` : `${word}: Wikimedia Commons · ${lic}`;
+  return `${word}: ${p.artist || 'Wikimedia Commons'} · ${licenseText(p, lang)}`;
+}
+const licenseText = (p: LandmarkPhoto, lang: Lang) => (/^public domain/i.test(p.license) ? { tr: 'kamu malı', en: 'public domain', ar: 'ملكية عامة' }[lang] : p.license);
+
+/** Çizimin atfı: hangi fotoğraftan uyarlandığı ve lisansı (CC lisansları değişikliğin belirtilmesini ister) */
+export function drawingCredit(p: LandmarkPhoto, lang: Lang): string {
+  const word = { tr: 'Çizim · fotoğraf', en: 'Drawing after a photo by', ar: 'رسم عن صورة' }[lang];
+  return `${word}${lang === 'en' ? '' : ':'} ${p.artist || 'Wikimedia Commons'} · ${licenseText(p, lang)}`;
 }
 
 /** Ülkelere göre gruplanmış liste: ülkeler en yakın yapılarına göre, yapılar ülke içinde uzaklığa göre */

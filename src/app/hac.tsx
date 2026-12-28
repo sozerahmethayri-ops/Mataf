@@ -2,14 +2,15 @@
 // sık hatalar, dayanak), farz/vacip/sünnet listesi, ihram yasakları. İlerleme ve tür cihazda saklanır.
 import { router } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Collapse, GuideProgress, IhramRules, NotReviewed } from '@/components/GuideParts';
 import { GuideStepCard } from '@/components/GuideStepCard';
 import { Icon, type IconName } from '@/components/Icon';
+import { InkPressable, InkView } from '@/components/ink';
 import { Card, Header, SectionTitle, Segmented, T, ToggleRow } from '@/components/ui';
-import { C, fs } from '@/constants/theme';
+import { C, fs, getTextScale, hs } from '@/constants/theme';
 import { HAC_NOTE, HAC_PILLARS, HAC_SOURCES, HAC_STEPS, HAC_TYPES, type HacStep, type HacType } from '@/data/hac';
 import { refText } from '@/data/refs';
 import type { T3 } from '@/data/umre';
@@ -86,7 +87,7 @@ export default function HacScreen() {
   const typeInfo = HAC_TYPES.find((x) => x.id === prog.type) ?? HAC_TYPES[0];
 
   return (
-    <View style={{ flex: 1, backgroundColor: C.bg }}>
+    <View style={{ flex: 1 }}>
       <View style={{ paddingTop: insets.top, paddingHorizontal: 16, paddingBottom: 8 }}>
         <Header back title={pick(L.title, lang)} subtitle={pick(L.sub, lang)} />
       </View>
@@ -95,22 +96,23 @@ export default function HacScreen() {
           <Card tint={curDh ? C.accentSoft : undefined} style={{ gap: 10 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
               <Icon name="sun" size={18} color={C.accent} />
-              <Text style={{ flex: 1, fontSize: fs(15), fontWeight: '700', color: C.ink }}>
+              <Text style={{ ...hs(15.5), flex: 1, color: C.ink }}>
                 {pick(L.days, lang)}
                 {phase?.kind === 'before' ? ` · ${pick(L.left, lang).replace('{n}', count(phase.days, 'day', lang))}` : ''}
               </Text>
             </View>
-            {[cal.days.slice(0, 3), cal.days.slice(3)].map((row, i) => (
+            {/* Büyük yazıda ikişer: "Cumartesi" üçlü sıranın kutusuna sığmıyordu */}
+            {(getTextScale() > 1.2 ? [0, 2, 4] : [0, 3]).map((from, i, all) => cal.days.slice(from, all[i + 1])).map((row, i) => (
               <View key={i} style={{ flexDirection: 'row', gap: 8 }}>
                 {row.map((d) => {
                   const on = d.dh === curDh;
                   const fg = on ? C.onAccent : C.ink;
                   return (
-                    <View key={d.dh} style={{ flex: 1, alignItems: 'center', paddingVertical: 8, paddingHorizontal: 4, borderRadius: 12, backgroundColor: on ? C.accent : C.surface, gap: 2 }}>
-                      <Text style={{ fontSize: fs(13), fontWeight: '700', color: fg, textAlign: 'center' }}>{pick(DAY_NAMES[d.dh], lang)}</Text>
+                    <InkView key={d.dh} style={{ flex: 1, alignItems: 'center', paddingVertical: 8, paddingHorizontal: 4, borderRadius: 12, backgroundColor: on ? C.accent : C.surface, gap: 2 }}>
+                      <Text style={{ ...hs(13), color: fg, textAlign: 'center' }}>{pick(DAY_NAMES[d.dh], lang)}</Text>
                       <Text style={{ fontSize: fs(14), fontWeight: '800', color: fg, textAlign: 'center' }}>{dateText(d.date, lang, { day: 'numeric', month: 'long' })}</Text>
                       <Text style={{ fontSize: fs(12), color: on ? C.onAccent : C.muted, textAlign: 'center' }}>{dateText(d.date, lang, { weekday: 'long' })}</Text>
-                    </View>
+                    </InkView>
                   );
                 })}
               </View>
@@ -127,11 +129,11 @@ export default function HacScreen() {
 
         <View style={{ flexDirection: 'row', gap: 8 }}>
           {TOOLS.map((x) => (
-            <Pressable key={x.to} onPress={() => router.push(x.to)} accessibilityRole="button"
+            <InkPressable key={x.to} onPress={() => router.push(x.to)} accessibilityRole="button"
               style={{ flex: 1, alignItems: 'center', gap: 6, paddingVertical: 12, paddingHorizontal: 4, borderRadius: 14, backgroundColor: C.surface }}>
               <Icon name={x.icon} size={22} color={C.accent} />
-              <Text style={{ fontSize: fs(12.5), fontWeight: '700', color: C.ink, textAlign: 'center' }}>{pick(x.label, lang)}</Text>
-            </Pressable>
+              <Text style={{ ...hs(13), color: C.ink, textAlign: 'center' }}>{pick(x.label, lang)}</Text>
+            </InkPressable>
           ))}
         </View>
 

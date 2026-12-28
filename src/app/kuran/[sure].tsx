@@ -9,8 +9,9 @@ import { Icon, type IconName } from '@/components/Icon';
 import { GoToSheet } from '@/components/QuranGoTo';
 import { ModeSheet, isPageMode, openReading } from '@/components/QuranModes';
 import { AR_DIGITS, MarkSheet, PageMark } from '@/components/QuranParts';
+import { InkLine, InkPressable, InkView, Medal } from '@/components/ink';
 import { Btn, Card, Header, IconBtn, T, textDir } from '@/components/ui';
-import { C, fs, fsAr, shadow } from '@/constants/theme';
+import { C, fs, fsAr, hs, shadow } from '@/constants/theme';
 import { MEAL_AUDIO, RECITERS, TAFSIRS, TRANSLIT, type QuranView } from '@/data/quranEditions';
 import { SAJDAH_NOTE, SAJDAH_SIGN, isSajdah, stripSajdahSign, surahHasSajdah } from '@/data/sajdah';
 import { lineFor } from '@/data/quranFonts';
@@ -198,7 +199,7 @@ function Reader({ n, startAyah, b }: { n: number; startAyah: number; b?: string 
   };
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: C.bg }} edges={['top', 'left', 'right', 'bottom']}>
+    <SafeAreaView style={{ flex: 1 }} edges={['top', 'left', 'right', 'bottom']}>
       <View style={{ paddingHorizontal: 16 }}>
         <Header back title={surahName(n, lang)} subtitle={pick(L.sub, lang).replace('{n}', d(n)).replace('{p}', p1 === p2 ? d(p1) : `${d(p1)}–${d(p2)}`)}
           right={
@@ -209,10 +210,10 @@ function Reader({ n, startAyah, b }: { n: number; startAyah: number; b?: string 
           } />
       </View>
       {active && (
-        <View style={{ marginHorizontal: 16, marginTop: 4, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 12, backgroundColor: C.accentSoft }}>
+        <InkView style={{ marginHorizontal: 16, marginTop: 4, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 12, backgroundColor: C.accentSoft }}>
           <Icon name="bookmark" size={14} color={C.accent} />
           <Text style={{ flex: 1, fontSize: fs(12), color: C.accent, fontWeight: '600' }} numberOfLines={2}>{active.name} {pick(L.reading, lang)}</Text>
-        </View>
+        </InkView>
       )}
       {res.error ? (
         <View style={{ padding: 16, gap: 12 }}>
@@ -262,17 +263,17 @@ function Reader({ n, startAyah, b }: { n: number; startAyah: number; b?: string 
       )}
 
       {(now || audioErr) && (
-        <View style={[{ position: 'absolute', left: 12, right: 12, bottom: 16, borderRadius: 20, backgroundColor: C.ink, padding: 10, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center' }, shadow]}>
+        <InkView style={[{ position: 'absolute', left: 12, right: 12, bottom: 16, borderRadius: 20, backgroundColor: C.ink, padding: 10, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center' }, shadow]}>
           {/* Dar ekranda ve büyük yazıda düğmeler alt satıra iner: okunan âyetin adı kesilmesin */}
           <View style={{ flexGrow: 1, flexShrink: 1, flexBasis: 44 + fs(108), flexDirection: 'row', alignItems: 'center' }}>
-            <Pressable onPress={toggle} accessibilityRole="button" accessibilityLabel={pick(L.toggle, lang)} style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: C.route, alignItems: 'center', justifyContent: 'center' }}>
+            <InkPressable onPress={toggle} accessibilityRole="button" accessibilityLabel={pick(L.toggle, lang)} style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: C.route, alignItems: 'center', justifyContent: 'center' }}>
               <Icon name={audio.paused || audioErr ? 'play' : 'pause'} size={18} color="#FFFFFF" fill="#FFFFFF" />
-            </Pressable>
+            </InkPressable>
             <View style={{ flex: 1, paddingHorizontal: 8 }} accessibilityLiveRegion={audioErr ? 'polite' : 'none'}>
               {audioErr ? <Text style={{ color: C.onInk, fontSize: fs(13) }}>{pick(L.audioErr, lang)}</Text> : (
                 <>
                   <View style={{ flexDirection: 'row', gap: 5 }}>
-                    <Text style={{ flexShrink: 1, color: C.onInk, fontSize: fs(14), fontWeight: '700' }} numberOfLines={1}>{surahName(n, lang)}</Text>
+                    <Text style={{ ...hs(14.5), flexShrink: 1, color: C.onInk }}>{surahName(n, lang)}</Text>
                     <Text style={{ color: C.onInk, fontSize: fs(14), fontWeight: '700' }}>{now ? d(now.idx + 1) : ''}</Text>
                   </View>
                   <Text style={{ color: C.onInk, opacity: 0.75, fontSize: fs(12) }} numberOfLines={1}>{now?.phase === 'meal' ? `${pick(L.meal, lang)} · ${mealName ?? ''}` : reciter ? pick(reciter.name, lang) : ''}</Text>
@@ -296,7 +297,7 @@ function Reader({ n, startAyah, b }: { n: number; startAyah: number; b?: string 
               <Icon name="close" size={18} color={C.onInk} />
             </Pressable>
           </View>
-        </View>
+        </InkView>
       )}
       <MarkSheet visible={markFor != null} ayah={markFor ?? 1} surah={n} lang={lang} bookmarks={bookmarks}
         onPick={(bm) => { saveBookmark({ ...bm, surah: n, ayah: markFor ?? 1 }); setMarkFor(null); }} onClose={() => setMarkFor(null)} />
@@ -321,9 +322,9 @@ function Reader({ n, startAyah, b }: { n: number; startAyah: number; b?: string 
 function BarChip({ label, text, on, onPress }: { label: string; text: string; on: boolean; onPress: () => void }) {
   return (
     <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={`${label}: ${text}`} style={{ minWidth: 40, height: 44, alignItems: 'center', justifyContent: 'center' }}>
-      <View style={{ minWidth: 40, height: 32, paddingHorizontal: 7, borderRadius: 16, borderWidth: 1, borderColor: on ? C.route : C.muted, alignItems: 'center', justifyContent: 'center' }}>
+      <InkView style={{ minWidth: 40, height: 32, paddingHorizontal: 7, borderRadius: 16, borderWidth: 1, borderColor: on ? C.route : C.muted, alignItems: 'center', justifyContent: 'center' }}>
         <Text style={{ color: C.onInk, fontSize: fs(12), fontWeight: '700' }}>{text}</Text>
-      </View>
+      </InkView>
     </Pressable>
   );
 }
@@ -332,10 +333,10 @@ function BarChip({ label, text, on, onPress }: { label: string; text: string; on
 function Chipish({ icon, label, hint, onPress }: { icon: IconName; label?: string; hint?: string; onPress: () => void }) {
   return (
     <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={label ?? hint} style={{ minHeight: 44, justifyContent: 'center' }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5, minHeight: 34, paddingHorizontal: 8, borderRadius: 17, backgroundColor: C.surface }}>
+      <InkView style={{ flexDirection: 'row', alignItems: 'center', gap: 5, minHeight: 34, paddingHorizontal: 8, borderRadius: 17, backgroundColor: C.surface }}>
         <Icon name={icon} size={15} color={C.accent} fill={icon === 'play' ? C.accent : 'none'} />
         {label ? <Text style={{ fontSize: fs(13), fontWeight: '600', color: C.ink }}>{label}</Text> : null}
-      </View>
+      </InkView>
     </Pressable>
   );
 }
@@ -355,17 +356,16 @@ const AyahRow = memo(function AyahRow({ a, first, n, view, tafsirId, lang, activ
   return (
     <>
       {newPage && <PageMark page={pageOf(n, a.n)} juz={juzOf(n, a.n)} lang={lang} />}
-      <View style={{ paddingVertical: 14, paddingHorizontal: active ? 10 : 0, marginHorizontal: active ? -10 : 0, borderRadius: 14, backgroundColor: active ? C.accentSoft : 'transparent', borderBottomWidth: active ? 0 : 1, borderBottomColor: C.border, gap: 8 }}>
+      <InkView line={active ? C.ring : false} style={{ paddingVertical: 14, paddingHorizontal: active ? 10 : 0, marginHorizontal: active ? -10 : 0, borderRadius: 14, backgroundColor: active ? C.accentSoft : undefined, gap: 8 }}>
+        {!active && <InkLine at="bottom" />}
         <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 12 }}>
-          <View style={{ minWidth: 28, height: 28, paddingHorizontal: 4, borderRadius: 14, borderWidth: 1.5, borderColor: sj ? C.green : C.route, alignItems: 'center', justifyContent: 'center', marginTop: 6, backgroundColor: active ? C.accent : 'transparent' }}>
-            <Text style={{ fontSize: fs(11), fontWeight: '700', color: active ? C.onAccent : C.accent }}>{no}</Text>
-          </View>
+          <Medal label={no} size={40} color={sj ? C.greenText : undefined} />
           {view === 'meal' && a.meal ? <Text style={[T.body, { flex: 1, fontSize: fs(17) * z, lineHeight: fs(26) * z, color: C.ink }]}>{a.meal}</Text> : <Text style={[T.arabic, { flex: 1, fontFamily: arFont, fontSize: arSize, lineHeight: arLine }]}>{stripSajdahSign(a.ar)}</Text>}
         </View>
         {sj && (
-          <View style={{ alignSelf: 'flex-start', paddingHorizontal: 10, paddingVertical: 4, borderRadius: 12, backgroundColor: C.greenTint }}>
+          <InkView style={{ alignSelf: 'flex-start', paddingHorizontal: 10, paddingVertical: 4, borderRadius: 12, backgroundColor: C.greenTint }}>
             <Text style={{ fontSize: fs(13), fontWeight: '700', color: C.greenText }}>{SAJDAH_SIGN} {pick(L.sajdah, lang)}</Text>
-          </View>
+          </InkView>
         )}
         {view === 'ar+meal' && a.translit ? <Text style={{ fontSize: fs(14) * z, fontStyle: 'italic', color: C.muted, lineHeight: fs(20) * z }}>{a.translit}</Text> : null}
         {(view === 'ar+meal' || view === 'tefsir') && a.meal ? <Text style={[T.body, { fontSize: fs(15) * z, lineHeight: fs(22) * z }]}>{a.meal}</Text> : null}
@@ -376,7 +376,7 @@ const AyahRow = memo(function AyahRow({ a, first, n, view, tafsirId, lang, activ
           <Chipish icon="bookmark" label={pick(L.mark, lang)} onPress={() => act.mark(a.n)} />
           <Chipish icon="share" hint={pick(L.share, lang)} onPress={() => shareText(t, [a.ar, a.meal, `${surahName(n, lang)}, ${a.n}`].filter(Boolean).join('\n'))} />
         </View>
-      </View>
+      </InkView>
     </>
   );
 });
@@ -387,13 +387,13 @@ function TafsirBlock({ id, s, a, lang, z }: { id: string; s: number; a: number; 
   const src = TAFSIRS.find((x) => x.id === id);
   const rtl = src?.lang === 'ar' || src?.lang === 'ur' || src?.lang === 'fa' || src?.lang === 'ps' || src?.lang === 'ug';
   return (
-    <View style={{ gap: 6, padding: 12, borderRadius: 14, backgroundColor: C.surface }}>
+    <InkView style={{ gap: 6, padding: 12, borderRadius: 14, backgroundColor: C.surface }}>
       <Text style={{ fontSize: fs(12), fontWeight: '700', color: C.accent }}>{pick(L.tafsir, lang)}{src ? ` · ${src.name}` : ''}</Text>
       {r.loading ? <ActivityIndicator color={C.accent} /> : r.error ? (
         <Text style={T.small}>{pick(L.tafsirErr, lang)}</Text>
       ) : r.data ? (
         <Text style={[T.body, { fontSize: fs(14.5) * z, lineHeight: fs(22) * z, ...textDir(rtl) }]}>{r.data}</Text>
       ) : null}
-    </View>
+    </InkView>
   );
 }

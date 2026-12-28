@@ -8,8 +8,9 @@ import { Pressable, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Icon, type IconName } from '@/components/Icon';
+import { InkLine, InkPressable } from '@/components/ink';
 import { Btn, IconBtn, SearchBox, Segmented, StatusPill, T, a11y } from '@/components/ui';
-import { C, fs, tone } from '@/constants/theme';
+import { C, hs, tone } from '@/constants/theme';
 import { toLatLng, type ML } from '@/data/sites';
 import { pick, useI18n } from '@/i18n';
 import { distance } from '@/i18n/format';
@@ -82,22 +83,23 @@ export default function Search() {
     const st = p.gate ? shownStatus(summaries[p.gate.id]) : 'unknown';
     return (
       <Pressable key={p.id} onPress={() => open(p)} accessibilityRole="button"
-        style={({ pressed }) => ({ minHeight: 60, flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: C.border, opacity: pressed ? 0.7 : 1 })}>
-        <View style={{ width: 40, height: 40, borderRadius: 12, backgroundColor: c.bg, alignItems: 'center', justifyContent: 'center' }}><Icon name={c.icon} color={c.fg} size={18} /></View>
+        style={({ pressed }) => ({ minHeight: 60, flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 8, opacity: pressed ? 0.7 : 1 })}>
+        <Icon name={c.icon} color={c.fg} size={24} />
         <View style={{ flex: 1, gap: 2 }}>
-          <Text style={{ fontSize: fs(15), fontWeight: '600', color: C.ink }}>{p.name}</Text>
+          <Text style={{ ...hs(15), color: C.ink }}>{p.name}</Text>
           {p.detail ? <Text style={T.small}>{p.detail}</Text> : null}
         </View>
         <View style={{ alignItems: 'flex-end', gap: 4 }}>
           {st !== 'unknown' && <StatusPill status={st} />}
           {!demo && <Text style={[T.small, { fontWeight: '700', color: C.ink2 }]}>{distance(p.m, lang)}</Text>}
         </View>
+        <InkLine at="bottom" />
       </Pressable>
     );
   };
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: C.bg }} edges={['top', 'left', 'right']}>
+    <SafeAreaView style={{ flex: 1 }} edges={['top', 'left', 'right']}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 16, paddingTop: 8, paddingBottom: 10 }}>
         <IconBtn name="back" label={t('common.back')} onPress={goBack} />
         <SearchBox value={q} onChange={setQ} placeholder={t('search.placeholder')} label={t('map.search')} autoFocus style={{ flex: 1 }} />
@@ -109,11 +111,11 @@ export default function Search() {
             const c = look[id];
             const on = active === id;
             return (
-              <Pressable key={id} onPress={() => setCat(on ? null : id)} {...a11y('button', { selected: on })}
+              <InkPressable key={id} onPress={() => setCat(on ? null : id)} {...a11y('button', { selected: on })}
                 style={{ flexGrow: 1, flexBasis: '30%', minHeight: 76, borderRadius: 16, alignItems: 'center', justifyContent: 'center', gap: 6, padding: 6, borderWidth: on ? 2 : 1, borderColor: on ? c.fg : C.border, backgroundColor: on ? c.bg : C.bg }}>
-                <View style={{ width: 36, height: 36, borderRadius: 12, backgroundColor: c.bg, alignItems: 'center', justifyContent: 'center' }}><Icon name={c.icon} color={c.fg} /></View>
-                <Text style={{ fontSize: fs(12.5), fontWeight: '600', textAlign: 'center', color: C.ink }}>{t(c.key!)}</Text>
-              </Pressable>
+                <Icon name={c.icon} color={c.fg} size={26} />
+                <Text style={{ ...hs(13), textAlign: 'center', color: C.ink }}>{t(c.key!)}</Text>
+              </InkPressable>
             );
           })}
         </View>

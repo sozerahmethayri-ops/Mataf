@@ -3,14 +3,15 @@
 // kaydet" ile (isteğe bağlı notla) ya da gün değişince kendi gününe yazılır (services/zikirStats).
 import * as Haptics from 'expo-haptics';
 import { useEffect, useMemo, useState } from 'react';
-import { Pressable, Text, TextInput, View } from 'react-native';
-import Svg, { Circle } from 'react-native-svg';
+import { Pressable, Text, View } from 'react-native';
+import Svg, { Circle, Path } from 'react-native-svg';
 
 import { BarChart } from '@/components/BarChart';
 import { Icon } from '@/components/Icon';
-import { Btn, Chip, ChipRow, Header, IconBtn, NO_OUTLINE, Screen, SectionTitle, Segmented, T, TextBtn, inputFs, textDir } from '@/components/ui';
+import { Rosette, InkLine, InkView } from '@/components/ink';
+import { Btn, Chip, ChipRow, Header, IconBtn, InkInput, NO_OUTLINE, Screen, SectionTitle, Segmented, T, TextBtn, inputFs, textDir } from '@/components/ui';
 import { ZIKIR_GOALS, useZikirGoal } from '@/components/ZikirCard';
-import { C, fs, fsAr } from '@/constants/theme';
+import { C, fs, fsAr, hs } from '@/constants/theme';
 import { TAHLIL, TAHLIL_MEAN, TAHLIL_TR } from '@/data/duas';
 import { refText } from '@/data/refs';
 import type { ML } from '@/data/sites';
@@ -19,6 +20,7 @@ import { pick, useI18n } from '@/i18n';
 import { count, dateText, ltrText, num } from '@/i18n/format';
 import type { Lang } from '@/i18n/strings';
 import { confirm } from '@/services/dialog';
+import { roughPath } from '@/services/ink';
 import { useTheme } from '@/services/ThemeContext';
 import { useNow } from '@/services/useNow';
 import { usePersisted } from '@/services/usePersisted';
@@ -79,6 +81,10 @@ const shownName = (zid: string | undefined, name: string, lang: Lang) => {
 };
 
 /** `back`: yığın ekranında geri düğmesi; alt sekmede yok. */
+/** Sayacın ilerleme halkası (300 birimlik çizimde) ve iç kenarındaki mürekkep teli */
+const R = 117;
+const INNER = roughPath('M40 150A110 110 0 1 1 260 150A110 110 0 1 1 40 150Z', 0.7, 6);
+
 export default function Zikir({ back = true }: { back?: boolean } = {}) {
   const { t, lang, rtl } = useI18n();
   const { prefs } = useTheme();
@@ -172,8 +178,7 @@ export default function Zikir({ back = true }: { back?: boolean } = {}) {
     return zikirStats(withPending(items, st, now, (zid) => shownName(zid, storedName(zid, st.custom), lang)), now);
   }, [log.items, st, now, lang]);
 
-  const R = 118;
-  const size = 2 * R + 28;
+  const size = 276;
   const circ = 2 * Math.PI * R;
   const arText = shown.ar;
   const nameText = pick(shown.name, lang);
@@ -190,9 +195,9 @@ export default function Zikir({ back = true }: { back?: boolean } = {}) {
             const past = finished || i < tes.step;
             const on = !finished && i === tes.step;
             return (
-              <View key={i} style={{ flex: 1, minHeight: 34, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: past ? C.openTint : on ? C.accent : C.surface }}>
+              <InkView key={i} style={{ flex: 1, minHeight: 34, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: past ? C.openTint : on ? C.accent : C.surface }}>
                 {past ? <Icon name="check" size={16} color={C.open} width={3} /> : <Text style={{ fontSize: fs(14), fontWeight: '700', color: on ? C.onAccent : C.muted }}>{n}</Text>}
-              </View>
+              </InkView>
             );
           })}
         </View>
@@ -212,24 +217,26 @@ export default function Zikir({ back = true }: { back?: boolean } = {}) {
 
       <View style={{ alignItems: 'center', gap: 4 }}>
         {arText ? <Text style={{ fontSize: fsAr(tes.step === 3 && st.tesbihat ? 24 : 30), lineHeight: fsAr(tes.step === 3 && st.tesbihat ? 44 : 52), color: C.ink, textAlign: 'center', writingDirection: 'rtl' }}>{arText}</Text> : null}
-        {lang !== 'ar' || !arText ? <Text style={{ fontSize: fs(16), fontWeight: '700', color: C.ink, textAlign: 'center' }}>{nameText}</Text> : null}
+        {lang !== 'ar' || !arText ? <Text style={{ ...hs(16), color: C.ink, textAlign: 'center' }}>{nameText}</Text> : null}
         {meanText ? <Text style={[T.muted, { textAlign: 'center' }]}>{meanText}</Text> : null}
       </View>
 
       {/* Sayaç: dairenin her yerine dokunulabilir */}
       <Pressable onPress={() => bump(1)} accessibilityRole="button" accessibilityLabel={`${nameText || arText}, ${total}`} accessibilityHint={pick(L.tap, lang)}
         style={({ pressed }) => ({ alignSelf: 'center', width: size, height: size, alignItems: 'center', justifyContent: 'center', transform: [{ scale: pressed && !prefs.reduceMotion ? 0.985 : 1 }] })}>
-        <Svg width={size} height={size} style={{ position: 'absolute' }}>
-          <Circle cx={size / 2} cy={size / 2} r={R} fill={C.accentSoft} stroke={C.accentTint} strokeWidth={12} />
-          {target > 0 && inRound > 0 && <Circle cx={size / 2} cy={size / 2} r={R} fill="none" stroke={C.accent} strokeWidth={12} strokeLinecap="round"
-            strokeDasharray={`${circ * Math.min(1, inRound / target)} ${circ}`} rotation={-90} origin={`${size / 2}, ${size / 2}`} />}
+        <Svg width={size} height={size} viewBox="0 0 300 300" style={{ position: 'absolute' }}>
+          <Rosette />
+          <Circle cx={150} cy={150} r={R} fill="none" stroke={C.accentTint} strokeWidth={11} />
+          {target > 0 && inRound > 0 && <Circle cx={150} cy={150} r={R} fill="none" stroke={C.accent} strokeWidth={11} strokeLinecap="round"
+            strokeDasharray={`${circ * Math.min(1, inRound / target)} ${circ}`} rotation={-90} origin="150, 150" />}
+          <Path d={INNER} fill="none" stroke={C.line} strokeWidth={1.1} />
         </Svg>
         <Text style={{ fontSize: fs(64), fontWeight: '700', color: C.ink, fontVariant: ['tabular-nums'] }}>{num(inRound, lang)}</Text>
-        <Text style={T.muted}>{target && total ? `/ ${num(target, lang)}` : pick(L.tap, lang)}</Text>
-        {full && !st.tesbihat && <Text style={{ fontSize: fs(14), color: C.open, fontWeight: '700', marginTop: 4 }}>{rounds > 1 ? pick(L.round, lang).replace('{n}', num(rounds, lang)) : pick(L.done, lang)}</Text>}
+        <Text style={[T.muted, { maxWidth: 156, textAlign: 'center' }]}>{target && total ? `/ ${num(target, lang)}` : pick(L.tap, lang)}</Text>
+        {full && !st.tesbihat && <Text style={{ ...hs(15), color: C.open, marginTop: 4 }}>{rounds > 1 ? pick(L.round, lang).replace('{n}', num(rounds, lang)) : pick(L.done, lang)}</Text>}
         {!full && rounds > 0 && <Text style={[T.muted, { marginTop: 4 }]}>{pick(L.round, lang).replace('{n}', num(rounds, lang))}</Text>}
       </Pressable>
-      {finished && <Text style={{ fontSize: fs(16), color: C.open, fontWeight: '700', textAlign: 'center' }}>{pick(L.tesbihatDone, lang)}</Text>}
+      {finished && <Text style={{ ...hs(15.5), color: C.open, textAlign: 'center' }}>{pick(L.tesbihatDone, lang)}</Text>}
 
       <View style={{ flexDirection: 'row', gap: 10, justifyContent: 'center' }}>
         <Btn title={ltrText('−1')} kind="secondary" disabled={!total} onPress={() => bump(-1)} style={{ minWidth: 72 }} />
@@ -265,10 +272,10 @@ export default function Zikir({ back = true }: { back?: boolean } = {}) {
           {[[{ k: L.sToday, v: num(stats.today, lang) }, { k: L.sWeek, v: num(stats.weekTotal, lang) }], [{ k: L.sMonth, v: num(stats.month, lang) }, { k: L.sStreak, v: count(stats.streak, 'day', lang) }]].map((row, i) => (
             <View key={i} style={{ flexDirection: 'row', gap: 8 }}>
               {row.map((x) => (
-                <View key={x.k.tr} style={{ flex: 1, padding: 12, borderRadius: 14, backgroundColor: C.surface, gap: 2 }}>
+                <InkView key={x.k.tr} style={{ flex: 1, padding: 12, borderRadius: 14, backgroundColor: C.surface, gap: 2 }}>
                   <Text style={{ fontSize: fs(19), fontWeight: '800', color: C.ink }}>{x.v}</Text>
                   <Text style={T.muted}>{pick(x.k, lang)}</Text>
-                </View>
+                </InkView>
               ))}
             </View>
           ))}
@@ -290,13 +297,14 @@ export default function Zikir({ back = true }: { back?: boolean } = {}) {
       {log.items.length === 0 ? <Text style={T.muted}>{pick(L.empty, lang)}</Text> : log.items.slice(0, all ? 300 : FEW).map((i) => {
         const name = shownName(i.zid, i.name, lang);
         return (
-          <View key={i.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 6, borderBottomWidth: 1, borderBottomColor: C.border }}>
+          <View key={i.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 6 }}>
             <View style={{ flex: 1, gap: 2 }}>
-              <Text style={{ fontSize: fs(15), fontWeight: '600', color: C.ink }}>{name} · {num(i.count, lang)}</Text>
+              <Text style={{ ...hs(15), color: C.ink }}>{name} · {num(i.count, lang)}</Text>
               <Text style={T.muted}>{dateText(i.at, lang, { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })}{i.note ? ` · ${i.note}` : ''}</Text>
             </View>
             <IconBtn name="trash" label={`${pick(L.del, lang)}: ${name}`} tint="transparent" color={C.muted}
               onPress={() => confirm(t, pick(L.delAsk, lang), { message: `${name} · ${num(i.count, lang)}`, yes: pick(L.del, lang), danger: true, onYes: () => setLog({ items: log.items.filter((x) => x.id !== i.id) }) })} />
+            <InkLine at="bottom" />
           </View>
         );
       })}
@@ -307,7 +315,7 @@ export default function Zikir({ back = true }: { back?: boolean } = {}) {
 
 function Field({ value, onChange, hint, rtl, onSubmit, autoFocus, style }: { value: string; onChange: (v: string) => void; hint: string; rtl: boolean; onSubmit?: () => void; autoFocus?: boolean; style?: object }) {
   return (
-    <TextInput value={value} onChangeText={onChange} placeholder={hint} placeholderTextColor={C.muted} accessibilityLabel={hint} maxLength={120} onSubmitEditing={onSubmit} autoFocus={autoFocus}
+    <InkInput value={value} onChangeText={onChange} placeholder={hint} placeholderTextColor={C.muted} accessibilityLabel={hint} maxLength={120} onSubmitEditing={onSubmit} autoFocus={autoFocus}
       style={[{ minHeight: 48, borderRadius: 14, backgroundColor: C.surface, paddingHorizontal: 14, fontSize: inputFs(), color: C.ink, textAlign: textDir(rtl).textAlign }, NO_OUTLINE, style]} />
   );
 }

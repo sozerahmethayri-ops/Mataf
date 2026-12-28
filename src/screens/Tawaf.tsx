@@ -4,7 +4,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Haptics from 'expo-haptics';
 import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { Platform, Pressable, ScrollView, Text, View, useWindowDimensions } from 'react-native';
+import { Platform, ScrollView, Text, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AutoCount, CheckLine, CounterHeader, FeedPill, LockScreen, MinusBtn, PreviewBtn, VoiceGuide } from '@/components/CounterParts';
@@ -12,8 +12,9 @@ import { DuaBlock } from '@/components/DuaBlock';
 import { Icon } from '@/components/Icon';
 import { NeedLocation } from '@/components/NeedLocation';
 import { TawafScene } from '@/components/TawafScene';
+import { InkPressable, InkView } from '@/components/ink';
 import { Btn, Card, Chip, SectionTitle, T, a11y } from '@/components/ui';
-import { C, shadow, fs } from '@/constants/theme';
+import { C, fs, hs, shadow } from '@/constants/theme';
 import { refText } from '@/data/refs';
 import type { ML } from '@/data/sites';
 import {
@@ -250,22 +251,22 @@ export default function TawafScreen() {
   const suggestion = TAWAF_DHIKR[lap.laps % TAWAF_DHIKR.length];
 
   return (
-    <View style={{ flex: 1, backgroundColor: C.bg }}>
+    <View style={{ flex: 1 }}>
       <CounterHeader title={pick(L.title, lang)} sub={pick(typeDef.name, lang)} voice={prefs.voice} onVoice={(voice) => setPrefs({ voice })} onLock={() => setLocked(true)} />
 
       <View onLayout={(e) => setWidth(Math.round(e.nativeEvent.layout.width))}>
         <TawafScene width={width} height={sceneH} viewerBearing={viewerBearing} user={away ? undefined : userPos} acc={demo ? undefined : fix?.acc}
           radius={ringR} progress={phase === 'active' && lap.started ? lap.last : undefined} zone={zone} demo={demo} />
         <FeedPill source={source} denied={denied} quality={lap.quality} acc={fix?.acc} away={pick(L.away, lang)} style={{ position: 'absolute', start: 10, top: 10, maxWidth: width - 80 }} />
-        <Pressable onPress={() => setPrefs({ follow: !prefs.follow })} {...a11y('switch', { checked: prefs.follow })} accessibilityLabel={pick(L.follow, lang)}
+        <InkPressable onPress={() => setPrefs({ follow: !prefs.follow })} {...a11y('switch', { checked: prefs.follow })} accessibilityLabel={pick(L.follow, lang)}
           style={[{ position: 'absolute', end: 10, top: 10, width: 44, height: 44, borderRadius: 22, backgroundColor: prefs.follow ? C.user : C.bg, alignItems: 'center', justifyContent: 'center' }, shadow]}>
           <Icon name="compass" size={20} color={prefs.follow ? C.onInk : C.ink} />
-        </Pressable>
+        </InkPressable>
         {(demo || (phase === 'prep' && (away || denied))) && <PreviewBtn on={demo} onPress={preview} style={{ position: 'absolute', start: 10, bottom: 10 }} />}
         {phase === 'active' && (
-          <View style={[{ position: 'absolute', end: 10, bottom: 10, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 12, backgroundColor: C.overlay }]}>
+          <InkView style={[{ position: 'absolute', end: 10, bottom: 10, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 12, backgroundColor: C.overlay }]}>
             <Text style={T.small}>{pick(L.lapLen, lang)} {distance(lapLength(ringR), lang)}</Text>
-          </View>
+          </InkView>
         )}
       </View>
 
@@ -300,9 +301,9 @@ export default function TawafScreen() {
               </Card>
             ) : null}
             {lap.started && ramal && lap.laps < 3 ? (
-              <View style={{ alignSelf: 'flex-start', paddingHorizontal: 10, paddingVertical: 5, borderRadius: 12, backgroundColor: C.accentTint }}>
+              <InkView style={{ alignSelf: 'flex-start', paddingHorizontal: 10, paddingVertical: 5, borderRadius: 12, backgroundColor: C.accentTint }}>
                 <Text style={{ fontSize: fs(12.5), fontWeight: '700', color: C.accent }}>{pick(L.ramal, lang)}</Text>
-              </View>
+              </InkView>
             ) : null}
             {zoneInfo && (
               <Card style={{ gap: 8, borderWidth: 1, borderColor: C.border }}>
@@ -335,9 +336,9 @@ export default function TawafScreen() {
         {phase === 'done' && (
           <>
             <Card tint={C.openTint} style={{ alignItems: 'center', gap: 6, paddingVertical: 18 }}>
-              <View style={{ width: 48, height: 48, borderRadius: 24, backgroundColor: C.open, alignItems: 'center', justifyContent: 'center' }}>
+              <InkView style={{ width: 48, height: 48, borderRadius: 24, backgroundColor: C.open, alignItems: 'center', justifyContent: 'center' }}>
                 <Icon name="check" size={26} color={C.onStatus} width={3} />
-              </View>
+              </InkView>
               <Text style={[T.h2, { textAlign: 'center' }]}>{pick(demo ? L.demoDone : L.done, lang)}</Text>
               {!demo && <Text style={T.body}>{pick(L.accept, lang)}</Text>}
             </Card>
@@ -345,9 +346,9 @@ export default function TawafScreen() {
             {AFTER.filter((a) => !a.ramalOnly || ramal).map((a, i) => (
               <View key={a.id} style={{ gap: 8 }}>
                 <View style={{ flexDirection: 'row', gap: 10 }}>
-                  <View style={{ width: 24, height: 24, borderRadius: 12, backgroundColor: C.accentTint, alignItems: 'center', justifyContent: 'center' }}>
+                  <InkView style={{ width: 24, height: 24, borderRadius: 12, backgroundColor: C.accentTint, alignItems: 'center', justifyContent: 'center' }}>
                     <Text style={{ fontSize: fs(12), fontWeight: '700', color: C.accent }}>{i + 1}</Text>
-                  </View>
+                  </InkView>
                   <View style={{ flex: 1, gap: 2 }}>
                     <Text style={T.h3}>{pick(a.title, lang)}</Text>
                     <Text style={T.body}>{pick(a.text, lang)}</Text>
@@ -376,17 +377,17 @@ function LapCounter({ laps, started, lang }: { laps: number; started: boolean; l
   return (
     <View style={{ gap: 10 }}>
       <View style={{ flexDirection: 'row', alignItems: 'baseline', flexWrap: 'wrap', columnGap: 10 }}>
-        <Text style={{ fontSize: fs(30), fontWeight: '800', color: C.ink }}>{started ? label : '—'}</Text>
+        <Text style={{ ...hs(28), color: C.ink }}>{started ? label : '—'}</Text>
         <Text style={T.muted}>{laps}/7 {pick(L.of, lang)}</Text>
       </View>
-      <View style={{ flexDirection: 'row', gap: 6 }} accessibilityLabel={`${laps}/7`}>
+      <View accessible style={{ flexDirection: 'row', gap: 6 }} accessibilityLabel={`${laps}/7`}>
         {Array.from({ length: LAPS_TOTAL }, (_, i) => {
           const done = i < laps;
           const now = started && i === laps;
           return (
-            <View key={i} style={{ flex: 1, minHeight: 34, borderRadius: 8, alignItems: 'center', justifyContent: 'center', backgroundColor: done ? C.accent : now ? C.accentTint : C.surface, borderWidth: now ? 2 : 0, borderColor: C.route }}>
+            <InkView key={i} style={{ flex: 1, minHeight: 34, borderRadius: 8, alignItems: 'center', justifyContent: 'center', backgroundColor: done ? C.accent : now ? C.accentTint : C.surface, borderWidth: now ? 2 : 0, borderColor: C.route }}>
               <Text style={{ fontSize: fs(13), fontWeight: '700', color: done ? C.onAccent : now ? C.accent : C.muted }}>{i + 1}</Text>
-            </View>
+            </InkView>
           );
         })}
       </View>

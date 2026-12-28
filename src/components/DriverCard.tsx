@@ -7,6 +7,7 @@ import { C, fs } from '@/constants/theme';
 import { useI18n } from '@/i18n';
 import { coords } from '@/i18n/format';
 import { useAwake } from '@/services/useAwake';
+import { PaperView } from './ink';
 import { Btn } from './ui';
 
 const ASK = {
@@ -40,7 +41,8 @@ function Body({ kind, name, local, lines = [], phone, at, onClose }: Props) {
   const center = { textAlign: 'center' } as const;
   const rtl = { textAlign: 'center', writingDirection: 'rtl' } as const;
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: C.bg }}>
+    <PaperView>
+    <SafeAreaView style={{ flex: 1 }}>
       <ScrollView contentContainerStyle={{ padding: 24, gap: 16, flexGrow: 1, justifyContent: 'center' }}>
         <Text style={{ fontSize: fs(24), color: C.ink2, ...rtl }}>{ask.ar}</Text>
         <Text style={{ fontSize: fs(20), color: C.ink2, ...rtl }}>{ask.ur}</Text>
@@ -53,5 +55,6 @@ function Body({ kind, name, local, lines = [], phone, at, onClose }: Props) {
         <Btn title={t('common.close')} kind="secondary" onPress={onClose} />
       </ScrollView>
     </SafeAreaView>
+    </PaperView>
   );
 }

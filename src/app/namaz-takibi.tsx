@@ -5,9 +5,10 @@ import { useMemo } from 'react';
 import { Pressable, Text, View, useWindowDimensions } from 'react-native';
 
 import { Icon, type IconName } from '@/components/Icon';
-import { CheckDot, LOG_NAMES } from '@/components/PrayerLogCard';
+import { LOG_NAMES } from '@/components/PrayerLogCard';
+import { InkCheck, InkLine, InkView } from '@/components/ink';
 import { Header, ListRow, Screen, SectionTitle, T, ToggleRow, a11y } from '@/components/ui';
-import { C, fs } from '@/constants/theme';
+import { C, fs, hs } from '@/constants/theme';
 import type { ML } from '@/data/sites';
 import { pick, useI18n } from '@/i18n';
 import { count, dateText, num, percent } from '@/i18n/format';
@@ -70,25 +71,27 @@ export default function PrayerLogScreen() {
   const sum = countDays(log, days);
   // Sütun başlıkları beş kutuya sığsın: en büyük yazıda ve dar ekranda da kesilmez ("Akş…" oluyordu)
   const { width } = useWindowDimensions();
-  const labelW = Math.round(fs(lg === 'ar' ? 72 : 56));
+  // Dar ekranda büyük yazıyla da kutucuklar en az 44 px kalır; gün adının boyu sütuna göre sınırlanır
+  const labelW = Math.min(Math.round(fs(lg === 'ar' ? 72 : 56)), width - 42 - LOG_PRAYERS.length * 44);
   const longest = Math.max(...LOG_PRAYERS.map((p) => pick(LOG_NAMES[p], lg).length));
-  const headSize = Math.min(fs(11.5), 13, (width - 54 - labelW) / LOG_PRAYERS.length / (longest * 0.62));
+  const headSize = Math.min(fs(11.5), 13, (width - 42 - labelW) / LOG_PRAYERS.length / (longest * 0.62));
 
   return (
     <Screen>
       <Header back title={pick(L.title, lg)} subtitle={pick(L.sub, lg)} />
 
       <SectionTitle>{pick(L.today, lg)}</SectionTitle>
-      <View style={{ borderWidth: 1, borderColor: C.border, borderRadius: 18, paddingHorizontal: 14 }}>
+      <InkView style={{ borderWidth: 1, borderColor: C.border, borderRadius: 18, paddingHorizontal: 14 }}>
         {LOG_PRAYERS.map((p, i) => {
           const due = tt[p] <= now;
           const on = isDone(log, today, p);
           return (
             <Pressable key={p} disabled={!due} onPress={() => flip(today, p)} {...a11y('checkbox', { checked: on, disabled: !due })}
               accessibilityLabel={`${pick(LOG_NAMES[p], lg)}, ${fmtTime(tt[p], loc.tz)}${due ? '' : `, ${pick(L.notYet, lg)}`}`}
-              style={({ pressed }) => ({ minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: 12, borderTopWidth: i ? 1 : 0, borderTopColor: C.border, opacity: !due ? 0.55 : pressed ? 0.7 : 1 })}>
-              <CheckDot on={on} size={30} />
-              <Text style={{ flex: 1, fontSize: fs(16), fontWeight: '600', color: C.ink }}>{pick(LOG_NAMES[p], lg)}</Text>
+              style={({ pressed }) => ({ minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: 12, opacity: !due ? 0.55 : pressed ? 0.7 : 1 })}>
+              {i > 0 && <InkLine at="top" />}
+              <InkCheck on={on} size={30} />
+              <Text style={{ ...hs(16), flex: 1, color: C.ink }}>{pick(LOG_NAMES[p], lg)}</Text>
               <View style={{ alignItems: 'flex-end' }}>
                 <Text style={{ fontSize: fs(16), color: C.ink2, fontVariant: ['tabular-nums'] }}>{fmtTime(tt[p], loc.tz)}</Text>
                 {!due && <Text style={T.small}>{pick(L.notYet, lg)}</Text>}
@@ -96,11 +99,11 @@ export default function PrayerLogScreen() {
             </Pressable>
           );
         })}
-      </View>
-      {st >= 2 && <Text style={{ fontSize: fs(15), fontWeight: '700', color: C.accent }}>{pick(L.streak, lg).replace('{n}', lg === 'ar' ? count(st, 'day', lg) : num(st, lg))}</Text>}
+      </InkView>
+      {st >= 2 && <Text style={{ ...hs(15.5), color: C.accent }}>{pick(L.streak, lg).replace('{n}', lg === 'ar' ? count(st, 'day', lg) : num(st, lg))}</Text>}
 
       <SectionTitle>{pick(L.week, lg)}</SectionTitle>
-      <View style={{ borderWidth: 1, borderColor: C.border, borderRadius: 18, paddingHorizontal: 10, paddingVertical: 4 }}>
+      <InkView style={{ borderWidth: 1, borderColor: C.border, borderRadius: 18, paddingHorizontal: 4, paddingVertical: 4 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', minHeight: 34 }}>
           <View style={{ width: labelW }} />
           {LOG_PRAYERS.map((p) => (
@@ -111,8 +114,9 @@ export default function PrayerLogScreen() {
           const isToday = d === today;
           const label = isToday ? pick(L.today, lg) : dateText(fromKey(d), lg, { weekday: 'short', day: 'numeric' });
           return (
-            <View key={d} style={{ flexDirection: 'row', alignItems: 'center', minHeight: 48, borderTopWidth: 1, borderTopColor: C.border }}>
-              <Text style={{ width: labelW, fontSize: fs(13), fontWeight: isToday ? '700' : '500', color: isToday ? C.ink : C.ink2 }} numberOfLines={1}>{label}</Text>
+            <View key={d} style={{ flexDirection: 'row', alignItems: 'center', minHeight: 48 }}>
+              <InkLine at="top" />
+              <Text style={{ width: labelW, fontSize: Math.min(fs(13), labelW / 4), fontWeight: isToday ? '700' : '500', color: isToday ? C.ink : C.ink2, paddingStart: 4 }}>{label}</Text>
               {LOG_PRAYERS.map((p) => {
                 const due = !isToday || tt[p] <= now;
                 const on = isDone(log, d, p);
@@ -120,20 +124,20 @@ export default function PrayerLogScreen() {
                   <Pressable key={p} disabled={!due} onPress={() => flip(d, p)} {...a11y('checkbox', { checked: on, disabled: !due })}
                     accessibilityLabel={`${label}, ${pick(LOG_NAMES[p], lg)}`}
                     style={({ pressed }) => ({ flex: 1, minHeight: 44, alignItems: 'center', justifyContent: 'center', opacity: !due ? 0.35 : pressed ? 0.7 : 1 })}>
-                    <CheckDot on={on} size={24} />
+                    <InkCheck on={on} size={24} />
                   </Pressable>
                 );
               })}
             </View>
           );
         })}
-      </View>
+      </InkView>
       <SectionTitle>{pick(L.thisWeek, lg)}</SectionTitle>
-      <View style={{ borderWidth: 1, borderColor: C.border, borderRadius: 18, paddingHorizontal: 14 }}>
+      <InkView style={{ borderWidth: 1, borderColor: C.border, borderRadius: 18, paddingHorizontal: 14 }}>
         <SumRow icon="check" label={pick(L.sPrayer, lg)} value={sum ? count(sum, 'prayer', lg) : num(0, lg)} first />
         <SumRow icon="beads" label={pick(L.sZikir, lg)} value={num(zw, lg)} onPress={() => router.push('/zikir')} />
         <SumRow icon="book" label={pick(L.sQuran, lg)} value={percent(qPct, lg)} onPress={() => router.push('/hatim')} />
-      </View>
+      </InkView>
       <Text style={T.muted}>{pick(L.hint, lg)}</Text>
 
       <ListRow title={pick(L.kaza, lg)} subtitle={pick(L.kazaSub, lg)} onPress={() => router.push('/kaza')} left={<Icon name="counter" size={20} color={C.ink2} />} />
@@ -148,7 +152,8 @@ export default function PrayerLogScreen() {
 function SumRow({ icon, label, value, first, onPress }: { icon: IconName; label: string; value: string; first?: boolean; onPress?: () => void }) {
   return (
     <Pressable onPress={onPress} disabled={!onPress} accessibilityRole={onPress ? 'button' : undefined}
-      style={({ pressed }) => ({ minHeight: 52, flexDirection: 'row', alignItems: 'center', gap: 12, borderTopWidth: first ? 0 : 1, borderTopColor: C.border, opacity: pressed ? 0.7 : 1 })}>
+      style={({ pressed }) => ({ minHeight: 52, flexDirection: 'row', alignItems: 'center', gap: 12, opacity: pressed ? 0.7 : 1 })}>
+      {!first && <InkLine at="top" />}
       <Icon name={icon} size={20} color={C.accent} />
       <Text style={{ flex: 1, fontSize: fs(15), color: C.ink }}>{label}</Text>
       <Text style={{ fontSize: fs(15), fontWeight: '700', color: C.ink, fontVariant: ['tabular-nums'] }}>{value}</Text>

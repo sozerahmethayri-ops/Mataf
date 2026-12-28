@@ -4,7 +4,7 @@
 import { ActivityIndicator, Text, View } from 'react-native';
 
 import { Btn, Card, Header, Screen, SectionTitle, T, ago } from '@/components/ui';
-import { C, fs } from '@/constants/theme';
+import { C, hs } from '@/constants/theme';
 import { SOURCES } from '@/data/content';
 import { pick, useI18n } from '@/i18n';
 import { useReports } from '@/services/ReportsContext';
@@ -53,7 +53,7 @@ export default function DataSources() {
       <SectionTitle>{pick(L.list, lang)}</SectionTitle>
       {SOURCES.map((s) => (
         <View key={s.id} style={{ gap: 2, paddingVertical: 6 }}>
-          <Text style={{ fontSize: fs(15), fontWeight: '600', color: C.ink }}>{pick(s.title, lang)}</Text>
+          <Text style={{ ...hs(15), color: C.ink }}>{pick(s.title, lang)}</Text>
           <Text style={T.small}>{pick(s.meta, lang)}</Text>
         </View>
       ))}

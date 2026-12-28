@@ -5,15 +5,16 @@ import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { Platform, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import Svg, { Circle, G, Line, Path, Rect, Text as SvgText } from 'react-native-svg';
+import Svg, { Circle, G, Line, Path, Text as SvgText } from 'react-native-svg';
 
 import { AutoCount, CheckLine, CounterHeader, FeedPill, LockScreen, MinusBtn, PreviewBtn, VoiceGuide } from '@/components/CounterParts';
 import { DuaBlock } from '@/components/DuaBlock';
 import { Icon } from '@/components/Icon';
 import { NeedLocation } from '@/components/NeedLocation';
 import { SVG_FONT } from '@/components/SvgPrims';
+import { InkView } from '@/components/ink';
 import { Btn, Card, SectionTitle, Segmented, T } from '@/components/ui';
-import { C, fs } from '@/constants/theme';
+import { C, fs, hs } from '@/constants/theme';
 import type { TawafType } from '@/data/tawaf';
 import { SAFA_AYAH, SAFA_DHIKR, SAY_BETWEEN, UMRE_STEPS, type T3 } from '@/data/umre';
 import { pick, useI18n } from '@/i18n';
@@ -21,6 +22,7 @@ import { distance } from '@/i18n/format';
 import {
   MASA_LENGTH, SAY_TOTAL, adjustSay, initialSay, lapDirection, startSayManual, stepSay, type SayEvent, type SayFix, type SayState,
 } from '@/services/say';
+import { framePath, markPath, roughPath, washPath } from '@/services/ink';
 import { useSayFeed } from '@/services/sayFeed';
 import { saveItem } from '@/services/storage';
 import { markUmreStep } from '@/services/umreProgress';
@@ -206,7 +208,7 @@ export default function SayScreen() {
   const tiras = UMRE_STEPS.find((x) => x.id === 'tiras')!;
 
   return (
-    <View style={{ flex: 1, backgroundColor: C.bg }}>
+    <View style={{ flex: 1 }}>
       <CounterHeader title={pick(L.title, lg)} sub={pick(L.sub, lg)} voice={prefs.voice} onVoice={(voice) => setPrefs({ voice })} onLock={() => setLocked(true)} />
 
       <View onLayout={(e) => setWidth(Math.round(e.nativeEvent.layout.width))} style={{ paddingHorizontal: 12, gap: 8 }}>
@@ -237,25 +239,25 @@ export default function SayScreen() {
             {resumed && <Text style={[T.muted, { color: C.open }]}>{pick(L.resumed, lg)}</Text>}
             <View style={{ gap: 10 }}>
               <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 10, flexWrap: 'wrap' }}>
-                <Text style={{ fontSize: fs(28), fontWeight: '800', color: C.ink }}>
+                <Text style={{ ...hs(27), color: C.ink }}>
                   {st.started ? (lg === 'tr' ? `${current}. şavt` : lg === 'ar' ? `الشوط ${ORD.ar[current - 1]}` : `Trip ${current}`) : '—'}
                 </Text>
                 {st.started && (
-                  <Text style={{ fontSize: fs(15), fontWeight: '700', color: C.accent }}>
+                  <Text style={{ ...hs(15), color: C.accent }}>
                     {routeText(dirNow === 'toMarwa', lg)}
                   </Text>
                 )}
                 <Text style={T.muted}>{st.laps}/7 {pick(L.of, lg)}</Text>
               </View>
-              <View style={{ flexDirection: 'row', gap: 6 }} accessibilityLabel={`${st.laps}/7`}>
+              <View accessible style={{ flexDirection: 'row', gap: 6 }} accessibilityLabel={`${st.laps}/7`}>
                 {Array.from({ length: SAY_TOTAL }, (_, i) => {
                   const done = i < st.laps;
                   const isNow = st.started && i === st.laps;
                   return (
-                    <View key={i} style={{ flex: 1, minHeight: 40, borderRadius: 8, alignItems: 'center', justifyContent: 'center', gap: 1, backgroundColor: done ? C.accent : isNow ? C.accentTint : C.surface, borderWidth: isNow ? 2 : 0, borderColor: C.route }}>
+                    <InkView key={i} style={{ flex: 1, minHeight: 40, borderRadius: 8, alignItems: 'center', justifyContent: 'center', gap: 1, backgroundColor: done ? C.accent : isNow ? C.accentTint : C.surface, borderWidth: isNow ? 2 : 0, borderColor: C.route }}>
                       <Text style={{ fontSize: fs(13), fontWeight: '700', color: done ? C.onAccent : isNow ? C.accent : C.muted }}>{i + 1}</Text>
                       <Text style={{ fontSize: fs(10), color: done ? C.onAccent : C.muted }}>{i % 2 === 0 ? '→' : '←'}</Text>
-                    </View>
+                    </InkView>
                   );
                 })}
               </View>
@@ -288,9 +290,9 @@ export default function SayScreen() {
         {phase === 'done' && (
           <>
             <Card tint={C.openTint} style={{ alignItems: 'center', gap: 6, paddingVertical: 18 }}>
-              <View style={{ width: 48, height: 48, borderRadius: 24, backgroundColor: C.open, alignItems: 'center', justifyContent: 'center' }}>
+              <InkView style={{ width: 48, height: 48, borderRadius: 24, backgroundColor: C.open, alignItems: 'center', justifyContent: 'center' }}>
                 <Icon name="check" size={26} color={C.onStatus} width={3} />
-              </View>
+              </InkView>
               <Text style={[T.h2, { textAlign: 'center' }]}>{pick(demo ? L.demoDone : L.done, lg)}</Text>
               {!demo && <Text style={T.body}>{pick(L.accept, lg)}</Text>}
             </Card>
@@ -314,6 +316,11 @@ export default function SayScreen() {
   );
 }
 
+/** Safâ ve Merve: kaya tepeciği (boyası ve kalem çizgileri), merkezi yolun ucunda */
+const HILL = {
+  wash: roughPath('M-31 16Q-24 -4 -15 -12Q-8 -25 1 -24Q11 -23 16 -10Q25 -3 31 16Z', 1.4, 5),
+  line: roughPath('M-30 16Q-24 -4 -15 -12Q-8 -25 1 -24Q11 -23 16 -10Q25 -3 30 16M-15 -12Q-10 -8 -12 -1M1 -24Q-2 -16 4 -12M16 -10Q11 -6 14 0', 0.8, 8),
+};
 /** Mes'a şeridi: solda Safâ, sağda Merve; konum noktası ve gidilen yön. */
 function MasaBar({ width, s, toward, lg }: { width: number; s?: number; toward?: 'safa' | 'marwa'; lg: Lang }) {
   const h = 104;
@@ -321,16 +328,22 @@ function MasaBar({ width, s, toward, lg }: { width: number; s?: number; toward?:
   const x1 = width - 44;
   const y = 50;
   const pos = s === undefined ? undefined : x0 + ((x1 - x0) * Math.max(0, Math.min(MASA_LENGTH, s))) / MASA_LENGTH;
-  const hill = (cx: number) => `M${cx - 30} ${y + 16} Q${cx - 18} ${y - 22} ${cx} ${y - 24} Q${cx + 18} ${y - 22} ${cx + 30} ${y + 16} Z`;
+  const road = markPath(x1 - x0 + 16, 16, 7, 8);
   return (
     <Svg width={width} height={h}>
-      <Rect x={0} y={4} width={width} height={h - 8} rx={18} fill={C.surface} />
-      <Path d={hill(x0)} fill={C.limitedTint} />
-      <Path d={hill(x1)} fill={C.limitedTint} />
-      <Line x1={x0} y1={y} x2={x1} y2={y} stroke={C.borderStrong} strokeWidth={10} strokeLinecap="round" />
+      <Path d={washPath(width, h - 8, 18, 3)} transform="translate(0 4)" fill={C.card} />
+      <Path d={framePath(width, h - 8, 18, 3, 1.3)} transform="translate(0 4)" fill={C.lineSoft} />
+      {[x0, x1].map((cx) => (
+        <G key={cx} transform={`translate(${cx} ${y})`}>
+          <Path d={HILL.wash} fill={C.limitedTint} />
+          <Path d={HILL.line} fill="none" stroke={C.line} strokeWidth={1.4} strokeLinecap="round" strokeLinejoin="round" />
+        </G>
+      ))}
+      <Path d={road} transform={`translate(${x0 - 8} ${y - 8})`} fill={C.mark} />
+      <Path d={framePath(x1 - x0 + 16, 16, 8, 7, 1.2)} transform={`translate(${x0 - 8} ${y - 8})`} fill={C.line} />
       {Array.from({ length: 9 }, (_, i) => {
         const x = x0 + ((x1 - x0) * (i + 1)) / 10;
-        return <Line key={i} x1={x} y1={y - 3} x2={x} y2={y + 3} stroke={C.bg} strokeWidth={1.5} />;
+        return <Line key={i} x1={x} y1={y - 2.5} x2={x + (i % 2 ? 0.8 : -0.8)} y2={y + 3} stroke={C.line} strokeWidth={1.1} strokeLinecap="round" opacity={0.7} />;
       })}
       <SvgText x={x0} y={y + 34} fontSize={13} fontWeight="700" fill={C.ink} textAnchor="middle" fontFamily={SVG_FONT}>{pick(L.safa, lg)}</SvgText>
       <SvgText x={x1} y={y + 34} fontSize={13} fontWeight="700" fill={C.ink} textAnchor="middle" fontFamily={SVG_FONT}>{pick(L.marwa, lg)}</SvgText>

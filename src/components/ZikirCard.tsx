@@ -1,8 +1,8 @@
 // Ana sayfa: bugünkü zikir ve günlük hedef. Hedef Zikirmatik'ten seçilir (0 = kapalı); hiç zikir yapılmadıysa çizilmez.
 import { router } from 'expo-router';
-import { Pressable, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 
-import { C, fs } from '@/constants/theme';
+import { C, fs, hs } from '@/constants/theme';
 import type { ML } from '@/data/sites';
 import { pick } from '@/i18n';
 import { num } from '@/i18n/format';
@@ -11,6 +11,7 @@ import { sharedPersisted } from '@/services/sharedPersisted';
 import { useNow } from '@/services/useNow';
 import { usePersisted } from '@/services/usePersisted';
 import { zikirToday, type ZikirCounter, type ZikirLogItem } from '@/services/zikirStats';
+import { InkBar, InkPressable } from './ink';
 import { Icon } from './Icon';
 
 /** Günlük zikir hedefi (0 = kapalı) */
@@ -34,20 +35,18 @@ export function ZikirCard({ lg }: { lg: Lang }) {
   const pct = Math.min(100, Math.round((today / goal) * 100));
   const reached = today >= goal;
   return (
-    <Pressable onPress={() => router.push('/zikir')} accessibilityRole="button"
+    <InkPressable onPress={() => router.push('/zikir')} accessibilityRole="button"
       style={({ pressed }) => ({ borderWidth: 1, borderColor: C.border, borderRadius: 18, padding: 14, gap: 8, opacity: pressed ? 0.8 : 1 })}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
         <Icon name="beads" size={18} color={C.accent} />
-        <Text style={{ flex: 1, fontSize: fs(15), fontWeight: '700', color: C.ink }}>{pick(L.title, lg)}</Text>
+        <Text style={{ ...hs(15.5), flex: 1, color: C.ink }}>{pick(L.title, lg)}</Text>
         <Text style={{ fontSize: fs(14), fontWeight: '700', color: reached ? C.accent : C.muted, fontVariant: ['tabular-nums'] }}>{num(today, lg)} / {num(goal, lg)}</Text>
       </View>
-      <View style={{ height: 6, borderRadius: 3, backgroundColor: C.surface, overflow: 'hidden' }}>
-        <View style={{ width: `${Math.max(1, pct)}%`, height: 6, backgroundColor: C.accent }} />
-      </View>
+      <InkBar value={pct / 100} />
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-        <Text style={{ fontSize: fs(13.5), fontWeight: '700', color: C.accent }}>{pick(reached ? L.done : L.go, lg)}</Text>
+        <Text style={{ ...hs(14), color: C.accent }}>{pick(reached ? L.done : L.go, lg)}</Text>
         {!reached && <Icon name="chevron" size={14} color={C.accent} />}
       </View>
-    </Pressable>
+    </InkPressable>
   );
 }

@@ -4,9 +4,12 @@
 import { DarkTheme, DefaultTheme, ThemeProvider as NavThemeProvider } from 'expo-router';
 import * as SystemUI from 'expo-system-ui';
 import { createContext, useContext, useEffect, useMemo, type ReactNode } from 'react';
-import { useColorScheme, View } from 'react-native';
+import { Platform, useColorScheme, View } from 'react-native';
 
-import { C, applyTextScale, applyTheme, type PaletteId, type ThemeMode } from '@/constants/theme';
+import { EdgeRules, Paper } from '@/components/ink';
+import { C, applyHeadFont, applyMotion, applyTextScale, applyTheme, type PaletteId, type ThemeMode } from '@/constants/theme';
+import { useI18n } from '@/i18n';
+import { useHeadFont } from './headFont';
 import { usePersisted } from './usePersisted';
 import type { TabId } from './tabs';
 import type { WidgetStyle } from './widgetProps';
@@ -35,8 +38,10 @@ export type ThemePrefs = {
   widgetClear: number;
   /** Alt çubuğun 1., 2. ve 4. sekmesindeki bölümler (0.25.0; yoksa Harita, Kur'an, Ulaşım): services/tabs.ts */
   tabs?: TabId[];
-  /** Ana sayfanın üstü: yakındaki İslam eserinin fotoğrafı ya da gökyüzü çizimi (0.26.0; yoksa fotoğraf) */
-  hero?: 'photo' | 'art';
+  /** Ana sayfanın üstü: yakındaki İslam eserinin kalem çizimi (varsayılan, 0.29.0), fotoğrafı ya da gökyüzü çizimi */
+  hero?: 'pen' | 'photo' | 'art';
+  /** Başlıklar kalem yazısı yerine düz yazıyla (0.29.0; süslü yazıyı okumakta zorlananlar için) */
+  plainHead?: boolean;
 };
 const DEFAULTS: ThemePrefs = { mode: 'system', palette: 'kabe', text: 1, arabic: 1, home: 'vakit', map3d: true, reduceMotion: false, haptics: true, swipeTabs: true, widget: 'dark', widgetClear: 40 };
 type Ctx = { prefs: ThemePrefs; dark: boolean; key: string; setTheme: (p: Partial<ThemePrefs>) => void };
@@ -46,12 +51,16 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   const system = useColorScheme();
   const [prefs, setPrefs, ready] = usePersisted<ThemePrefs>('theme:prefs', DEFAULTS);
   const dark = prefs.mode === 'dark' || (prefs.mode === 'system' && system === 'dark');
+  const { font: pen, done } = useHeadFont(useI18n().lang);
+  const font = prefs.plainHead ? null : pen;
   // Renkleri ve yazı ölçeğini çizimden önce uygula; anahtar değişince ekranlar yeniden kurulur.
   const key = useMemo(() => {
     applyTheme(dark, prefs.palette);
     applyTextScale(prefs.text, prefs.arabic);
-    return `${dark ? 'dark' : 'light'}-${prefs.palette}-${prefs.text}-${prefs.arabic}`;
-  }, [dark, prefs.palette, prefs.text, prefs.arabic]);
+    applyHeadFont(font);
+    return `${dark ? 'dark' : 'light'}-${prefs.palette}-${prefs.text}-${prefs.arabic}-${font?.family ?? 'sistem'}`;
+  }, [dark, prefs.palette, prefs.text, prefs.arabic, font]);
+  applyMotion(prefs.reduceMotion);
   useEffect(() => { SystemUI.setBackgroundColorAsync(C.bg).catch(() => undefined); }, [key]);
 
   const nav = useMemo(() => {
@@ -61,7 +70,8 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
 
   const value = useMemo<Ctx>(() => ({ prefs, dark, key, setTheme: setPrefs }), [prefs, dark, key, setPrefs]);
 
-  if (!ready) return null; // kayıtlı tema okunana kadar (birkaç ms) açılış ekranı kalır
+  // Kayıtlı tema okunana ve (telefonda) başlık hattı yüklenene kadar, birkaç ms, açılış ekranı kalır
+  if (!ready || (!done && Platform.OS !== 'web')) return null;
   return (
     <ThemeCtx.Provider value={value}>
       <NavThemeProvider value={nav}>
@@ -71,10 +81,19 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   );
 }
 
-/** Ekran içeriğini tema/yazı ölçeği değişince yeniden kurar (yığın ve geçmiş korunur). */
+/**
+ * Ekran içeriğini tema/yazı ölçeği değişince yeniden kurar (yığın ve geçmiş korunur). Kâğıt ve cetvel burada, içeriğin
+ * altında durur: ekranın kök kabına `backgroundColor` verme, kâğıdı örter.
+ */
 export function ScreenRemount({ children }: { children: ReactNode }) {
   const { key } = useTheme();
-  return <View key={key} style={{ flex: 1, backgroundColor: C.bg }}>{children}</View>;
+  return (
+    <View key={key} style={{ flex: 1, backgroundColor: C.bg }}>
+      <Paper />
+      <EdgeRules />
+      {children}
+    </View>
+  );
 }
 
 export function useTheme() {

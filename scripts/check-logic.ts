@@ -14,11 +14,13 @@ import { normTabs, resolveTabPath, routeFor, setSlot } from '../src/services/tab
 import { bearing, legText, offRoute, progress, spokenText, stepText } from '../src/services/navigation';
 import { COUNTRIES, LANDMARKS } from '../src/data/landmarks';
 import { EMPTY_CAPTION, LOCALE, MAX_LINES, captionText, errorAction, needsTranslation, onResult, setTranslation } from '../src/services/liveCaption';
-import { NEAR_KM, byDistance, creditText, groupByCountry, landmarkFor, shotFor, thumbUrl } from '../src/services/landmarks';
+import { NEAR_KM, byDistance, creditText, drawingCredit, groupByCountry, landmarkFor, shotFor, thumbUrl } from '../src/services/landmarks';
 import { DUA_LIB, isQuranRef } from '../src/data/duas';
 import { AFTER, COUNT_NOTE, FREE_NOTE, NIYET_NOTE, PREP, TAWAF_DHIKR, TAWAF_TYPES, ZONES, type DuaText } from '../src/data/tawaf';
 import { OVERPASS_ENDPOINTS, bearingDeg, distanceM, findMosques, parseOverpass, parsePhotonMosques, pickMosques, type El, type Fetcher } from '../src/services/mosques';
-import { PALETTES, colorsFor, contrast, type PaletteId } from '../src/constants/theme';
+import { PALETTES, applyHeadFont, colorsFor, contrast, headFont, hs, type PaletteId } from '../src/constants/theme';
+import { CROSS, LINES, TICK, framePath, hash, inkStroke, markPath, parsePath, ringPath, roughPath, samplePath, washPath } from '../src/services/ink';
+import { cleanHadith } from '../src/services/hadith';
 import { WIDGET_DAYS, buildLogWidgetProps, buildWidgetProps, noticeCells, noticeHead, widgetMode, widgetNext, withAlpha, widgetPlace, widgetTicks } from '../src/services/widgetProps';
 import { ariaState } from '../src/services/ariaState';
 import { hijriText } from '../src/services/hijri';
@@ -55,7 +57,7 @@ import { SAJDAH, SAJDAH_NOTE, isSajdah, stripSajdahSign } from '../src/data/sajd
 import { OTHER_RULES, TAJWEED_RULES } from '../src/data/tajweed';
 import { QURAN_FONTS, ayahMark, lineFor, quranFont } from '../src/data/quranFonts';
 // Node tür tanımları projede yok; dosya varlığına bakmak için düz require
-const { existsSync } = require('fs') as { existsSync: (path: string) => boolean };
+const { existsSync, readFileSync } = require('fs') as { existsSync: (path: string) => boolean; readFileSync: (path: string, encoding: string) => string };
 import { allTextDuas } from '../src/data/duas';
 import { altitudeText, directionText, moonLitPath, moonPhaseName, skyDay, skyNow, skyPhase } from '../src/services/sky';
 import { newer } from '../src/services/version';
@@ -591,7 +593,12 @@ for (const dark of [false, true]) for (const p of Object.keys(PALETTES) as Palet
     ['white/green', contrast('#FFFFFF', c.green)], ['ink/limitedFill', contrast('#17181C', c.limitedFill)],
     ...(dark ? [] : [['green/bg', contrast(c.green, c.bg)] as [string, number]]),
   ];
-  const bad = pairs.filter(([, v]) => v < 4.5);
+  // Kalem takımı (0.29.0): yazılar kâğıtta (bg), yaprakta (card) ve fosforlu lekede (mark); çizgi ve halkalar ≥ 3
+  for (const on of ['bg', 'card', 'surface'] as const) for (const k of ['ink', 'ink2', 'muted', 'accent', 'closed', 'limited', 'open', 'greenText'] as const) pairs.push([`${k}/${on}`, contrast(c[k], c[on])]);
+  pairs.push(['ink/mark', contrast(c.ink, c.mark)], ['ink2/mark', contrast(c.ink2, c.mark)]);
+  const lines: [string, number][] = (['bg', 'card'] as const).flatMap((on) => (['line', 'ring', 'gold', 'user'] as const).map((k): [string, number] => [`${k}/${on}`, contrast(c[k], c[on])]));
+  lines.push(['ring/mark', contrast(c.ring, c.mark)]);
+  const bad = [...pairs.filter(([, v]) => v < 4.5), ...lines.filter(([, v]) => v < 3)];
   ok(!bad.length, `kontrast ${dark ? 'koyu' : 'açık'}/${p}${bad.length ? ': ' + bad.map(([k, v]) => `${k}=${v.toFixed(2)}`).join(' ') : ''}`);
 }
 
@@ -642,6 +649,12 @@ for (const dark of [false, true]) for (const p of Object.keys(PALETTES) as Palet
     const w = v.kaabaBox.w + 8;
     const front = v.cam.P(Math.sin((bearing * Math.PI) / 180) * r, -Math.cos((bearing * Math.PI) / 180) * r);
     ok(w / 390 > (r > 30 ? 0.25 : 0.38) && w / 390 < 0.6 && front[1] < 360 && front[1] > 0, `tavaf görünümü r=${r} m: Kâbe %${Math.round((w / 390) * 100)} genişlik, izleyici ekranda (y=${Math.round(front[1])})`);
+  }
+  // Zemin parşömen; koyu temada koyu kalır (gece dönüşümü sıcak tonları hardal sarısına çeviriyordu), halka ve oklar seçilir
+  for (const dark of [false, true]) {
+    const { prims } = buildTawafView({ width: 390, height: 360, viewerBearing: 110, radius: 24, dark });
+    const ground = prims[0].t === 'poly' && prims[0].keep ? prims[0].fill ?? '' : '', ink = dark ? '#E6D3AC' : '#6E573A';
+    ok((dark ? contrast(ground, '#FFFFFF') > 5 : contrast(ground, '#000000') > 15) && prims.filter((x) => x.t === 'path' && x.stroke === ink && x.keep).length === 9 && contrast(ground, ink) > 3, `tavaf görünümü: zemin ${dark ? 'koyu' : 'açık'} temada parşömen, yön okları seçilir`);
   }
 }
 
@@ -1568,7 +1581,7 @@ function d0() { return new Date(2026, 11, 1, 12); }
   };
   const data = { UMRE_STEPS, IHRAM_RULES, RULES_NOTE, SPECIAL_CASES, HAC_STEPS, HAC_TYPES, HAC_PILLARS, HAC_NOTE, ZONES, AFTER, PREP, COUNT_NOTE, FREE_NOTE, NIYET_NOTE, TAWAF_TYPES, ACCESS_CARDS, ACCESS_NOTE, CHECKLIST, SAJDAH_NOTE, TAJWEED_RULES, OTHER_RULES, NUZUL_EPISODES, RAWDAH, SOURCES, SERVICES, MODES, HHR_STATIONS, BUKHARI_BOOKS, LANDMARKS, RECITERS, GATES, DESTINATIONS };
   for (const [k, v] of Object.entries(data)) walk(k, v);
-  const NAMES = /MATAF|GPS|PDF|Word|sunnah\.com|OpenStreetMap|OpenFreeMap|OpenMapTiles|Photon|OSRM|Transitous|alquran\.cloud|Tanzil|spa5k\/tafsir_api|fawazahmed0\/hadith-api|Wikimedia Commons|Wikidata|CC0|Nusuk|Uber|Careem|Wi-?Fi|SIM|eSIM|WhatsApp|SOS|USB/g;
+  const NAMES = /MATAF|Charm|Cadson Demak|SIL Open Font License|GPS|PDF|Word|sunnah\.com|OpenStreetMap|OpenFreeMap|OpenMapTiles|Photon|OSRM|Transitous|alquran\.cloud|Tanzil|spa5k\/tafsir_api|fawazahmed0\/hadith-api|Wikimedia Commons|Wikidata|CC0|Nusuk|Uber|Careem|Wi-?Fi|SIM|eSIM|WhatsApp|SOS|USB/g;
   const latin = found.filter(([, m]) => /[A-Za-zğışçöüĞİŞÇÖÜ]/.test(m.ar.replace(NAMES, ''))).map(([k, m]) => `${k}: ${m.ar.slice(0, 40)}`);
   // Duanın anlamı Arapçada boştur: metnin kendisi Arapça
   const empty = found.filter(([k, m]) => !m.tr.trim() || !m.en.trim() || (!m.ar.trim() && !k.endsWith('.mean'))).map(([k]) => k);
@@ -1687,6 +1700,74 @@ function d0() { return new Date(2026, 11, 1, 12); }
   const ab = { name: '4256', street: 'King Abdul Aziz - 38 Road', streetNumber: '4256', district: 'Al Haram', city: 'Makkah', country: 'Saudi Arabia' };
   ok(addressLine(ab) === 'King Abdul Aziz - 38 Road 4256, Al Haram, Makkah, Saudi Arabia' && addressLine({ ...ab, name: '4256 King Abdul Aziz - 38 Road' }) === addressLine(ab), 'adres: kapı numarası iki kez yazılmaz');
   ok(addressLine({ name: 'CRFG+5FQ', city: 'Makkah', district: 'Makkah', country: 'Saudi Arabia' }) === 'Makkah, Saudi Arabia' && addressLine({ name: 'Süleymaniye Camii', street: 'Prof. Sıddık Sami Onar Cd.', streetNumber: '1', city: 'İstanbul' }) === 'Süleymaniye Camii, Prof. Sıddık Sami Onar Cd. 1, İstanbul' && addressLine({}) === '', 'adres: artı kodu yazılmaz, yerin adı kalır');
+}
+
+// ── 0.29.0: kalem çizimi ──
+{
+  // Yoldaki bütün noktalar (denetim noktaları dahil; yalnız büyük harfli M, L, Q, Z üretilir)
+  const pts = (d: string) => parsePath(d).flatMap(({ a }) => Array.from({ length: a.length / 2 }, (_, i) => [a[i * 2], a[i * 2 + 1]]));
+  const boxes = [[320, 48, 24], [88, 44, 22], [44, 44, 22], [30, 30, 15], [358, 620, 18], [120, 14, 7], [12, 12, 6]];
+  const out: string[] = [];
+  for (const [w, h, r] of boxes) for (let seed = 1; seed <= 40; seed++) {
+    for (const [name, d, pad] of [['çerçeve', framePath(w, h, r, seed), 1], ['halka', ringPath(w, h, seed), 2.5], ['leke', markPath(w, h, seed), 1], ['boya', washPath(w, h, r, seed), 1]] as const) {
+      const p = pts(d);
+      if (p.length < 6 || !/^M[^M]*Z$/.test(d) || p.some(([x, y]) => !Number.isFinite(x) || !Number.isFinite(y) || x < -pad || y < -pad || x > w + pad || y > h + pad)) out.push(`${name} ${w}×${h} #${seed}`);
+    }
+  }
+  ok(!out.length, `kalem: çerçeve, halka, leke ve boya kapalı ve kutunun içinde (${boxes.length * 40 * 4} şekil)${out.length ? `: ${out.slice(0, 5).join(', ')}` : ''}`);
+  ok(framePath(200, 60, 18, 7) === framePath(200, 60, 18, 7) && framePath(200, 60, 18, 7) !== framePath(200, 60, 18, 8) && hash('Kıble') === hash('Kıble') && hash('a') !== hash('b'), 'kalem: aynı tohum aynı çizgi, ekran yenilenince çizgi oynamaz');
+  ok(LINES.length === 4 && LINES.every((d) => pts(d).every(([x, y]) => x >= -2 && x <= 302 && y >= 0 && y <= 4)) && [TICK, CROSS].every((d) => pts(d).every(([x, y]) => x >= 0 && x <= 24 && y >= 0 && y <= 24)), 'kalem: ayırıcı çizgi, tik ve çarpı kendi kutusunda');
+  ok(inkStroke([[0, 0]], 2) === '' && inkStroke([[0, 0], [40, 0]], 2, 3).startsWith('M'), 'kalem: tek noktadan çizgi çıkmaz');
+  const arc = parsePath('M4 20a2 2 0 0 0 1.7 3h17').map((x) => x.c + x.a.join(' ')).join('|');
+  ok(arc === 'M4 20|a2 2 0 0 0 1.7 3|h17' && parsePath('M1-2L.5.5').length === 2, 'kalem: sıkışık yazılmış SVG yolu okunur');
+  // Bütün simgeler: titreyen yol asıl çizginin yakınında kalır
+  const icons = [...readFileSync('src/components/Icon.tsx', 'utf8').matchAll(/'([Mm][\d.\s,a-zA-Z-]+)'/g)].map((m) => m[1]);
+  const far = icons.filter((d) => {
+    const a = samplePath(d, 0.5).flatMap((s) => s.pts), b = samplePath(roughPath(d, 0.32, hash(d)), 0.5).flatMap((s) => s.pts);
+    return !b.length || b.some(([x, y]) => Math.min(...a.map(([u, v]) => Math.hypot(u - x, v - y))) > 0.9);
+  });
+  ok(icons.length > 60 && !far.length, `kalem: ${icons.length} simge yolu çizilir, biçimi bozulmaz${far.length ? ` (${far.slice(0, 3).join(' | ')})` : ''}`);
+
+  // Başlık hattı: yüklenmeden kalın sistem yazısı, yüklenince yapay kalınlaştırma yok
+  const before = headFont();
+  applyHeadFont(null);
+  const plain = hs(18);
+  applyHeadFont({ family: 'MatafKalem', k: 1.2, lh: 1.4 });
+  const pen = hs(18);
+  applyHeadFont(before);
+  ok(plain.fontWeight === '700' && !('fontFamily' in plain) && pen.fontWeight === '400' && 'fontFamily' in pen && pen.fontSize > plain.fontSize && pen.lineHeight >= pen.fontSize * 1.35, 'başlık hattı: yüklenene dek sistem yazısı, sonra kalem yazısı');
+
+  // Çizimi olan yapı öne geçer; çizim yoksa yine yakındaki yapı
+  const fatih = { lat: 41.0186, lng: 28.9497 }, only = (k: string) => k === 'suleymaniye-d';
+  ok(Array.from({ length: 8 }, (_, i) => landmarkFor(fatih, new Date(2026, 11, 1 + i), false, only).id).every((id) => id === 'suleymaniye')
+    && landmarkFor(fatih, new Date(2026, 11, 1), false, () => false).id === landmarkFor(fatih, new Date(2026, 11, 1)).id, 'ana sayfa çizimi: çizimi olan yakın yapı seçilir, yoksa yakındaki yapı');
+  const kb = LANDMARKS.find((l) => l.id === 'kuba')!.day;
+  ok((['tr', 'en', 'ar'] as const).every((l) => drawingCredit(kb, l).includes(kb.artist) && drawingCredit(kb, l).includes(kb.license)), 'ana sayfa çizimi: altında fotoğrafı çeken ve lisans yazar');
+
+  // Kaynağın web sayfasından kalan düğme yazısı hadis metnine karışmaz
+  ok(cleanHadith('Ameller niyetlere göredir. İZAHI İÇİN BURAYA TIKLA') === 'Ameller niyetlere göredir.' && cleanHadith('Bu hadisin izahı için bk. 54') === 'Bu hadisin izahı için bk. 54', 'hadis: web sayfasından kalan "buraya tıkla" yazısı çıkarılır');
+}
+
+// ── 0.29.0: harita karoları kâğıt tonunda ──
+for (const dark of [false, true]) {
+  const src = onlineMapHtml({ dark, bg: '#F0E7D5', ink: '#2C2118', user: '#1F57D6', building: '#DACAAA' });
+  const from = src.indexOf('var PAPER='), to = src.indexOf('function init(){');
+  const make = new Function('CFG', 'post', `${src.slice(from, to)};return onPaper;`) as (cfg: object, post: (m: unknown) => void) => (old: unknown, st: unknown) => { layers: { id: string; paint?: Record<string, unknown> }[] };
+  const logs: unknown[] = [];
+  const st = { version: 8, layers: [
+    { id: 'bg', type: 'background', paint: { 'background-color': dark ? 'rgb(12,12,12)' : '#fff' } },
+    { id: 'su', type: 'fill', paint: { 'fill-color': ['interpolate', ['linear'], ['zoom'], 13, 'hsla(210,50%,80%,0.5)', 14, 'rgba(158, 189, 255, 1)'], 'fill-opacity': 0.4 } },
+    { id: 'yol', type: 'line', paint: { 'line-color': { stops: [[5, '#aabbcc'], [9, 'red']] }, 'line-width': 2 } },
+    { id: 'ad', type: 'symbol', paint: { 'text-color': '#333333' } },
+    { id: 'bos', type: 'fill' },
+  ] };
+  const keep = JSON.stringify(st);
+  const res = make({ dark }, (m) => logs.push(m))(null, st).layers;
+  const rgb = (v: unknown) => (/^rgba\((\d+),(\d+),(\d+),([\d.]+)\)$/.exec(String(v)) ?? []).slice(1).map(Number);
+  const bg = rgb(res[0].paint?.['background-color']), su = res[1].paint?.['fill-color'] as unknown[], yol = res[2].paint?.['line-color'] as { stops: [number, string][] };
+  ok(bg.length === 4 && bg[0] > bg[1] && bg[1] > bg[2] && (dark ? bg[0] > 20 && bg[0] < 60 : bg[0] > 240) && rgb(su[4])[3] === 0.5 && su[0] === 'interpolate' && rgb(su[6]).length === 4 && res[1].paint?.['fill-opacity'] === 0.4
+    && rgb(yol.stops[0][1]).length === 4 && yol.stops[1][1] === 'red' && res[2].paint?.['line-width'] === 2 && res[3].paint?.['text-color'] === '#333333' && !res[4].paint && JSON.stringify(st) === keep && !logs.length,
+    `harita kâğıt tonu (${dark ? 'koyu' : 'açık'}): zemin, su ve yol renkleri ısınır; saydamlık, kalınlık ve yazı rengi aynı`);
 }
 
 // ── 0.28.0: sesli rehberde şavt duyurusu kesilmez ──

@@ -4,11 +4,12 @@
 import { Linking, Pressable, SectionList, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { InkLine } from '@/components/ink';
 import { Icon } from '@/components/Icon';
 import { AR_DIGITS } from '@/components/QuranParts';
 import { openReading } from '@/components/QuranModes';
 import { Btn, Card, Header, T } from '@/components/ui';
-import { C, fs } from '@/constants/theme';
+import { C, fs, hs } from '@/constants/theme';
 import { MECCAN_COUNT, NUZUL_EPISODES, NUZUL_ORDER, NUZUL_PERIODS } from '@/data/nuzul';
 import { AYAH_COUNTS } from '@/data/quranEditions';
 import { refText } from '@/data/refs';
@@ -46,7 +47,7 @@ export default function NuzulScreen() {
 
   return (
     <SectionList
-      style={{ flex: 1, backgroundColor: C.bg }}
+      style={{ flex: 1 }}
       contentContainerStyle={{ padding: 16, paddingTop: insets.top, paddingBottom: insets.bottom + 32 }}
       sections={sections}
       keyExtractor={(x) => String(x.s)}
@@ -76,7 +77,7 @@ export default function NuzulScreen() {
                 {i < NUZUL_PERIODS.length - 1 ? <View style={{ flex: 1, width: 2, backgroundColor: C.border }} /> : null}
               </View>
               <View style={{ flex: 1, paddingBottom: 12, gap: 2 }}>
-                <Text style={{ fontSize: fs(15), fontWeight: '700', color: C.ink }}>{pick(p.title, lang)} · {p.years}</Text>
+                <Text style={{ ...hs(15), color: C.ink }}>{pick(p.title, lang)} · {p.years}</Text>
                 <Text style={T.small}>{pick(p.events, lang)}</Text>
               </View>
             </View>
@@ -84,18 +85,19 @@ export default function NuzulScreen() {
         </View>
       }
       renderSectionHeader={({ section }) => (
-        <Text style={{ fontSize: fs(13), fontWeight: '800', color: section.key === 'm' ? C.accent : C.greenText, marginTop: 12, marginBottom: 4 }}>{section.title}</Text>
+        <Text style={{ ...hs(14), color: section.key === 'm' ? C.accent : C.greenText, marginTop: 12, marginBottom: 4 }}>{section.title}</Text>
       )}
       renderItem={({ item }) => (
         <Pressable onPress={() => open(item.s)} accessibilityRole="button"
-          style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 56, borderBottomWidth: 1, borderBottomColor: C.border, opacity: pressed ? 0.7 : 1 })}>
+          style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 56, opacity: pressed ? 0.7 : 1 })}>
           <Text style={{ width: 34, textAlign: 'center', fontSize: fs(14), fontWeight: '800', color: C.muted }}>{d(item.r)}</Text>
           <View style={{ flex: 1 }}>
-            <Text style={{ fontSize: fs(16), fontWeight: '600', color: C.ink }}>{surahName(item.s, lang)}</Text>
+            <Text style={{ ...hs(16), color: C.ink }}>{surahName(item.s, lang)}</Text>
             <Text style={T.small}>{pick(L.row, lang).replace('{s}', d(item.s)).replace('{a}', d(AYAH_COUNTS[item.s - 1]))}</Text>
           </View>
           {withCard.has(item.s) ? <Icon name="play" size={14} color={C.accent} /> : null}
           <Icon name="chevron" size={16} color={C.muted} />
+          <InkLine at="bottom" />
         </Pressable>
       )}
       ListFooterComponent={<Text style={[T.small, { marginTop: 16 }]}>{pick(L.note, lang)}</Text>}

@@ -40,7 +40,7 @@ export default function TafsirScreen() {
   const rtl = src?.lang === 'ar' || src?.lang === 'ur' || src?.lang === 'fa' || src?.lang === 'ps' || src?.lang === 'ug';
 
   return (
-    <ScrollView style={{ flex: 1, backgroundColor: C.bg }} contentContainerStyle={{ padding: 16, paddingTop: insets.top, paddingBottom: insets.bottom + 32, gap: 12 }}>
+    <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: 16, paddingTop: insets.top, paddingBottom: insets.bottom + 32, gap: 12 }}>
       <Header back title={`${pick(L.title, lang)} · ${surahName(s, lang)} ${lang === 'ar' ? AR_DIGITS(a) : a}`} subtitle={src ? `${src.name} · ${LANG_NAMES[src.lang] ?? src.lang}` : undefined}
         right={<IconBtn name="settings" label={pick(L.settings, lang)} onPress={() => router.push('/kuran-ayarlar')} />} />
       {ay ? (

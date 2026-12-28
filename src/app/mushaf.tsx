@@ -14,6 +14,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { GoToSheet } from '@/components/QuranGoTo';
 import { ModeSheet, isPageMode, openReading } from '@/components/QuranModes';
 import { AR_DIGITS, MarkSheet, QL, TajweedLegend } from '@/components/QuranParts';
+import { InkPressable, InkView } from '@/components/ink';
 import { Btn, IconBtn, T } from '@/components/ui';
 import { Icon } from '@/components/Icon';
 import { C, fs, fsAr } from '@/constants/theme';
@@ -173,7 +174,7 @@ export default function MushafScreen() {
   }, [page]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: C.bg }} edges={['top', 'left', 'right', 'bottom']}
+    <SafeAreaView style={{ flex: 1 }} edges={['top', 'left', 'right', 'bottom']}
       onTouchStart={() => { if (chromeRef.current && !sheet) arm(); }}>
       <StatusBar hidden={!chrome && focused} style={dark ? 'light' : 'dark'} />
       {chrome && (
@@ -211,11 +212,11 @@ export default function MushafScreen() {
         renderItem={({ item }) => <MushafPage page={item} width={width} z={z} font={prefs.font} tajweed={tajweed} dark={dark} lang={lg} onTap={onTap} onLong={onLong} />}
       />
       {(now != null || audioErr) && (
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginHorizontal: 12, marginBottom: 4, padding: 6, borderRadius: 28, backgroundColor: C.ink }}>
-          <Pressable onPress={togglePlay} accessibilityRole="button" accessibilityLabel={pick(playing ? L.pause : L.listen, lg)}
+        <InkView style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginHorizontal: 12, marginBottom: 4, padding: 6, borderRadius: 28, backgroundColor: C.ink }}>
+          <InkPressable onPress={togglePlay} accessibilityRole="button" accessibilityLabel={pick(playing ? L.pause : L.listen, lg)}
             style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: C.route, alignItems: 'center', justifyContent: 'center' }}>
             <Icon name={playing ? 'pause' : 'play'} size={18} color="#FFFFFF" fill="#FFFFFF" />
-          </Pressable>
+          </InkPressable>
           <Text style={{ flex: 1, color: C.onInk, fontSize: fs(13), fontWeight: '700' }} numberOfLines={audioErr ? 3 : 2}>
             {audioErr ? pick(L.audioErr, lg) : nowAt ? `${surahName(nowAt[0], lg)} ${d(nowAt[1])}${reciter ? ` · ${pick(reciter.name, lg)}` : ''}` : ''}
           </Text>
@@ -223,10 +224,10 @@ export default function MushafScreen() {
             style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
             <Icon name="close" size={18} color={C.onInk} />
           </Pressable>
-        </View>
+        </InkView>
       )}
       {/* Sayfa numarası her zaman ekranın en altında (son âyetin altında değil) */}
-      <View style={{ height: 30, alignItems: 'center', justifyContent: 'center' }} accessibilityLabel={pick(L.page, lg).replace('{p}', String(page))}>
+      <View accessible style={{ height: 30, alignItems: 'center', justifyContent: 'center' }} accessibilityLabel={pick(L.page, lg).replace('{p}', String(page))}>
         <Text style={{ fontSize: fs(13), fontWeight: '700', color: C.muted }}>{d(page)}</Text>
       </View>
       <GoToSheet visible={sheet === 'goto'} lang={lg} bookmarks={bookmarks} onClose={() => setSheet(null)}

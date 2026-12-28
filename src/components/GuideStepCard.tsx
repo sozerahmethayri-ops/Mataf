@@ -4,9 +4,10 @@ import { router } from 'expo-router';
 import { Pressable, Text, View } from 'react-native';
 
 import { DuaBlock } from '@/components/DuaBlock';
+import { InkView, Medal, Tick } from './ink';
 import { Icon, type IconName } from '@/components/Icon';
 import { Btn, Card, SectionTitle, T, a11y } from '@/components/ui';
-import { C, fs } from '@/constants/theme';
+import { C, fs, hs } from '@/constants/theme';
 import { refText } from '@/data/refs';
 import type { DuaText } from '@/data/tawaf';
 import type { T3 } from '@/data/umre';
@@ -49,17 +50,15 @@ export function GuideStepCard({ step, n, lg, done, open, onToggleOpen, onToggleD
   const { prefs: theme } = useTheme();
   const edge = open || today ? C.accent : C.border;
   return (
-    <View style={{ borderRadius: 18, borderWidth: open || today ? 1.5 : 1, borderColor: edge, overflow: 'hidden' }}>
+    <InkView style={{ borderRadius: 18, borderWidth: open || today ? 1.5 : 1, borderColor: edge, overflow: 'hidden' }}>
       <Pressable onPress={onToggleOpen} {...a11y('button', { expanded: open })}
-        style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, backgroundColor: done ? C.openTint : today ? C.accentSoft : C.bg }}>
-        <View style={{ width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: done ? C.open : C.accentTint }}>
-          {done ? <Icon name="check" size={17} color={C.onStatus} width={3} /> : <Text style={{ fontSize: fs(14), fontWeight: '800', color: C.accent }}>{n}</Text>}
-        </View>
+        style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, backgroundColor: done ? C.openTint : today ? C.accentSoft : undefined }}>
+        {done ? <Medal size={42}><Tick size={24} /></Medal> : <Medal label={String(n)} size={42} />}
         <View style={{ flex: 1, gap: 2 }}>
           {(badge || today) && (
             <Text style={{ fontSize: fs(12.5), fontWeight: '700', color: C.accent }}>{[today ? pick(L.today, lg) : '', badge ?? ''].filter(Boolean).join(' · ')}</Text>
           )}
-          <Text style={{ fontSize: fs(15.5), fontWeight: '700', color: C.ink }}>{pick(step.title, lg)}</Text>
+          <Text style={{ ...hs(16), color: C.ink }}>{pick(step.title, lg)}</Text>
           {!open && <Text style={T.muted} numberOfLines={2}>{pick(step.summary, lg)}</Text>}
         </View>
         <Icon name={step.icon} size={20} color={done ? C.open : C.muted} />
@@ -108,6 +107,6 @@ export function GuideStepCard({ step, n, lg, done, open, onToggleOpen, onToggleD
           <Btn title={pick(done ? L.undo : L.doneBtn, lg)} kind={done ? 'secondary' : 'green'} icon={done ? undefined : 'check'} onPress={onToggleDone} />
         </View>
       )}
-    </View>
+    </InkView>
   );
 }

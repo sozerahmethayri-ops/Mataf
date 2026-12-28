@@ -5,8 +5,9 @@ import { useEffect, useState } from 'react';
 import { Platform, Text, View } from 'react-native';
 
 import { HL, pageRange, place, portionText } from '@/components/HatimCard';
+import { InkBar, InkView } from '@/components/ink';
 import { Btn, Chip, Header, Screen, SectionTitle, Segmented, T, ToggleRow } from '@/components/ui';
-import { C, fs } from '@/constants/theme';
+import { C, fs, hs } from '@/constants/theme';
 import { pick, useI18n } from '@/i18n';
 import { count, percent } from '@/i18n/format';
 import { changeNotif, loadNotifPrefs } from '@/services/adhanNotify';
@@ -107,25 +108,23 @@ export default function HatimScreen() {
         </>
       ) : (
         <>
-          <View style={{ borderWidth: 1, borderColor: C.border, borderRadius: 18, padding: 14, gap: 8 }}>
+          <InkView style={{ borderWidth: 1, borderColor: C.border, borderRadius: 18, padding: 14, gap: 8 }}>
             <Text style={{ fontSize: fs(13), fontWeight: '600', color: C.muted }}>
               {pick(HL.day, lg).replace('{d}', String(Math.min(s.day, plan.days))).replace('{n}', String(plan.days))}
             </Text>
             {s.finished ? (
-              <Text style={{ fontSize: fs(17), fontWeight: '700', color: C.accent }}>{pick(HL.finished, lg)}</Text>
+              <Text style={{ ...hs(17), color: C.accent }}>{pick(HL.finished, lg)}</Text>
             ) : s.left > 0 ? (
               <>
-                <Text style={{ fontSize: fs(17), fontWeight: '700', color: C.ink }}>{pick(HL.today, lg)}: {place(s.from, lg)} → {place(s.to, lg)}</Text>
+                <Text style={{ ...hs(16), color: C.ink }}>{pick(HL.today, lg)}: {place(s.from, lg)} → {place(s.to, lg)}</Text>
                 <Text style={{ fontSize: fs(14), color: C.muted }}>{pageRange(s.pageFrom, s.pageTo, lg)} · {portionText(s.juzLeft, s.pagesLeft, lg)}</Text>
               </>
             ) : (
-              <Text style={{ fontSize: fs(17), fontWeight: '700', color: C.accent }}>{pick(HL.done, lg)}</Text>
+              <Text style={{ ...hs(17), color: C.accent }}>{pick(HL.done, lg)}</Text>
             )}
-            <View style={{ height: 8, borderRadius: 4, backgroundColor: C.surface, overflow: 'hidden' }}>
-              <View style={{ width: `${Math.max(1, pct)}%`, height: 8, backgroundColor: C.accent }} />
-            </View>
+            <InkBar value={pct / 100} />
             <Text style={T.small}>{pick(L.progress, lg).replace('{n}', percent(pct, lg))}</Text>
-          </View>
+          </InkView>
           {s.finished ? (
             <Btn title={pick(L.again, lg)} icon="refresh" onPress={restart} />
           ) : (

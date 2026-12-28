@@ -6,6 +6,7 @@ import { ActivityIndicator, Text, View } from 'react-native';
 
 import { NeedLocation } from '@/components/NeedLocation';
 import { OnlineMap } from '@/components/OnlineMap';
+import { InkView } from '@/components/ink';
 import { Btn, T } from '@/components/ui';
 import { C, fs, shadow } from '@/constants/theme';
 import { pick, useI18n } from '@/i18n';
@@ -75,7 +76,7 @@ export function NearbyMap({ fix, denied, top, bottom }: { fix: Fix | null; denie
         threeD={false}
         onPin={(id) => setSel(id)}
       />
-      <View onLayout={(e) => setSheetH(Math.round(e.nativeEvent.layout.height))}
+      <InkView onLayout={(e) => setSheetH(Math.round(e.nativeEvent.layout.height))}
         style={[{ position: 'absolute', left: 0, right: 0, bottom: 0, backgroundColor: C.bg, borderTopLeftRadius: 22, borderTopRightRadius: 22, paddingHorizontal: 16, paddingTop: 8, paddingBottom: bottom, gap: 10 }, shadow]}>
         <View style={{ alignSelf: 'center', width: 36, height: 4, borderRadius: 2, backgroundColor: C.borderStrong }} />
         {!fix ? (
@@ -95,7 +96,7 @@ export function NearbyMap({ fix, denied, top, bottom }: { fix: Fix | null; denie
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
               <View style={{ flex: 1, gap: 2 }}>
                 <Text style={T.small}>{pick(chosen.id === list[0]?.id ? L.nearest : L.chosen, lang)}</Text>
-                <Text style={T.h2} numberOfLines={2}>{nameOf(chosen)}</Text>
+                <Text style={T.h2}>{nameOf(chosen)}</Text>
               </View>
               <View style={{ alignItems: 'flex-end' }}>
                 <Text style={{ fontSize: fs(20), fontWeight: '700', color: C.greenText }}>{distance(chosen.dist, lang)}</Text>
@@ -108,7 +109,7 @@ export function NearbyMap({ fix, denied, top, bottom }: { fix: Fix | null; denie
             </View>
           </>
         )}
-      </View>
+      </InkView>
     </View>
   );
 }

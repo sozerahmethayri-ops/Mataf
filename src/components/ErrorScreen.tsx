@@ -3,9 +3,10 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { router, type ErrorBoundaryProps } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Platform, Pressable, ScrollView, Share, Text, View } from 'react-native';
+import { Platform, ScrollView, Share, Text, View } from 'react-native';
 
-import { C, fs } from '@/constants/theme';
+import { InkPressable, PaperView } from './ink';
+import { C, fs, hs } from '@/constants/theme';
 import type { Lang } from '@/i18n/strings';
 import { appVersion, errorReport, logError } from '@/services/errorLog';
 
@@ -31,15 +32,16 @@ export function ErrorScreen({ error, retry }: ErrorBoundaryProps) {
     } else await Share.share({ message });
   };
   const btn = (label: string, onPress: () => void, primary = false) => (
-    <Pressable onPress={onPress} accessibilityRole="button"
+    <InkPressable onPress={onPress} accessibilityRole="button"
       style={({ pressed }) => ({ minHeight: 48, borderRadius: 24, paddingHorizontal: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: primary ? C.accent : C.surface, opacity: pressed ? 0.85 : 1 })}>
-      <Text style={{ fontSize: fs(15), fontWeight: '700', color: primary ? C.onAccent : C.ink }}>{label}</Text>
-    </Pressable>
+      <Text style={{ ...hs(15), color: primary ? C.onAccent : C.ink }}>{label}</Text>
+    </InkPressable>
   );
   return (
-    <ScrollView style={{ flex: 1, backgroundColor: C.bg }} contentContainerStyle={{ flexGrow: 1, justifyContent: 'center', padding: 28, gap: 14 }}>
+    <PaperView>
+    <ScrollView style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1, justifyContent: 'center', padding: 28, gap: 14 }}>
       <View style={{ gap: 8 }}>
-        <Text style={{ fontSize: fs(26), fontWeight: '800', color: C.ink }} accessibilityRole="header">{l.title}</Text>
+        <Text style={{ ...hs(24), color: C.ink }} accessibilityRole="header">{l.title}</Text>
         <Text style={{ fontSize: fs(15), color: C.ink2, lineHeight: fs(22) }}>{l.text}</Text>
       </View>
       <Text style={{ fontSize: 12, color: C.muted, fontFamily: 'monospace', writingDirection: 'ltr' }} numberOfLines={3}>{error.message}</Text>
@@ -47,5 +49,6 @@ export function ErrorScreen({ error, retry }: ErrorBoundaryProps) {
       {btn(l.home, () => { try { router.replace('/'); } catch { retry(); } })}
       {btn(copied ? l.copied : l.share, () => { share().catch(() => undefined); })}
     </ScrollView>
+    </PaperView>
   );
 }

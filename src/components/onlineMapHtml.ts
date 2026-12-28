@@ -70,6 +70,35 @@ function arabic(){
     maplibregl.setRTLTextPlugin(url,!el).catch(function(e){post({t:'log',m:'arapça yazı: '+(e&&e.message)})});
   }catch(e){post({t:'log',m:'arapça yazı: '+e.message})}
 }
+// Kâğıt tonu: karo stilinin zemin, su, yol ve bina renkleri parşömenle çarpılır; harita sayfanın devamı gibi durur.
+// Yazılar, iğneler, rota ve konum noktası kendi renginde kalır.
+// Koyu stil neredeyse siyahtır; parşömenin koyu tonuna kaldırılır (toplama), açık stil çarpılır.
+var PAPER=CFG.dark?[1.05,0.98,0.86,17,14,10]:[0.985,0.945,0.865,0,0,0];
+function paperColor(s){
+  var m,r,g,b,a=1;
+  if((m=/^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(s))){var h=m[1].length===3?m[1].replace(/./g,'$&$&'):m[1];r=parseInt(h.slice(0,2),16);g=parseInt(h.slice(2,4),16);b=parseInt(h.slice(4,6),16)}
+  else if((m=/^rgba?\\(([^)]+)\\)$/i.exec(s))){var p=m[1].split(/[\\s,/]+/).map(parseFloat);r=p[0];g=p[1];b=p[2];if(p.length>3)a=p[3]}
+  else if((m=/^hsla?\\(([^)]+)\\)$/i.exec(s))){
+    var q=m[1].split(/[\\s,/]+/).map(parseFloat),H=((q[0]%360)+360)%360/30,S=q[1]/100,L=q[2]/100,A=S*Math.min(L,1-L);if(q.length>3)a=q[3];
+    var f=function(n){var k=(n+H)%12;return 255*(L-A*Math.max(-1,Math.min(k-3,9-k,1)))};r=f(0);g=f(8);b=f(4)}
+  else return s;
+  if(!isFinite(r+g+b+a))return s;
+  var c=function(v,i){return Math.round(Math.max(0,Math.min(255,v*PAPER[i]+PAPER[i+3])))};
+  return 'rgba('+c(r,0)+','+c(g,1)+','+c(b,2)+','+a+')';
+}
+function paperDeep(v){
+  if(typeof v==='string')return paperColor(v);
+  if(Array.isArray(v))return v.map(paperDeep);
+  if(v&&typeof v==='object'){var o={};for(var k in v)o[k]=paperDeep(v[k]);return o}
+  return v;
+}
+function onPaper(old,st){
+  try{return Object.assign({},st,{layers:st.layers.map(function(l){
+    if(!l.paint||l.type==='symbol')return l;
+    var p={};for(var k in l.paint)p[k]=/-color$/.test(k)?paperDeep(l.paint[k]):l.paint[k];
+    return Object.assign({},l,{paint:p})})})}
+  catch(e){post({t:'log',m:'kâğıt tonu: '+e.message});return st}
+}
 function init(){
   arabic();
   if(CFG.offline&&maplibregl.addProtocol){
@@ -78,8 +107,9 @@ function init(){
     });
   }
   try{
-    map=new maplibregl.Map({container:'m',style:CFG.style,center:[39.8262,21.4225],zoom:15,maxPitch:65,fadeDuration:0,
+    map=new maplibregl.Map({container:'m',center:[39.8262,21.4225],zoom:15,maxPitch:65,fadeDuration:0,
       attributionControl:{compact:true},dragRotate:true,pitchWithRotate:true,touchPitch:true});
+    map.setStyle(CFG.style,{transformStyle:onPaper});
   }catch(e){post({t:'error',m:'webgl: '+e.message});return}
   // Karo/kaynak isteği başarısız olursa (ör. ilk bağlantıda SSL kopması) MapLibre kendisi yeniden denemez:
   // kaynağı birkaç kez artan aralıkla yeniden yükle, yoksa harita boş kalır

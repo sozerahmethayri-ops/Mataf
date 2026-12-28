@@ -5,102 +5,128 @@
 export type ThemeMode = 'light' | 'dark' | 'system';
 export type PaletteId = 'kabe' | 'zumrut' | 'gece' | 'altin' | 'gul';
 
-// Sıcak tonlar: krem zemin, kum rengi yüzeyler, kahveye çalan koyu yazı
+// Kalem çizimi (0.29.0, proje sahibinin isteği): parşömen zemin, koyu kahve mürekkep, kırmızı ve yeşil kalem, altın cetvel,
+// fosforlu sarı. Renkler "Kalemin İzinden" videosunun karelerinden ölçüldü, yazı okunaklı kalsın diye koyulaştırıldı.
 const LIGHT = {
-  bg: '#FBF7F1',
-  surface: '#F3EBDF',
-  border: '#E9DFD1',
-  borderStrong: '#DCCFBE',
-  ink: '#2A2018',
-  ink2: '#4A3D33',
-  muted: '#6F5D4C',
-  onInk: '#FFFFFF', // koyu (ink) zemin üstündeki yazı
+  bg: '#F8EDD7', // parşömen (üstüne kâğıt dokusu biner: components/ink.tsx, Paper)
+  card: '#FDF6E7', // kart, düğme ve pencere: zeminden açık bir yaprak
+  surface: '#F0E2C6',
+  border: '#E2D0AC',
+  borderStrong: '#C9B188',
+  ink: '#2C2118',
+  ink2: '#46382B',
+  muted: '#675440',
+  onInk: '#FFF9EE', // koyu (ink) zemin üstündeki yazı
   onStatus: '#FFFFFF', // dolu durum rengi (closed, open, limited, user) üstündeki yazı ve simge
-  overlay: 'rgba(251,247,241,0.94)', // harita etiketleri
-  closed: '#B42318',
-  closedTint: '#FCE9E6',
-  limited: '#92400E',
+  overlay: 'rgba(253,246,231,0.94)', // harita etiketleri
+  closed: '#AE2115',
+  closedTint: '#F9DFD3',
+  limited: '#8A3E0C',
   limitedFill: '#F5A524',
-  limitedTint: '#FBEFD0',
-  open: '#0F766E',
-  openTint: '#E4F2EE',
-  user: '#2563EB',
-  userTint: '#EAF0FC',
-  green: '#26754A', // dolu düğme ve işaretler; üstündeki yazı beyaz
-  greenText: '#26754A', // yeşil yazı ve simge: koyu temada dolgu yeşili zeminde sönük kalıyordu (4,5'in altında)
-  greenDark: '#1E5A38',
-  greenTint: '#E9F3EA',
-  gold: '#C9A227',
-  mapGround: '#EFECE6',
+  limitedTint: '#F8E3B4',
+  open: '#0D6A62',
+  openTint: '#DDEBDD',
+  user: '#1F57D6',
+  userTint: '#E3E8F4',
+  green: '#1F6B45', // dolu düğme ve işaretler; üstündeki yazı beyaz
+  greenText: '#1F6B45', // yeşil yazı ve simge: koyu temada dolgu yeşili zeminde sönük kalıyordu (4,5'in altında)
+  greenDark: '#174F34',
+  greenTint: '#E2EBD2',
+  gold: '#A87414',
+  mapGround: '#F0E7D5',
+  // ── Kalem takımı ──
+  line: '#4A3828', // kutu ve düğmelerin mürekkep çizgisi
+  lineSoft: '#B79C72', // ayırıcı çizgiler, seçilmemiş düğmeler
+  mark: '#F8D66E', // seçili öğenin fosforlu lekesi (üstündeki yazı `ink`)
+  ring: '#1F5F43', // seçili öğenin çevresindeki halka, tik
+  rule: '#DDA63A', // altın cetvel ve rozet
+  navy: '#21406E', // cetvelin lacivert teli, rozetin halkası
+  rubric: '#A8442C', // cetvelin kırmızı teli
 };
 type Base = typeof LIGHT;
 
-// Koyu tema da sıcak: kahveye çalan gece tonları
+// Koyu tema: koyu kâğıtta krem ve altın mürekkep
 const DARK: Base = {
-  bg: '#17120E',
-  surface: '#231C16',
-  border: '#30271F',
-  borderStrong: '#40352B',
-  ink: '#F6EFE7',
-  ink2: '#E2D7CA',
-  muted: '#B3A393',
-  onInk: '#17120E',
-  onStatus: '#17120E', // koyu temada durum renkleri açık tondadır: beyaz yazı okunmuyordu
-  overlay: 'rgba(35,28,22,0.94)',
+  bg: '#1B1510',
+  card: '#251D16',
+  surface: '#2B2219',
+  border: '#3A2E23',
+  borderStrong: '#574634',
+  ink: '#F5EBDA',
+  ink2: '#E0D2BC',
+  muted: '#B8A78E',
+  onInk: '#1B1510',
+  onStatus: '#1B1510', // koyu temada durum renkleri açık tondadır: beyaz yazı okunmuyordu
+  overlay: 'rgba(37,29,22,0.94)',
   closed: '#FF8A80',
-  closedTint: '#3A1715',
+  closedTint: '#3F1B16',
   limited: '#F7C55A',
   limitedFill: '#F5A524',
-  limitedTint: '#33270C',
+  limitedTint: '#38290E',
   open: '#4FD1BB',
-  openTint: '#0F2C28',
-  user: '#6EA0FF',
-  userTint: '#16233F',
+  openTint: '#12302A',
+  user: '#7AA7FF',
+  userTint: '#1A2740',
   green: '#2A8550',
   greenText: '#5CC98A',
   greenDark: '#1E5A38',
-  greenTint: '#14261A',
+  greenTint: '#1A2B1C',
   gold: '#D9B440',
-  mapGround: '#1B1D21',
+  mapGround: '#1D1A17',
+  line: '#BFA985',
+  lineSoft: '#6E5A43',
+  mark: '#5A4513',
+  ring: '#7CCBA0',
+  rule: '#B98B33',
+  navy: '#6D8FC6',
+  rubric: '#C4674F',
 };
 
 type Accent = { route: string; accent: string; onAccent: string; accentTint: string; accentSoft: string };
-// Her palet yalnız vurgu rengini değil, zeminin, yüzeyin, çizgilerin ve yazının tonunu da taşır (0.15.0): Zümrüt'te
-// ekran yeşile, Gece mavisi'nde maviye çalar. Kiremit varsayılan sıcak tonları (LIGHT/DARK) kullanır.
+// Her palet yalnız vurgu rengini değil, kâğıdın, yüzeyin, çizgilerin, yazının ve fosforlu kalemin tonunu da taşır
+// (0.15.0): Zümrüt'te kâğıt yeşile, Gece mavisi'nde maviye çalar. Kiremit LIGHT/DARK'ı kullanır.
 type Tone = Accent & Partial<Base>;
 export const PALETTES: Record<PaletteId, { name: { tr: string; en: string; ar: string }; light: Tone; dark: Tone }> = {
   kabe: {
     name: { tr: 'Kiremit', en: 'Terracotta', ar: 'طوبي' },
-    light: { route: '#F26A1B', accent: '#B4420F', onAccent: '#FFFFFF', accentTint: '#FBE4D3', accentSoft: '#FDF0E5' },
-    dark: { route: '#F68A47', accent: '#F7934F', onAccent: '#1F0F05', accentTint: '#3A2214', accentSoft: '#2B1B11' },
+    light: { route: '#F26A1B', accent: '#9A3B26', onAccent: '#FFF9EE', accentTint: '#F6D9C2', accentSoft: '#FAE8D3' },
+    dark: { route: '#F68A47', accent: '#F0916A', onAccent: '#260F06', accentTint: '#43231A', accentSoft: '#321D15' },
   },
   zumrut: {
     name: { tr: 'Zümrüt', en: 'Emerald', ar: 'زمردي' },
-    light: { route: '#10B981', accent: '#047857', onAccent: '#FFFFFF', accentTint: '#DDF0E6', accentSoft: '#E9F4EE',
-      bg: '#F3F8F4', surface: '#E3EEE6', border: '#D5E4DA', borderStrong: '#C0D5C7', ink: '#13241B', ink2: '#2C4236', muted: '#4D6457', overlay: 'rgba(243,248,244,0.94)' },
-    dark: { route: '#34D399', accent: '#3DD9A0', onAccent: '#052E1F', accentTint: '#0E2E22', accentSoft: '#0B231A',
-      bg: '#0E1612', surface: '#16211B', border: '#213026', borderStrong: '#2D3F33', ink: '#ECF5EF', ink2: '#D3E3D8', muted: '#9DB4A5', onInk: '#0E1612', overlay: 'rgba(22,33,27,0.94)' },
+    light: { route: '#10B981', accent: '#0B6B4B', onAccent: '#FFFFFF', accentTint: '#D5E8CF', accentSoft: '#E6EED6',
+      bg: '#F4F2DC', card: '#FBFAEC', surface: '#E6EACD', border: '#D6DDB8', borderStrong: '#B4C194', ink: '#16261C', ink2: '#2E4337', muted: '#4A5F50', overlay: 'rgba(251,250,236,0.94)',
+      line: '#33493A', lineSoft: '#A3B187', mark: '#CBE6A8', ring: '#0B6B4B' },
+    dark: { route: '#34D399', accent: '#45D3A0', onAccent: '#052E1F', accentTint: '#123226', accentSoft: '#0F271D',
+      bg: '#111812', card: '#18221B', surface: '#1D2A21', border: '#28382D', borderStrong: '#3D5444', ink: '#ECF3E8', ink2: '#D2DFD0', muted: '#A1B5A2', onInk: '#111812', onStatus: '#111812', overlay: 'rgba(24,34,27,0.94)',
+      line: '#A8BC9E', lineSoft: '#4E6552', mark: '#2E5230', ring: '#7FE0B5' },
   },
   gece: {
     name: { tr: 'Gece mavisi', en: 'Midnight', ar: 'أزرق ليلي' },
-    light: { route: '#6366F1', accent: '#3730A3', onAccent: '#FFFFFF', accentTint: '#E1E1F8', accentSoft: '#EEEEFB',
-      bg: '#F5F6FB', surface: '#E7E9F5', border: '#DADDEE', borderStrong: '#C6CBE2', ink: '#161A2E', ink2: '#30354F', muted: '#535A78', overlay: 'rgba(245,246,251,0.94)' },
-    dark: { route: '#818CF8', accent: '#A5ABFF', onAccent: '#14123A', accentTint: '#1E1D45', accentSoft: '#171634',
-      bg: '#0F1220', surface: '#171B2E', border: '#23283F', borderStrong: '#30364F', ink: '#EEF0FA', ink2: '#D5D9EC', muted: '#A3A9C6', onInk: '#0F1220', overlay: 'rgba(23,27,46,0.94)' },
+    light: { route: '#6366F1', accent: '#34379A', onAccent: '#FFFFFF', accentTint: '#DDDDF0', accentSoft: '#EAE8EE',
+      bg: '#F4EFE2', card: '#FBF8F0', surface: '#E5E2E0', border: '#D5D1D3', borderStrong: '#B4B2C2', ink: '#171C33', ink2: '#313853', muted: '#525873', overlay: 'rgba(251,248,240,0.94)',
+      line: '#2F3657', lineSoft: '#A5A3B4', mark: '#CFD6F5', ring: '#34379A' },
+    dark: { route: '#818CF8', accent: '#A9B0FF', onAccent: '#14123A', accentTint: '#24244C', accentSoft: '#1C1D3C',
+      bg: '#111423', card: '#191D31', surface: '#1F243A', border: '#2B3150', borderStrong: '#444C70', ink: '#EFEFF6', ink2: '#D6D9E8', muted: '#A6ABC4', onInk: '#111423', onStatus: '#111423', overlay: 'rgba(25,29,49,0.94)',
+      line: '#AEB4D2', lineSoft: '#525A80', mark: '#353B77', ring: '#B9C0FF' },
   },
   altin: {
     name: { tr: 'Altın', en: 'Gold', ar: 'ذهبي' },
-    light: { route: '#D49A12', accent: '#855800', onAccent: '#FFFFFF', accentTint: '#F6E7C0', accentSoft: '#F9F0DA',
-      bg: '#FBF8EE', surface: '#F2EAD2', border: '#E7DCBE', borderStrong: '#D8CAA6', ink: '#2A2210', ink2: '#4A3F25', muted: '#6A5D3E', overlay: 'rgba(251,248,238,0.94)' },
-    dark: { route: '#E8B931', accent: '#EBC048', onAccent: '#2A1E00', accentTint: '#33290E', accentSoft: '#26200C',
-      bg: '#15120A', surface: '#211C10', border: '#2E2717', borderStrong: '#3D341F', ink: '#F7F1E3', ink2: '#E5DCC6', muted: '#B8AB8A', onInk: '#15120A', overlay: 'rgba(33,28,16,0.94)' },
+    light: { route: '#D49A12', accent: '#7A5000', onAccent: '#FFFFFF', accentTint: '#F3DFA6', accentSoft: '#F8EAC2',
+      bg: '#FAF0D0', card: '#FEF8E4', surface: '#F2E4B8', border: '#E3D298', borderStrong: '#CCB46C', ink: '#2A2210', ink2: '#4A3F25', muted: '#665731', overlay: 'rgba(254,248,228,0.94)',
+      line: '#58461A', lineSoft: '#BCA25A', mark: '#F6D257', ring: '#7A5000' },
+    dark: { route: '#E8B931', accent: '#EBC048', onAccent: '#2A1E00', accentTint: '#3A2E10', accentSoft: '#2B230E',
+      bg: '#17130A', card: '#211B10', surface: '#292113', border: '#3A2F1B', borderStrong: '#5B4B2A', ink: '#F7F1E3', ink2: '#E5DCC6', muted: '#BBAE8D', onInk: '#17130A', onStatus: '#17130A', overlay: 'rgba(33,27,16,0.94)',
+      line: '#C9B37C', lineSoft: '#6F5E37', mark: '#5C4710', ring: '#F0CB60' },
   },
   gul: {
     name: { tr: 'Gül', en: 'Rose', ar: 'وردي' },
-    light: { route: '#E11D74', accent: '#BE185D', onAccent: '#FFFFFF', accentTint: '#F8DCE6', accentSoft: '#FBEBF0',
-      bg: '#FCF6F7', surface: '#F5E5EA', border: '#ECD8DE', borderStrong: '#DFC4CD', ink: '#2B1820', ink2: '#4A3039', muted: '#6E505B', overlay: 'rgba(252,246,247,0.94)' },
-    dark: { route: '#F472B6', accent: '#F58BC3', onAccent: '#3A0820', accentTint: '#3A1527', accentSoft: '#2B111E',
-      bg: '#170F13', surface: '#23171D', border: '#312028', borderStrong: '#412C35', ink: '#F8EEF2', ink2: '#E8D6DD', muted: '#BC9FAB', onInk: '#170F13', overlay: 'rgba(35,23,29,0.94)' },
+    light: { route: '#E11D74', accent: '#AD1B58', onAccent: '#FFFFFF', accentTint: '#F6D3D6', accentSoft: '#FAE4E0',
+      bg: '#FAEEE3', card: '#FEF8F1', surface: '#F4E0D8', border: '#E8CEC6', borderStrong: '#D3ABA8', ink: '#2D1820', ink2: '#4B3039', muted: '#6E4E58', overlay: 'rgba(254,248,241,0.94)',
+      line: '#5B3340', lineSoft: '#C79E9C', mark: '#F8C6CF', ring: '#AD1B58' },
+    dark: { route: '#F472B6', accent: '#F58BB8', onAccent: '#3A0820', accentTint: '#411B2D', accentSoft: '#301521',
+      bg: '#1A1114', card: '#25191E', surface: '#2C1D24', border: '#3D2932', borderStrong: '#5C404C', ink: '#F8EEF0', ink2: '#E8D6DB', muted: '#BFA3AC', onInk: '#1A1114', onStatus: '#1A1114', overlay: 'rgba(37,25,30,0.94)',
+      line: '#CDA9B4', lineSoft: '#70505B', mark: '#6A2A44', ring: '#F7A6C8' },
   },
 };
 
@@ -113,7 +139,7 @@ export const S = { xs: 4, sm: 8, md: 12, lg: 16, xl: 20, xxl: 24 } as const;
 
 export const shadow = {
   shadowColor: '#4A3424',
-  shadowOpacity: 0.12,
+  shadowOpacity: 0.14,
   shadowRadius: 10,
   shadowOffset: { width: 0, height: 3 },
   elevation: 4,
@@ -134,6 +160,31 @@ export function applyTextScale(text: number, arabic: number) {
   for (const fn of listeners) fn();
 }
 
+// ── Başlık yazısı: kalem hattı (0.29.0) ──
+// Başlıklar, düğmeler ve liste adları elle yazılmış gibi: Türkçe ve İngilizcede Charm, Arapçada Aref Ruqaa (rik'a). Uzun
+// metin, sayı ve küçük yazı sistem yazısında kalır (yaşlı göz için okunaklı). Yazıyı services/headFont.ts yükler.
+export type HeadFont = {
+  family: string;
+  /** Hat sistem yazısından küçük görünür: aynı büyüklükte dursun diye boy bununla çarpılır */
+  k: number;
+  /** Satır yüksekliği (boyun katı): kuyruklar ve uzun harfler kesilmesin */
+  lh: number;
+};
+let head: HeadFont | null = null;
+export const headFont = () => head;
+export function applyHeadFont(f: HeadFont | null) {
+  if (head?.family === f?.family) return;
+  head = f;
+  for (const fn of listeners) fn();
+}
+/**
+ * Başlık stili; `n` sistem yazısındaki karşılığıdır (`T.h2` = 18). Hat yüklenmediyse kalın sistem yazısı. Hat tek
+ * kalınlıktadır: üstüne `fontWeight` verme, telefon yapay kalınlaştırır.
+ */
+export const hs = (n: number) => (head
+  ? { fontFamily: head.family, fontSize: fs(n * head.k), lineHeight: Math.round(fs(n * head.k) * head.lh), fontWeight: '400' as const, letterSpacing: 0 }
+  : { fontSize: fs(n), lineHeight: Math.round(fs(n) * 1.3), fontWeight: '700' as const, letterSpacing: 0 });
+
 let darkNow = false;
 export const isDark = () => darkNow;
 const listeners = new Set<() => void>();
@@ -151,9 +202,14 @@ export function applyTheme(dark: boolean, palette: PaletteId) {
   Object.assign(C, colorsFor(dark, palette));
   darkNow = dark;
   shadow.shadowColor = dark ? '#000000' : '#4A3424';
-  shadow.shadowOpacity = dark ? 0.45 : 0.12;
+  shadow.shadowOpacity = dark ? 0.45 : 0.14;
   for (const fn of listeners) fn();
 }
+
+/** "Hareketleri azalt" açık mı: bağlama erişmeyen kalem süsleri (components/ink) buradan okur; ThemeContext yazar */
+let still = false;
+export const applyMotion = (reduce: boolean) => { still = reduce; };
+export const isStill = () => still;
 
 // ── 3D sahne: gece tonları ──
 // Sahne renkleri açık temaya göre tanımlıdır; koyu temada parlaklık sıkıştırılır (beyaz → orta gri,
