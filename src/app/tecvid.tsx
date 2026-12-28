@@ -11,7 +11,6 @@ import { useQuranPrefs } from '@/services/QuranPrefs';
 import { parseTajweed } from '@/services/tajweed';
 import { useQuranFont } from '@/services/useQuranFont';
 
-type Lang = 'tr' | 'en' | 'ar';
 const L = {
   title: { tr: 'Tecvid kuralları', en: 'Tajweed rules', ar: 'أحكام التجويد' },
   sub: { tr: 'Renkli Kur’an’daki renkler', en: 'The colours in the tajweed Quran', ar: 'ألوان المصحف الملوّن' },
@@ -43,8 +42,7 @@ function Example({ text, dark, f, family }: { text: string; dark: boolean; f: Qu
 }
 
 export default function Tecvid() {
-  const { lang } = useI18n();
-  const lg = lang as Lang;
+  const { lang: lg } = useI18n();
   const dark = isDark();
   // Örnekler okuma ekranındaki hatla (yazı stiliyle) çizilir
   const { prefs } = useQuranPrefs();
@@ -83,7 +81,7 @@ export default function Tecvid() {
           <Example text={r.example} dark={dark} f={f} family={fontFamily} />
         </View>
       ))}
-      <Text style={T.small}>{pick(L.note, lg)}</Text>
+      <Text style={T.muted}>{pick(L.note, lg)}</Text>
     </Screen>
   );
 }

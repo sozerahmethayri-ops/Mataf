@@ -2,10 +2,11 @@
 // Arapça, yalnız meal). Okuma ekranlarının "Görünüm" penceresi ve Kur'an ayarları aynı listeyi gösterir. Sayfa
 // biçimleri mushaf ekranında (/mushaf), âyet âyet biçimler sûre okuma ekranında (/kuran/[sure]) açılır.
 import { router } from 'expo-router';
-import { Modal, Pressable, ScrollView, Text, View } from 'react-native';
+import { Pressable, ScrollView, Text, View } from 'react-native';
 
 import { Icon } from '@/components/Icon';
 import { QL, nextZoom } from '@/components/QuranParts';
+import { Sheet } from '@/components/Sheet';
 import { T } from '@/components/ui';
 import { C, fs } from '@/constants/theme';
 import type { QuranView } from '@/data/quranEditions';
@@ -28,8 +29,7 @@ export function openReading(v: QuranView, s: number, a: number, opts: { b?: stri
 const L = {
   title: { tr: 'Görünüm', en: 'View', ar: 'طريقة العرض' },
   size: { tr: 'Yazı boyu', en: 'Text size', ar: 'حجم الخط' },
-  more: { tr: 'Diğer okuma ayarları (hat, meal, kâri, tefsir)', en: 'More reading settings (script, translation, reciter, tafsir)', ar: 'إعدادات قراءة أخرى' },
-  close: { tr: 'Kapat', en: 'Close', ar: 'إغلاق' },
+  more: { tr: 'Diğer okuma ayarları (hat, meal, kâri, tefsir)', en: 'More reading settings (script, translation, reciter, tafsir)', ar: 'إعدادات قراءة أخرى (الخط والترجمة والقارئ والتفسير)' },
 } satisfies Record<string, ML>;
 
 /** Okuma biçimleri listesi (ayarlarda ve pencerede ortak) */
@@ -44,7 +44,7 @@ export function ModeList({ lang, value, onPick }: { lang: Lang; value: QuranView
             <Icon name={m.page ? 'book' : 'list'} size={20} color={on ? C.accent : C.muted} />
             <View style={{ flex: 1 }}>
               <Text style={{ fontSize: fs(15), fontWeight: on ? '700' : '600', color: on ? C.accent : C.ink }}>{pick(m.title, lang)}</Text>
-              <Text style={T.small} numberOfLines={2}>{pick(m.sub, lang)}</Text>
+              <Text style={T.muted}>{pick(m.sub, lang)}</Text>
             </View>
             {on ? <Icon name="check" size={18} color={C.accent} /> : null}
           </Pressable>
@@ -59,33 +59,28 @@ export function ModeSheet({ visible, lang, value, zoom, onPick, onZoom, onClose 
   visible: boolean; lang: Lang; value: QuranView; zoom: number; onPick: (v: QuranView) => void; onZoom: (z: number) => void; onClose: () => void;
 }) {
   return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
-      <Pressable onPress={onClose} style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.35)', justifyContent: 'flex-end' }}>
-        <Pressable onPress={() => undefined} style={{ maxHeight: '88%', backgroundColor: C.bg, borderTopLeftRadius: 22, borderTopRightRadius: 22 }}>
-          <ScrollView contentContainerStyle={{ padding: 18, gap: 12 }}>
-            <Text style={T.h2}>{pick(L.title, lang)}</Text>
-            <ModeList lang={lang} value={value} onPick={onPick} />
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 52, paddingHorizontal: 12, borderRadius: 14, backgroundColor: C.surface }}>
-              <Text style={{ flex: 1, fontSize: fs(15), fontWeight: '600', color: C.ink }}>{pick(L.size, lang)}</Text>
-              <Pressable onPress={() => onZoom(nextZoom(zoom, -1))} accessibilityRole="button" accessibilityLabel={pick(QL.zoomOut, lang)}
-                style={{ width: 48, height: 44, borderRadius: 12, backgroundColor: C.bg, alignItems: 'center', justifyContent: 'center' }}>
-                <Text style={{ fontSize: fs(15), fontWeight: '700', color: C.ink }}>A−</Text>
-              </Pressable>
-              <Text style={{ minWidth: 48, textAlign: 'center', fontSize: fs(14), fontWeight: '700', color: C.accent }}>{percent(zoom * 100, lang)}</Text>
-              <Pressable onPress={() => onZoom(nextZoom(zoom, 1))} accessibilityRole="button" accessibilityLabel={pick(QL.zoomIn, lang)}
-                style={{ width: 48, height: 44, borderRadius: 12, backgroundColor: C.bg, alignItems: 'center', justifyContent: 'center' }}>
-                <Text style={{ fontSize: fs(18), fontWeight: '700', color: C.ink }}>A+</Text>
-              </Pressable>
-            </View>
-            <Pressable onPress={() => { onClose(); router.push('/kuran-ayarlar'); }} accessibilityRole="button"
-              style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 48, paddingHorizontal: 12 }}>
-              <Icon name="settings" size={18} color={C.accent} />
-              <Text style={{ flex: 1, fontSize: fs(14), fontWeight: '600', color: C.accent }}>{pick(L.more, lang)}</Text>
-              <Icon name="chevron" size={16} color={C.muted} />
-            </Pressable>
-          </ScrollView>
+    <Sheet visible={visible} title={pick(L.title, lang)} onClose={onClose}>
+      <ScrollView style={{ flexGrow: 0, flexShrink: 1 }} contentContainerStyle={{ gap: 12 }}>
+        <ModeList lang={lang} value={value} onPick={onPick} />
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 52, paddingHorizontal: 12, borderRadius: 14, backgroundColor: C.surface }}>
+          <Text style={{ flex: 1, fontSize: fs(15), fontWeight: '600', color: C.ink }}>{pick(L.size, lang)}</Text>
+          <Pressable onPress={() => onZoom(nextZoom(zoom, -1))} accessibilityRole="button" accessibilityLabel={pick(QL.zoomOut, lang)}
+            style={{ width: 48, height: 44, borderRadius: 12, backgroundColor: C.bg, alignItems: 'center', justifyContent: 'center' }}>
+            <Text style={{ fontSize: fs(15), fontWeight: '700', color: C.ink }}>A−</Text>
+          </Pressable>
+          <Text style={{ minWidth: 48, textAlign: 'center', fontSize: fs(14), fontWeight: '700', color: C.accent }}>{percent(zoom * 100, lang)}</Text>
+          <Pressable onPress={() => onZoom(nextZoom(zoom, 1))} accessibilityRole="button" accessibilityLabel={pick(QL.zoomIn, lang)}
+            style={{ width: 48, height: 44, borderRadius: 12, backgroundColor: C.bg, alignItems: 'center', justifyContent: 'center' }}>
+            <Text style={{ fontSize: fs(18), fontWeight: '700', color: C.ink }}>A+</Text>
+          </Pressable>
+        </View>
+        <Pressable onPress={() => { onClose(); router.push('/kuran-ayarlar'); }} accessibilityRole="button"
+          style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 48, paddingHorizontal: 12 }}>
+          <Icon name="settings" size={18} color={C.accent} />
+          <Text style={{ flex: 1, fontSize: fs(14), fontWeight: '600', color: C.accent }}>{pick(L.more, lang)}</Text>
+          <Icon name="chevron" size={16} color={C.muted} />
         </Pressable>
-      </Pressable>
-    </Modal>
+      </ScrollView>
+    </Sheet>
   );
 }

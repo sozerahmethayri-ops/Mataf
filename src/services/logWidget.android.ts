@@ -6,6 +6,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import type { PrayerLog } from './prayerLog';
+import { saveItem } from './storage';
 import { buildLogWidgetProps, type LogWidgetContext } from './widgetProps';
 
 const CTX_KEY = 'widget:logCtx';
@@ -27,7 +28,7 @@ export function setLogWidgetContext(c: LogWidgetContext) {
   const sig = JSON.stringify(c);
   if (sig === savedSig) return;
   savedSig = sig;
-  AsyncStorage.setItem(CTX_KEY, sig).catch(() => undefined);
+  void saveItem(CTX_KEY, sig);
 }
 
 async function context() {

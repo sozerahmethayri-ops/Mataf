@@ -259,7 +259,7 @@ export default function HomePrayer() {
         {pilgrim && !nearMakkah && <Shortcut icon="map" label={pick(L.map, lg)} onPress={() => router.push(routeFor('harita', theme.tabs) as never)} />}
       </View>
       {/* Her gün dönülen yerler: cuma (yalnız cuma), bugünkü namazlar, hatim planı (varsa), zikir hedefi (zikir yapılıyorsa), günün duası */}
-      <FridayCard now={now} dhuhr={tt.dhuhr} tz={loc.tz} lg={lg} />
+      <FridayCard now={now} dhuhr={tt.dhuhr} maghrib={tt.maghrib} tz={loc.tz} lg={lg} />
       <PrayerLogCard times={tt} now={now} lg={lg} />
       <HatimCard now={now} lg={lg} />
       <ZikirCard lg={lg} />

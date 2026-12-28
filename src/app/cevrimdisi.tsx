@@ -1,142 +1,139 @@
-// Çevrimdışı paket: Kur'an + meal, dua sesleri ve Mekke/Medine haritası telefona indirilir.
-import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, Pressable, Text, View } from 'react-native';
+// Çevrimdışı paket: Kur'an + meal, dua sesleri ve Mekke/Medine haritası telefona indirilir. İndirme ekrandan bağımsız
+// sürer (services/offlineJob). Web'de paket yok; uygulamanın kendisi internetsiz açılır (public/sw.js).
+import { useState, type ReactNode } from 'react';
+import { Pressable, Text, View } from 'react-native';
 
 import { Icon, type IconName } from '@/components/Icon';
-import { Btn, Card, Header, Screen, SectionTitle, T } from '@/components/ui';
+import { Btn, Card, Header, IconBtn, Screen, T } from '@/components/ui';
 import { C, fs } from '@/constants/theme';
 import { TRANSLIT } from '@/data/quranEditions';
 import type { T3 } from '@/data/umre';
 import { pick, useI18n } from '@/i18n';
-import {
-  OFFLINE_SUPPORTED, deleteOffline, downloadDuaAudio, downloadMaps, downloadQuran, duaAyahs, getIndex, type Cancel, type OfflineIndex,
-} from '@/services/offline';
+import { dateText, num, percent } from '@/i18n/format';
+import type { Lang } from '@/i18n/strings';
+import { confirm, inform } from '@/services/dialog';
+import { OFFLINE_SUPPORTED, duaAyahs, freeSpace } from '@/services/offline';
+import { removeOffline, startOffline, stopOffline, useOfflineJob, type Part } from '@/services/offlineJob';
 import { AREAS, tilesFor } from '@/services/offlineMath';
 import { useQuranPrefs } from '@/services/QuranPrefs';
 
-type Lang = 'tr' | 'en' | 'ar';
-type Part = 'quran' | 'audio' | 'maps';
 const L = {
   title: { tr: 'Çevrimdışı paket', en: 'Offline pack', ar: 'الحزمة دون اتصال' },
-  intro: { tr: 'Mekke ve Medine’de kalabalıkta mobil internet çökebilir. Burada indirdikleriniz internetsiz çalışır. Wi-Fi’de indirmeniz önerilir.', en: 'Mobile internet can fail in the crowds of Makkah and Madinah. What you download here works without internet. Wi-Fi is recommended.', ar: 'قد ينقطع الإنترنت في الزحام. ما تنزّله هنا يعمل دون اتصال. يُنصح بشبكة Wi-Fi.' },
-  already: { tr: 'Zaten internetsiz çalışanlar: Haram/Nebevî 3D haritası, namaz vakitleri, kıble, dua metinleri, tavaf ve sa’y sayaçları, umre rehberi, zikirmatik, kaza takibi.', en: 'Already work offline: the Haram/Nabawi 3D map, prayer times, qibla, du‘a texts, tawaf and sa‘y counters, umrah guide, dhikr counter, missed prayers.', ar: 'تعمل دون اتصال أصلًا: الخريطة ثلاثية الأبعاد، المواقيت، القبلة، نصوص الأدعية، الطواف والسعي، دليل العمرة.' },
+  sub: { tr: 'Wi-Fi’dayken indirin, internetsiz kullanın', en: 'Download on Wi-Fi, use without internet', ar: 'نزّلها عبر Wi-Fi واستخدمها دون إنترنت' },
+  intro: { tr: 'Mekke ve Medine’de kalabalıkta mobil internet kesilebilir. Burada indirdikleriniz internetsiz çalışır.', en: 'Mobile internet can fail in the crowds of Makkah and Madinah. What you download here works without internet.', ar: 'قد ينقطع إنترنت الهاتف في زحام مكة والمدينة. ما تنزّله هنا يعمل دون إنترنت.' },
+  already: { tr: 'İndirmeden de internetsiz çalışanlar: namaz vakitleri, kıble, Harem’in 3D haritası, dualar, tavaf ve sa’y sayaçları, hac ve umre rehberi, zikirmatik, kaza takibi ve acil numaralar.', en: 'These work offline without any download: prayer times, qibla, the 3D map of the Haram, du‘as, tawaf and sa‘y counters, the Hajj and Umrah guides, dhikr counter, missed prayers and emergency numbers.', ar: 'يعمل دون إنترنت ودون تنزيل: المواقيت، والقبلة، وخريطة الحرم ثلاثية الأبعاد، والأدعية، وعدّادا الطواف والسعي، ودليلا الحج والعمرة، والمسبحة، وقضاء الفوائت، وأرقام الطوارئ.' },
+  all: { tr: 'Hepsini indir (≈ {n})', en: 'Download all (≈ {n})', ar: 'تنزيل الكل (≈ {n})' },
   quran: { tr: 'Kur’an-ı Kerîm', en: 'The Quran', ar: 'القرآن الكريم' },
-  quranSub: { tr: 'Arapça metin ve seçili meal/okunuş (Kur’an okuma ayarlarınıza göre).', en: 'Arabic text and your selected translation/transliteration.', ar: 'النص العربي والترجمة المختارة.' },
-  audio: { tr: 'Dua ayetlerinin kâri sesi', en: 'Recitation of du‘a verses', ar: 'تلاوة آيات الأدعية' },
-  audioSub: { tr: 'Tavaf, sa’y ve dua kütüphanesindeki ayetler (Mişârî el-Afâsî). Diğer dualar zaten cihaz sesiyle okunur.', en: 'Verses used in tawaf, sa‘y and the du‘a library (Mishary Alafasy). Other du‘as use the device voice anyway.', ar: 'آيات الطواف والسعي ومكتبة الأدعية (مشاري العفاسي).' },
-  maps: { tr: 'Harita (Mekke ve Medine)', en: 'Map (Makkah and Madinah)', ar: 'الخريطة (مكة والمدينة)' },
-  mapsSub: { tr: 'Şehir, ulaşım, otel ve cami haritaları internetsiz açılır; paket dışındaki yerler için internet gerekir.', en: 'City, transport, hotel and mosque maps open offline; other places still need internet.', ar: 'تُفتح خرائط المدينة والتنقل دون اتصال.' },
-  approx: { tr: 'yaklaşık', en: 'about', ar: 'نحو' },
+  quranSub: { tr: 'Arapça metin, tecvidli metin ve okuma ayarlarınızda seçili meal.', en: 'Arabic text, tajweed text and the translation chosen in your reading settings.', ar: 'النص العربي ونص التجويد والترجمة المختارة في إعدادات القراءة.' },
+  stale: { tr: 'Yeni seçtiğiniz meal henüz inmedi', en: 'The translation you chose is not downloaded yet', ar: 'الترجمة التي اخترتها لم تُنزَّل بعد' },
+  audio: { tr: 'Dua âyetlerinin sesi', en: 'Recitation of the du‘a verses', ar: 'تلاوة آيات الأدعية' },
+  audioSub: { tr: 'Tavaf, sa’y ve dualar bölümündeki âyetler, Mişârî el-Afâsî’nin sesiyle. Diğer duaları telefonun sesi okur, o zaten internetsizdir.', en: 'The verses used in tawaf, sa‘y and the du‘a pages, recited by Mishary Alafasy. Other du‘as are read by the phone’s own voice, which already works offline.', ar: 'الآيات الواردة في الطواف والسعي وصفحات الأدعية بصوت مشاري العفاسي. أما بقية الأدعية فيقرؤها صوت الهاتف وهو يعمل دون إنترنت.' },
+  maps: { tr: 'Mekke ve Medine haritası', en: 'Map of Makkah and Madinah', ar: 'خريطة مكة والمدينة' },
+  mapsSub: { tr: 'Şehir, ulaşım, otel ve cami haritaları internetsiz açılır. Seçtiğiniz bölgelerin dışında internet gerekir.', en: 'City, transport, hotel and mosque maps open offline. Outside the areas you choose, internet is needed.', ar: 'تُفتح خرائط المدينة والتنقل والفندق والمساجد دون إنترنت. وخارج المناطق المختارة يلزم الإنترنت.' },
+  approx: { tr: 'yaklaşık {n}', en: 'about {n}', ar: 'نحو {n}' },
+  have: { tr: 'İndirildi, {n} ({d})', en: 'Downloaded, {n} ({d})', ar: 'تم التنزيل، {n} ({d})' },
+  loading: { tr: 'İniyor…', en: 'Downloading…', ar: 'جارٍ التنزيل…' },
+  waiting: { tr: 'Sırada', en: 'Next in line', ar: 'في الانتظار' },
+  keep: { tr: 'Bu ekrandan çıkabilirsiniz; uygulama açık kaldıkça indirme sürer.', en: 'You can leave this screen; the download continues while the app stays open.', ar: 'يمكنك مغادرة هذه الشاشة، ويستمر التنزيل ما دام التطبيق مفتوحًا.' },
   download: { tr: 'İndir', en: 'Download', ar: 'تنزيل' },
   update: { tr: 'Güncelle', en: 'Update', ar: 'تحديث' },
   del: { tr: 'Sil', en: 'Delete', ar: 'حذف' },
-  cancel: { tr: 'Durdur', en: 'Stop', ar: 'إيقاف' },
-  done: { tr: 'İndirildi', en: 'Downloaded', ar: 'تم التنزيل' },
-  failed: { tr: 'İndirilemedi', en: 'Download failed', ar: 'تعذّر التنزيل' },
-  delAsk: { tr: 'Bu paket telefondan silinsin mi?', en: 'Delete this pack from the phone?', ar: 'حذف هذه الحزمة؟' },
-  tiles: { tr: 'karo', en: 'tiles', ar: 'مربع' },
-  verses: { tr: 'ayet', en: 'verses', ar: 'آية' },
-  web: { tr: 'Web sürümünde çevrimdışı paket yok; telefon uygulamasında kullanılabilir.', en: 'The offline pack is not available on the web version; use the phone app.', ar: 'غير متاح في نسخة الويب.' },
+  stop: { tr: 'Durdur', en: 'Stop', ar: 'إيقاف' },
+  failed: { tr: 'İnemedi. İnternet bağlantınızı denetleyip yeniden deneyin; inen kısım kalır.', en: 'The download failed. Check your internet connection and try again; what was downloaded is kept.', ar: 'تعذّر التنزيل. تحقق من اتصالك بالإنترنت وأعد المحاولة؛ ويبقى ما نُزّل.' },
+  noSpace: { tr: 'Telefonda yer yok', en: 'Not enough space', ar: 'لا توجد مساحة كافية' },
+  noSpaceSub: { tr: 'Bu indirme için yaklaşık {n} boş yer gerekir. Yer açıp yeniden deneyin.', en: 'This download needs about {n} of free space. Free up some space and try again.', ar: 'يحتاج هذا التنزيل إلى نحو {n} من المساحة الخالية. أفرغ بعض المساحة ثم أعد المحاولة.' },
+  delAsk: { tr: 'Bu paket telefondan silinsin mi?', en: 'Delete this pack from the phone?', ar: 'هل تُحذف هذه الحزمة من الهاتف؟' },
+  web: { tr: 'Paket indirme yalnız Android uygulamasında var. Bu sürüm bir kez açıldıktan sonra internetsiz de açılır; daha önce okuduğunuz sûreler de görünür.', en: 'Downloading packs is only in the Android app. Once opened, this version also opens without internet, including the surahs you have already read.', ar: 'تنزيل الحزم متاح في تطبيق أندرويد فقط. وبعد فتح هذه النسخة مرة واحدة تُفتح أيضًا دون إنترنت، مع السور التي قرأتها من قبل.' },
 } satisfies Record<string, T3>;
 
-const mb = (b: number) => `${(b / 1048576).toFixed(b < 10485760 ? 1 : 0).replace('.', ',')} MB`;
+const MB = 1048576;
+const size = (mb: number, lang: Lang) => `${num(mb < 10 ? Math.max(0.1, Math.round(mb * 10) / 10) : Math.round(mb), lang)} ${lang === 'ar' ? 'م.ب' : 'MB'}`;
 
 export default function OfflineScreen() {
-  const { lang } = useI18n();
-  const lg = lang as Lang;
+  const { t, lang } = useI18n();
   const { prefs } = useQuranPrefs();
-  const [idx, setIdx] = useState<OfflineIndex>(() => getIndex());
-  const [busy, setBusy] = useState<{ part: Part; done: number; total: number } | null>(null);
+  const job = useOfflineJob();
+  const idx = job.index;
   const [areas, setAreas] = useState<Record<'makkah' | 'madinah', boolean>>({ makkah: true, madinah: true });
-  const cancel = useRef<Cancel>({ cancelled: false });
-  useEffect(() => () => { cancel.current.cancelled = true; }, []);
 
   // Tecvidli baskı da indirilir (renkli Kur'an internetsiz açılsın)
   const editions = [prefs.translation, prefs.translit ? TRANSLIT[lang === 'en' ? 'en' : 'tr'] : null, 'quran-tajweed'].filter(Boolean) as string[];
-  const tileCount = AREAS.filter((a) => areas[a.id]).reduce((n, a) => n + tilesFor(a).length, 0);
+  const picked = AREAS.filter((a) => areas[a.id]);
+  const tileCount = picked.reduce((n, a) => n + tilesFor(a).length, 0);
+  const need: Record<Part, number> = { quran: 3 + 2 * editions.length, audio: Math.max(1, Math.round(duaAyahs().length * 0.2)), maps: picked.length ? Math.round(tileCount * 0.15 + 3) : 0 };
+  const stale = !!idx.quran && !editions.every((e) => idx.quran?.editions.includes(e));
+  const fresh: Record<Part, boolean> = { quran: !!idx.quran && !stale, audio: !!idx.audio, maps: !!idx.maps && picked.every((a) => idx.maps?.areas.includes(a.id)) };
+  const missing = (['quran', 'audio', 'maps'] as const).filter((p) => !fresh[p] && (p !== 'maps' || picked.length));
+  const total = missing.reduce((n, p) => n + need[p], 0);
 
-  const run = async (part: Part) => {
-    cancel.current = { cancelled: false };
-    const prog = (done: number, total: number) => setBusy({ part, done, total });
-    setBusy({ part, done: 0, total: 1 });
-    try {
-      if (part === 'quran') await downloadQuran(editions, prog, cancel.current);
-      else if (part === 'audio') await downloadDuaAudio('ar.alafasy', prog, cancel.current);
-      else await downloadMaps(AREAS.filter((a) => areas[a.id]).map((a) => a.id), prog, cancel.current);
-    } catch (e) {
-      Alert.alert(pick(L.failed, lg), String((e as Error)?.message ?? e));
-    } finally {
-      setBusy(null);
-      setIdx({ ...getIndex() });
-    }
+  const start = (parts: Part[]) => {
+    const mb = parts.reduce((n, p) => n + need[p], 0);
+    if (freeSpace() < mb * MB * 1.2) { inform(t, pick(L.noSpace, lang), pick(L.noSpaceSub, lang).replace('{n}', size(mb, lang))); return; }
+    void startOffline(parts, { editions, areas: picked.map((a) => a.id) });
   };
-  const remove = (part: Part) => Alert.alert(pick(L[part], lg), pick(L.delAsk, lg), [
-    { text: '✕', style: 'cancel' },
-    { text: pick(L.del, lg), style: 'destructive', onPress: () => { deleteOffline(part).then(() => setIdx({ ...getIndex() })); } },
-  ]);
+  const remove = (part: Part) => confirm(t, pick(L[part], lang), { message: pick(L.delAsk, lang), yes: pick(L.del, lang), danger: true, onYes: () => { void removeOffline(part); } });
 
-  const block = (part: Part, icon: IconName, title: T3, sub: T3, size: string, info?: { at: number; bytes: number }, extra?: React.ReactNode) => {
-    const mine = busy?.part === part;
+  const block = (part: Part, icon: IconName, sub: T3, extra?: ReactNode) => {
+    const info = idx[part];
+    const mine = job.part === part;
+    const line = mine ? `${pick(L.loading, lang)} ${percent(job.pct, lang)}`
+      : job.left.includes(part) ? pick(L.waiting, lang)
+      : part === 'quran' && stale ? pick(L.stale, lang)
+      : info ? pick(L.have, lang).replace('{n}', size(info.bytes / MB, lang)).replace('{d}', dateText(info.at, lang, { day: 'numeric', month: 'long' }))
+      : need[part] ? pick(L.approx, lang).replace('{n}', size(need[part], lang)) : '';
     return (
-      <Card style={{ gap: 10, borderWidth: 1, borderColor: info ? C.open : C.border }}>
+      <Card style={{ gap: 10, borderWidth: 1, borderColor: fresh[part] ? C.open : C.border }}>
         <View style={{ flexDirection: 'row', gap: 10, alignItems: 'center' }}>
-          <Icon name={icon} size={22} color={info ? C.open : C.accent} />
+          <Icon name={fresh[part] ? 'check' : icon} size={22} color={fresh[part] ? C.open : C.accent} />
           <View style={{ flex: 1 }}>
-            <Text style={T.h3}>{pick(title, lg)}</Text>
-            <Text style={T.small}>{info ? `${pick(L.done, lg)} · ${mb(info.bytes)} · ${new Date(info.at).toLocaleDateString(lang)}` : `${pick(L.approx, lg)} ${size}`}</Text>
+            <Text style={T.h3} accessibilityRole="header">{pick(L[part], lang)}</Text>
+            {!!line && <Text style={[T.muted, part === 'quran' && stale && !mine ? { color: C.limited } : null]}>{line}</Text>}
           </View>
+          {info && !mine && <IconBtn name="trash" label={`${pick(L.del, lang)}: ${pick(L[part], lang)}`} tint="transparent" color={C.muted} onPress={() => remove(part)} />}
         </View>
-        <Text style={T.body}>{pick(sub, lg)}</Text>
+        <Text style={T.body}>{pick(sub, lang)}</Text>
         {extra}
         {mine ? (
-          <View style={{ gap: 6 }}>
+          <>
             <View style={{ height: 8, borderRadius: 4, backgroundColor: C.border, overflow: 'hidden' }}>
-              <View style={{ width: `${busy!.total ? Math.round((busy!.done / busy!.total) * 100) : 0}%`, height: 8, backgroundColor: C.accent }} />
+              <View style={{ width: `${job.pct}%`, height: 8, backgroundColor: C.accent }} />
             </View>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-              <ActivityIndicator color={C.accent} />
-              <Text style={[T.small, { flex: 1 }]}>{busy!.done}/{busy!.total}</Text>
-              <Pressable onPress={() => { cancel.current.cancelled = true; }} hitSlop={8}><Text style={{ fontSize: fs(14), fontWeight: '700', color: C.closed }}>{pick(L.cancel, lg)}</Text></Pressable>
-            </View>
-          </View>
+            <Text style={T.muted}>{pick(L.keep, lang)}</Text>
+            <Btn title={pick(L.stop, lang)} kind="secondary" icon="stop" onPress={stopOffline} />
+          </>
         ) : (
-          <View style={{ flexDirection: 'row', gap: 10 }}>
-            <Btn title={pick(info ? L.update : L.download, lg)} icon="data" style={{ flex: 1 }} disabled={!!busy} onPress={() => run(part)} />
-            {info && <Btn title={pick(L.del, lg)} kind="secondary" icon="trash" disabled={!!busy} onPress={() => remove(part)} />}
-          </View>
+          <Btn title={pick(fresh[part] ? L.update : L.download, lang)} kind="secondary" icon={fresh[part] ? 'refresh' : 'data'} disabled={!!job.part || (part === 'maps' && !picked.length)} onPress={() => start([part])} />
         )}
+        {job.failed === part && <Text accessibilityRole="alert" style={{ fontSize: fs(14), color: C.closed }}>{pick(L.failed, lang)}</Text>}
       </Card>
     );
   };
 
   return (
     <Screen>
-      <Header back title={pick(L.title, lg)} />
-      <Text style={T.body}>{pick(L.intro, lg)}</Text>
-      <Text style={T.small}>{pick(L.already, lg)}</Text>
-      {!OFFLINE_SUPPORTED ? (
-        <Card tint={C.surface}><Text style={T.body}>{pick(L.web, lg)}</Text></Card>
-      ) : (
+      <Header back title={pick(L.title, lang)} subtitle={OFFLINE_SUPPORTED ? pick(L.sub, lang) : undefined} />
+      {OFFLINE_SUPPORTED ? (
         <>
-          <SectionTitle>{pick(L.quran, lg)}</SectionTitle>
-          {block('quran', 'book', L.quran, L.quranSub, `${3 + 2 * editions.length} MB`, idx.quran)}
-          <SectionTitle>{pick(L.audio, lg)}</SectionTitle>
-          {block('audio', 'speaker', L.audio, L.audioSub, `${duaAyahs().length} ${pick(L.verses, lg)} · ${Math.max(1, Math.round(duaAyahs().length * 0.2))} MB`, idx.audio)}
-          <SectionTitle>{pick(L.maps, lg)}</SectionTitle>
-          {block('maps', 'map', L.maps, L.mapsSub, `${tileCount} ${pick(L.tiles, lg)} · ${Math.round(tileCount * 0.15 + 3)} MB`, idx.maps,
-            <View style={{ gap: 6 }}>
+          <Text style={T.body}>{pick(L.intro, lang)}</Text>
+          {missing.length > 1 && <Btn title={pick(L.all, lang).replace('{n}', size(total, lang))} icon="data" disabled={!!job.part} onPress={() => start([...missing])} />}
+          {block('quran', 'book', L.quranSub)}
+          {block('audio', 'speaker', L.audioSub)}
+          {block('maps', 'map', L.mapsSub, (
+            <View>
               {AREAS.map((a) => (
-                <Pressable key={a.id} onPress={() => setAreas((s) => ({ ...s, [a.id]: !s[a.id] }))} accessibilityRole="checkbox" accessibilityState={{ checked: areas[a.id] }}
-                  style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 4 }}>
-                  <View style={{ width: 22, height: 22, borderRadius: 6, borderWidth: 2, borderColor: areas[a.id] ? C.accent : C.borderStrong, backgroundColor: areas[a.id] ? C.accent : 'transparent', alignItems: 'center', justifyContent: 'center' }}>
+                <Pressable key={a.id} disabled={!!job.part} onPress={() => setAreas((s) => ({ ...s, [a.id]: !s[a.id] }))} accessibilityRole="checkbox" accessibilityState={{ checked: areas[a.id], disabled: !!job.part }}
+                  style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 44, paddingVertical: 4 }}>
+                  <View style={{ width: 24, height: 24, borderRadius: 6, borderWidth: 2, borderColor: areas[a.id] ? C.accent : C.borderStrong, backgroundColor: areas[a.id] ? C.accent : 'transparent', alignItems: 'center', justifyContent: 'center' }}>
                     {areas[a.id] && <Icon name="check" size={14} color={C.onAccent} width={3} />}
                   </View>
-                  <Text style={[T.body, { flex: 1 }]}>{pick(a.name, lg)}{idx.maps?.areas.includes(a.id) ? ' ✓' : ''}</Text>
+                  <Text style={[T.body, { flex: 1 }]}>{pick(a.name, lang)}</Text>
                 </Pressable>
               ))}
-            </View>)}
+            </View>
+          ))}
         </>
-      )}
+      ) : <Card tint={C.surface}><Text style={T.body}>{pick(L.web, lang)}</Text></Card>}
+      <Text style={T.muted}>{pick(L.already, lang)}</Text>
     </Screen>
   );
 }

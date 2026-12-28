@@ -9,7 +9,7 @@ import { Icon, type IconName } from '@/components/Icon';
 import { ListRow, Segmented, SelectRow } from '@/components/ui';
 import { C, fs } from '@/constants/theme';
 import { pick, useI18n } from '@/i18n';
-import type { Lang } from '@/i18n/strings';
+import { percent } from '@/i18n/format';
 import { askExactAlarm, exactAlarmGranted } from '@/services/adhanNotify';
 import { useTheme } from '@/services/ThemeContext';
 import { DEFAULT_WIDGET_CLEAR, WIDGET_CLEAR, WIDGET_STYLES, type WidgetStyle } from '@/services/widgetProps';
@@ -39,8 +39,7 @@ const SIZES: { name: WidgetName; icon: IconName; title: T3; sub: T3 }[] = [
 ];
 
 export function WidgetPinRow() {
-  const { lang } = useI18n();
-  const lg = lang as Lang;
+  const { lang: lg } = useI18n();
   const { prefs, setTheme } = useTheme();
   const [supported] = useState(widgetPinSupported);
   const [count, setCount] = useState(widgetCount);
@@ -64,20 +63,20 @@ export function WidgetPinRow() {
       <ListRow title={pick(L.title, lg)} subtitle={sub} onPress={() => setOpen((v) => !v)} left={<Icon name="plus" color={C.accent} />} />
       {count > 0 && !exact && (
         <Pressable accessibilityRole="button" onPress={() => askExactAlarm().then((ok) => { setExact(ok); if (ok) refreshWidgetTicks(); })}
-          style={{ paddingLeft: 12, paddingBottom: 8 }}>
-          <Text style={{ fontSize: fs(12.5), color: C.limited }}>{pick(L.exact, lg)}</Text>
+          style={{ paddingStart: 12, paddingBottom: 8, minHeight: 44, justifyContent: 'center' }}>
+          <Text style={{ fontSize: fs(13.5), color: C.limited }}>{pick(L.exact, lg)}</Text>
         </Pressable>
       )}
       {open && (
-        <View style={{ gap: 6, paddingLeft: 12, paddingBottom: 6 }}>
+        <View style={{ gap: 6, paddingStart: 12, paddingBottom: 6 }}>
           {SIZES.map((w) => (
             <Pressable key={w.name} accessibilityRole="button" accessibilityLabel={pick(w.title, lg)}
               onPress={() => { pinPrayerWidget(w.name); setAsked(true); setTimeout(refresh, 4000); }}
-              style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10, paddingHorizontal: 12, borderRadius: 14, backgroundColor: pressed ? C.accentTint : C.surface })}>
+              style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 52, paddingVertical: 10, paddingHorizontal: 12, borderRadius: 14, backgroundColor: pressed ? C.accentTint : C.surface })}>
               <Icon name={w.icon} size={18} color={C.accent} />
               <View style={{ flex: 1, gap: 1 }}>
                 <Text style={{ fontSize: fs(14.5), fontWeight: '700', color: C.ink }}>{pick(w.title, lg)}</Text>
-                <Text style={{ fontSize: fs(12.5), color: C.muted }}>{pick(w.sub, lg)}</Text>
+                <Text style={{ fontSize: fs(13), color: C.muted }}>{pick(w.sub, lg)}</Text>
               </View>
               <Icon name="plus" size={16} color={C.muted} />
             </Pressable>
@@ -90,7 +89,7 @@ export function WidgetPinRow() {
       <View style={{ gap: 8, paddingVertical: 10 }}>
         <Text style={{ fontSize: fs(15), fontWeight: '600', color: C.ink }}>{pick(L.clear, lg)}</Text>
         <Segmented value={String(prefs.widgetClear ?? DEFAULT_WIDGET_CLEAR)} onChange={(v) => setTheme({ widgetClear: Number(v) })}
-          options={WIDGET_CLEAR.map((n) => ({ value: String(n), label: n === 0 ? pick(L.none, lg) : `%${n}` }))} />
+          options={WIDGET_CLEAR.map((n) => ({ value: String(n), label: n === 0 ? pick(L.none, lg) : percent(n, lg) }))} />
       </View>
     </View>
   );

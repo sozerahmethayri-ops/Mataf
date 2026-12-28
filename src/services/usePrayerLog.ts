@@ -5,12 +5,15 @@ import { useCallback, useEffect, useState } from 'react';
 
 import { pushLogWidget } from './logWidget';
 import { LOG_KEY, isDone, prune, sanitize, toggle, type LogPrayer, type PrayerLog } from './prayerLog';
+import { saveItem } from './storage';
 
 /** '1' ise ana sayfadaki kart gizli */
 export const LOG_HIDDEN_KEY = 'prayer:logHidden';
 
 type State = { log: PrayerLog; hidden: boolean };
 let state: State = { log: {}, hidden: false };
+/** Kayıt en az bir kez okundu mu. Okunmadan yazılırsa eldeki boş kopya bütün geçmişin üstüne geçerdi (0.28.0). */
+let loaded = false;
 const listeners = new Set<(s: State) => void>();
 const emit = (s: State) => {
   state = s;
@@ -28,6 +31,7 @@ async function reload(): Promise<boolean> {
     } catch {
       /* bozuk kayıt: boş başla */
     }
+    loaded = true;
     emit({ log, hidden: pairs[1]?.[1] === '1' });
     return true;
   } catch {
@@ -45,7 +49,7 @@ export async function markPrayed(day: string, p: LogPrayer): Promise<boolean> {
   if (isDone(state.log, day, p)) return false;
   const log = prune(toggle(state.log, day, p), new Date());
   emit({ ...state, log });
-  await AsyncStorage.setItem(LOG_KEY, JSON.stringify(log)).catch(() => {});
+  await saveItem(LOG_KEY, JSON.stringify(log));
   await pushLogWidget(log);
   return true;
 }
@@ -59,16 +63,17 @@ export function usePrayerLog() {
       listeners.delete(setS);
     };
   }, []);
-  const flip = useCallback((day: string, p: LogPrayer) => {
+  const flip = useCallback(async (day: string, p: LogPrayer) => {
+    if (!loaded && !(await reload())) return;
     const log = prune(toggle(state.log, day, p), new Date());
     emit({ ...state, log });
-    AsyncStorage.setItem(LOG_KEY, JSON.stringify(log)).catch(() => {});
+    void saveItem(LOG_KEY, JSON.stringify(log));
     // Ana ekran küçük uygulaması da hemen güncellensin (Android)
     pushLogWidget(log);
   }, []);
   const setHidden = useCallback((hidden: boolean) => {
     emit({ ...state, hidden });
-    AsyncStorage.setItem(LOG_HIDDEN_KEY, hidden ? '1' : '0').catch(() => {});
+    void saveItem(LOG_HIDDEN_KEY, hidden ? '1' : '0');
   }, []);
   return { log: s.log, hidden: s.hidden, flip, setHidden };
 }

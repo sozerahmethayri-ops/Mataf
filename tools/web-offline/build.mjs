@@ -1,0 +1,44 @@
+// Web sürümünü yayına hazırlar: uygulama gibi açılma (PWA) etiketleri, internetsiz açılma (sw.js) ve sayfa yenilemede
+// yönlendirme (404.html). `npx expo export -p web` çıktısında çalışır.
+// Kullanım: node tools/web-offline/build.mjs <dist klasörü> [alt klasör, ör. /Mataf]
+import { createHash } from 'node:crypto';
+import { copyFileSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { join, relative, sep } from 'node:path';
+
+const [dist, base = ''] = process.argv.slice(2);
+if (!dist) {
+  console.error('kullanım: node tools/web-offline/build.mjs <dist klasörü> [alt klasör]');
+  process.exit(1);
+}
+const root = `${base.replace(/\/$/, '')}/`;
+const walk = (dir) => readdirSync(dir, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(join(dir, e.name)) : [join(dir, e.name)]));
+
+copyFileSync('assets/images/icon.png', join(dist, 'icon.png'));
+const page = join(dist, 'index.html');
+const html = readFileSync(page, 'utf8');
+if (!html.includes('</head>') || html.includes('rel="manifest"')) throw new Error('index.html beklenen biçimde değil');
+writeFileSync(page, html.replace('</head>', [
+  `<link rel="manifest" href="${root}manifest.json">`,
+  '<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="MATAF">',
+  `<link rel="apple-touch-icon" href="${root}icon.png">`,
+  `<script>if('serviceWorker' in navigator)addEventListener('load',function(){navigator.serviceWorker.register('${root}sw.js').catch(function(){})})</script></head>`,
+].join('')));
+copyFileSync(page, join(dist, '404.html'));
+writeFileSync(join(dist, '.nojekyll'), '');
+
+// Baştan inenler: sayfa, bütün kodlar, varsayılan Kur'an hattı, harita kütüphanesi. Diğer yazı tipleri, fotoğraflar ve
+// sesler ilk kullanımda saklanır (ilk açılışta gereksiz veri harcanmasın).
+const first = (f) => f === 'index.html' || f === 'manifest.json' || f === 'favicon.ico' || f.startsWith('_expo/') || /\/(MatafMadina|maplibre-gl)[^/]*$/.test(f);
+const files = walk(dist).map((f) => relative(dist, f).split(sep).join('/')).filter(first).sort();
+if (!files.some((f) => f.includes('MatafMadina')) || !files.some((f) => f.includes('maplibre-gl')) || files.filter((f) => f.endsWith('.js')).length < 2) throw new Error('beklenen dosyalar dist içinde yok');
+const hash = createHash('sha256');
+for (const f of files) hash.update(f).update(readFileSync(join(dist, f)));
+const version = hash.digest('hex').slice(0, 12);
+
+const swPath = join(dist, 'sw.js');
+const sw = readFileSync(swPath, 'utf8');
+const out = sw.replace("const VERSION = 'dev';", `const VERSION = '${version}';`).replace('const FILES = [];', `const FILES = ${JSON.stringify(files.map((f) => root + f))};`);
+if (out === sw || out.includes("'dev'") || out.includes('FILES = [];')) throw new Error('sw.js doldurulamadı');
+writeFileSync(swPath, out);
+const bytes = files.reduce((n, f) => n + readFileSync(join(dist, f)).length, 0);
+console.log(`internetsiz açılma: ${files.length} dosya, ${(bytes / 1048576).toFixed(1)} MB (sıkıştırılmamış), sürüm ${version}`);

@@ -9,20 +9,20 @@ export const CAP_LANGS: CapLang[] = ['ar', 'tr', 'en'];
 export const LOCALE: Record<CapLang, string> = { ar: 'ar-SA', tr: 'tr-TR', en: 'en-US' };
 export const MAX_LINES = 300;
 
-export type CapLine = { id: number; text: string; /** çeviri; yoksa henüz gelmedi ya da gerekmiyor */ tr?: string; at: number };
+export type CapLine = { id: number; text: string; /** satırın kendi dili (dinlerken dil değişebilir) */ lang: CapLang; /** çeviri; yoksa henüz gelmedi ya da gerekmiyor */ tr?: string; at: number };
 export type Caption = { lines: CapLine[]; interim: string; next: number };
 export const EMPTY_CAPTION: Caption = { lines: [], interim: '', next: 1 };
 
 const clean = (s: string) => s.replace(/\s+/g, ' ').trim();
 
 /** Tanıma sonucu geldi: ara sonuç alttaki satıra, kesin sonuç listeye */
-export function onResult(c: Caption, text: string, isFinal: boolean, at: number): Caption {
+export function onResult(c: Caption, text: string, isFinal: boolean, at: number, lang: CapLang = 'ar'): Caption {
   const t = clean(text);
   if (!isFinal) return t === c.interim ? c : { ...c, interim: t };
   if (!t) return c.interim ? { ...c, interim: '' } : c;
   const last = c.lines[c.lines.length - 1];
   if (last && last.text === t) return { ...c, interim: '' };
-  const lines = [...c.lines, { id: c.next, text: t, at }];
+  const lines = [...c.lines, { id: c.next, text: t, lang, at }];
   return { lines: lines.length > MAX_LINES ? lines.slice(lines.length - MAX_LINES) : lines, interim: '', next: c.next + 1 };
 }
 

@@ -15,12 +15,14 @@ export const CHECKLIST: CheckGroup[] = [
       { id: 'kafile', text: t('Kafile kartı ve bileklik (otel ve rehber bilgisi)', 'Group card and wristband (hotel and guide details)', 'بطاقة المجموعة والسوار (بيانات الفندق والمرشد)') },
       { id: 'bilet', text: t('Uçak bileti ve otel bilgileri', 'Flight ticket and hotel details', 'تذكرة الطيران وبيانات الفندق') },
       { id: 'kopya', text: t('Belgelerin fotokopisi, ayrı bir çantada', 'Copies of documents, in a separate bag', 'نسخ من الوثائق في حقيبة منفصلة') },
+      { id: 'yakin', text: t('Aranacak yakınınızın adı ve telefonu, kâğıtta yazılı', 'Name and phone of a relative to call, written on paper', 'اسم قريب ورقم هاتفه مكتوبان على ورقة') },
     ],
   },
   {
     id: 'saglik', title: t('Sağlık', 'Health', 'الصحة'),
     items: [
       { id: 'ilac', text: t('Düzenli ilaçlar (birkaç gün fazlasıyla) ve raporu', 'Regular medicines (a few days extra) and the prescription', 'الأدوية المعتادة (مع أيام إضافية) والوصفة') },
+      { id: 'gozluk', text: t('Yedek gözlük, işitme cihazı pili', 'Spare glasses, hearing-aid batteries', 'نظارة احتياطية وبطاريات السماعة الطبية') },
       { id: 'olcum', text: t('Tansiyon ya da şeker ölçüm aleti', 'Blood pressure or sugar meter', 'جهاز قياس الضغط أو السكر') },
       { id: 'kokusuz', text: t('Kokusuz sabun, krem ve ıslak mendil', 'Unscented soap, cream and wet wipes', 'صابون وكريم ومناديل مبللة بلا رائحة') },
       { id: 'maske', text: t('Maske', 'Face masks', 'كمامات') },
@@ -41,6 +43,7 @@ export const CHECKLIST: CheckGroup[] = [
     id: 'telefon', title: t('Telefon ve para', 'Phone and money', 'الهاتف والمال'),
     items: [
       { id: 'sarj', text: t('Şarj aleti ve taşınabilir şarj', 'Charger and power bank', 'الشاحن وبطارية متنقلة') },
+      { id: 'hat', text: t('İnternet: yurt dışı paketi ya da Suudi hattı', 'Internet: a roaming plan or a Saudi SIM', 'الإنترنت: باقة تجوال أو شريحة سعودية') },
       { id: 'priz', text: t('Priz dönüştürücü (çoğunlukla İngiliz tipi)', 'Plug adapter (mostly the British type)', 'محول قابس (غالبًا النوع البريطاني)') },
       { id: 'riyal', text: t('Bir miktar riyal, bozuk para dahil', 'Some riyals, including small change', 'بعض الريالات مع فكة') },
       { id: 'kart', text: t('Yurt dışında kullanıma açık banka kartı', 'Bank card enabled for use abroad', 'بطاقة مصرفية مفعّلة للاستخدام في الخارج') },

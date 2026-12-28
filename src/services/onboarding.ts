@@ -2,6 +2,8 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useEffect, useState } from 'react';
 
+import { saveItem } from './storage';
+
 export const ONBOARD_KEY = 'onboard:v1';
 const USED = ['theme:prefs', 'adhan:prefs', 'quran:bookmarks', 'zikir:log', 'kaza:state', 'prayer:place', 'mataf.method'];
 
@@ -10,7 +12,7 @@ async function check(): Promise<boolean> {
     if ((await AsyncStorage.getItem(ONBOARD_KEY)) === '1') return false;
     const old = await AsyncStorage.multiGet(USED);
     if (old.some(([, v]) => v != null)) {
-      await AsyncStorage.setItem(ONBOARD_KEY, '1');
+      await saveItem(ONBOARD_KEY, '1');
       return false;
     }
     return true;
@@ -28,7 +30,7 @@ const finished = new Promise<void>((resolve) => { finish = resolve; });
 
 export function setOnboarded() {
   finish();
-  return AsyncStorage.setItem(ONBOARD_KEY, '1').catch(() => undefined);
+  return saveItem(ONBOARD_KEY, '1');
 }
 
 /**

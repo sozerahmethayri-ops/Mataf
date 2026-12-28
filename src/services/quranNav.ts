@@ -1,6 +1,7 @@
 // Kur'an'da gezinme: arama kutusundaki yazıdan hedef (âyet, sayfa, cüz) çıkarma ve cüz başlarının sayfaları.
 // React'sız; scripts/check-logic.ts'te test edilir.
 import { PAGE_COUNT, pageOf } from '@/data/quranPages';
+import { latinDigits } from '@/i18n/format';
 import { JUZ_STARTS } from './hatim';
 import { surahLength } from './quranIndex';
 
@@ -11,10 +12,9 @@ export type QuranTarget = { kind: 'ayah'; s: number; a: number } | { kind: 'page
  * hemzeli elif, te-i merbûta ve elif-i maksûre yazılış farkı sayılmaz, Arap rakamları 0–9 olur ("البقره ٢٥٥").
  */
 export function fold(s: string) {
-  return s.toLocaleLowerCase('tr').normalize('NFD').replace(/[\u0300-\u036f\u064b-\u065f\u0670\u0640]/g, '')
+  return latinDigits(s.toLocaleLowerCase('tr').normalize('NFD').replace(/[\u0300-\u036f\u064b-\u065f\u0670\u0640]/g, '')
     .replace(/[’‘'`ʿʾ\-.]/g, '').replace(/ı/g, 'i')
-    .replace(/[أإآٱ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي')
-    .replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x660)).trim();
+    .replace(/[أإآٱ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي')).trim();
 }
 /** Sûre adının başındaki tanım eki ve "sûre" sözü aramada atlanır: "el-Bakara", "Al-Kahf", "سورة البقرة" */
 const bare = (s: string) => fold(s).replace(/^(?:sure|surah|سوره)\s+/, '').replace(/^(?:(?:el|al|an|ar|as|at|az|ad|ash)\s*|ال)/, '');
@@ -23,14 +23,14 @@ const bare = (s: string) => fold(s).replace(/^(?:sure|surah|سوره)\s+/, '').r
 export const juzStartPage = (j: number) => pageOf(JUZ_STARTS[j - 1][0], JUZ_STARTS[j - 1][1]);
 
 const PAGE_RE = /^(?:s|sf|sayfa|p|page|ص|صفحة)\s*\.?\s*(\d{1,3})$/i;
-const JUZ_RE = /^(?:c|cuz|cüz|juz|j|جزء|الجزء)\s*\.?\s*(\d{1,2})$/i;
+const JUZ_RE = /^(?:c|cuz|cüz|juz|j|ج|جزء|الجزء)\s*\.?\s*(\d{1,2})$/i;
 
 /**
  * "2:255", "2 255", "bakara 255", "kehf" (1. âyet), "s 300" / "sayfa 300", "c 15" / "cüz 15".
  * `names`: dile göre sûre adları (1–114 sırasıyla; birden çok dil verilebilir). Bulunamazsa null.
  */
 export function parseQuranQuery(q: string, names: string[][]): QuranTarget | null {
-  const t = q.trim().replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x660));
+  const t = latinDigits(q.trim());
   if (!t) return null;
   const pg = t.match(PAGE_RE);
   if (pg) {

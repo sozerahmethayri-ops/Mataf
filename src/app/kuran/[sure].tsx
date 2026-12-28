@@ -4,7 +4,7 @@ import { setAudioModeAsync, useAudioPlayer } from 'expo-audio';
 import { useKeepAwake } from 'expo-keep-awake';
 import { router, useLocalSearchParams } from 'expo-router';
 import { memo, useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, FlatList, Platform, Pressable, Share, Text, View } from 'react-native';
+import { ActivityIndicator, FlatList, Platform, Pressable, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Icon, type IconName } from '@/components/Icon';
@@ -25,6 +25,7 @@ import { useQuranPrefs, type Bookmark } from '@/services/QuranPrefs';
 import { JUZ_STARTS, juzOf } from '@/services/hatim';
 import { localAyahAudio } from '@/services/offline';
 import { ayahAudioUrl, globalAyah, surahLength } from '@/services/quranIndex';
+import { shareText } from '@/services/share';
 import { getTafsir } from '@/services/tafsir';
 import { useAsync } from '@/services/useAsync';
 import { useQuranFont } from '@/services/useQuranFont';
@@ -197,7 +198,7 @@ function Reader({ n, startAyah, b }: { n: number; startAyah: number; b?: string 
     setNow({ ...now });
   };
 
-  const reciterName = RECITERS.find((r) => r.id === prefs.reciter)?.name ?? prefs.reciter;
+  const reciter = RECITERS.find((r) => r.id === prefs.reciter);
   const mealName = MEAL_AUDIO.find((m) => m.id === prefs.mealAudio)?.name;
 
   return (
@@ -267,7 +268,7 @@ function Reader({ n, startAyah, b }: { n: number; startAyah: number; b?: string 
             {audioErr ? <Text style={{ color: C.onInk, fontSize: fs(13) }}>{pick(L.audioErr, lang)}</Text> : (
               <>
                 <Text style={{ color: C.onInk, fontSize: fs(14), fontWeight: '700' }} numberOfLines={1}>{surahName(n, lang)} {now ? d(now.idx + 1) : ''}</Text>
-                <Text style={{ color: C.onInk, opacity: 0.75, fontSize: fs(12) }} numberOfLines={1}>{now?.phase === 'meal' ? `${pick(L.meal, lang)} · ${mealName ?? ''}` : reciterName}</Text>
+                <Text style={{ color: C.onInk, opacity: 0.75, fontSize: fs(12) }} numberOfLines={1}>{now?.phase === 'meal' ? `${pick(L.meal, lang)} · ${mealName ?? ''}` : reciter ? pick(reciter.name, lang) : ''}</Text>
               </>
             )}
           </View>
@@ -278,12 +279,12 @@ function Reader({ n, startAyah, b }: { n: number; startAyah: number; b?: string 
                 onPress={() => { const x = RATES[(RATES.indexOf(rate) + 1) % RATES.length]; setRate(x); try { player.setPlaybackRate(x, 'high'); } catch { /* yok say */ } }} />
               <Pressable onPress={() => { if (now && queue.current) queue.current.count = 0; if (now) playAt(now.idx + 1, queue.current?.mode === 'meal' ? 'meal' : 'ar'); }}
                 accessibilityRole="button" accessibilityLabel={pick(L.next, lang)} style={{ width: 36, height: 44, alignItems: 'center', justifyContent: 'center' }}>
-                <Icon name="next" size={18} color="#FFFFFF" fill="#FFFFFF" />
+                <Icon name="next" size={18} color={C.onInk} fill={C.onInk} />
               </Pressable>
             </>
           )}
           <Pressable onPress={() => { stop(); setAudioErr(false); }} accessibilityRole="button" accessibilityLabel={pick(L.stop, lang)} style={{ width: 36, height: 44, alignItems: 'center', justifyContent: 'center' }}>
-            <Icon name="close" size={18} color="#FFFFFF" />
+            <Icon name="close" size={18} color={C.onInk} />
           </Pressable>
         </View>
       )}
@@ -310,8 +311,8 @@ function Reader({ n, startAyah, b }: { n: number; startAyah: number; b?: string 
 function BarChip({ label, text, on, onPress }: { label: string; text: string; on: boolean; onPress: () => void }) {
   return (
     <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={`${label}: ${text}`} style={{ minWidth: 40, height: 44, alignItems: 'center', justifyContent: 'center' }}>
-      <View style={{ minWidth: 40, height: 32, paddingHorizontal: 7, borderRadius: 16, borderWidth: 1, borderColor: on ? C.route : 'rgba(255,255,255,0.35)', alignItems: 'center', justifyContent: 'center' }}>
-        <Text style={{ color: '#FFFFFF', fontSize: fs(12), fontWeight: '700' }}>{text}</Text>
+      <View style={{ minWidth: 40, height: 32, paddingHorizontal: 7, borderRadius: 16, borderWidth: 1, borderColor: on ? C.route : C.muted, alignItems: 'center', justifyContent: 'center' }}>
+        <Text style={{ color: C.onInk, fontSize: fs(12), fontWeight: '700' }}>{text}</Text>
       </View>
     </Pressable>
   );
@@ -337,6 +338,7 @@ type RowProps = { a: FullAyah; first: boolean; n: number; view: QuranView; tafsi
  * yazı büyütünce yalnız yüklü satırlar yeniden çizilir (önceden her değişiklikte bütün liste yeniden kuruluyordu).
  */
 const AyahRow = memo(function AyahRow({ a, first, n, view, tafsirId, lang, active, arFont, arSize, arLine, z, act }: RowProps) {
+  const { t } = useI18n();
   const newPage = first || pageOf(n, a.n) !== pageOf(n, a.n - 1);
   const no = lang === 'ar' ? AR_DIGITS(a.n) : String(a.n);
   const sj = isSajdah(n, a.n);
@@ -362,7 +364,7 @@ const AyahRow = memo(function AyahRow({ a, first, n, view, tafsirId, lang, activ
           <Chipish icon="play" label={pick(L.play, lang)} onPress={() => act.play(a.n - 1)} />
           <Chipish icon="tafsir" label={pick(L.tafsir, lang)} onPress={() => router.push({ pathname: '/tefsir', params: { s: String(n), a: String(a.n) } })} />
           <Chipish icon="bookmark" label={pick(L.mark, lang)} onPress={() => act.mark(a.n)} />
-          <Chipish icon="share" hint={pick(L.share, lang)} onPress={() => Share.share({ message: `${a.ar}\n${a.meal ?? ''}\n— ${surahName(n, lang)} ${a.n}` })} />
+          <Chipish icon="share" hint={pick(L.share, lang)} onPress={() => shareText(t, [a.ar, a.meal, `${surahName(n, lang)}, ${a.n}`].filter(Boolean).join('\n'))} />
         </View>
       </View>
     </>

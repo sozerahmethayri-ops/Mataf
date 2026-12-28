@@ -10,6 +10,7 @@ import { Platform, Share } from 'react-native';
 import { applyDirection } from '@/i18n';
 import type { Lang } from '@/i18n/strings';
 import { SKIP, forThisPhone, parseBackup, type Backup } from './backupFormat';
+import { saveItem } from './storage';
 
 export async function buildBackup(version: string): Promise<Backup> {
   const keys = (await AsyncStorage.getAllKeys()).filter((k) => !SKIP(k));
@@ -42,15 +43,19 @@ export async function exportBackup(version: string) {
   return Object.keys(b.data).length;
 }
 
-/** Dosya seçtirip geri yükler; seçilmezse null. Var olan aynı adlı kayıtların üzerine yazar. */
-export async function importBackup(): Promise<{ count: number; at: string } | null> {
+/** Dosya seçtirip geri yükler; seçilmezse null. Var olan aynı adlı kayıtların üzerine yazar. `lost`: yer kalmadığı için yazılamayan kayıt. */
+export async function importBackup(): Promise<{ count: number; lost: number; at: string } | null> {
   const r = await DocumentPicker.getDocumentAsync({ type: ['application/json', 'text/plain', '*/*'], copyToCacheDirectory: true, multiple: false });
   if (r.canceled || !r.assets?.[0]) return null;
   const uri = r.assets[0].uri;
   const text = Platform.OS === 'web' ? await (await fetch(uri)).text() : await new File(uri).text();
   const b = parseBackup(text);
-  const pairs = Object.entries(b.data).filter(([k]) => !SKIP(k)).map(([k, v]): [string, string] => [k, forThisPhone(k, v)]);
-  await AsyncStorage.multiSet(pairs);
+  let count = 0;
+  let lost = 0;
+  for (const [k, v] of Object.entries(b.data)) {
+    if (SKIP(k)) continue;
+    if (await saveItem(k, forThisPhone(k, v))) count++; else lost++;
+  }
   if (b.data['mataf.lang']) applyDirection(b.data['mataf.lang'] as Lang);
-  return { count: pairs.length, at: b.at };
+  return { count, lost, at: b.at };
 }

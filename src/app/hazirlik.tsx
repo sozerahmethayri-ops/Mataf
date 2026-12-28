@@ -1,16 +1,15 @@
 // Hac ve umre hazırlık listesi: yolculuktan önce işaretlenir; işaretler yalnız bu telefonda (trip:checklist).
 import { router } from 'expo-router';
-import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
 import { CheckDot } from '@/components/PrayerLogCard';
-import { Btn, Header, Screen, SectionTitle, T } from '@/components/ui';
+import { Header, Screen, SectionTitle, T, TextBtn } from '@/components/ui';
 import { C, fs } from '@/constants/theme';
 import { CHECKLIST, CHECK_TOTAL } from '@/data/checklist';
 import { pick, useI18n } from '@/i18n';
+import { confirm } from '@/services/dialog';
 import { sharedPersisted } from '@/services/sharedPersisted';
 
-type Lang = 'tr' | 'en' | 'ar';
 const useChecks = sharedPersisted<Record<string, boolean>>('trip:checklist', {}, (raw) => {
   const out: Record<string, boolean> = {};
   if (raw && typeof raw === 'object') for (const [k, v] of Object.entries(raw as Record<string, unknown>)) if (v === true) out[k] = true;
@@ -18,22 +17,19 @@ const useChecks = sharedPersisted<Record<string, boolean>>('trip:checklist', {},
 });
 
 const L = {
-  title: { tr: 'Hazırlık listesi', en: 'Packing list', ar: 'قائمة التجهيز' },
+  title: { tr: 'Hazırlık listesi', en: 'Preparation list', ar: 'قائمة التجهيز' },
   sub: { tr: 'Hac ve umre yolculuğundan önce', en: 'Before your Hajj or Umrah trip', ar: 'قبل رحلة الحج أو العمرة' },
   ready: { tr: '{n} / {t} hazır', en: '{n} of {t} ready', ar: '{n} من {t} جاهز' },
   open: { tr: 'Aç', en: 'Open', ar: 'فتح' },
   reset: { tr: 'İşaretleri temizle', en: 'Clear all ticks', ar: 'مسح العلامات' },
   sure: { tr: 'Bütün işaretler kalksın mı?', en: 'Clear every tick?', ar: 'مسح كل العلامات؟' },
   yes: { tr: 'Temizle', en: 'Clear', ar: 'مسح' },
-  no: { tr: 'Vazgeç', en: 'Cancel', ar: 'إلغاء' },
   note: { tr: 'İhram yasakları ve adımlar Umre ve Hac rehberindedir.', en: 'Ihram rules and the steps are in the Umrah and Hajj guides.', ar: 'محظورات الإحرام والخطوات في دليلي العمرة والحج.' },
 };
 
 export default function Hazirlik() {
-  const { lang } = useI18n();
-  const lg = lang as Lang;
+  const { t, lang: lg } = useI18n();
   const [checks, setChecks] = useChecks();
-  const [confirm, setConfirm] = useState(false);
   const key = (g: string, i: string) => `${g}.${i}`;
   const done = CHECKLIST.reduce((n, g) => n + g.items.filter((it) => checks[key(g.id, it.id)]).length, 0);
   const flip = (k: string) => setChecks((c) => {
@@ -69,8 +65,8 @@ export default function Hazirlik() {
                     <Text style={{ flex: 1, fontSize: fs(15), color: on ? C.muted : C.ink, textDecorationLine: on ? 'line-through' : 'none' }}>{pick(it.text, lg)}</Text>
                   </Pressable>
                   {it.to && (
-                    <Pressable onPress={() => router.push(it.to as never)} accessibilityRole="button" hitSlop={6}
-                      style={({ pressed }) => ({ minHeight: 44, justifyContent: 'center', paddingHorizontal: 4, opacity: pressed ? 0.7 : 1 })}>
+                    <Pressable onPress={() => router.push(it.to as never)} accessibilityRole="button" accessibilityLabel={`${pick(L.open, lg)}: ${pick(it.text, lg)}`}
+                      style={({ pressed }) => ({ minHeight: 44, minWidth: 56, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.7 : 1 })}>
                       <Text style={{ fontSize: fs(14), fontWeight: '700', color: C.accent }}>{pick(L.open, lg)} ›</Text>
                     </Pressable>
                   )}
@@ -80,18 +76,10 @@ export default function Hazirlik() {
           </View>
         </View>
       ))}
-      <Text style={T.small}>{pick(L.note, lg)}</Text>
-      {done > 0 && (confirm ? (
-        <View style={{ gap: 8 }}>
-          <Text style={T.body}>{pick(L.sure, lg)}</Text>
-          <View style={{ flexDirection: 'row', gap: 10 }}>
-            <Btn title={pick(L.yes, lg)} kind="secondary" onPress={() => { setChecks({}); setConfirm(false); }} style={{ flex: 1 }} />
-            <Btn title={pick(L.no, lg)} kind="secondary" onPress={() => setConfirm(false)} style={{ flex: 1 }} />
-          </View>
-        </View>
-      ) : (
-        <Btn title={pick(L.reset, lg)} kind="secondary" onPress={() => setConfirm(true)} />
-      ))}
+      <Text style={T.muted}>{pick(L.note, lg)}</Text>
+      {done > 0 && (
+        <TextBtn title={pick(L.reset, lg)} icon="refresh" onPress={() => confirm(t, pick(L.sure, lg), { yes: pick(L.yes, lg), danger: true, onYes: () => setChecks({}) })} />
+      )}
     </Screen>
   );
 }

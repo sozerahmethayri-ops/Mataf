@@ -3,7 +3,7 @@
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { useMemo } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Icon } from '@/components/Icon';
 import { Header, Screen, T } from '@/components/ui';
@@ -36,8 +36,12 @@ export default function Yapilar() {
           {g.items.map(({ lm, km }) => (
             <Pressable key={lm.id} onPress={() => router.push({ pathname: '/yapi/[id]', params: { id: lm.id } })} accessibilityRole="button"
               style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 72, padding: 8, borderRadius: 16, backgroundColor: C.surface, opacity: pressed ? 0.8 : 1 })}>
-              <Image source={LANDMARK_ASSETS[`${lm.id}-d`] ?? { uri: thumbUrl(lm.day), headers: uaHeaders() }} cachePolicy="disk" contentFit="cover"
-                style={{ width: 64, height: 56, borderRadius: 10, backgroundColor: C.border }} accessible={false} />
+              {/* Fotoğraf gelene dek (ya da hiç gelmezse) boş kutu yerine simge */}
+              <View style={{ width: 64, height: 56, borderRadius: 10, overflow: 'hidden', backgroundColor: C.border, alignItems: 'center', justifyContent: 'center' }}>
+                <Icon name="camera" size={20} color={C.muted} />
+                <Image source={LANDMARK_ASSETS[`${lm.id}-d`] ?? { uri: thumbUrl(lm.day), headers: uaHeaders() }} cachePolicy="disk" contentFit="cover"
+                  style={StyleSheet.absoluteFill} accessible={false} />
+              </View>
               <View style={{ flex: 1 }}>
                 <Text style={{ fontSize: fs(15.5), fontWeight: '700', color: C.ink }} numberOfLines={2}>{pick(lm.name, lg)}</Text>
                 <Text style={T.muted}>{`${pick(lm.city, lg)} · ${distance(km * 1000, lg)}`}</Text>

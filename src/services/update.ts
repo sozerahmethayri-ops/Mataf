@@ -6,6 +6,7 @@ import Constants from 'expo-constants';
 import { useEffect, useState } from 'react';
 import { Platform } from 'react-native';
 
+import { saveItem } from './storage';
 import { newer } from './version';
 
 export const VERSION_URL = 'https://github.com/sozerahmethayri-ops/Mataf/releases/download/apk-latest/version.json';
@@ -30,7 +31,8 @@ export async function checkUpdate(force = false): Promise<UpdateInfo | null> {
         const j = (await r.json()) as Partial<UpdateInfo>;
         if (typeof j.version === 'string' && typeof j.apk === 'string') {
           info = { version: j.version, apk: j.apk };
-          await AsyncStorage.multiSet([[K_LAST, String(stamp)], [K_INFO, JSON.stringify(info)]]);
+          await saveItem(K_LAST, String(stamp));
+          await saveItem(K_INFO, JSON.stringify(info));
         }
       }
     }
@@ -55,7 +57,7 @@ export function useUpdate(): [UpdateInfo | null, () => void] {
     return () => { alive = false; };
   }, []);
   const later = () => {
-    if (info) AsyncStorage.setItem(K_DISMISSED, info.version).catch(() => undefined);
+    if (info) void saveItem(K_DISMISSED, info.version);
     setInfo(null);
   };
   return [info, later];

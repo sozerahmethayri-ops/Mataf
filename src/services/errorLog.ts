@@ -3,7 +3,7 @@
 // ekranından kaydı paylaşabilir.
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import Constants from 'expo-constants';
-import { Platform, Share } from 'react-native';
+import { Platform } from 'react-native';
 
 import { supabase } from './supabase';
 
@@ -20,7 +20,7 @@ export async function logError(err: unknown, where?: string) {
     msg: clip(`${e.name}: ${e.message}`, 500),
     stack: e.stack ? clip(e.stack.split('\n').slice(0, 8).join('\n'), 2000) : undefined,
     where: where ? clip(where, 80) : undefined,
-    v: Constants.expoConfig?.version ?? '',
+    v: appVersion(),
     p: Platform.OS,
   };
   try {
@@ -40,15 +40,16 @@ export async function logError(err: unknown, where?: string) {
 export async function getErrors(): Promise<ErrEntry[]> {
   try { return JSON.parse((await AsyncStorage.getItem(KEY)) ?? '[]') as ErrEntry[]; } catch { return []; }
 }
+export const appVersion = () => Constants.expoConfig?.version ?? '';
 export const clearErrors = () => AsyncStorage.removeItem(KEY).catch(() => undefined);
 
 export function errorsText(list: ErrEntry[]) {
   return list.map((e) => `[${e.at.slice(0, 16).replace('T', ' ')}] MATAF ${e.v} ${e.p}${e.where ? ` · ${e.where}` : ''}\n${e.msg}${e.stack ? `\n${e.stack}` : ''}`).join('\n\n');
 }
-export async function shareErrors(extra?: ErrEntry) {
+/** Paylaşılacak metin: son beş hata (`extra`: ekranda görünen, belki henüz yazılmamış hata) */
+export async function errorReport(extra?: ErrEntry) {
   const list = await getErrors();
-  const all = extra && list[0]?.msg !== extra.msg ? [extra, ...list] : list;
-  return Share.share({ message: all.length ? errorsText(all.slice(0, 5)) : 'MATAF: hata kaydı yok' }).catch(() => undefined);
+  return errorsText((extra && list[0]?.msg !== extra.msg ? [extra, ...list] : list).slice(0, 5));
 }
 
 let installed = false;

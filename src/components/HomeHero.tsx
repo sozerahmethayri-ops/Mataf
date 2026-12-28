@@ -16,7 +16,7 @@ import { LANDMARK_ASSETS } from '@/data/landmarkAssets';
 import type { Landmark } from '@/data/landmarks';
 import { pick } from '@/i18n';
 import type { Lang } from '@/i18n/strings';
-import { uaHeaders } from '@/services/cache';
+import { uaHeaders } from '@/services/ua';
 import { creditText, type Shot } from '@/services/landmarks';
 import type { SceneKind, ScenePalette } from '@/services/skyScene';
 

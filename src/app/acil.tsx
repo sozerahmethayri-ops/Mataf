@@ -20,6 +20,7 @@ import { goTo } from '@/services/directions';
 import { hajjSoon } from '@/services/hac';
 import { mergeHospitals, savedHospitals } from '@/services/hospitals';
 import { useLocation } from '@/services/location';
+import { callPhone } from '@/services/phone';
 import { guessMethod } from '@/services/prayer';
 import { shareText } from '@/services/share';
 import { parsePhoton, type Place } from '@/services/transport';
@@ -90,7 +91,6 @@ const HEALTH_FIELDS: { key: keyof Health; label: ML; phone?: boolean }[] = [
   { key: 'contactPhone', label: { tr: 'Yakınımın telefonu', en: 'Contact phone', ar: 'هاتف جهة الاتصال' }, phone: true },
 ];
 
-const call = (n: string) => Linking.openURL(`tel:${n}`).catch(() => undefined);
 const PHOTON = 'https://photon.komoot.io/reverse?radius=6&limit=20&osm_tag=amenity:hospital&osm_tag=amenity:clinic';
 const NEED_HOSPITAL = PHRASES[5];
 
@@ -130,7 +130,7 @@ export default function EmergencyScreen() {
   const hasHealth = Object.values(health).some((v) => v.trim());
   const numbers = turkiye ? [TR112] : NUMBERS;
   const numberRow = (x: Num) => (
-    <Pressable key={x.n} onPress={() => call(x.n)} accessibilityRole="button" accessibilityLabel={`${pick(x.title, lang)} ${x.n}`}
+    <Pressable key={x.n} onPress={() => callPhone(x.n)} accessibilityRole="button" accessibilityLabel={`${pick(x.title, lang)} ${x.n}`}
       style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, padding: x.main ? 16 : 12, borderRadius: 18, backgroundColor: x.main ? C.closed : C.closedTint, opacity: pressed ? 0.85 : 1 })}>
       <Text style={{ fontSize: fs(x.main ? 34 : 26), fontWeight: '900', color: x.main ? C.onStatus : C.closed, minWidth: x.main ? 80 : 64 }}>{x.n}</Text>
       <View style={{ flex: 1 }}>
@@ -195,7 +195,7 @@ export default function EmergencyScreen() {
         )}
         <SectionTitle>{pick(L.turkey, lang)}</SectionTitle>
         {MISSIONS.map((m) => (
-          <Pressable key={m.phone} onPress={() => call(m.phone)} accessibilityRole="button" style={({ pressed }) => ({ minHeight: 52, flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 6, opacity: pressed ? 0.7 : 1 })}>
+          <Pressable key={m.phone} onPress={() => callPhone(m.phone)} accessibilityRole="button" style={({ pressed }) => ({ minHeight: 52, flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 6, opacity: pressed ? 0.7 : 1 })}>
             <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: C.surface, alignItems: 'center', justifyContent: 'center' }}><Icon name="phone" size={18} color={C.accent} /></View>
             <View style={{ flex: 1 }}>
               <Text style={[T.body, { fontWeight: '600' }]}>{pick(m.title, lang)}</Text>
@@ -249,7 +249,7 @@ export default function EmergencyScreen() {
                 <Text style={{ fontSize: fs(26), fontWeight: '800', color: C.ink }}>{health[f.key]}</Text>
               </Card>
             ))}
-            {health.contactPhone.trim() ? <Btn title={health.contactPhone} icon="phone" onPress={() => call(health.contactPhone.replace(/[^\d+]/g, ''))} /> : null}
+            {health.contactPhone.trim() ? <Btn title={health.contactPhone} icon="phone" onPress={() => callPhone(health.contactPhone)} /> : null}
             <Btn title={t('common.close')} kind="secondary" onPress={() => setCardOpen(false)} />
           </ScrollView>
         </SafeAreaView>

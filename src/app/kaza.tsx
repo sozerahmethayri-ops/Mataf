@@ -9,7 +9,7 @@ import { Btn, Card, Header, IconBtn, NO_OUTLINE, Screen, SectionTitle, Segmented
 import { C, fs } from '@/constants/theme';
 import type { T3 } from '@/data/umre';
 import { pick, useI18n } from '@/i18n';
-import { count, dateText, num, percent } from '@/i18n/format';
+import { count, dateText, latinDigits, num, percent } from '@/i18n/format';
 import { confirm } from '@/services/dialog';
 import {
   ALL_KEYS, PRAYER_KEYS, activeKeys, daysToFinish, initialKaza, lastDays, markKaza, prayersLeft, remaining, setOwedDays, toDays, type KazaKey, type KazaState,
@@ -145,7 +145,7 @@ export default function KazaScreen() {
 
 type Entry = { days: number; fasts: number; single: Partial<Record<KazaKey, number>>; add: boolean };
 /** Yalnız rakam; Arapça klavyenin rakamları da (٣) kabul edilir */
-const digits = (v: string) => v.replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x660)).replace(/\D/g, '').slice(0, 5);
+const digits = (v: string) => latinDigits(v).replace(/\D/g, '').slice(0, 5);
 
 function Calculator({ hasOwed, onSave, onCancel }: { hasOwed: boolean; onSave: (e: Entry) => void; onCancel?: () => void }) {
   const { t, lang } = useI18n();

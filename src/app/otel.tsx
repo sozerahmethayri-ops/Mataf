@@ -19,6 +19,7 @@ import { confirm } from '@/services/dialog';
 import { goToPrivate } from '@/services/directions';
 import { useHotel, type Hotel } from '@/services/hotel';
 import { kmTo, useLocation } from '@/services/location';
+import { callPhone } from '@/services/phone';
 import { shareText } from '@/services/share';
 import { mapLink, meters, parsePhoton, photonReverseUrl, photonUrl, uberUrl, type Place } from '@/services/transport';
 import { useWalkRoute } from '@/services/useWalkRoute';
@@ -175,9 +176,9 @@ export default function HotelScreen() {
               {far
                 ? <Btn title={pick(L.drive, lang)} kind="secondary" icon="car" style={{ flex: 1 }} onPress={() => goToPrivate({ lat: hotel.lat, lng: hotel.lng, name: hotelName }, 'car')} />
                 : <Btn title={pick(L.driver, lang)} kind="secondary" icon="taxi" style={{ flex: 1 }} onPress={() => setDriver(true)} />}
-              {hotel.phone ? <Btn title={pick(L.call, lang)} kind="secondary" icon="phone" style={{ flex: 1 }} onPress={() => Linking.openURL(`tel:${hotel.phone!.replace(/[^\d+]/g, '')}`)} /> : null}
+              {hotel.phone ? <Btn title={pick(L.call, lang)} kind="secondary" icon="phone" style={{ flex: 1 }} onPress={() => { void callPhone(hotel.phone!); }} /> : null}
             </View>
-            {far && <Btn title={pick(L.taxi, lang)} kind="secondary" icon="external" onPress={() => Linking.openURL(uberUrl(hotel, hotelName))} />}
+            {far && <Btn title={pick(L.taxi, lang)} kind="secondary" icon="external" onPress={() => Linking.openURL(uberUrl(hotel, hotelName)).catch(() => undefined)} />}
             <Btn title={pick(L.share, lang)} kind="secondary" icon="share" onPress={() => shareText(t, [hotelName, hotel.address, mapLink(hotel)].filter(Boolean).join('\n'))} />
 
             <SectionTitle>{pick(L.details, lang)}</SectionTitle>

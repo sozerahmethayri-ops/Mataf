@@ -203,7 +203,7 @@ async function queryOnce(o: LatLng, radius: number, fetcher: Fetcher, timeoutMs:
 }
 
 export type SearchResult = { mosques: Mosque[]; radius: number; origin: LatLng; at: number; offline?: boolean };
-export type Cache = { get: () => Promise<string | null>; set: (v: string) => Promise<void> };
+export type Cache = { get: () => Promise<string | null>; set: (v: string) => Promise<unknown> };
 
 /**
  * En yakın camileri bulur. `minCount` kadar sonuç bulunana ya da en büyük yarıçapa gelinene kadar yarıçapı büyütür.

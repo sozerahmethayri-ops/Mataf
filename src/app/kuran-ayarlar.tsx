@@ -117,7 +117,7 @@ export default function QuranSettings() {
       <Option label={pick(L.translit, lang)} selected={prefs.translit} check onPress={() => setPrefs({ translit: !prefs.translit })} />
 
       <SectionTitle>{pick(L.reciter, lang)}</SectionTitle>
-      {RECITERS.map((r) => <Option key={r.id} label={r.name} selected={prefs.reciter === r.id} onPress={() => setPrefs({ reciter: r.id })} />)}
+      {RECITERS.map((r) => <Option key={r.id} label={pick(r.name, lang)} selected={prefs.reciter === r.id} onPress={() => setPrefs({ reciter: r.id })} />)}
 
       <SectionTitle>{pick(L.mealAudio, lang)}</SectionTitle>
       <Option label={pick(L.off, lang)} selected={prefs.mealAudio === null} onPress={() => setPrefs({ mealAudio: null, mode: 'ar' })} />

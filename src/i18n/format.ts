@@ -99,3 +99,6 @@ export const distanceWords = (m: number, lang: Lang) => (m < 995 ? count(Math.ma
 
 /** Cümle başı için ilk harfi büyütür (Türkçe i/İ kuralıyla) */
 export const capital = (s: string, lang: Lang) => s.charAt(0).toLocaleUpperCase(lang) + s.slice(1);
+
+/** Kullanıcının yazdığı sayı: Arap ve Fars klavyesinin rakamları (٠–٩, ۰–۹) 0–9 olur; yoksa sayı ve telefon boş kalıyordu. */
+export const latinDigits = (s: string) => s.replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x660)).replace(/[۰-۹]/g, (d) => String(d.charCodeAt(0) - 0x6f0));

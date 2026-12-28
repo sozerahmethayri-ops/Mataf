@@ -1,14 +1,13 @@
 // Çevrimdışı paket (telefon): Kur'an metni ve mealler, dua ayetlerinin kâri sesleri, Mekke ve Medine harita
-// karoları (yazı tipleri, simgeler, stil ve MapLibre kütüphanesiyle) cihaza indirilir. Dosyalar belgeler
-// klasöründe `offline/` altında durur; dizin dosyası (index.json) senkron okunabilsin diye dosyadadır.
-// Web sürümünde offline.web.ts kullanılır (paket yok).
+// karoları (yazı tipleri, simgeler ve stille) cihaza indirilir; harita kütüphanesi uygulamaya gömülü (services/mapLib).
+// Dosyalar belgeler klasöründe `offline/` altında durur; dizin dosyası (index.json) senkron okunabilsin diye dosyadadır.
+// İndirme sırasını ve ekrana ilerlemeyi services/offlineJob yürütür. Web sürümünde offline.web.ts kullanılır (paket yok).
 import { Directory, File, Paths } from 'expo-file-system';
 
-import { MAPLIBRE_VERSION } from '@/components/onlineMapHtml';
 import { DUA_LIB } from '@/data/duas';
-import { uaHeaders } from './cache';
 import { AREAS, GLYPH_RANGES, fontStacks, rewriteStyle, spriteRoot, tilesFor, type Area, type Remote } from './offlineMath';
 import { ayahAudioUrl, globalAyah } from './quranIndex';
+import { uaHeaders } from './ua';
 
 export const OFFLINE_SUPPORTED = true;
 const QURAN_API = 'https://api.alquran.cloud/v1';
@@ -18,10 +17,11 @@ export type OfflineIndex = {
   quran?: { editions: string[]; at: number; bytes: number };
   audio?: { reciter: string; count: number; at: number; bytes: number };
   maps?: { areas: Area['id'][]; at: number; bytes: number; tiles: number; remote: Remote };
-  lib?: { version: string; at: number };
 };
-export type Progress = (done: number, total: number, label: string) => void;
+export type Progress = (done: number, total: number) => void;
 export type Cancel = { cancelled: boolean };
+/** Telefondaki boş yer (bayt) */
+export const freeSpace = () => { try { return Paths.availableDiskSpace; } catch { return Infinity; } };
 
 const base = () => new Directory(Paths.document, 'offline');
 const dir = (...parts: string[]) => new Directory(base(), ...parts);
@@ -39,12 +39,17 @@ export function getIndex(): OfflineIndex {
   }
   return indexCache;
 }
+/** Metni önce yanındaki geçici dosyaya yazar, sonra yerine taşır: yarıda kesilirse eski dosya sağlam kalır. */
+function writeText(f: File, text: string) {
+  ensureDir(f.parentDirectory);
+  const part = new File(f.parentDirectory, `${f.name}.part`);
+  if (part.exists) part.delete();
+  part.create();
+  part.write(text);
+  part.moveSync(f, { overwrite: true });
+}
 function saveIndex(next: OfflineIndex) {
-  ensureDir(base());
-  const f = file('index.json');
-  if (f.exists) f.delete();
-  f.create();
-  f.write(JSON.stringify(next));
+  writeText(file('index.json'), JSON.stringify(next));
   indexCache = next;
 }
 
@@ -59,37 +64,40 @@ async function getJson<T>(url: string): Promise<T> {
     clearTimeout(t);
   }
 }
-function writeText(f: File, text: string) {
+/**
+ * Dosyayı indirir; olmazsa bir kez daha dener. Var olan dosya atlanır; `since` verilirse yalnız o andan sonra indirilmiş
+ * olan atlanır ("Güncelle"). Android yanıtı doğrudan hedef dosyaya yazar: yarıda kesilen indirme bozuk karo ya da ses
+ * bırakıyordu; o yüzden önce `.part` dosyasına iner, bitince yerine taşınır (0.28.0).
+ */
+async function fetchTo(url: string, f: File, since = 0) {
+  if (f.exists && (f.size ?? 0) > 0 && (!since || (f.modificationTime ?? 0) > since)) return;
   ensureDir(f.parentDirectory);
-  if (f.exists) f.delete();
-  f.create();
-  f.write(text);
-}
-/** Dosyayı indirir (varsa atlar); başarısızsa bir kez daha dener. Boyutu döner. */
-async function fetchTo(url: string, f: File, skipExisting = true): Promise<number> {
-  if (skipExisting && f.exists && (f.size ?? 0) > 0) return f.size ?? 0;
-  ensureDir(f.parentDirectory);
-  for (let attempt = 0; attempt < 2; attempt++) {
+  for (let attempt = 0; ; attempt++) {
+    const part = new File(f.parentDirectory, `${f.name}.part`);
     try {
-      if (f.exists) f.delete();
-      const out = await File.downloadFileAsync(url, f, { idempotent: true, headers: uaHeaders() });
-      return out.size ?? 0;
+      await File.downloadFileAsync(url, part, { idempotent: true, headers: uaHeaders() });
+      await part.move(f, { overwrite: true });
+      return;
     } catch (e) {
+      try { if (part.exists) part.delete(); } catch { /* silinemedi: sonraki indirme üstüne yazar */ }
       if (attempt === 1) throw e;
     }
   }
-  return 0;
 }
-/** Sınırlı eşzamanlılıkla iş kuyruğu. */
-async function pool<T>(items: T[], n: number, work: (x: T) => Promise<void>, cancel: Cancel) {
+/** Sınırlı eşzamanlılıkla iş kuyruğu; olmayanları döner (tek dosya bütün paketi durdurmaz). */
+async function pool<T>(items: T[], n: number, work: (x: T) => Promise<void>, onProgress: Progress, cancel: Cancel): Promise<T[]> {
   let i = 0;
+  let done = 0;
+  const failed: T[] = [];
   const run = async () => {
     while (i < items.length && !cancel.cancelled) {
       const x = items[i++];
-      await work(x);
+      try { await work(x); } catch { failed.push(x); }
+      if (!cancel.cancelled) onProgress(++done, items.length);
     }
   };
   await Promise.all(Array.from({ length: Math.min(n, items.length) }, run));
+  return failed;
 }
 function dirSize(d: Directory): number {
   if (!d.exists) return 0;
@@ -105,7 +113,7 @@ export async function downloadQuran(editions: string[], onProgress: Progress, ca
   const eds = ['quran-uthmani', ...editions.filter((e) => e && e !== 'quran-uthmani')];
   let bytes = 0;
   for (let i = 0; i < eds.length && !cancel.cancelled; i++) {
-    onProgress(i, eds.length, eds[i]);
+    onProgress(i, eds.length);
     const j = await getJson<QuranAll>(`${QURAN_API}/quran/${eds[i]}`);
     const texts = j.data.surahs.sort((a, b) => a.number - b.number).map((s) => s.ayahs.map((a) => a.text));
     if (texts.length !== 114) throw new Error(`eksik sûre: ${eds[i]}`);
@@ -115,7 +123,7 @@ export async function downloadQuran(editions: string[], onProgress: Progress, ca
     quranMem.delete(eds[i]);
   }
   if (cancel.cancelled) return;
-  onProgress(eds.length, eds.length, '');
+  onProgress(eds.length, eds.length);
   const prev = getIndex().quran?.editions ?? [];
   saveIndex({ ...getIndex(), quran: { editions: [...new Set([...prev, ...eds])], at: Date.now(), bytes: dirSize(dir('quran')) || bytes } });
 }
@@ -158,14 +166,11 @@ export function duaAyahs(): number[] {
   }
   return [...set].sort((x, y) => x - y);
 }
-export async function downloadDuaAudio(reciter: string, onProgress: Progress, cancel: Cancel) {
+export async function downloadDuaAudio(reciter: string, since: number, onProgress: Progress, cancel: Cancel) {
   const list = duaAyahs();
-  let done = 0;
-  await pool(list, 4, async (g) => {
-    await fetchTo(ayahAudioUrl(g, reciter), file('audio', reciter, `${g}.mp3`));
-    onProgress(++done, list.length, String(g));
-  }, cancel);
+  const failed = await pool(list, 4, (g) => fetchTo(ayahAudioUrl(g, reciter), file('audio', reciter, `${g}.mp3`), since), onProgress, cancel);
   if (cancel.cancelled) return;
+  if (failed.length > list.length * 0.1) throw new Error(`${failed.length} ses indirilemedi`);
   saveIndex({ ...getIndex(), audio: { reciter, count: list.length, at: Date.now(), bytes: dirSize(dir('audio')) } });
 }
 /** Ayetin yerel ses dosyası (indirilmişse). */
@@ -182,8 +187,8 @@ export function localAyahAudio(global: number, reciter: string): string | null {
 
 // ── Harita ───────────────────────────────────────────────
 type Style = Parameters<typeof rewriteStyle>[0];
-export async function downloadMaps(areaIds: Area['id'][], onProgress: Progress, cancel: Cancel) {
-  onProgress(0, 1, 'stil');
+export async function downloadMaps(areaIds: Area['id'][], since: number, onProgress: Progress, cancel: Cancel) {
+  onProgress(0, 1);
   const tj = await getJson<{ tiles: string[]; attribution?: string }>(`${OFM}/planet`);
   const remote: Remote = { tiles: tj.tiles[0], glyphs: `${OFM}/fonts/{fontstack}/{range}.pbf`, spriteRoot: `${OFM}/sprites` };
   const styles: Record<string, Style> = {};
@@ -193,7 +198,7 @@ export async function downloadMaps(areaIds: Area['id'][], onProgress: Progress, 
     if (typeof st.sprite === 'string') remote.spriteRoot = spriteRoot(st.sprite);
     writeText(file('maps', `style-${name}.json`), JSON.stringify(rewriteStyle(st, tj.attribution ?? '© OpenStreetMap')));
   }
-  // İş listesi: simgeler, yazı tipleri, karolar, kütüphane
+  // İş listesi: simgeler, yazı tipleri, karolar
   const jobs: { url: string; f: File }[] = [];
   const sprites = new Set(Object.values(styles).map((st) => (typeof st.sprite === 'string' ? st.sprite : '')).filter(Boolean));
   for (const sp of sprites) {
@@ -212,43 +217,28 @@ export async function downloadMaps(areaIds: Area['id'][], onProgress: Progress, 
     seen.add(k);
     jobs.push({ url: remote.tiles.replace('{z}', String(t.z)).replace('{x}', String(t.x)).replace('{y}', String(t.y)), f: file('maps', 'tiles', String(t.z), String(t.x), `${t.y}.pbf`) });
   }
-  const cdn = `https://unpkg.com/maplibre-gl@${MAPLIBRE_VERSION}/dist/`;
-  jobs.push({ url: `${cdn}maplibre-gl.js`, f: file('lib', MAPLIBRE_VERSION, 'maplibre-gl.js') }, { url: `${cdn}maplibre-gl.css`, f: file('lib', MAPLIBRE_VERSION, 'maplibre-gl.css') });
-
-  let done = 0;
-  const failed: string[] = [];
-  await pool(jobs, 6, async (j) => {
-    try { await fetchTo(j.url, j.f); } catch { failed.push(j.url); }
-    onProgress(++done, jobs.length, '');
-  }, cancel);
+  const failed = await pool(jobs, 6, (j) => fetchTo(j.url, j.f, since), onProgress, cancel);
   if (cancel.cancelled) return;
-  // Kütüphane jsdelivr'dan yeniden denenir
-  const lib = file('lib', MAPLIBRE_VERSION, 'maplibre-gl.js');
-  if (!lib.exists) {
-    const alt = `https://cdn.jsdelivr.net/npm/maplibre-gl@${MAPLIBRE_VERSION}/dist/`;
-    await fetchTo(`${alt}maplibre-gl.js`, lib).catch(() => undefined);
-    await fetchTo(`${alt}maplibre-gl.css`, file('lib', MAPLIBRE_VERSION, 'maplibre-gl.css')).catch(() => undefined);
-  }
-  const tilesFailed = failed.filter((u) => u.endsWith('.pbf') && u.includes('/planet/')).length;
-  if (tilesFailed > seen.size * 0.2) throw new Error(`${tilesFailed} karo indirilemedi`);
+  const tilesFailed = failed.filter((j) => j.url.includes('/planet/')).length;
+  if (tilesFailed > seen.size * 0.1) throw new Error(`${tilesFailed} karo indirilemedi`);
+  dropOldLib();
   const prev = getIndex().maps?.areas ?? [];
-  saveIndex({
-    ...getIndex(),
-    maps: { areas: [...new Set([...prev, ...areaIds])], at: Date.now(), bytes: dirSize(dir('maps')), tiles: seen.size, remote },
-    ...(lib.exists ? { lib: { version: MAPLIBRE_VERSION, at: Date.now() } } : {}),
-  });
+  saveIndex({ ...getIndex(), maps: { areas: [...new Set([...prev, ...areaIds])], at: Date.now(), bytes: dirSize(dir('maps')), tiles: seen.size, remote } });
 }
 
-/** Online haritanın çevrimdışı ayarı: yerel stil, ağ yedek adresleri ve kütüphane klasörü. */
-export function offlineMapConfig(dark: boolean): { style: object; remote: Remote; libBase?: string } | null {
+/** 0.27'ye kadar pakete harita kütüphanesi de iniyordu; artık uygulamada gömülü, eskisi yer kaplamasın */
+function dropOldLib() {
+  try { const l = dir('lib'); if (l.exists) l.delete(); } catch { /* silinemedi: zararı yok */ }
+}
+
+/** Online haritanın çevrimdışı ayarı: yerel stil ve ağdaki yedek adresler. */
+export function offlineMapConfig(dark: boolean): { style: object; remote: Remote } | null {
   const idx = getIndex();
   if (!idx.maps) return null;
   try {
     const f = file('maps', `style-${dark ? 'dark' : 'liberty'}.json`);
     if (!f.exists) return null;
-    const libDir = dir('lib', MAPLIBRE_VERSION);
-    const libOk = idx.lib?.version === MAPLIBRE_VERSION && new File(libDir, 'maplibre-gl.js').exists;
-    return { style: JSON.parse(f.textSync()) as object, remote: idx.maps.remote, libBase: libOk ? `${libDir.uri.replace(/\/?$/, '/')}` : undefined };
+    return { style: JSON.parse(f.textSync()) as object, remote: idx.maps.remote };
   } catch {
     return null;
   }
@@ -267,10 +257,9 @@ export async function readMapFile(path: string): Promise<string | null> {
 export async function deleteOffline(part: 'quran' | 'audio' | 'maps') {
   const d = dir(part);
   if (d.exists) d.delete();
-  if (part === 'maps') { const l = dir('lib'); if (l.exists) l.delete(); }
+  if (part === 'maps') dropOldLib();
   if (part === 'quran') quranMem.clear();
   const next = { ...getIndex() };
   delete next[part];
-  if (part === 'maps') delete next.lib;
   saveIndex(next);
 }

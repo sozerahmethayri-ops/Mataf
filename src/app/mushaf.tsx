@@ -146,7 +146,7 @@ export default function MushafScreen() {
   });
   useEffect(() => () => { aq.current = null; }, []);
   const nowAt = now != null ? fromGlobalAyah(now) : null;
-  const reciterName = RECITERS.find((r) => r.id === prefs.reciter)?.name ?? '';
+  const reciter = RECITERS.find((r) => r.id === prefs.reciter);
   const d = (x: number) => (lg === 'ar' ? AR_DIGITS(x) : String(x));
 
   // Görünen sayfa (kaydırma bitince)
@@ -207,7 +207,7 @@ export default function MushafScreen() {
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginHorizontal: 12, marginBottom: 4, padding: 10, borderRadius: 18, backgroundColor: C.ink }}>
           <Icon name="speaker" size={18} color={C.onInk} />
           <Text style={{ flex: 1, color: C.onInk, fontSize: fs(13), fontWeight: '700' }} numberOfLines={audioErr ? 2 : 1}>
-            {audioErr ? pick(L.audioErr, lg) : nowAt ? `${surahName(nowAt[0], lg)} ${d(nowAt[1])} · ${reciterName}` : ''}
+            {audioErr ? pick(L.audioErr, lg) : nowAt ? `${surahName(nowAt[0], lg)} ${d(nowAt[1])}${reciter ? ` · ${pick(reciter.name, lg)}` : ''}` : ''}
           </Text>
           <Pressable onPress={() => { stopAudio(); setAudioErr(false); }} accessibilityRole="button" accessibilityLabel={pick(L.stop, lg)}
             style={{ width: 44, height: 44, margin: -10, alignItems: 'center', justifyContent: 'center' }}>

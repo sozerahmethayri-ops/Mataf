@@ -2,23 +2,24 @@
 // Ses ve meal: alquran.cloud (edition listesi 24.11.2026'da kontrol edildi).
 // Tefsir: spa5k/tafsir_api (MIT; metinlerin hakları yayıncılarına aittir — yayından önce lisansı kontrol edin).
 import type { QuranFontId } from './quranFonts';
+import type { ML } from './sites';
 import { readShare } from '@/services/hatim';
 import type { Lang } from '@/i18n/strings';
 
 /** Ayet ayet Arapça tilavet (alquran.cloud "versebyverse"). */
-export const RECITERS: { id: string; name: string }[] = [
-  { id: 'ar.alafasy', name: 'Mişârî Râşid el-Afâsî' },
-  { id: 'ar.abdulbasitmurattal', name: 'Abdülbâsıt Abdüssamed (Murattal)' },
-  { id: 'ar.husary', name: 'Mahmûd Halîl el-Husarî' },
-  { id: 'ar.husarymujawwad', name: 'el-Husarî (Mücevved)' },
-  { id: 'ar.minshawi', name: 'Muhammed Sıddîk el-Minşâvî' },
-  { id: 'ar.mahermuaiqly', name: 'Mâhir el-Muaykılî' },
-  { id: 'ar.abdurrahmaansudais', name: 'Abdurrahman es-Südeys' },
-  { id: 'ar.saoodshuraym', name: 'Suûd eş-Şüreym' },
-  { id: 'ar.hudhaify', name: 'Ali el-Huzeyfî' },
-  { id: 'ar.muhammadayyoub', name: 'Muhammed Eyyûb' },
-  { id: 'ar.shaatree', name: 'Ebû Bekir eş-Şâtırî' },
-  { id: 'ar.ahmedajamy', name: 'Ahmed el-Acemî' },
+export const RECITERS: { id: string; name: ML }[] = [
+  { id: 'ar.alafasy', name: { tr: 'Mişârî Râşid el-Afâsî', en: 'Mishary Rashid Alafasy', ar: 'مشاري راشد العفاسي' } },
+  { id: 'ar.abdulbasitmurattal', name: { tr: 'Abdülbâsıt Abdüssamed (Murattal)', en: 'Abdul Basit Abdul Samad (Murattal)', ar: 'عبد الباسط عبد الصمد (مرتل)' } },
+  { id: 'ar.husary', name: { tr: 'Mahmûd Halîl el-Husarî', en: 'Mahmoud Khalil Al-Husary', ar: 'محمود خليل الحصري' } },
+  { id: 'ar.husarymujawwad', name: { tr: 'el-Husarî (Mücevved)', en: 'Al-Husary (Mujawwad)', ar: 'محمود خليل الحصري (مجود)' } },
+  { id: 'ar.minshawi', name: { tr: 'Muhammed Sıddîk el-Minşâvî', en: 'Muhammad Siddiq Al-Minshawi', ar: 'محمد صديق المنشاوي' } },
+  { id: 'ar.mahermuaiqly', name: { tr: 'Mâhir el-Muaykılî', en: 'Maher Al-Muaiqly', ar: 'ماهر المعيقلي' } },
+  { id: 'ar.abdurrahmaansudais', name: { tr: 'Abdurrahman es-Südeys', en: 'Abdul Rahman Al-Sudais', ar: 'عبد الرحمن السديس' } },
+  { id: 'ar.saoodshuraym', name: { tr: 'Suûd eş-Şüreym', en: 'Saud Al-Shuraim', ar: 'سعود الشريم' } },
+  { id: 'ar.hudhaify', name: { tr: 'Ali el-Huzeyfî', en: 'Ali Al-Hudhaify', ar: 'علي الحذيفي' } },
+  { id: 'ar.muhammadayyoub', name: { tr: 'Muhammed Eyyûb', en: 'Muhammad Ayyub', ar: 'محمد أيوب' } },
+  { id: 'ar.shaatree', name: { tr: 'Ebû Bekir eş-Şâtırî', en: 'Abu Bakr Al-Shatri', ar: 'أبو بكر الشاطري' } },
+  { id: 'ar.ahmedajamy', name: { tr: 'Ahmed el-Acemî', en: 'Ahmed Al-Ajmi', ar: 'أحمد العجمي' } },
 ];
 
 /** Sesli meal (ayet ayet). */
@@ -34,7 +35,7 @@ export const MEAL_AUDIO: { id: string; lang: string; name: string }[] = [
   { id: 'uz.sodik-audio', lang: 'uz', name: 'Oʻzbekcha · Muhammad Sodik' },
 ];
 
-/** Okunuş (Latin harfli). */
+/** Okunuş (Latin harfli); Arapça okuyana gerekmez, o yüzden Arapçası yok. */
 export const TRANSLIT: Record<string, string> = { tr: 'tr.transliteration', en: 'en.transliteration' };
 
 export type Tafsir = { id: string; lang: string; name: string };

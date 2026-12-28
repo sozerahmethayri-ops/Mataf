@@ -14,11 +14,12 @@ import { loadNotifPrefs } from '@/services/adhanNotify';
 import { SOUNDS, type NotifPrefs } from '@/services/adhanPlan';
 import { exportBackup, importBackup } from '@/services/backup';
 import { confirm, inform, showDialog } from '@/services/dialog';
-import { clearErrors, getErrors, shareErrors } from '@/services/errorLog';
+import { clearErrors, errorReport, getErrors } from '@/services/errorLog';
 import { setMethod, useMethod } from '@/services/method';
 import { METHODS, type MethodId } from '@/services/prayer';
 import { useReports } from '@/services/ReportsContext';
 import { restartApp } from '@/services/restart';
+import { shareText } from '@/services/share';
 import { shareApp } from '@/services/shareApp';
 import { TAB_IDS, normTabs, setSlot, type TabId } from '@/services/tabs';
 import { useTheme, type HomeId } from '@/services/ThemeContext';
@@ -113,6 +114,7 @@ const L = {
   restart: { tr: 'Yeniden başlat', en: 'Restart', ar: 'إعادة التشغيل' },
   backedUp: { tr: '{n} yedeklendi. Dosya indirilenlerde.', en: 'Backed up {n}. The file is in your downloads.', ar: 'تم نسخ {n}. الملف في التنزيلات.' },
   failed: { tr: 'İşlem yapılamadı', en: 'Could not complete', ar: 'تعذّر الإتمام' },
+  noRoom: { tr: 'Telefonda yer kalmadığı için {n} geri yüklenemedi. Yer açıp yeniden deneyin.', en: '{n} could not be restored because the phone is full. Free up some space and try again.', ar: 'تعذّرت استعادة {n} لامتلاء ذاكرة الهاتف. أفرغ بعض المساحة ثم أعد المحاولة.' },
   badFile: { tr: 'Bu dosya bir MATAF yedeği değil ya da bozuk. “mataf-yedek” ile başlayan dosyayı seçin.', en: 'This file is not a MATAF backup or it is damaged. Pick the file whose name starts with “mataf-yedek”.', ar: 'هذا الملف ليس نسخة MATAF أو أنه تالف. اختر الملف الذي يبدأ اسمه بـ «mataf-yedek».' },
   methodNote: { tr: 'Mekke ve Medine’deyken her zaman Ümmü’l-Kurâ kullanılır.', en: 'In Makkah and Madinah, Umm al-Qura is always used.', ar: 'في مكة والمدينة يُستخدم تقويم أم القرى دائمًا.' },
   about3d: { tr: 'Mescid-i Haram ve Mescid-i Nebevî’nin 3D biçimi, kapı yerleri ve çevredeki binalar OpenStreetMap verisinden (© OpenStreetMap katkıcıları, ODbL); doğruluğu bu veri kadardır. Kâbe ve Yeşil Kubbe kendi modelimizdir.', en: 'The 3D shape of the Haram and the Prophet’s Mosque, gate positions and nearby buildings come from OpenStreetMap (© OpenStreetMap contributors, ODbL) and are as accurate as that data. The Kaaba and the Green Dome are our own models.', ar: 'الشكل ثلاثي الأبعاد للمسجد الحرام والمسجد النبوي ومواقع الأبواب والمباني المحيطة من OpenStreetMap ‏(© المساهمون، ODbL)، ودقتها بقدر دقة هذه البيانات. أما الكعبة والقبة الخضراء فنموذجان من تصميمنا.' },
@@ -140,7 +142,8 @@ export default function Settings() {
       .then((r) => {
         if (!r) return;
         const day = dateText(new Date(r.at), lg, { day: 'numeric', month: 'long', year: 'numeric' });
-        showDialog(l('restore'), l('restored').replace('{n}', count(r.count, 'record', lg)).replace('{d}', day), [{ text: l('restart'), onPress: restartApp }]);
+        const lost = r.lost ? `\n\n${l('noRoom').replace('{n}', count(r.lost, 'record', lg))}` : '';
+        showDialog(l('restore'), l('restored').replace('{n}', count(r.count, 'record', lg)).replace('{d}', day) + lost, [{ text: l('restart'), onPress: restartApp }]);
       })
       .catch(() => inform(t, l('failed'), l('badFile')));
   };
@@ -250,7 +253,7 @@ export default function Settings() {
           onPress={() => showDialog(errTitle, l('errsSub'), [
             { text: t('common.cancel'), style: 'cancel' },
             { text: l('errsDel'), style: 'destructive', onPress: () => { clearErrors().then(() => setErrCount(0)); } },
-            { text: l('errsShare'), onPress: () => { shareErrors(); } },
+            { text: l('errsShare'), onPress: () => { errorReport().then((m) => shareText(t, m)).catch(() => undefined); } },
           ])} />
       )}
       <Card tint={C.surface}>

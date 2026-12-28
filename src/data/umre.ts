@@ -213,6 +213,10 @@ export const UMRE_STEPS: UmreStep[] = [
         text: { tr: 'Abdestsiz tavaf', en: 'Tawaf without wudu', ar: 'الطواف بلا وضوء' },
         penalty: { tr: 'Tavaf abdestle yeniden yapılır; yapılmazsa dem gerekir.', en: 'Repeat the tawaf with wudu; otherwise a dam is due.', ar: 'يُعاد الطواف على وضوء، وإلا لزم دم.' },
       },
+      {
+        text: { tr: 'Yürüyebildiği hâlde sandalye ya da arabayla tavaf etmek', en: 'Doing tawaf in a wheelchair or cart although able to walk', ar: 'الطواف على كرسي أو عربة مع القدرة على المشي' },
+        penalty: { tr: 'Gücü yetenin yürümesi vâciptir; tavaf yürüyerek yeniden yapılır, yapılmazsa dem gerekir.', en: 'Walking is wajib for those who are able; repeat the tawaf on foot, otherwise a dam is due.', ar: 'المشي واجب على القادر؛ يُعاد الطواف ماشيًا، وإلا لزم دم.' },
+      },
       { text: { tr: 'Hacerü’l-Esved’e ulaşmak için itişmek', en: 'Pushing to reach the Black Stone', ar: 'التدافع للوصول إلى الحجر الأسود' }, penalty: { tr: 'Ceza gerektirmez ama başkasına eziyet günahtır; uzaktan selamlamak yeterlidir.', en: 'No penalty, but harming others is sinful; saluting from a distance is enough.', ar: 'لا كفارة فيه، لكن إيذاء الناس إثم؛ وتكفي الإشارة إليه من بعيد.' } },
     ],
     action: { label: { tr: 'Tavaf asistanını aç', en: 'Open the tawaf assistant', ar: 'افتح مساعد الطواف' }, to: '/tavaf', icon: 'kaaba' },
@@ -251,7 +255,7 @@ export const UMRE_STEPS: UmreStep[] = [
       { tr: 'Safâ’ya çıkınca Kâbe’ye dönüp tekbir getirin, aşağıdaki zikri okuyun ve dua edin; bunu üç kez yapın. Merve’de de aynısı yapılır.', en: 'On Safa, face the Kaaba, say takbir, recite the dhikr below and make du‘a, three times. Do the same on Marwah.', ar: 'إذا صعدت الصفا فاستقبل الكعبة وكبّر، وقل الذكر الآتي وادعُ، ثلاث مرات. وافعل مثل ذلك على المروة.' },
       { tr: 'Yeşil ışıklarla işaretli bölümde erkekler hafifçe koşar (hervele); kadınlar normal yürür.', en: 'In the section marked by green lights, men jog lightly; women walk normally.', ar: 'يهرول الرجال في الجزء المحدد بالأضواء الخضراء، وتمشي النساء مشيًا معتادًا.' },
       { tr: 'Sa’y için abdest şart değildir ama abdestli olmak güzeldir. Özel hâldeki kadın da sa’y yapabilir (tavaftan sonra).', en: 'Wudu is not required for sa‘y but is recommended. A menstruating woman may perform sa‘y (after tawaf).', ar: 'لا يُشترط الوضوء للسعي لكنه مستحسن. ويجوز للحائض أن تسعى (بعد الطواف).' },
-      { tr: 'Dinlenmek için ara vermek, tekerlekli sandalye ya da elektrikli araba kullanmak caizdir.', en: 'You may rest in between, and you may use a wheelchair or electric cart.', ar: 'يجوز التوقف للراحة، واستعمال الكرسي المتحرك أو العربة الكهربائية.' },
+      { tr: 'Dinlenmek için ara verebilirsiniz. Gücü yetenin sa’yi yürüyerek yapması vâciptir; yürüyemeyen tekerlekli sandalye ya da elektrikli araba kullanır.', en: 'You may stop to rest. Walking is wajib for those who are able; those who cannot walk use a wheelchair or electric cart.', ar: 'لك أن تتوقف للراحة. والمشي في السعي واجب على القادر، ومن لا يستطيع المشي يستعمل الكرسي المتحرك أو العربة الكهربائية.' },
     ],
     duas: [SAFA_AYAH, SAFA_DHIKR, SAY_BETWEEN],
     mistakes: [
@@ -343,9 +347,9 @@ export const SPECIAL_CASES: { title: T3; text: T3; to?: string; link?: T3 }[] = 
   {
     title: { tr: 'Yaşlılar ve hastalar', en: 'Elderly and sick pilgrims', ar: 'كبار السن والمرضى' },
     text: {
-      tr: 'Tavaf ve sa’y tekerlekli sandalye ya da elektrikli arabayla yapılabilir; üst katlar ve Mes’a’da bu hizmetler vardır.',
-      en: 'Tawaf and sa‘y may be performed in a wheelchair or electric cart; these services are available on the upper floors and in the Mas‘a.',
-      ar: 'يجوز الطواف والسعي على كرسي متحرك أو عربة كهربائية؛ وتتوفر هذه الخدمات في الأدوار العليا وفي المسعى.',
+      tr: 'Yürüyemeyenler tavaf ve sa’yi tekerlekli sandalye ya da elektrikli arabayla yapabilir (gücü yetenin yürümesi vâciptir). Üst katlarda ve Mes’a’da bu hizmetler vardır.',
+      en: 'Those who cannot walk may perform tawaf and sa‘y in a wheelchair or electric cart (walking is wajib for those who are able). These services are available on the upper floors and in the Mas‘a.',
+      ar: 'يجوز لمن لا يستطيع المشي أن يطوف ويسعى على كرسي متحرك أو عربة كهربائية (والمشي واجب على القادر). وتتوفر هذه الخدمات في الأدوار العليا وفي المسعى.',
     },
     to: '/erisim',
     link: { tr: 'Sandalye ve araba nereden alınır?', en: 'Where to get a wheelchair or cart', ar: 'من أين تُؤخذ الكراسي والعربات؟' },

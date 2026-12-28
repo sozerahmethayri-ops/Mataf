@@ -4,8 +4,6 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { CACHE_PREFIX, saveItem } from './storage';
 import { uaHeaders } from './ua';
 
-export { uaHeaders } from './ua';
-
 export type Cached<T> = { data: T; fetchedAt: number; fromCache: boolean };
 
 /** Önbelleksiz JSON isteği (zaman aşımıyla); rota ve arama gibi her seferinde değişen istekler için. */

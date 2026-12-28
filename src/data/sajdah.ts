@@ -17,6 +17,6 @@ export const stripSajdahSign = (text: string) => text.replace(/\s*\u06E9\s*$/, '
 
 export const SAJDAH_NOTE = {
   tr: 'Secde âyeti (۩): okuyan da dinleyen de tilâvet secdesi yapar; Hanefî mezhebinde vâciptir. Kaynak: Diyanet İlmihali, tilâvet secdesi.',
-  en: 'Verse of prostration (۩): both the reciter and the listener make the prostration of recitation; it is wajib in the Hanafi school.',
-  ar: 'آية سجدة (۩): يسجد القارئ والمستمع سجدة التلاوة، وهي واجبة عند الحنفية.',
+  en: 'Verse of prostration (۩): both the reciter and the listener make the prostration of recitation; it is wajib in the Hanafi school. Source: Diyanet (Türkiye), Manual of Islam, prostration of recitation.',
+  ar: 'آية سجدة (۩): يسجد القارئ والمستمع سجدة التلاوة، وهي واجبة عند الحنفية. المصدر: رئاسة الشؤون الدينية التركية، دليل الإسلام، سجدة التلاوة.',
 };

@@ -1,5 +1,6 @@
 // Mescid-i Haram'da yaşlı ve engelli ziyaretçiler için tekerlekli sandalye ve golf arabası hizmetleri.
 // Kaynak: Haremeyn İşleri Genel Kurumu duyuruları (SPA ve basın, 2024–2026). Yerler ve kurallar sezona göre değişebilir.
+// Yürüme hükmü: Diyanet Hac İlmihali (tavafın ve sa'yin vacipleri), TDV İslâm Ansiklopedisi "Tavaf".
 import type { IconName } from '@/components/Icon';
 
 type T3 = { tr: string; en: string; ar: string };
@@ -47,9 +48,9 @@ export const ACCESS_CARDS: { icon: IconName; title: T3; text: T3 }[] = [
     icon: 'walk',
     title: { tr: 'Sa’y ve tavafta', en: 'During sa‘y and tawaf', ar: 'في السعي والطواف' },
     text: {
-      tr: 'Mes’a’da (Safa–Merve) tekerlekli sandalyeler için ayrı şerit var. Kalabalıkta tavafı üst katlarda yapmak daha rahattır. Sandalye ya da arabayla tavaf ve sa’y caizdir; ara vermek de caizdir.',
-      en: 'The Mas‘a (Safa–Marwa) has a separate wheelchair lane. In crowds, tawaf on the upper floors is easier. Tawaf and sa‘y in a wheelchair or cart are valid, and resting in between is allowed.',
-      ar: 'في المسعى مسار مخصص للكراسي المتحركة. وفي الزحام يكون الطواف في الأدوار العليا أيسر. ويصح الطواف والسعي بالكرسي أو العربة، وتجوز الاستراحة بينهما.',
+      tr: 'Mes’a’da (Safa–Merve) tekerlekli sandalyeler için ayrı şerit var. Kalabalıkta tavafı üst katlarda yapmak daha rahattır. Yürüyemeyenlerin tavaf ve sa’yi sandalye ya da arabayla yapması caizdir; gücü yetenin yürümesi Hanefî’ye göre vâciptir. Dinlenmek için ara verebilirsiniz.',
+      en: 'The Mas‘a (Safa–Marwa) has a separate wheelchair lane. In crowds, tawaf on the upper floors is easier. Those who cannot walk may do tawaf and sa‘y in a wheelchair or cart; walking is wajib in the Hanafi school for those who are able. You may stop to rest.',
+      ar: 'في المسعى مسار مخصص للكراسي المتحركة. وفي الزحام يكون الطواف في الأدوار العليا أيسر. ويجوز لمن لا يستطيع المشي أن يطوف ويسعى بالكرسي أو العربة، والمشي واجب على القادر عند الحنفية. ولك أن تتوقف للراحة.',
     },
   },
 ];
