@@ -217,7 +217,7 @@ export default function HutbeCanli() {
         onScroll={onScroll} scrollEventThrottle={100} onContentSizeChange={() => { if (atEnd.current) scroll.current?.scrollToEnd({ animated: true }); }}>
         {/* Uyarı en üstte: altta olsaydı yeni satırların yerini kaplıyordu */}
         <Card><Text style={T.muted}>{pick(L.note, lang)}</Text></Card>
-        {!cap.lines.length && !cap.interim && <Text style={T.body}>{pick(L.empty, lang)}</Text>}
+        {!on && !cap.lines.length && !cap.interim && <Text style={T.body}>{pick(L.empty, lang)}</Text>}
         {cap.lines.map((l) => {
           // Çeviri gelecekse konuşulan küçük, çeviri büyük; gelmeyecekse konuşulan büyük
           const both = l.tr !== undefined || (needsTranslation(l.lang, dst) && l.lang === src && (model === 'ready' || model === 'busy'));

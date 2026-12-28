@@ -136,10 +136,11 @@ export default function MushafScreen() {
   const stopAudio = () => { aq.current = null; setNow(null); audio.stop(); };
   const startAudio = async () => {
     setAudioErr(false);
-    await audio.prepare();
     const [a0, a1] = pageGlobalRange(page);
-    aq.current = { g: a0, end: a1, page };
-    playG(a0);
+    const q = { g: a0, end: a1, page };
+    aq.current = q;
+    await audio.prepare();
+    if (aq.current === q) playG(a0); // bu arada ekrandan çıkıldıysa başlamaz
   };
   /** Çalarken duraklatır, duraklamışken kaldığı âyetten sürer; bu arada sayfa çevrildiyse görünen sayfadan başlar */
   const togglePlay = () => {

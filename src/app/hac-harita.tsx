@@ -10,7 +10,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { NeedLocation } from '@/components/NeedLocation';
 import { OnlineMap } from '@/components/OnlineMap';
 import type { PlainArea, PlainPin } from '@/components/PlainMap';
-import { Btn, Card, Chip, Header, IconBtn, T } from '@/components/ui';
+import { Btn, Card, Chip, ChipRow, Header, IconBtn, T } from '@/components/ui';
 import { C, fs } from '@/constants/theme';
 import { ARAFAT_AREA, HAC_PLACES, HARAM_BOUNDARY, JAMARAT_BRIDGE, MINA_AREA, NAMIRA_MOSQUE, type HacPlace, type HacPlaceKind, type LL2 } from '@/data/osm/hacSites';
 import type { T3 } from '@/data/umre';
@@ -125,12 +125,12 @@ export default function HacHaritaScreen() {
 
   return (
     <View style={{ flex: 1, backgroundColor: C.bg }}>
-      <View style={{ paddingTop: insets.top, paddingHorizontal: 16, paddingBottom: 8 }}>
+      <View style={{ paddingTop: insets.top, paddingHorizontal: 16, paddingBottom: 8, gap: 8 }}>
         <Header back title={pick(L.title, lg)} subtitle={pick(L.sub, lg)} />
+        <ChipRow>
+          {FOCUS.map((f) => <Chip key={f.id} label={pick(f.label, lg)} active={focus === f.id} onPress={() => { setFocus(f.id); setSel(null); }} />)}
+        </ChipRow>
       </View>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0 }} contentContainerStyle={{ gap: 8, paddingHorizontal: 16, paddingBottom: 8 }}>
-        {FOCUS.map((f) => <Chip key={f.id} label={pick(f.label, lg)} active={focus === f.id} onPress={() => { setFocus(f.id); setSel(null); }} />)}
-      </ScrollView>
       <View style={{ flex: 1, minHeight: 240 }}>
         <OnlineMap pins={pins} lines={lines} areas={areas} user={here} selectedId={sel?.id} fitTo={fitTo} fitKey={focus}
           onPin={(id) => setSel(HAC_PLACES.find((p) => p.id === id) ?? null)} center={CENTER.mina}
