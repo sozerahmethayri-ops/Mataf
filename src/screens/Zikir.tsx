@@ -16,7 +16,7 @@ import { refText } from '@/data/refs';
 import type { ML } from '@/data/sites';
 import { DHIKRS, TESBIHAT_ID, TESBIHAT_REF, TESBIHAT_TOTAL, tesbihatAt } from '@/data/zikir';
 import { pick, useI18n } from '@/i18n';
-import { count, dateText, num } from '@/i18n/format';
+import { count, dateText, ltrText, num } from '@/i18n/format';
 import type { Lang } from '@/i18n/strings';
 import { confirm } from '@/services/dialog';
 import { useTheme } from '@/services/ThemeContext';
@@ -232,7 +232,7 @@ export default function Zikir({ back = true }: { back?: boolean } = {}) {
       {finished && <Text style={{ fontSize: fs(16), color: C.open, fontWeight: '700', textAlign: 'center' }}>{pick(L.tesbihatDone, lang)}</Text>}
 
       <View style={{ flexDirection: 'row', gap: 10, justifyContent: 'center' }}>
-        <Btn title="−1" kind="secondary" disabled={!total} onPress={() => bump(-1)} style={{ minWidth: 72 }} />
+        <Btn title={ltrText('−1')} kind="secondary" disabled={!total} onPress={() => bump(-1)} style={{ minWidth: 72 }} />
         <Btn title={pick(L.reset, lang)} kind="secondary" disabled={!total} onPress={reset} />
       </View>
       {own && !st.tesbihat && <TextBtn title={pick(L.delOwn, lang)} icon="trash" onPress={removeOwn} />}

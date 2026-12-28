@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Animated, Easing, Text, View, useWindowDimensions } from 'react-native';
 import Svg, { Circle, G, Path, Text as SvgText } from 'react-native-svg';
 
+import { SVG_FONT } from '@/components/SvgPrims';
 import { Btn, Header, Screen, T } from '@/components/ui';
 import { C } from '@/constants/theme';
 import { pick, useI18n } from '@/i18n';
@@ -78,7 +79,7 @@ export default function Qibla({ back = true }: { back?: boolean } = {}) {
         return <Path key={i} d={`M${150 + r0 * Math.sin(a)} ${150 - r0 * Math.cos(a)} L${150 + 138 * Math.sin(a)} ${150 - 138 * Math.cos(a)}`} stroke={C.border} strokeWidth={i % 6 === 0 ? 2 : 1} />;
       })}
       {(lang === 'en' ? ['N', 'E', 'S', 'W'] : lang === 'ar' ? ['ش', 'ق', 'ج', 'غ'] : ['K', 'D', 'G', 'B']).map((l, i) => (
-        <SvgText key={i} x={150 + 106 * Math.sin((i * Math.PI) / 2)} y={156 - 106 * Math.cos((i * Math.PI) / 2)} fontSize={16} fontWeight="700" fill={i === 0 ? C.accent : C.muted} textAnchor="middle">{l}</SvgText>
+        <SvgText key={i} x={150 + 106 * Math.sin((i * Math.PI) / 2)} y={156 - 106 * Math.cos((i * Math.PI) / 2)} fontSize={16} fontWeight="700" fill={i === 0 ? C.accent : C.muted} textAnchor="middle" fontFamily={SVG_FONT}>{l}</SvgText>
       ))}
       {q != null && (
         <G rotation={q} origin="150, 150">

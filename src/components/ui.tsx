@@ -22,15 +22,17 @@ export function Screen({ children, scroll = true, pad = true, style }: { childre
 }
 
 export function Header({ title, subtitle, back, right }: { title: string; subtitle?: string; back?: boolean; right?: ReactNode }) {
-  const { t } = useI18n();
+  const { t, rtl } = useI18n();
+  // Arapça bir ad (ör. "الروضة الشريفة") Türkçe başlığın altında öbür kenara kaçmasın: ikisi de arayüzün yönüne yaslanır
+  const { textAlign } = textDir(rtl);
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: S.md, paddingTop: S.sm }}>
       {back && (
         <IconBtn name="back" label={t('common.back')} onPress={goBack} />
       )}
       <View style={{ flex: 1 }}>
-        <Text style={[T.h1, back && { fontSize: fs(20) }]} accessibilityRole="header">{title}</Text>
-        {subtitle ? <Text style={T.muted}>{subtitle}</Text> : null}
+        <Text style={[T.h1, { textAlign }, back && { fontSize: fs(20) }]} accessibilityRole="header">{title}</Text>
+        {subtitle ? <Text style={[T.muted, { textAlign }]}>{subtitle}</Text> : null}
       </View>
       {right}
     </View>

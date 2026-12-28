@@ -85,7 +85,7 @@ export default function MyPlacesScreen() {
   const weak = fix && (fix.accuracy ?? 0) > 35;
   return (
     <View style={{ flex: 1, backgroundColor: C.bg }}>
-      <View style={{ paddingTop: insets.top, paddingHorizontal: 16 }}>
+      <View style={{ paddingTop: insets.top, paddingHorizontal: 16, paddingBottom: 8 }}>
         <Header back title={pick(L.title, lg)} subtitle={pick(L.sub, lg)} />
       </View>
       <View style={{ height: 260 }}>

@@ -13,7 +13,7 @@ import { loadMapLib, mapLibNow } from '@/services/mapLib';
 import { offlineMapConfig, readMapFile } from '@/services/offline';
 import { resolveMataf } from '@/services/offlineMath';
 import { useTheme } from '@/services/ThemeContext';
-import { MapControls, MapNotice } from './MapControls';
+import { fitPadding, MapControls, MapNotice } from './MapControls';
 import { onlineMapHtml } from './onlineMapHtml';
 import { PlainMap, type PlainLL } from './PlainMap';
 import type { OnlineMapProps } from './OnlineMap.types';
@@ -25,10 +25,10 @@ type WebViewHandle = { injectJavaScript: (js: string) => void };
 const WebView = RNWebView as unknown as ComponentType<WebViewProps & { ref?: Ref<WebViewHandle> }>;
 
 export function OnlineMap(props: OnlineMapProps) {
-  const { pins, lines = [], areas = [], fitTo, user, selectedId, onPin, onLongPress, center, fitUser, controls = true, zoomLevel = 0 } = props;
-  // `left` yazının başladığı, `right` bittiği kenardır: Arapçada düğmelerle birlikte yer değiştirir
+  const { pins, lines = [], areas = [], fitTo, user, selectedId, onPin, onLongPress, center, fitUser, controls = true, zoomLevel = 0, barTop = 0 } = props;
   const rtl = useLayoutRtl();
-  const padding = rtl && props.padding ? { ...props.padding, left: props.padding.right, right: props.padding.left } : props.padding;
+  const [height, setHeight] = useState(0);
+  const padding = fitPadding(props.padding, { controls, height, rtl });
   const { dark, prefs } = useTheme();
   const ref = useRef<WebViewHandle>(null);
   const [ready, setReady] = useState(false);
@@ -97,7 +97,7 @@ export function OnlineMap(props: OnlineMapProps) {
       clearTimeout(wake);
       sleepTimer.current = setTimeout(() => { setSleeping(true); setReady(false); }, 20000);
     };
-  }, []));
+  }, [setReady]));
   useEffect(() => () => { if (sleepTimer.current) clearTimeout(sleepTimer.current); }, []);
   // 20 sn içinde açılmazsa (yavaş ağ) o sırada sade harita gösterilir; online harita arkada yüklenmeye devam eder
   const [slow, setSlow] = useState(false);
@@ -144,7 +144,7 @@ export function OnlineMap(props: OnlineMapProps) {
     return (
       <View style={{ flex: 1 }}>
         <PlainMap key={`p${props.recenterKey ?? 0}:${recenter}`} pins={pins} lines={lines} areas={areas} user={user} selectedId={selectedId} onPin={onPin} onLongPress={onLongPress} center={center} zoomLevel={zoomLevel} buttons={controls} />
-        <MapNotice top={(padding?.top ?? 0) + 10} onRetry={() => { setFailed(false); setReady(false); setSlow(false); setAttempt((n) => n + 1); }} />
+        <MapNotice top={barTop} onRetry={() => { setFailed(false); setReady(false); setSlow(false); setAttempt((n) => n + 1); }} />
       </View>
     );
   }
@@ -152,7 +152,7 @@ export function OnlineMap(props: OnlineMapProps) {
   if (sleeping || !mounted || !html) return <View style={{ flex: 1, backgroundColor: C.mapGround }} />;
 
   return (
-    <View style={{ flex: 1, backgroundColor: C.mapGround }}>
+    <View onLayout={(e) => setHeight(Math.round(e.nativeEvent.layout.height))} style={{ flex: 1, backgroundColor: C.mapGround }}>
       <WebView
         key={attempt}
         ref={ref}
@@ -174,12 +174,12 @@ export function OnlineMap(props: OnlineMapProps) {
       {!ready && slow && (
         <View style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 }}>
           <PlainMap key={`p${props.recenterKey ?? 0}:${recenter}`} pins={pins} lines={lines} areas={areas} user={user} selectedId={selectedId} onPin={onPin} onLongPress={onLongPress} center={center} zoomLevel={zoomLevel} buttons={controls} />
-          <MapNotice top={(padding?.top ?? 0) + 10} />
+          <MapNotice top={barTop} />
         </View>
       )}
       {controls && ready && (
-        <MapControls threeD={threeD} on3d={() => setOwn3d((v) => !v)} onMe={user ? () => setRecenter((n) => n + 1) : undefined} onZoom={(n) => setOwnZoom((z) => z + n)}
-          top={(padding?.top ?? 0) + 10} end={(props.padding?.right ?? 0) + 10} />
+        <MapControls threeD={threeD} on3d={props.threeD === undefined ? () => setOwn3d((v) => !v) : undefined} onMe={user ? () => setRecenter((n) => n + 1) : undefined} onZoom={(n) => setOwnZoom((z) => z + n)}
+          top={barTop} height={height} />
       )}
     </View>
   );

@@ -144,13 +144,13 @@ export default function NearestMosque() {
 
   return (
     <View style={{ flex: 1, backgroundColor: C.bg }}>
-      <View style={{ paddingTop: insets.top + 6, paddingHorizontal: 16 }}>
+      <View style={{ paddingTop: insets.top, paddingHorizontal: 16, paddingBottom: 8 }}>
         <Header back title={pick(L.title, lang)} subtitle={pos?.acc ? pick(L.accuracy, lang).replace('{d}', distance(pos.acc, lang)) : undefined} />
       </View>
 
       {(state === 'locating' || state === 'searching') && !result ? (
         <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 14, padding: 24 }}>
-          <ActivityIndicator size="large" color={C.green} />
+          <ActivityIndicator size="large" color={C.greenText} />
           <Text style={T.body}>{pick(state === 'locating' ? L.locating : L.searching, lang)}</Text>
         </View>
       ) : state === 'denied' ? (
@@ -228,7 +228,7 @@ export default function NearestMosque() {
                 {list.slice(0, 15).filter((m) => m.id !== sel?.id).map((m) => (
                   <Pressable key={m.id} onPress={() => { setSelId(m.id); setRoute(undefined); }} accessibilityRole="button"
                     style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, borderRadius: 16, backgroundColor: C.surface }}>
-                    <Arrow deg={rel(m)} size={36} color={C.green} bg={C.greenTint} />
+                    <Arrow deg={rel(m)} size={36} color={C.greenText} bg={C.greenTint} />
                     <View style={{ flex: 1 }}>
                       <Text style={{ fontSize: fs(15), fontWeight: '600', color: C.ink }} numberOfLines={2}>{nameOf(m)}</Text>
                       <Text style={T.small}>{kindLabel(m)} · {walk(m)}</Text>

@@ -42,7 +42,7 @@ export default function TrainScreen() {
 
   return (
     <View style={{ flex: 1, backgroundColor: C.bg }}>
-      <View style={{ paddingTop: insets.top, paddingHorizontal: 16 }}>
+      <View style={{ paddingTop: insets.top, paddingHorizontal: 16, paddingBottom: 8 }}>
         <Header back title={pick(L.title, lg)} subtitle={pick(L.sub, lg)} />
       </View>
       <View style={{ height: 230 }}>
@@ -73,7 +73,7 @@ export default function TrainScreen() {
             <View key={s.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 4, paddingHorizontal: 10, borderRadius: 14, backgroundColor: on ? C.accentSoft : 'transparent' }}>
               <Icon name="train" size={20} color={C.open} />
               <Pressable onPress={() => setSel(on ? null : s.id)} accessibilityRole="button" accessibilityState={{ selected: on }} style={{ flex: 1, minHeight: 48, justifyContent: 'center' }}>
-                <Text style={{ fontSize: fs(15), fontWeight: '600', color: C.ink }}>{pick(s.name, lg)}{nearest?.id === s.id && <Text style={{ fontSize: fs(12.5), fontWeight: '700', color: C.green }}>{`  ${pick(L.nearest, lg)}`}</Text>}</Text>
+                <Text style={{ fontSize: fs(15), fontWeight: '600', color: C.ink }}>{pick(s.name, lg)}{nearest?.id === s.id && <Text style={{ fontSize: fs(12.5), fontWeight: '700', color: C.greenText }}>{`  ${pick(L.nearest, lg)}`}</Text>}</Text>
                 {(s.note || here) && <Text style={T.small}>{[s.note && pick(s.note, lg), here && distance(meters(here, s), lg)].filter(Boolean).join(' · ')}</Text>}
               </Pressable>
               <Pressable onPress={() => goTo({ lat: s.lat, lng: s.lng, name: `${pick(L.title, lg)}: ${pick(s.name, lg)}`, local: `${L.station.ar} ${s.name.ar}` }, here)} accessibilityRole="button" accessibilityLabel={`${pick(L.route, lg)}: ${pick(s.name, lg)}`}

@@ -71,6 +71,7 @@ export function NearbyMap({ fix, denied, top, bottom }: { fix: Fix | null; denie
         fitTo={fitTo}
         fitKey={`${res?.at ?? 0}:${list.length}`}
         padding={{ top: top + 6, bottom: sheetH, left: 16, right: 16 }}
+        barTop={top + 6}
         threeD={false}
         onPin={(id) => setSel(id)}
       />
@@ -97,7 +98,7 @@ export function NearbyMap({ fix, denied, top, bottom }: { fix: Fix | null; denie
                 <Text style={T.h2} numberOfLines={2}>{nameOf(chosen)}</Text>
               </View>
               <View style={{ alignItems: 'flex-end' }}>
-                <Text style={{ fontSize: fs(20), fontWeight: '700', color: C.green }}>{distance(chosen.dist, lang)}</Text>
+                <Text style={{ fontSize: fs(20), fontWeight: '700', color: C.greenText }}>{distance(chosen.dist, lang)}</Text>
                 <Text style={T.small}>{pick(L.walk, lang).replace('{n}', duration(walkMinutes(chosen.dist), lang))}</Text>
               </View>
             </View>

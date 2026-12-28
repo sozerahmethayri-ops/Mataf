@@ -35,7 +35,7 @@ const AR_STEPS: { v: number; l: string }[] = [{ v: 0.85, l: 'A−' }, { v: 1, l:
 /** Alt sekmelere konabilecek bölümler (0.25.0) */
 const TAB_LABEL: Record<TabId, { tr: string; en: string; ar: string }> = {
   harita: { tr: 'Harita', en: 'Map', ar: 'الخريطة' },
-  kuran: { tr: "Kur'an", en: 'Quran', ar: 'القرآن' },
+  kuran: { tr: 'Kur’an', en: 'Quran', ar: 'القرآن' },
   ulasim: { tr: 'Ulaşım', en: 'Transport', ar: 'التنقل' },
   hac: { tr: 'Hac ve umre', en: 'Hajj and Umrah', ar: 'الحج والعمرة' },
   vakitler: { tr: 'Namaz vakitleri', en: 'Prayer times', ar: 'مواقيت الصلاة' },
@@ -52,7 +52,7 @@ const SLOT_NAMES = [
 const HOMES: { id: HomeId; l: { tr: string; en: string; ar: string } }[] = [
   { id: 'vakit', l: { tr: 'Sade ezan vakitleri (önerilen)', en: 'Minimal prayer times (recommended)', ar: 'مواقيت الصلاة المبسطة' } },
   { id: 'vakitler', l: { tr: 'Ayrıntılı namaz vakitleri', en: 'Detailed prayer times', ar: 'مواقيت الصلاة المفصلة' } },
-  { id: 'kuran', l: { tr: "Kur'an-ı Kerîm", en: 'The Quran', ar: 'القرآن الكريم' } },
+  { id: 'kuran', l: { tr: 'Kur’an-ı Kerîm', en: 'The Quran', ar: 'القرآن الكريم' } },
   { id: 'harita', l: { tr: 'Haram / Nebevî haritası', en: 'Haram / Nabawi map', ar: 'خريطة الحرم' } },
   { id: 'tavaf', l: { tr: 'Tavaf asistanı', en: 'Tawaf assistant', ar: 'مساعد الطواف' } },
   { id: 'zikir', l: { tr: 'Zikirmatik', en: 'Dhikr counter', ar: 'المسبحة' } },

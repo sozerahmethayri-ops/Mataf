@@ -5,7 +5,7 @@ import Svg, { Ellipse } from 'react-native-svg';
 import { C, fs } from '@/constants/theme';
 import type { ML, Pt } from '@/data/sites';
 import { pick, useI18n } from '@/i18n';
-import { placeLabels, textWidth, type Box } from '@/scene/layout';
+import { keepInside, placeLabels, textWidth, type Box } from '@/scene/layout';
 import { buildTawafView } from '@/scene/tawafScene';
 import type { ZoneId } from '@/services/tawaf';
 import { Prims } from './SvgPrims';
@@ -36,7 +36,8 @@ export function TawafScene({
     [width, height, viewerBearing, radius, userR, progress, zone],
   );
   const { cam } = view;
-  const u = user ? cam.P(user[0], user[1], 0) : undefined;
+  // Üst katta ve dış halkada (60 m'den uzak) kullanıcı sahnenin dışına düşer: nokta aynı yönde, kenarda durur
+  const u = user ? keepInside(cam.P(user[0], user[1], 0), cam.P(0, 0, 0), width, height, 16) : undefined;
   // Etiketler kullanıcı noktasına ve Kâbe'nin gövdesine binmesin
   const fixed: Box[] = [view.kaabaBox, ...(u ? [{ x: u[0] - 18, y: u[1] - 18, w: 36, h: 36 }] : [])];
   const placed = placeLabels(

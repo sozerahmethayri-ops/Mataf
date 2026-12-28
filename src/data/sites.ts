@@ -34,7 +34,7 @@ export const ANCHORS: Record<City, { lat: number; lng: number; name: ML }> = {
   // Kâbe merkezi (OSM'deki Kâbe çokgeninin merkezi)
   makkah: { lat: 21.4225165, lng: 39.826182, name: { tr: 'Mescid-i Haram', en: 'Masjid al-Haram', ar: 'المسجد الحرام' } },
   // Mescid-i Nebevî: Yeşil Kubbe'nin ~10 m güneybatısı (OSM verisinin orijini)
-  madinah: { lat: 24.4675, lng: 39.6114, name: { tr: 'Mescid-i Nebevî', en: "Prophet's Mosque", ar: 'المسجد النبوي' } },
+  madinah: { lat: 24.4675, lng: 39.6114, name: { tr: 'Mescid-i Nebevî', en: 'Prophet’s Mosque', ar: 'المسجد النبوي' } },
 };
 
 const M = 111320;
@@ -57,7 +57,7 @@ const MAIN_GATES: Gate[] = [
   { id: 'mk-45', city: 'makkah', no: '45', name: { tr: 'Fetih Kapısı', en: 'Al-Fath Gate', ar: 'باب الفتح' }, side: { tr: 'Kuzey · Şamiye avlusu', en: 'North · Shamiya courtyard', ar: 'الشمال · الشامية' }, pos: [34, -166], out: [37, -183], inner: [29, -141] },
   { id: 'mk-100', city: 'makkah', no: '100', name: { tr: 'Kral Abdullah Kapısı', en: 'King Abdullah Gate', ar: 'باب الملك عبدالله' }, side: { tr: 'Kuzeybatı · yeni genişleme', en: 'North-west · new expansion', ar: 'الشمال الغربي · التوسعة' }, pos: [-212, -318], out: [-222, -333], inner: [-199, -297] },
   { id: 'md-1', city: 'madinah', no: '1', name: { tr: 'Bab-üs Selam', en: 'Bab al-Salam', ar: 'باب السلام' }, side: { tr: 'Batı · Ravza ziyareti girişi', en: 'West · Rawdah visit entrance', ar: 'الغرب · مدخل الروضة' }, pos: [-75, 7], out: [-93, 7], inner: [-50, 7] },
-  { id: 'md-41', city: 'madinah', no: '41', name: { tr: 'Bab el-Bakî', en: 'Bab al-Baqi', ar: 'باب البقيع' }, side: { tr: "Doğu · Hücre-i Saadet'in yanı (çıkış)", en: 'East · beside the Prophet’s chamber (exit)', ar: 'الشرق · بجوار الحجرة' }, pos: [20, 5], out: [38, 5], inner: [-5, 5] },
+  { id: 'md-41', city: 'madinah', no: '41', name: { tr: 'Bab el-Bakî', en: 'Bab al-Baqi', ar: 'باب البقيع' }, side: { tr: 'Doğu · Hücre-i Saadet’in yanı (çıkış)', en: 'East · beside the Prophet’s chamber (exit)', ar: 'الشرق · بجوار الحجرة' }, pos: [20, 5], out: [38, 5], inner: [-5, 5] },
   { id: 'md-37', city: 'madinah', no: '37', name: { tr: 'Bab Mekke', en: 'Makkah Gate', ar: 'باب مكة' }, side: { tr: 'Güney · doğu kanat', en: 'South · east wing', ar: 'الجنوب' }, pos: [109, -30], out: [109, -12], inner: [109, -55] },
   { id: 'md-21', city: 'madinah', no: '21', name: { tr: 'Kral Fahd Kapıları (20–22)', en: 'King Fahd Gates (20–22)', ar: 'باب الملك فهد' }, side: { tr: 'Kuzey · ana giriş', en: 'North · main entrance', ar: 'الشمال' }, pos: [-25, -268], out: [-25, -286], inner: [-25, -243] },
   { id: 'md-7', city: 'madinah', no: '7', name: { tr: 'Kral Suud Kapıları (7–9)', en: 'King Saud Gates (7–9)', ar: 'باب الملك سعود' }, side: { tr: 'Batı', en: 'West', ar: 'الغرب' }, pos: [-228, -85], out: [-246, -85], inner: [-203, -85] },

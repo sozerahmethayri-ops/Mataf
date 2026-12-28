@@ -34,6 +34,15 @@ export function fitCamera(
   return new Cam(k, sx - k * (x0 + x1) / 2, sy - k * (y0 + y1) / 2, rotDeg);
 }
 
+/** Merkezden bakınca ekranın dışına düşen nokta, yönü bozulmadan kenarın `pad` px içine çekilir. */
+export function keepInside([x, y]: [number, number], [cx, cy]: [number, number], width: number, height: number, pad: number): [number, number] {
+  const dx = x - cx, dy = y - cy;
+  const kx = dx > 0 ? (width - pad - cx) / dx : dx < 0 ? (pad - cx) / dx : 1;
+  const ky = dy > 0 ? (height - pad - cy) / dy : dy < 0 ? (pad - cy) / dy : 1;
+  const k = Math.max(0, Math.min(1, kx, ky));
+  return [cx + dx * k, cy + dy * k];
+}
+
 /** Etiket genişliği tahmini (px). */
 export const textWidth = (s: string, size: number, bold = true) => s.length * size * (bold ? 0.6 : 0.55);
 

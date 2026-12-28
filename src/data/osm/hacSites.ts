@@ -16,7 +16,7 @@ export const HAC_PLACES: HacPlace[] = [
   { id: 'cemre-akabe', kind: 'cemre', lat: 21.421649, lng: 39.870942, name: { tr: "Büyük cemre (Cemre-i Akabe)", en: "Big Jamrah (al-Aqabah)", ar: "جمرة العقبة" } },
   { id: 'namira', kind: 'mosque', lat: 21.353188, lng: 39.965845, name: { tr: "Nemire Mescidi", en: "Namirah Mosque", ar: "مسجد نمرة" } },
   { id: 'rahme', kind: 'mount', lat: 21.354800, lng: 39.984102, name: { tr: "Cebel-i Rahme", en: "Jabal al-Rahmah", ar: "جبل الرحمة" } },
-  { id: 'mesar', kind: 'mosque', lat: 21.386301, lng: 39.912425, name: { tr: "Meş'ar-i Haram Mescidi", en: "Al-Mash'ar al-Haram Mosque", ar: "مسجد المشعر الحرام" } },
+  { id: 'mesar', kind: 'mosque', lat: 21.386301, lng: 39.912425, name: { tr: 'Meş’ar-i Haram Mescidi', en: 'Al-Mash’ar al-Haram Mosque', ar: "مسجد المشعر الحرام" } },
   { id: 'hayf', kind: 'mosque', lat: 21.414959, lng: 39.878139, name: { tr: "Hayf Mescidi", en: "Al-Khayf Mosque", ar: "مسجد الخيف" } },
   { id: 'muzdelife', kind: 'area', lat: 21.386346, lng: 39.915147, name: { tr: "Müzdelife", en: "Muzdalifah", ar: "مزدلفة" } },
   { id: 'mina', kind: 'area', lat: 21.415356, lng: 39.892506, name: { tr: "Mina", en: "Mina", ar: "منى" } },

@@ -154,18 +154,18 @@ export default function PrayerTimes({ back = false }: { back?: boolean }) {
       <SectionTitle>{pick(L.special, lg)}</SectionTitle>
       {specials.map((x) => (
         <View key={x.s.name.en + x.date.toDateString()} accessible style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 6 }}>
-          <Icon name="moon" size={18} color={C.green} />
+          <Icon name="moon" size={18} color={C.greenText} />
           <View style={{ flex: 1 }}>
             <Text style={{ fontSize: fs(15), fontWeight: '600', color: C.ink }}>{pick(x.s.name, lg)}</Text>
             <Text style={T.small}>{dateText(x.date, lg, { day: 'numeric', month: 'long', weekday: 'long' })}{x.s.night ? ` ${pick(L.night, lg)}` : ''}</Text>
           </View>
-          <Text style={{ fontSize: fs(13), fontWeight: '700', color: C.green }}>{x.s.night && x.inDays === 0 ? pick(L.tonight, lg) : capital(inDays(x.inDays, lg), lg)}</Text>
+          <Text style={{ fontSize: fs(13), fontWeight: '700', color: C.greenText }}>{x.s.night && x.inDays === 0 ? pick(L.tonight, lg) : capital(inDays(x.inDays, lg), lg)}</Text>
         </View>
       ))}
       <Text style={T.small}>{pick(L.shift, lg)}</Text>
 
       <ListRow title={t('times.qibla')} subtitle={t('times.qiblaSub')} onPress={() => router.push('/kible')} left={<Icon name="compass" color={C.accent} />} />
-      <ListRow title={pick(L.mosque, lg)} subtitle={pick(L.mosqueSub, lg)} onPress={() => router.push('/cami')} left={<Icon name="pin" color={C.green} />} />
+      <ListRow title={pick(L.mosque, lg)} subtitle={pick(L.mosqueSub, lg)} onPress={() => router.push('/cami')} left={<Icon name="pin" color={C.greenText} />} />
       <ListRow title={pick(L.notif, lg)} subtitle={pick(L.notifSub, lg)} onPress={() => router.push('/bildirimler')} left={<Icon name="bell" color={C.accent} />} />
       <WidgetPinRow />
       <ListRow title={t('settings.method')} subtitle={methodLabel(method, lg)} onPress={() => router.push('/ayarlar')} left={<Icon name="settings" color={C.muted} />} />

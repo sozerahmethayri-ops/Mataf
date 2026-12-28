@@ -16,6 +16,7 @@ import { BEFORE_CHOICES, DEFAULT_NOTIF, SOUNDS, prayerName, type NotifPrefs, typ
 import { NOTIF_KEY, PLAN_DAYS, applySchedule, askExactAlarm, exactAlarmGranted, mergeNotif, notificationsSupported, sendTest, type ApplyResult } from '@/services/adhanNotify';
 import { fixLocation } from '@/services/location';
 import type { PrayerKey } from '@/services/prayer';
+import { APK_URL } from '@/services/shareApp';
 import { usePersisted } from '@/services/usePersisted';
 import { refreshWidgetTicks, setOngoingPrayer } from '@/services/widgetSync';
 
@@ -60,7 +61,12 @@ const L = {
   openSettings: { tr: 'Ayarları aç', en: 'Open settings', ar: 'افتح الإعدادات' },
   exactNote: { tr: 'Bildirimler birkaç dakika gecikebilir. Ezan bildirimi ve ana ekran kutusu tam vaktinde gelsin diye “Alarmlar ve hatırlatıcılar” iznini açın.', en: 'Alerts may arrive a few minutes late. Allow “Alarms & reminders” so the adhan alert and the home screen widget change exactly on time.', ar: 'قد تتأخر التنبيهات بضع دقائق. فعّل إذن «المنبهات والتذكيرات» ليصل تنبيه الأذان وتتغير أداة الشاشة الرئيسية في الوقت تمامًا.' },
   exactBtn: { tr: 'İzni aç', en: 'Allow', ar: 'السماح' },
-  web: { tr: 'Bildirimler telefonda (iOS/Android) çalışır; bu önizlemede sesleri dinleyebilirsiniz.', en: 'Notifications work on the phone (iOS/Android); you can preview the sounds here.', ar: 'تعمل الإشعارات على الهاتف؛ يمكنك معاينة الأصوات هنا.' },
+  web: {
+    tr: 'Ezan bildirimi yalnız Android uygulamasında var; bu web sürümü bildirim gönderemez. iPhone’da vakitlere bakıp telefonunuzun kendi alarmını kurabilirsiniz.',
+    en: 'Adhan notifications exist only in the Android app; this web version cannot send notifications. On an iPhone you can check the times and set the phone’s own alarm.',
+    ar: 'إشعارات الأذان متاحة في تطبيق أندرويد فقط، ولا تستطيع نسخة الويب هذه إرسال إشعارات. على الآيفون يمكنك الاطلاع على المواقيت وضبط منبّه الهاتف.',
+  },
+  apk: { tr: 'Android uygulamasını indir', en: 'Download the Android app', ar: 'نزّل تطبيق أندرويد' },
   notes: {
     tr: '• Bildirimler {d} için kurulur, uygulamayı her açtığınızda yenilenir.\n• Geç geliyorsa telefonun pil ayarlarında MATAF için kısıtlamayı kaldırın.',
     en: '• Notifications are set for {d} ahead and renewed every time you open the app.\n• If they arrive late, remove battery restrictions for MATAF in phone settings.',
@@ -79,7 +85,6 @@ const ORDER: PrayerKey[] = ['fajr', 'sunrise', 'dhuhr', 'asr', 'maghrib', 'isha'
 
 /** Seçilen kaydı önbellekten kalıcı belgeler klasörüne kopyalar (önbellek sistemce silinebilir). */
 function persistAdhan(src: string, name: string, oldUri: string) {
-  if (Platform.OS === 'web') return src;
   const dir = new Directory(Paths.document, 'adhan');
   dir.create({ intermediates: true, idempotent: true });
   deleteFile(oldUri);
@@ -89,11 +94,32 @@ function persistAdhan(src: string, name: string, oldUri: string) {
   return dest.uri;
 }
 function deleteFile(uri: string) {
-  if (Platform.OS === 'web' || !uri) return;
+  if (!uri) return;
   try { const f = new File(uri); if (f.exists) f.delete(); } catch { /* zaten yok */ }
 }
 
-export default function NotificationSettings() {
+export default function NotificationsScreen() {
+  return notificationsSupported ? <NotificationSettings /> : <WebNotice />;
+}
+
+/** Web sürümünde bildirim yok: işe yaramayan ayarlar yerine açıklama ve gidilecek yer */
+function WebNotice() {
+  const { t, lang } = useI18n();
+  const android = typeof navigator !== 'undefined' && /Android/i.test(navigator.userAgent || '');
+  return (
+    <Screen>
+      <Header back title={pick(L.title, lang)} />
+      <Card tint={C.limitedTint} style={{ flexDirection: 'row', gap: 12 }}>
+        <Icon name="bell" color={C.limited} />
+        <Text style={[T.body, { flex: 1 }]}>{pick(L.web, lang)}</Text>
+      </Card>
+      {android && <Btn title={pick(L.apk, lang)} icon="phone" onPress={() => Linking.openURL(APK_URL)} />}
+      <Btn title={t('times.title')} icon="clock" kind={android ? 'secondary' : 'primary'} onPress={() => router.push('/vakitler')} />
+    </Screen>
+  );
+}
+
+function NotificationSettings() {
   const { lang: lg } = useI18n();
   const l = (k: keyof typeof L) => pick(L[k], lg);
   const [raw, setPrefs, ready] = usePersisted<NotifPrefs>(NOTIF_KEY, DEFAULT_NOTIF);
@@ -106,7 +132,7 @@ export default function NotificationSettings() {
   // Tercih değişince bildirimleri yeniden kur (kısa gecikmeyle; art arda dokunuşlar tek seferde)
   const first = useRef(true);
   useEffect(() => {
-    if (!ready || !notificationsSupported) return;
+    if (!ready) return;
     if (first.current) { first.current = false; return; }
     let alive = true;
     const timer = setTimeout(() => {
@@ -120,7 +146,7 @@ export default function NotificationSettings() {
   // mataf://bildirimler?deneme=1 → deneme bildirimi (duman testi "Kıldım"ı uygulama kapalıyken bununla dener)
   const { deneme } = useLocalSearchParams<{ deneme?: string }>();
   useEffect(() => {
-    if (deneme !== '1' || !notificationsSupported) return;
+    if (deneme !== '1') return;
     router.setParams({ deneme: undefined });
     sendTest(mergeNotif(raw), lg).then(setTestMsg).catch(() => undefined);
   }, [deneme]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -128,7 +154,6 @@ export default function NotificationSettings() {
   // Tam zamanlı alarm izni (Android 12+): ayarlardan dönünce yeniden bakılır
   const [exact, setExact] = useState(true);
   useEffect(() => {
-    if (!notificationsSupported) return;
     const check = () => { exactAlarmGranted().then(setExact).catch(() => undefined); };
     check();
     const sub = AppState.addEventListener('change', (s) => s === 'active' && check());
@@ -185,7 +210,6 @@ export default function NotificationSettings() {
   return (
     <Screen>
       <Header back title={l('title')} />
-      {!notificationsSupported && <Card tint={C.limitedTint}><Text style={T.body}>{l('web')}</Text></Card>}
 
       <Card style={{ gap: 6 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
@@ -224,7 +248,7 @@ export default function NotificationSettings() {
             <Btn title={l('exactBtn')} kind="secondary" icon="clock" onPress={allowExact} />
           </View>
         )}
-        {okText ? <Text style={[T.small, { color: C.green }]}>{okText}</Text> : null}
+        {okText ? <Text style={[T.small, { color: C.greenText }]}>{okText}</Text> : null}
       </Card>
 
       <View style={{ gap: 12, opacity: prefs.enabled ? 1 : 0.55 }}>
@@ -290,9 +314,7 @@ export default function NotificationSettings() {
             );
           })}
         </View>
-        {notificationsSupported && (
-          <Btn title={l('test')} kind="secondary" icon="bell" onPress={() => sendTest(prefs, lg).then((ok) => { setTestMsg(ok); if (!ok) setStatus({ ok: false, count: 0, reason: 'permission' }); })} />
-        )}
+        <Btn title={l('test')} kind="secondary" icon="bell" onPress={() => sendTest(prefs, lg).then((ok) => { setTestMsg(ok); if (!ok) setStatus({ ok: false, count: 0, reason: 'permission' }); })} />
         {testMsg && <Text style={T.small}>{l('testSent')}</Text>}
 
         <SectionTitle>{l('adhan')}</SectionTitle>
@@ -320,7 +342,7 @@ export default function NotificationSettings() {
           )}
         </Card>
 
-        {notificationsSupported && <Text style={T.small}>{l('notes').replace('{d}', count(PLAN_DAYS, 'day', lg))}</Text>}
+        <Text style={T.small}>{l('notes').replace('{d}', count(PLAN_DAYS, 'day', lg))}</Text>
       </View>
     </Screen>
   );

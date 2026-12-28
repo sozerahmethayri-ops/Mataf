@@ -12,6 +12,7 @@ export function CityMapPlain({ center, pois, hotel, gates, user, selectedId, fit
   return (
     <OnlineMap
       padding={padding}
+      barTop={padding?.top}
       fitKey={fitKey}
       pins={pins}
       user={user}

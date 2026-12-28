@@ -57,7 +57,7 @@ export function buildTawafView(opts: {
   // (halkanın önü, ekranın altı) görünür kalacak şekilde seçilir; uzak halkanın yanları kırpılabilir.
   const span = 16.9; // Kâbe'nin ekrandaki en geniş yatay boyu (köşegen, m)
   const up = SA * 8 + CA * KAABA.height + 1.2; // Kâbe merkezinden çatının arka köşesine (m, ekran birimi)
-  const rFront = Math.min(45, radius + 4); // önde görünmesi gereken uzaklık (izleyici + pay)
+  const rFront = Math.min(60, radius + 4); // önde görünmesi gereken uzaklık (izleyici + pay)
   const kRing = (width - 24) / (2 * (radius + 4));
   const kV = (height - 40) / (up + rFront * SA);
   const k = Math.min(kV, width * 0.55 / span, Math.max(kRing, width * 0.4 / span));

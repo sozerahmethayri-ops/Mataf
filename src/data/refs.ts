@@ -34,7 +34,7 @@ const PHRASES: [string, string, string][] = [
   ['İbn Mes’ûd ve İbn Ömer’in sa’yde okuduğu (İbn Ebî Şeybe, Musannef) — sahabe uygulaması', 'Said by Ibn Mas‘ud and Ibn Umar during sa‘y (Ibn Abi Shaybah, al-Musannaf): practice of the Companions', 'كان ابن مسعود وابن عمر يقولانه في السعي (ابن أبي شيبة، المصنف): من عمل الصحابة'],
   ['Her taşta tekbir', 'Takbir with every pebble', 'التكبير مع كل حصاة'],
   ['son kısım', 'last part', 'الجزء الأخير'],
-  ['Bed\'ü\'l-vahy', 'Revelation', 'بدء الوحي'],
+  ['Bed’ü’l-vahy', 'Revelation', 'بدء الوحي'],
   ['Îmân', 'Faith', 'الإيمان'],
   ['Nesâî, es-Sünenü’l-kübrâ', 'al-Nasa’i, al-Sunan al-Kubra', 'النسائي، السنن الكبرى'],
   ['Buhârî', 'Bukhari', 'البخاري'],

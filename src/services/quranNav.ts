@@ -12,7 +12,7 @@ export type QuranTarget = { kind: 'ayah'; s: number; a: number } | { kind: 'page
  * hemzeli elif, te-i merbûta ve elif-i maksûre yazılış farkı sayılmaz, Arap rakamları 0–9 olur ("البقره ٢٥٥").
  */
 export function fold(s: string) {
-  return latinDigits(s.toLocaleLowerCase('tr').normalize('NFD').replace(/[\u0300-\u036f\u064b-\u065f\u0670\u0640]/g, '')
+  return latinDigits(s.toLocaleLowerCase('tr').normalize('NFD').replace(/[\u0300-\u036f\u064b-\u065f\u0670\u0640\u200e\u200f]/g, '')
     .replace(/[’‘'`ʿʾ\-.]/g, '').replace(/ı/g, 'i')
     .replace(/[أإآٱ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي')).trim();
 }

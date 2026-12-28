@@ -26,7 +26,8 @@ const LIGHT = {
   openTint: '#E4F2EE',
   user: '#2563EB',
   userTint: '#EAF0FC',
-  green: '#26754A',
+  green: '#26754A', // dolu düğme ve işaretler; üstündeki yazı beyaz
+  greenText: '#26754A', // yeşil yazı ve simge: koyu temada dolgu yeşili zeminde sönük kalıyordu (4,5'in altında)
   greenDark: '#1E5A38',
   greenTint: '#E9F3EA',
   gold: '#C9A227',
@@ -56,6 +57,7 @@ const DARK: Base = {
   user: '#6EA0FF',
   userTint: '#16233F',
   green: '#2A8550',
+  greenText: '#5CC98A',
   greenDark: '#1E5A38',
   greenTint: '#14261A',
   gold: '#D9B440',

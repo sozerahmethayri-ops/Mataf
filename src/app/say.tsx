@@ -12,6 +12,7 @@ import { AutoCount, CheckLine, CounterHeader, FeedPill, LockScreen, MinusBtn, Pr
 import { DuaBlock } from '@/components/DuaBlock';
 import { Icon } from '@/components/Icon';
 import { NeedLocation } from '@/components/NeedLocation';
+import { SVG_FONT } from '@/components/SvgPrims';
 import { Btn, Card, SectionTitle, Segmented, T } from '@/components/ui';
 import { C, fs } from '@/constants/theme';
 import type { TawafType } from '@/data/tawaf';
@@ -95,7 +96,6 @@ const haptic = (done: boolean) => {
   (done ? Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success) : Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy)).catch(() => undefined);
 };
 const SAVE_KEY = 'say:session';
-const SVG_FONT = Platform.OS === 'web' ? 'system-ui, -apple-system, Segoe UI, Roboto, sans-serif' : undefined;
 const now = () => Date.now();
 
 export default function SayScreen() {

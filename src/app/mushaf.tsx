@@ -305,7 +305,7 @@ const MushafPage = memo(function MushafPage({ page, width, z, font, tajweed, dar
                               return sg.r ? <Text key={k} style={{ color: ruleColor(sg.r, dark) }}>{tx}</Text> : tx;
                             })
                             : stripSajdahSign(stripBasmala(x.s, x.a, x.text))}
-                          {sj ? <Text style={{ color: C.green, fontWeight: '700' }} accessibilityLabel={pick(L.sajdah, lang)}>{` ${SAJDAH_SIGN}`}</Text> : null}
+                          {sj ? <Text style={{ color: C.greenText, fontWeight: '700' }} accessibilityLabel={pick(L.sajdah, lang)}>{` ${SAJDAH_SIGN}`}</Text> : null}
                           <Text style={{ color: C.accent, fontWeight: qf.id === 'madina' ? undefined : '700', fontSize: qf.id === 'madina' ? size : size * 0.88 }}>{` ${ayahMark(qf, x.a)} `}</Text>
                         </Text>
                       );

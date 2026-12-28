@@ -1,10 +1,10 @@
 import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { Pressable, Text, TextInput, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 
 import { DuaBlock } from '@/components/DuaBlock';
 import { Icon } from '@/components/Icon';
-import { Card, Header, IconBtn, ListRow, Screen, SectionTitle, T } from '@/components/ui';
+import { Card, Header, IconBtn, ListRow, Screen, SearchBox, SectionTitle, T } from '@/components/ui';
 import { C, fs, fsAr } from '@/constants/theme';
 import { BUKHARI_BOOKS } from '@/data/bukhari';
 import { DUA_LIB, allTextDuas } from '@/data/duas';
@@ -17,7 +17,7 @@ import { fold } from '@/services/quranNav';
 import { shareText } from '@/services/share';
 
 const L = {
-  search: { tr: 'Dua ara (ör. sabah, yolculuk, şifa)', en: 'Search du‘as (e.g. morning, travel, healing)', ar: 'ابحث في الأدعية' },
+  search: { tr: 'Dua ara: sabah, yolculuk…', en: 'Search: morning, travel…', ar: 'ابحث: الصباح، السفر…' },
   none: { tr: 'Bu sözle dua bulunamadı. Daha kısa bir söz deneyin.', en: 'No du‘a found. Try a shorter word.', ar: 'لم يُعثر على دعاء. جرّب كلمة أقصر.' },
   all: { tr: 'Bütün bölümleri göster ({n})', en: 'Show all chapters ({n})', ar: 'عرض كل الكتب ({n})' },
   note: {
@@ -58,9 +58,7 @@ export default function HadithDua({ back = false }: { back?: boolean }) {
       </Card>
 
       <SectionTitle>{t('hadith.duas')}</SectionTitle>
-      <TextInput value={q} onChangeText={setQ} placeholder={pick(L.search, lang)} placeholderTextColor={C.muted} accessibilityLabel={pick(L.search, lang)}
-        returnKeyType="search" clearButtonMode="while-editing"
-        style={{ minHeight: 48, borderRadius: 24, backgroundColor: C.surface, paddingHorizontal: 16, fontSize: fs(15), color: C.ink }} />
+      <SearchBox value={q} onChange={setQ} placeholder={pick(L.search, lang)} />
       {hits ? (
         hits.length ? hits.map(({ d }) => <DuaBlock key={d.id} d={d} compact />) : <Text style={T.body}>{pick(L.none, lang)}</Text>
       ) : (

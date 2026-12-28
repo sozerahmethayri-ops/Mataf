@@ -1,12 +1,12 @@
 // Kur'an sekmesi: kaldığınız yer, sûreler, cüzler ve ayraçlar. Liste uygulamaya gömülü (data/surahs), internetsiz açılır.
 import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { FlatList, Pressable, Text, TextInput, View } from 'react-native';
+import { FlatList, Pressable, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Icon } from '@/components/Icon';
 import { AR_DIGITS } from '@/components/QuranParts';
-import { Header, Segmented, T } from '@/components/ui';
+import { Header, SearchBox, Segmented, T } from '@/components/ui';
 import { C, fs, fsAr } from '@/constants/theme';
 import { AYAH_COUNTS, quranProgress } from '@/data/quranEditions';
 import { pageOf } from '@/data/quranPages';
@@ -39,7 +39,7 @@ const L = {
   none: { tr: 'Bu adla sûre bulunamadı.', en: 'No surah found with that name.', ar: 'لا توجد سورة بهذا الاسم.' },
   ayahs: { tr: '{n} âyet', en: '{n} verses', ar: 'آياتها {n}' },
   ayah: { tr: '{n}. âyet', en: 'verse {n}', ar: 'الآية {n}' },
-  search: { tr: 'Sûre, âyet (2:255), sayfa (s 300), cüz (c 15)', en: 'Surah, verse (2:255), page (p 300), juz (j 15)', ar: 'سورة، آية (2:255)، صفحة (ص 300)، جزء (جزء 15)' },
+  search: { tr: 'Sûre adı, 2:255, sayfa 300', en: 'Surah name, 2:255, page 300', ar: 'اسم السورة، 2:255، صفحة 300' },
   last: { tr: 'Kaldığınız yer', en: 'Where you left off', ar: 'آخر موضع' },
   lastSub: { tr: '{a}. âyet · sayfa {p} · {j}. cüz', en: 'Verse {a} · page {p} · juz {j}', ar: 'الآية {a} · صفحة {p} · الجزء {j}' },
   mushaf: { tr: 'Mushafta aç', en: 'Open mushaf', ar: 'افتح المصحف' },
@@ -110,17 +110,17 @@ function Marks({ items, onRemove }: { items: Bookmark[]; onRemove: (id: string) 
           <Pressable key={b.id} onPress={() => router.push({ pathname: '/kuran/[sure]', params: { sure: String(b.surah), b: b.id, a: String(b.ayah) } })}
             accessibilityRole="button" accessibilityLabel={`${b.name}, ${surahName(b.surah, lang)} ${b.ayah}`}
             style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, borderRadius: 16, backgroundColor: b.hatim ? C.greenTint : C.surface, opacity: pressed ? 0.8 : 1 })}>
-            <Icon name="bookmark" size={20} color={b.hatim ? C.green : C.accent} />
+            <Icon name="bookmark" size={20} color={b.hatim ? C.greenText : C.accent} />
             <View style={{ flex: 1, gap: 4 }}>
               <Text style={{ fontSize: fs(15), fontWeight: '700', color: C.ink }}>{b.name}</Text>
               <Text style={T.small}>{surahName(b.surah, lang)} · {pick(L.ayah, lang).replace('{n}', d(b.ayah, lang))} · {pageText(pageOf(b.surah, b.ayah), lang)}{b.hatim ? ` · ${pick(L.done, lang).replace('{p}', percent(pct, lang))}` : ''}</Text>
               {b.hatim && (
                 <View style={{ height: 4, borderRadius: 2, backgroundColor: C.border, overflow: 'hidden' }}>
-                  <View style={{ width: `${Math.max(1, pct)}%`, height: 4, backgroundColor: C.green }} />
+                  <View style={{ width: `${Math.max(1, pct)}%`, height: 4, backgroundColor: C.greenText }} />
                 </View>
               )}
             </View>
-            <Text style={{ fontSize: fs(13), fontWeight: '700', color: b.hatim ? C.green : C.accent }}>{pick(L.go, lang)}</Text>
+            <Text style={{ fontSize: fs(13), fontWeight: '700', color: b.hatim ? C.greenText : C.accent }}>{pick(L.go, lang)}</Text>
             {!b.hatim && (
               <Pressable onPress={() => confirm(t, pick(L.remove, lang).replace('{n}', b.name), { yes: t('common.delete'), danger: true, onYes: () => onRemove(b.id) })}
                 accessibilityRole="button" accessibilityLabel={`${t('common.delete')}: ${b.name}`} style={{ width: 44, height: 44, margin: -8, alignItems: 'center', justifyContent: 'center' }}>
@@ -201,9 +201,7 @@ export default function QuranList({ back = false }: { back?: boolean } = {}) {
             <Icon name="settings" color={C.muted} />
           </Pressable>
         )} />
-        <TextInput value={q} onChangeText={setQ} placeholder={pick(L.search, lang)} placeholderTextColor={C.muted} returnKeyType="go"
-          onSubmitEditing={() => { if (target) openTarget(target); }}
-          style={{ minHeight: 46, borderRadius: 23, backgroundColor: C.surface, paddingHorizontal: 16, fontSize: fs(15), color: C.ink }} />
+        <SearchBox value={q} onChange={setQ} placeholder={pick(L.search, lang)} onSubmit={() => { if (target) openTarget(target); }} />
       </View>
       {showTab === 'juz' ? (
         <FlatList

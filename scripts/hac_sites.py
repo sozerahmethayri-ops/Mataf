@@ -79,7 +79,7 @@ add('cemre-orta', 'cemre', node(4144223249), 'Orta cemre (Cemre-i Vüstâ)', 'Mi
 add('cemre-akabe', 'cemre', node(4144223250), 'Büyük cemre (Cemre-i Akabe)', 'Big Jamrah (al-Aqabah)', 'جمرة العقبة')
 add('namira', 'mosque', centroid(way(112317307)), 'Nemire Mescidi', 'Namirah Mosque', 'مسجد نمرة')
 add('rahme', 'mount', node(1236463804), 'Cebel-i Rahme', 'Jabal al-Rahmah', 'جبل الرحمة')
-add('mesar', 'mosque', centroid(way(457318293)), "Meş'ar-i Haram Mescidi", "Al-Mash'ar al-Haram Mosque", 'مسجد المشعر الحرام')
+add('mesar', 'mosque', centroid(way(457318293)), 'Meş’ar-i Haram Mescidi', 'Al-Mash’ar al-Haram Mosque', 'مسجد المشعر الحرام')
 add('hayf', 'mosque', centroid(way(372402102)), 'Hayf Mescidi', 'Al-Khayf Mosque', 'مسجد الخيف')
 add('muzdelife', 'area', node(4543956102), 'Müzdelife', 'Muzdalifah', 'مزدلفة')
 add('mina', 'area', node(7758270150), 'Mina', 'Mina', 'منى')

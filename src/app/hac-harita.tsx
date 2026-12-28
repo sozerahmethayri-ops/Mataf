@@ -131,12 +131,13 @@ export default function HacHaritaScreen() {
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0 }} contentContainerStyle={{ gap: 8, paddingHorizontal: 16, paddingBottom: 8 }}>
         {FOCUS.map((f) => <Chip key={f.id} label={pick(f.label, lg)} active={focus === f.id} onPress={() => { setFocus(f.id); setSel(null); }} />)}
       </ScrollView>
-      <View style={{ flex: 1 }}>
+      <View style={{ flex: 1, minHeight: 240 }}>
         <OnlineMap pins={pins} lines={lines} areas={areas} user={here} selectedId={sel?.id} fitTo={fitTo} fitKey={focus}
           onPin={(id) => setSel(HAC_PLACES.find((p) => p.id === id) ?? null)} center={CENTER.mina}
           padding={{ top: 30, bottom: 40, left: 30, right: 30 }} />
       </View>
-      <View style={{ padding: 12, paddingBottom: insets.bottom + 12, gap: 8, borderTopWidth: 1, borderColor: C.border, backgroundColor: C.bg }}>
+      {/* Büyük yazıda kart uzar: harita ezilmesin diye kart kendi içinde kayar */}
+      <ScrollView style={{ flexGrow: 0, borderTopWidth: 1, borderColor: C.border, backgroundColor: C.bg }} contentContainerStyle={{ padding: 12, paddingBottom: insets.bottom + 12 }}>
         {sel ? (
           <Card style={{ gap: 8 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
@@ -168,7 +169,7 @@ export default function HacHaritaScreen() {
             <Text style={T.small}>{pick(L.legend, lg)} · {pick(L.osm, lg)}</Text>
           </Card>
         )}
-      </View>
+      </ScrollView>
     </View>
   );
 }

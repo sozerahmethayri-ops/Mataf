@@ -26,7 +26,7 @@ export function TesrikNote({ lang }: { lang: Lang }) {
   return (
     <View accessible style={{ gap: 6, paddingVertical: 12, paddingHorizontal: 14, borderRadius: 16, backgroundColor: C.greenTint }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-        <Icon name="beads" size={18} color={C.green} />
+        <Icon name="beads" size={18} color={C.greenText} />
         <Text style={{ flex: 1, fontSize: fs(14.5), fontWeight: '700', color: C.ink }}>{pick(TXT.title, lang)}</Text>
       </View>
       <Text style={{ fontSize: fs(12.5), color: C.muted }}>{pick(TXT.sub, lang)}</Text>

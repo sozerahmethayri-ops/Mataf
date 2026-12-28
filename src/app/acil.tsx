@@ -1,6 +1,6 @@
 // Acil durum: tek dokunuşla arama, konumu gönderme, en yakın hastaneler, Türkiye temsilcilikleri,
 // sağlık kartı ve görevliye gösterilecek Arapça/İngilizce cümleler. Hastaneler: telefondaki kayıtlı liste internetsiz de
-// görünür, internet varsa Photon'la birleşir (services/hospitals). Türkiye saatindeki telefonda önce 112 çıkar.
+// görünür, internet varsa Photon'la birleşir (services/hospitals). Numaralar bulunulan ülkeye göre (services/country).
 // Numaralar: Suudi Arabistan acil numaraları (911 birleşik hat Mekke, Medine, Riyad ve Doğu Bölgesi'nde) ve
 // T.C. Cidde Başkonsolosluğu'nun sitesindeki iletişim bilgileri; Aralık 2026'da kontrol edildi (docs/VERI-KAYNAKLARI.md).
 import { useEffect, useMemo, useState } from 'react';
@@ -14,14 +14,14 @@ import { Btn, Card, Header, IconBtn, Screen, SectionTitle, T, textDir } from '@/
 import { C, fs } from '@/constants/theme';
 import type { ML } from '@/data/sites';
 import { pick, useI18n } from '@/i18n';
-import { distance } from '@/i18n/format';
+import { coords, distance, ltrText } from '@/i18n/format';
 import { getJson } from '@/services/cache';
+import { countryAt, deviceZone } from '@/services/country';
 import { goTo } from '@/services/directions';
 import { hajjSoon } from '@/services/hac';
 import { mergeHospitals, savedHospitals } from '@/services/hospitals';
 import { useLocation } from '@/services/location';
 import { callPhone } from '@/services/phone';
-import { guessMethod } from '@/services/prayer';
 import { shareText } from '@/services/share';
 import { parsePhoton, type Place } from '@/services/transport';
 import { usePersisted } from '@/services/usePersisted';
@@ -30,6 +30,7 @@ const L = {
   title: { tr: 'Acil durum', en: 'Emergency', ar: 'الطوارئ' },
   saudi: { tr: 'Suudi Arabistan acil numaraları', en: 'Saudi emergency numbers', ar: 'أرقام الطوارئ في السعودية' },
   turkiye: { tr: 'Türkiye', en: 'Türkiye', ar: 'تركيا' },
+  elsewhere: { tr: 'Bulunduğunuz ülke', en: 'Where you are', ar: 'البلد الذي أنت فيه' },
   free: { tr: 'Aramalar ücretsizdir. Türkiye’deyseniz: 112.', en: 'Calls are free. In Türkiye: 112.', ar: 'المكالمات مجانية. في تركيا: 112.' },
   sendLoc: { tr: 'Konumumu gönder', en: 'Send my location', ar: 'أرسل موقعي' },
   whyLoc: { tr: 'Yerinizi göndermek ve en yakın hastaneleri görmek için gerekir.', en: 'It is needed to send your place and to see the nearest hospitals.', ar: 'نحتاجه لإرسال مكانك وعرض أقرب المستشفيات.' },
@@ -37,7 +38,7 @@ const L = {
   other: { tr: 'Başka uygulama', en: 'Other app', ar: 'تطبيق آخر' },
   hospitals: { tr: 'En yakın hastaneler', en: 'Nearest hospitals', ar: 'أقرب المستشفيات' },
   noHosp: { tr: 'Yakında hastane bulunamadı ya da internet yok. 997’yi arayın.', en: 'No hospital found nearby or no internet. Call 997.', ar: 'لم يُعثر على مستشفى قريب أو لا يوجد إنترنت. اتصل بالرقم 997.' },
-  noHospTr: { tr: 'Yakında hastane bulunamadı ya da internet yok. 112’yi arayın.', en: 'No hospital found nearby or no internet. Call 112.', ar: 'لم يُعثر على مستشفى قريب أو لا يوجد إنترنت. اتصل بالرقم 112.' },
+  noHosp112: { tr: 'Yakında hastane bulunamadı ya da internet yok. 112’yi arayın.', en: 'No hospital found nearby or no internet. Call 112.', ar: 'لم يُعثر على مستشفى قريب أو لا يوجد إنترنت. اتصل بالرقم 112.' },
   offline: { tr: 'İnternet yok: telefondaki kayıtlı liste.', en: 'No internet: the list saved on the phone.', ar: 'لا إنترنت: القائمة المحفوظة على الهاتف.' },
   route: { tr: 'Yol tarifi: {p}', en: 'Directions: {p}', ar: 'الاتجاهات: {p}' },
   driver: { tr: 'Şoföre göster: {p}', en: 'Show to the driver: {p}', ar: 'أرِ السائق: {p}' },
@@ -52,6 +53,15 @@ const L = {
 
 type Num = { n: string; icon: IconName; title: ML; sub: ML; main?: boolean };
 const TR112: Num = { n: '112', icon: 'sos', main: true, title: { tr: 'Acil çağrı', en: 'Emergency call', ar: 'نداء الطوارئ' }, sub: { tr: 'Ambulans, polis, itfaiye, jandarma', en: 'Ambulance, police, fire, gendarmerie', ar: 'الإسعاف والشرطة والإطفاء والدرك' } };
+/** Suudi Arabistan ve Türkiye dışında: AB'nin ortak numarası; GSM şebekelerinde de çoğunlukla yerel hatta bağlanır (Avrupa Komisyonu) */
+const OTHER112: Num = {
+  ...TR112,
+  sub: {
+    tr: 'Avrupa Birliği’nin ortak numarası; başka ülkelerde cep telefonu çoğunlukla yerel acil hatta bağlar',
+    en: 'The common number in the European Union; elsewhere a mobile phone usually connects you to the local emergency line',
+    ar: 'الرقم الموحد في الاتحاد الأوروبي؛ وفي البلدان الأخرى يوصلك الهاتف المحمول غالبًا بخط الطوارئ المحلي',
+  },
+};
 const NUMBERS: Num[] = [
   { n: '911', icon: 'sos', main: true, title: { tr: 'Birleşik acil hat', en: 'Unified emergency', ar: 'الطوارئ الموحد' }, sub: { tr: 'Polis, ambulans, itfaiye · Mekke, Medine, Riyad', en: 'Police, ambulance, fire · Makkah, Madinah, Riyadh', ar: 'الشرطة والإسعاف والدفاع المدني · مكة والمدينة والرياض' } },
   { n: '997', icon: 'hospital', title: { tr: 'Ambulans (Kızılay)', en: 'Ambulance (Red Crescent)', ar: 'الإسعاف (الهلال الأحمر)' }, sub: { tr: 'Tıbbi acil durum', en: 'Medical emergency', ar: 'حالة طبية طارئة' } },
@@ -101,7 +111,8 @@ export default function EmergencyScreen() {
   const [health, setHealth] = usePersisted<Health>('health:card', { blood: '', conditions: '', meds: '', allergies: '', contactName: '', contactPhone: '' });
   const [big, setBig] = useState<ML | null>(null);
   const [cardOpen, setCardOpen] = useState(false);
-  const [turkiye] = useState(() => guessMethod() === 'Turkey');
+  const [zone] = useState(deviceZone);
+  const country = useMemo(() => countryAt(here, zone), [here, zone]);
   const [hajjDays] = useState(() => !!hajjSoon(new Date(), 3));
 
   // En yakın hastaneler (Photon, 6 km); konum ~1 km değişince yenilenir
@@ -128,7 +139,7 @@ export default function EmergencyScreen() {
     Linking.openURL(Platform.OS === 'web' ? `https://wa.me/?text=${text}` : `whatsapp://send?text=${text}`).catch(() => shareText(t, locMsg));
   };
   const hasHealth = Object.values(health).some((v) => v.trim());
-  const numbers = turkiye ? [TR112] : NUMBERS;
+  const numbers = country === 'sa' ? NUMBERS : [country === 'tr' ? TR112 : OTHER112];
   const numberRow = (x: Num) => (
     <Pressable key={x.n} onPress={() => callPhone(x.n)} accessibilityRole="button" accessibilityLabel={`${pick(x.title, lang)} ${x.n}`}
       style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, padding: x.main ? 16 : 12, borderRadius: 18, backgroundColor: x.main ? C.closed : C.closedTint, opacity: pressed ? 0.85 : 1 })}>
@@ -145,14 +156,14 @@ export default function EmergencyScreen() {
     <>
       <Screen>
         <Header back title={pick(L.title, lang)} />
-        <SectionTitle>{pick(turkiye ? L.turkiye : L.saudi, lang)}</SectionTitle>
+        <SectionTitle>{pick(country === 'sa' ? L.saudi : country === 'tr' ? L.turkiye : L.elsewhere, lang)}</SectionTitle>
         {numbers.map(numberRow)}
-        {!turkiye && <Text style={T.small}>{pick(L.free, lang)}</Text>}
+        {country === 'sa' && <Text style={T.small}>{pick(L.free, lang)}</Text>}
 
         <SectionTitle>{pick(L.sendLoc, lang)}</SectionTitle>
         {here ? (
           <>
-            <Text style={T.small}>{here.lat.toFixed(5)}, {here.lng.toFixed(5)}{fix?.accuracy ? ` · ±${distance(fix.accuracy, lang)}` : ''}</Text>
+            <Text style={T.small}>{coords(here)}{fix?.accuracy ? ` · ±${distance(fix.accuracy, lang)}` : ''}</Text>
             <View style={{ flexDirection: 'row', gap: 10 }}>
               <Btn title={pick(L.whatsapp, lang)} kind="green" icon="send" style={{ flex: 1 }} onPress={sendWhatsApp} />
               <Btn title={pick(L.other, lang)} kind="secondary" icon="share" style={{ flex: 1 }} onPress={() => { shareText(t, locMsg); }} />
@@ -183,11 +194,11 @@ export default function EmergencyScreen() {
                   onPress={() => setBig({ ar: `${NEED_HOSPITAL.ar}\n${h.local}`, en: `${NEED_HOSPITAL.en}\n${h.name}`, tr: NEED_HOSPITAL.tr })} />
               </View>
             ))}
-            {!found ? <ActivityIndicator color={C.muted} /> : hospitals.length === 0 ? <Text style={T.body}>{pick(turkiye ? L.noHospTr : L.noHosp, lang)}</Text> : null}
+            {!found ? <ActivityIndicator color={C.muted} /> : hospitals.length === 0 ? <Text style={T.body}>{pick(country === 'sa' ? L.noHosp : L.noHosp112, lang)}</Text> : null}
           </>
         )}
 
-        {turkiye && (
+        {country !== 'sa' && (
           <>
             <SectionTitle>{pick(L.saudi, lang)}</SectionTitle>
             {NUMBERS.map((x) => numberRow({ ...x, main: false }))}
@@ -199,7 +210,7 @@ export default function EmergencyScreen() {
             <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: C.surface, alignItems: 'center', justifyContent: 'center' }}><Icon name="phone" size={18} color={C.accent} /></View>
             <View style={{ flex: 1 }}>
               <Text style={[T.body, { fontWeight: '600' }]}>{pick(m.title, lang)}</Text>
-              <Text style={T.small}>{lang === 'ar' ? `\u2066${m.show}\u2069` : m.show} · {pick(m.sub, lang)}</Text>
+              <Text style={T.small}>{ltrText(m.show)} · {pick(m.sub, lang)}</Text>
             </View>
           </Pressable>
         ))}

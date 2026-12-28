@@ -30,6 +30,8 @@ const L = {
     ar: 'يظهر بلاغك على هذا الهاتف فقط. ولمدة ساعتين يتجنب المسار داخل المسجد الباب الذي تحدده مغلقًا.',
   },
   saved: { tr: 'Kaydedildi', en: 'Saved', ar: 'تم الحفظ' },
+  pickGate: { tr: 'Önce kapıyı seçin', en: 'Choose the gate first', ar: 'اختر الباب أولًا' },
+  pickStatus: { tr: 'Ne gördüğünüzü seçin', en: 'Choose what you saw', ar: 'اختر ما رأيته' },
   failed: {
     tr: 'Gönderilemedi. İnternetinizi denetleyip biraz sonra yeniden deneyin.',
     en: 'Could not send. Check your internet and try again shortly.',
@@ -52,16 +54,18 @@ export default function ReportScreen() {
   const cityGates = GATES.filter((g) => g.city === city)
     .sort((a, b) => Number(b === asked) - Number(a === asked) || (here ? dist(a.pos, here) - dist(b.pos, here) : Number(!!b.main) - Number(!!a.main)));
   const [picked, setPicked] = useState<string>();
-  const gate = cityGates.find((g) => g.id === picked) ?? cityGates[0];
-  const [status, setStatus] = useState<GateStatus>(() => OPTIONS.find((o) => o.v === params.status)?.v ?? 'closed');
+  // Yanlış kapı ya da durum bildirilmesin: ikisi de bilinmiyorsa (konum yok, kapıdan gelinmedi) kullanıcı seçer
+  const gate = cityGates.find((g) => g.id === picked) ?? (asked || here ? cityGates[0] : undefined);
+  const [status, setStatus] = useState<GateStatus | undefined>(() => OPTIONS.find((o) => o.v === params.status)?.v);
   const [floor, setFloor] = useState<Floor>('ground');
   const [comment, setComment] = useState('');
   const [busy, setBusy] = useState(false);
 
-  const d = here ? Math.round(dist(here, gate.pos)) : null;
+  const d = here && gate ? Math.round(dist(here, gate.pos)) : null;
   const tooFar = shared && d != null && d > MAX_M;
 
   const submit = async () => {
+    if (!gate || !status) return;
     if (tooFar) { inform(t, t('report.title'), t('report.tooFar', { m: d ?? 0 })); return; }
     setBusy(true);
     try {
@@ -80,10 +84,10 @@ export default function ReportScreen() {
       <Header back title={t('report.title')} subtitle={shared ? t('report.subtitle') : undefined} />
       <SectionTitle>{t('report.gate')}</SectionTitle>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
-        {cityGates.slice(0, NEAREST).map((g) => <Chip key={g.id} label={gateLabel(g, lang)} active={g.id === gate.id} onPress={() => setPicked(g.id)} />)}
+        {cityGates.slice(0, NEAREST).map((g) => <Chip key={g.id} label={gateLabel(g, lang)} active={g.id === gate?.id} onPress={() => setPicked(g.id)} />)}
         <Chip label={`${pick(L.allGates, lang)}…`} onPress={() => router.push('/kapilar')} />
       </ScrollView>
-      {shared && (
+      {shared && gate && (
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
           <Icon name={d == null || tooFar ? 'alert' : 'check'} size={16} color={d == null ? C.limited : tooFar ? C.closed : C.open} />
           <Text style={{ flex: 1, fontSize: fs(13), color: d == null ? C.limited : tooFar ? C.closed : C.open, fontWeight: '600' }}>
@@ -116,7 +120,7 @@ export default function ReportScreen() {
       <TextInput value={comment} onChangeText={setComment} multiline maxLength={500} placeholder={t('detail.write')} accessibilityLabel={t('report.comment')} placeholderTextColor={C.muted}
         style={{ minHeight: 88, borderWidth: 1, borderColor: C.borderStrong, borderRadius: 14, padding: 12, fontSize: fs(15), color: C.ink, textAlign: textDir(rtl).textAlign, textAlignVertical: 'top' }} />
 
-      <Btn title={t('report.send')} onPress={submit} disabled={busy} style={{ marginTop: 8 }} />
+      <Btn title={!gate ? pick(L.pickGate, lang) : !status ? pick(L.pickStatus, lang) : t('report.send')} onPress={submit} disabled={busy || !gate || !status} style={{ marginTop: 8 }} />
       <Text style={[T.small, { textAlign: 'center' }]}>{shared ? t('report.rule') : pick(L.localRule, lang)}</Text>
     </Screen>
   );

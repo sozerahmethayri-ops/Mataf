@@ -20,16 +20,16 @@ import { useQuranPrefs } from '@/services/QuranPrefs';
 const L = {
   title: { tr: 'Nüzul sırası', en: 'Order of revelation', ar: 'ترتيب النزول' },
   sub: { tr: 'Sûreler indiği sırayla', en: 'Surahs in the order revealed', ar: 'السور بترتيب نزولها' },
-  intro: { tr: 'Kur\'an 23 yılda indi: 13 yıl Mekke\'de, 10 yıl Medine\'de. Sıra, sûrenin ilk âyetlerinin iniş zamanına göredir; bir sûrenin âyetleri farklı yıllarda inmiş olabilir.', en: 'The Quran was revealed over 23 years: 13 in Makkah and 10 in Madinah. The order follows when each surah\'s first verses came; a surah\'s verses may span several years.', ar: 'نزل القرآن في ثلاث وعشرين سنة: ثلاث عشرة في مكة وعشر في المدينة. الترتيب بحسب نزول أوائل السورة، وقد تنزل آيات السورة في سنوات مختلفة.' },
+  intro: { tr: 'Kur’an 23 yılda indi: 13 yıl Mekke’de, 10 yıl Medine’de. Sıra, sûrenin ilk âyetlerinin iniş zamanına göredir; bir sûrenin âyetleri farklı yıllarda inmiş olabilir.', en: 'The Quran was revealed over 23 years: 13 in Makkah and 10 in Madinah. The order follows when each surah’s first verses came; a surah’s verses may span several years.', ar: 'نزل القرآن في ثلاث وعشرين سنة: ثلاث عشرة في مكة وعشر في المدينة. الترتيب بحسب نزول أوائل السورة، وقد تنزل آيات السورة في سنوات مختلفة.' },
   periods: { tr: 'Dönemler', en: 'Periods', ar: 'المراحل' },
   events: { tr: 'Olaylar', en: 'Events', ar: 'الأحداث' },
   read: { tr: 'Âyetleri oku', en: 'Read the verses', ar: 'اقرأ الآيات' },
   video: { tr: 'Videoyu izle', en: 'Watch the video', ar: 'شاهد الفيديو' },
-  meccan: { tr: 'Mekke\'de inenler ({n})', en: 'Revealed in Makkah ({n})', ar: 'المكية ({n})' },
-  medinan: { tr: 'Medine\'de inenler ({n})', en: 'Revealed in Madinah ({n})', ar: 'المدنية ({n})' },
+  meccan: { tr: 'Mekke’de inenler ({n})', en: 'Revealed in Makkah ({n})', ar: 'المكية ({n})' },
+  medinan: { tr: 'Medine’de inenler ({n})', en: 'Revealed in Madinah ({n})', ar: 'المدنية ({n})' },
   row: { tr: '{s}. sûre · {a} âyet', en: 'Surah {s} · {a} verses', ar: 'السورة {s} · آياتها {a}' },
   source: { tr: 'Kaynak', en: 'Source', ar: 'المصدر' },
-  note: { tr: 'Sıra: Kahire 1924 mushafının geleneksel sırası (Tanzil ile aynı). Ra\'d, Rahmân, İnsân, Zilzâl gibi birkaç sûrenin Mekkî mi Medenî mi olduğu tartışmalıdır. Henüz bir ilahiyatçı kontrolünden geçmedi.', en: 'Order: the traditional order of the 1924 Cairo mushaf (same as Tanzil). Whether a few surahs (e.g. al-Raʿd, al-Rahman, al-Insan, al-Zalzalah) are Makkan or Madinan is debated. Not yet reviewed by a scholar.', ar: 'الترتيب: الترتيب التقليدي لمصحف القاهرة 1924 (كما في تنزيل). في مكية بعض السور ومدنيتها خلاف (كالرعد والرحمن والإنسان والزلزلة). لم يُراجَع بعدُ من عالم.' },
+  note: { tr: 'Sıra: Kahire 1924 mushafının geleneksel sırası (Tanzil ile aynı). Ra’d, Rahmân, İnsân, Zilzâl gibi birkaç sûrenin Mekkî mi Medenî mi olduğu tartışmalıdır. Henüz bir ilahiyatçı kontrolünden geçmedi.', en: 'Order: the traditional order of the 1924 Cairo mushaf (same as Tanzil). Whether a few surahs (e.g. al-Raʿd, al-Rahman, al-Insan, al-Zalzalah) are Makkan or Madinan is debated. Not yet reviewed by a scholar.', ar: 'الترتيب: الترتيب التقليدي لمصحف القاهرة 1924 (كما في تنزيل). في مكية بعض السور ومدنيتها خلاف (كالرعد والرحمن والإنسان والزلزلة). لم يُراجَع بعدُ من عالم.' },
 } satisfies Record<string, ML>;
 
 export default function NuzulScreen() {
@@ -47,7 +47,7 @@ export default function NuzulScreen() {
   return (
     <SectionList
       style={{ flex: 1, backgroundColor: C.bg }}
-      contentContainerStyle={{ padding: 16, paddingTop: insets.top + 8, paddingBottom: insets.bottom + 32 }}
+      contentContainerStyle={{ padding: 16, paddingTop: insets.top, paddingBottom: insets.bottom + 32 }}
       sections={sections}
       keyExtractor={(x) => String(x.s)}
       initialNumToRender={16}
@@ -72,7 +72,7 @@ export default function NuzulScreen() {
           {NUZUL_PERIODS.map((p, i) => (
             <View key={i} style={{ flexDirection: 'row', gap: 12 }}>
               <View style={{ alignItems: 'center', width: 14 }}>
-                <View style={{ width: 12, height: 12, borderRadius: 6, marginTop: 4, backgroundColor: i < 3 ? C.accent : C.green }} />
+                <View style={{ width: 12, height: 12, borderRadius: 6, marginTop: 4, backgroundColor: i < 3 ? C.accent : C.greenText }} />
                 {i < NUZUL_PERIODS.length - 1 ? <View style={{ flex: 1, width: 2, backgroundColor: C.border }} /> : null}
               </View>
               <View style={{ flex: 1, paddingBottom: 12, gap: 2 }}>
@@ -84,7 +84,7 @@ export default function NuzulScreen() {
         </View>
       }
       renderSectionHeader={({ section }) => (
-        <Text style={{ fontSize: fs(13), fontWeight: '800', color: section.key === 'm' ? C.accent : C.green, marginTop: 12, marginBottom: 4 }}>{section.title}</Text>
+        <Text style={{ fontSize: fs(13), fontWeight: '800', color: section.key === 'm' ? C.accent : C.greenText, marginTop: 12, marginBottom: 4 }}>{section.title}</Text>
       )}
       renderItem={({ item }) => (
         <Pressable onPress={() => open(item.s)} accessibilityRole="button"

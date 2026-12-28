@@ -8,7 +8,7 @@ import { C } from '@/constants/theme';
 import { pick, useI18n, useLayoutRtl } from '@/i18n';
 import { loadMapLib, mapLibNow } from '@/services/mapLib';
 import { useTheme } from '@/services/ThemeContext';
-import { MapControls, MapNotice } from './MapControls';
+import { fitPadding, MapControls, MapNotice } from './MapControls';
 import { onlineMapHtml } from './onlineMapHtml';
 import { PlainMap } from './PlainMap';
 import type { OnlineMapProps } from './OnlineMap.types';
@@ -20,10 +20,10 @@ let seq = 0;
 type Frame = { contentWindow: (Window & { matafSet?: (st: unknown) => void }) | null };
 
 export function OnlineMap(props: OnlineMapProps) {
-  const { pins, lines = [], areas = [], fitTo, user, selectedId, onPin, onLongPress, center, fitUser, controls = true, zoomLevel = 0 } = props;
-  // `left` yazının başladığı, `right` bittiği kenardır: Arapçada düğmelerle birlikte yer değiştirir
+  const { pins, lines = [], areas = [], fitTo, user, selectedId, onPin, onLongPress, center, fitUser, controls = true, zoomLevel = 0, barTop = 0 } = props;
   const rtl = useLayoutRtl();
-  const padding = rtl && props.padding ? { ...props.padding, left: props.padding.right, right: props.padding.left } : props.padding;
+  const [height, setHeight] = useState(0);
+  const padding = fitPadding(props.padding, { controls, height, rtl });
   const { dark, prefs } = useTheme();
   const { lang } = useI18n();
   const [id] = useState(() => `m${++seq}`);
@@ -95,14 +95,14 @@ export function OnlineMap(props: OnlineMapProps) {
     return (
       <View style={{ flex: 1 }}>
         {plain}
-        <MapNotice top={(padding?.top ?? 0) + 10} onRetry={() => { setFailed(false); setReady(false); setSlow(false); setAttempt((n) => n + 1); }} />
+        <MapNotice top={barTop} onRetry={() => { setFailed(false); setReady(false); setSlow(false); setAttempt((n) => n + 1); }} />
       </View>
     );
   }
   if (!html) return <View style={{ flex: 1, backgroundColor: C.mapGround }} />;
 
   return (
-    <View style={{ flex: 1, backgroundColor: C.mapGround }}>
+    <View onLayout={(e) => setHeight(Math.round(e.nativeEvent.layout.height))} style={{ flex: 1, backgroundColor: C.mapGround }}>
       {createElement('iframe', {
         key: attempt,
         ref,
@@ -114,12 +114,12 @@ export function OnlineMap(props: OnlineMapProps) {
       {!ready && slow && (
         <View style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 }}>
           {plain}
-          <MapNotice top={(padding?.top ?? 0) + 10} />
+          <MapNotice top={barTop} />
         </View>
       )}
       {controls && ready && (
-        <MapControls threeD={threeD} on3d={() => setOwn3d((v) => !v)} onMe={user ? () => setRecenter((n) => n + 1) : undefined} onZoom={(n) => setOwnZoom((z) => z + n)}
-          top={(padding?.top ?? 0) + 10} end={(props.padding?.right ?? 0) + 10} />
+        <MapControls threeD={threeD} on3d={props.threeD === undefined ? () => setOwn3d((v) => !v) : undefined} onMe={user ? () => setRecenter((n) => n + 1) : undefined} onZoom={(n) => setOwnZoom((z) => z + n)}
+          top={barTop} height={height} />
       )}
     </View>
   );

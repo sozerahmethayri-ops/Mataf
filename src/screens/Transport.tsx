@@ -18,7 +18,7 @@ import istanbulRail from '@/data/istanbulRail.json';
 import makkahBus from '@/data/makkahBus.json';
 import { ANCHORS } from '@/data/sites';
 import { pick, useI18n } from '@/i18n';
-import { clockText, count, distance, duration } from '@/i18n/format';
+import { clockText, coords, count, distance, duration } from '@/i18n/format';
 import { getJson } from '@/services/cache';
 import { goToPrivate } from '@/services/directions';
 import { goBack } from '@/services/goBack';
@@ -44,7 +44,7 @@ const L = {
   placeholder: { tr: 'Adres, otel, istasyon, yer…', en: 'Address, hotel, station, place…', ar: 'عنوان، فندق، محطة، مكان…' },
   hint: { tr: 'Haritada bir noktaya uzun basarak da hedef seçebilirsiniz.', en: 'You can also long-press the map to pick a destination.', ar: 'يمكنك أيضًا الضغط مطولًا على الخريطة لاختيار وجهة.' },
   haram: { tr: 'Mescid-i Haram', en: 'Masjid al-Haram', ar: 'المسجد الحرام' },
-  nabawi: { tr: 'Mescid-i Nebevî', en: "Prophet's Mosque", ar: 'المسجد النبوي' },
+  nabawi: { tr: 'Mescid-i Nebevî', en: 'Prophet’s Mosque', ar: 'المسجد النبوي' },
   hotelM: { tr: 'Otelim (Mekke)', en: 'My hotel (Makkah)', ar: 'فندقي (مكة)' },
   hotelD: { tr: 'Otelim (Medine)', en: 'My hotel (Madinah)', ar: 'فندقي (المدينة)' },
   mosque: { tr: 'En yakın cami', en: 'Nearest mosque', ar: 'أقرب مسجد' },
@@ -294,8 +294,8 @@ export default function TransportScreen({ back = false }: { back?: boolean } = {
         </View>
         <View style={{ flex: 1 }}>
           <Text style={T.section}>{l('here')}</Text>
-          <Text style={T.body}>{address || `${here.lat.toFixed(5)}, ${here.lng.toFixed(5)}`}</Text>
-          {fix?.accuracy && !compact ? <Text style={T.small}>±{distance(fix.accuracy, lg)}{address ? ` · ${here.lat.toFixed(5)}, ${here.lng.toFixed(5)}` : ''}</Text> : null}
+          <Text style={T.body}>{address || coords(here)}</Text>
+          {fix?.accuracy && !compact ? <Text style={T.small}>±{distance(fix.accuracy, lg)}{address ? ` · ${coords(here)}` : ''}</Text> : null}
         </View>
       </View>
       <Btn title={l('share')} kind="secondary" icon="share" onPress={() => shareText(t, [address, mapLink(here)].filter(Boolean).join('\n'))} />

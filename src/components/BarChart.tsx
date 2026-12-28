@@ -1,14 +1,13 @@
 // Küçük çubuk grafik (son günler): tek renk, değer çubuğun üstünde, gün adı altta. Bugün koyu, diğerleri açık.
 // Arapçada günler sağdan sola dizilir.
-import { Platform } from 'react-native';
 import Svg, { G, Line, Rect, Text as SvgText } from 'react-native-svg';
 
 import { C, fs } from '@/constants/theme';
 import { useI18n } from '@/i18n';
 import { num } from '@/i18n/format';
 import type { Lang } from '@/i18n/strings';
+import { SVG_FONT } from './SvgPrims';
 
-const FONT = Platform.OS === 'web' ? 'system-ui, -apple-system, Segoe UI, Roboto, sans-serif' : undefined;
 /** Dar çubukların üstüne sığsın diye büyük sayı kısalır: 12.400 → "12 bin" */
 const short = (n: number, lang: Lang) => (n < 10000 ? num(n, lang) : `${num(Math.round(n / 1000), lang)}${{ tr: ' bin', en: 'k', ar: ' ألف' }[lang]}`);
 
@@ -32,9 +31,9 @@ export function BarChart({ data, width, height = 150, color = C.accent, label }:
           <G key={i}>
             {bh > 0 && <Rect x={x} y={top + h - bh} width={bw} height={bh} rx={4} fill={color} opacity={last ? 1 : 0.45} />}
             {d.value > 0 && (
-              <SvgText x={x + bw / 2} y={top + h - bh - 5} fontSize={size} fontWeight="700" fill={C.ink} textAnchor="middle" fontFamily={FONT}>{short(d.value, lang)}</SvgText>
+              <SvgText x={x + bw / 2} y={top + h - bh - 5} fontSize={size} fontWeight="700" fill={C.ink} textAnchor="middle" fontFamily={SVG_FONT}>{short(d.value, lang)}</SvgText>
             )}
-            <SvgText x={x + bw / 2} y={height - 6} fontSize={size} fill={last ? C.ink : C.muted} fontWeight={last ? '700' : '400'} textAnchor="middle" fontFamily={FONT}>{d.label}</SvgText>
+            <SvgText x={x + bw / 2} y={height - 6} fontSize={size} fill={last ? C.ink : C.muted} fontWeight={last ? '700' : '400'} textAnchor="middle" fontFamily={SVG_FONT}>{d.label}</SvgText>
           </G>
         );
       })}

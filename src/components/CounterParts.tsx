@@ -38,7 +38,7 @@ export function CounterHeader({ title, sub, voice, onVoice, onLock }: { title: s
   const { lang } = useI18n();
   const insets = useSafeAreaInsets();
   return (
-    <View style={{ paddingTop: insets.top, paddingHorizontal: 12, paddingBottom: 8 }}>
+    <View style={{ paddingTop: insets.top, paddingHorizontal: 16, paddingBottom: 8 }}>
       <Header back title={title} subtitle={sub} right={(
         <View style={{ flexDirection: 'row', gap: 8 }}>
           <IconBtn name={voice ? 'speaker' : 'mute'} label={pick(voice ? L.voiceOn : L.voiceOff, lang)} tint={voice ? C.accentTint : C.surface} color={voice ? C.accent : C.muted}

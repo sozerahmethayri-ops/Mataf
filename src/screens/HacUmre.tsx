@@ -32,7 +32,7 @@ export default function HacUmre({ back = false }: { back?: boolean }) {
   const { lang } = useI18n();
   const insets = useSafeAreaInsets();
   return (
-    <ScrollView style={{ flex: 1, backgroundColor: C.bg }} contentContainerStyle={{ padding: 16, paddingTop: insets.top + 8, paddingBottom: insets.bottom + 32, gap: 8 }}>
+    <ScrollView style={{ flex: 1, backgroundColor: C.bg }} contentContainerStyle={{ padding: 16, paddingTop: insets.top, paddingBottom: insets.bottom + 32, gap: 8 }}>
       <Header back={back} title={pick(L.title, lang)} subtitle={pick(L.sub, lang)} />
       {ITEMS.map((it) => (
         <Pressable key={it.to} onPress={() => router.push(it.to as never)} accessibilityRole="button"

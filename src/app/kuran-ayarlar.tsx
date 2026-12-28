@@ -68,7 +68,7 @@ export default function QuranSettings() {
   const fontNow = quranFont(prefs.font).id;
 
   return (
-    <ScrollView style={{ flex: 1, backgroundColor: C.bg }} contentContainerStyle={{ padding: 16, paddingTop: insets.top + 8, paddingBottom: insets.bottom + 32, gap: 10 }}>
+    <ScrollView style={{ flex: 1, backgroundColor: C.bg }} contentContainerStyle={{ padding: 16, paddingTop: insets.top, paddingBottom: insets.bottom + 32, gap: 10 }}>
       <Header back title={pick(L.title, lang)} />
 
       <SectionTitle>{pick(L.view, lang)}</SectionTitle>

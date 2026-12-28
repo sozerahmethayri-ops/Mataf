@@ -1,6 +1,8 @@
 // Uygulama içi online harita: WebView içinde MapLibre GL JS + OpenFreeMap vektör karoları (OSM verisi, anahtarsız).
 // Sayfa, uygulamadan `window.matafSet(durum)` ile noktaları/çizgileri alır; dokunuşları postMessage ile geri yollar.
 export const MAPLIBRE_VERSION = '5.24.1';
+/** Arapça yazıyı birleştirip sağdan sola dizen eklenti (gömülü dosyanın içinde, tools/maplibre/build.mjs) */
+export const RTL_VERSION = '0.3.0';
 
 export type OnlineMapTheme = {
   dark: boolean; bg: string; ink: string; user: string; building: string;
@@ -26,6 +28,7 @@ export function onlineMapHtml(th: OnlineMapTheme) {
       `https://unpkg.com/maplibre-gl@${MAPLIBRE_VERSION}/dist/`,
       `https://cdn.jsdelivr.net/npm/maplibre-gl@${MAPLIBRE_VERSION}/dist/`,
     ],
+    rtl: `https://unpkg.com/@mapbox/mapbox-gl-rtl-text@${RTL_VERSION}/dist/mapbox-gl-rtl-text.js`,
   });
   return `<!doctype html><html><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
@@ -57,7 +60,18 @@ window.matafFile=function(id,b64,remote){
   fetch(remote).then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.arrayBuffer()})
     .then(function(buf){p.res({data:asType(buf,p.type)})}).catch(function(e){p.rej(e)});
 };
+// Arapça adlar: eklenti olmadan harfler ayrık ve ters sırada çizilir. Gömülü metin blob adresiyle MapLibre'nin işçisine
+// verilir; gömülü dosya okunamadıysa ağdan, ancak Arapça yazıya rastlanınca yüklenir.
+function arabic(){
+  try{
+    if(maplibregl.getRTLTextPluginStatus()!=='unavailable')return;
+    var el=document.getElementById('rtl-text');
+    var url=el?URL.createObjectURL(new Blob([el.textContent],{type:'text/javascript'})):CFG.rtl;
+    maplibregl.setRTLTextPlugin(url,!el).catch(function(e){post({t:'log',m:'arapça yazı: '+(e&&e.message)})});
+  }catch(e){post({t:'log',m:'arapça yazı: '+e.message})}
+}
 function init(){
+  arabic();
   if(CFG.offline&&maplibregl.addProtocol){
     maplibregl.addProtocol('mataf',function(params){
       return new Promise(function(res,rej){var id=++seq;pend[id]={res:res,rej:rej,type:params.type,url:params.url};post({t:'file',id:id,url:params.url})});

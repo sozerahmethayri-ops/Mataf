@@ -6,7 +6,7 @@
 import { router, useIsFocused } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Linking, Pressable, ScrollView, Text, View } from 'react-native';
+import { Linking, Pressable, ScrollView, Text, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { DailyDuaCard } from '@/components/DailyDuaCard';
@@ -50,7 +50,7 @@ const L = {
   tomorrowNight: { tr: 'Yarın gece', en: 'Tomorrow night', ar: 'ليلة الغد' },
   qibla: { tr: 'Kıble', en: 'Qibla', ar: 'القبلة' },
   zikr: { tr: 'Zikir', en: 'Dhikr', ar: 'الذكر' },
-  quran: { tr: "Kur'an", en: 'Quran', ar: 'القرآن' },
+  quran: { tr: 'Kur’an', en: 'Quran', ar: 'القرآن' },
   mosque: { tr: 'Cami', en: 'Mosque', ar: 'مسجد' },
   umre: { tr: 'Umre', en: 'Umrah', ar: 'العمرة' },
   tawaf: { tr: 'Tavaf', en: 'Tawaf', ar: 'الطواف' },
@@ -123,6 +123,9 @@ export default function HomePrayer() {
   const focused = useIsFocused();
   // Büyük yazıda altı vakit iki satıra (3 + 3) iner; tek satırda saatler kesiliyordu ("02:…")
   const twoRows = getTextScale() > 1.1;
+  // Geri sayıma kalan genişlik: ekran − kenarlar − yandaki saat (çok büyük yazıda "00:33:1 / 0" diye bölünüyordu)
+  const { width: winW } = useWindowDimensions();
+  const countW = winW - 78 - fs(26) * 2.9;
   // Üstteki fotoğraf: konum alınırken gösterilmez (önce Mekke, sonra asıl yer gelip fotoğraf iki kez değişmesin)
   const heroPhoto = (theme.hero ?? 'photo') === 'photo' && !(place === 'auto' && waiting);
   const night = sky.sun.alt < NIGHT_ALT;
@@ -185,7 +188,7 @@ export default function HomePrayer() {
           <View style={{ flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', gap: 10, paddingHorizontal: 4 }}>
             <View style={{ flexShrink: 1, gap: 1 }}>
               <Text style={{ fontSize: fs(13.5), color: C.muted, fontWeight: '600' }} numberOfLines={1}>{pick(L.until, lg).replace('{p}', names[nx.key])}</Text>
-              <Countdown to={nx.at} size={36} />
+              <Countdown to={nx.at} size={36} maxWidth={countW} />
             </View>
             <View style={{ alignItems: 'flex-end', paddingBottom: 4 }}>
               <Text style={{ fontSize: fs(26), color: C.accent, fontWeight: '800', fontVariant: ['tabular-nums'] }}>{fmtTime(nx.at, loc.tz)}</Text>
@@ -225,9 +228,9 @@ export default function HomePrayer() {
 
       {special && special.inDays <= 60 && (
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 12, paddingHorizontal: 14, borderRadius: 16, backgroundColor: C.surface }}>
-          <Icon name="moon" size={18} color={C.green} />
+          <Icon name="moon" size={18} color={C.greenText} />
           <Text style={{ flex: 1, fontSize: fs(14), fontWeight: '700', color: C.ink }}>{pick(special.s.name, lg)}</Text>
-          <Text style={{ fontSize: fs(13), color: C.green, fontWeight: '700' }}>{specialWhen(special, lg)}</Text>
+          <Text style={{ fontSize: fs(13), color: C.greenText, fontWeight: '700' }}>{specialWhen(special, lg)}</Text>
         </View>
       )}
 
@@ -274,7 +277,8 @@ export default function HomePrayer() {
 
 /** Saniyede bir güncellenen geri sayım (yalnız bu yazı yeniden çizilir). */
 const nowMs = () => Date.now();
-export function Countdown({ to, size = 40 }: { to: Date; size?: number }) {
+/** "ss:dd:ss" geri sayım; `maxWidth` (px) verilirse yazı o genişliğe sığacak kadar küçülür, bölünmez */
+export function Countdown({ to, size = 40, maxWidth = Infinity }: { to: Date; size?: number; maxWidth?: number }) {
   const [t, setT] = useState(nowMs);
   useEffect(() => { const id = setInterval(() => setT(nowMs()), 1000); return () => clearInterval(id); }, []);
   const left = Math.max(0, to.getTime() - t);
@@ -282,7 +286,7 @@ export function Countdown({ to, size = 40 }: { to: Date; size?: number }) {
   const m = Math.floor((left % 3600e3) / 60e3);
   const s = Math.floor((left % 60e3) / 1000);
   const p = (n: number) => String(n).padStart(2, '0');
-  return <Text style={{ fontSize: fs(size), fontWeight: '700', color: C.ink, fontVariant: ['tabular-nums'], letterSpacing: -0.5 }}>{p(h)}:{p(m)}:{p(s)}</Text>;
+  return <Text numberOfLines={1} style={{ fontSize: Math.min(fs(size), Math.floor(maxWidth / 4.4)), fontWeight: '700', color: C.ink, fontVariant: ['tabular-nums'], letterSpacing: -0.5 }}>{p(h)}:{p(m)}:{p(s)}</Text>;
 }
 
 /** Kısayol: simge ve ad yan yana, yarım genişlik. Renkli simge zemini yok (şablon gibi duruyordu, 0.13.5); yalnız Acil kırmızı. */

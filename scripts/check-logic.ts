@@ -2,12 +2,12 @@
 import { isInsideBuilding, planRoute, walkPath } from '../src/services/routing';
 import { shownStatus, summarize, type Report, type GateStatus } from '../src/services/reports';
 import { DEMO_START, DESTINATIONS, GATES, gateLabel } from '../src/data/sites';
-import { fitCamera, overlaps, placeLabels } from '../src/scene/layout';
+import { fitCamera, keepInside, overlaps, placeLabels } from '../src/scene/layout';
 import { MAKKAH_CORE, buildMakkah } from '../src/scene/makkah';
 import { CORNERS, KAABA_POLY, adjustLap, bearingOf, feedSource, initialLap, pointAt, startManual, stepLap, zoneOf, type Fix, type LapState } from '../src/services/tawaf';
 import { ayahAudioUrl, globalAyah, surahLength } from '../src/services/quranIndex';
-import { juzStartPage, parseQuranQuery } from '../src/services/quranNav';
-import { MAPLIBRE_VERSION, onlineMapHtml } from '../src/components/onlineMapHtml';
+import { fold, juzStartPage, parseQuranQuery } from '../src/services/quranNav';
+import { MAPLIBRE_VERSION, RTL_VERSION, onlineMapHtml } from '../src/components/onlineMapHtml';
 import { MECCAN_COUNT, NUZUL_EPISODES, NUZUL_ORDER, nuzulRank } from '../src/data/nuzul';
 import { MODES, isPageMode } from '../src/data/quranModes';
 import { normTabs, resolveTabPath, routeFor, setSlot } from '../src/services/tabs';
@@ -59,7 +59,7 @@ import { allTextDuas } from '../src/data/duas';
 import { altitudeText, directionText, moonLitPath, moonPhaseName, skyDay, skyNow, skyPhase } from '../src/services/sky';
 import { newer } from '../src/services/version';
 import { guessKind } from '../src/services/myPlaces';
-import { capital, clockText, count, dateText, distance, distanceWords, duration, inDays, latinDigits, num, percent } from '../src/i18n/format';
+import { capital, clockText, coords, count, dateText, distance, distanceWords, duration, inDays, latinDigits, ltrText, num, percent, rtlText } from '../src/i18n/format';
 import { HHR_STATIONS } from '../src/data/train';
 import { civilDay, dayStart, fmtTime, methodAt, nextPrayer, shownDay, times as prayerTimes } from '../src/services/prayer';
 import { bodyPos, horizonGlow, sceneKind, scenePalette, textZone } from '../src/services/skyScene';
@@ -77,6 +77,7 @@ import { BUKHARI_BOOKS } from '../src/data/bukhari';
 import { RAWDAH, SOURCES } from '../src/data/content';
 import { SERVICES } from '../src/data/services';
 import { catsOf, findPlaces } from '../src/services/placeSearch';
+import { countryAt } from '../src/services/country';
 import { mergeHospitals, savedHospitals } from '../src/services/hospitals';
 import { refText } from '../src/data/refs';
 import { RECITERS } from '../src/data/quranEditions';
@@ -578,6 +579,7 @@ for (const dark of [false, true]) for (const p of Object.keys(PALETTES) as Palet
     ['accent/surface', contrast(c.accent, c.surface)], ['ink2/surface', contrast(c.ink2, c.surface)],
     ['onInk/ink', contrast(c.onInk, c.ink)], ['closed/closedTint', contrast(c.closed, c.closedTint)], ['open/openTint', contrast(c.open, c.openTint)],
     ['limited/limitedTint', contrast(c.limited, c.limitedTint)], ['user/userTint', contrast(c.user, c.userTint)],
+    ['greenText/bg', contrast(c.greenText, c.bg)], ['greenText/surface', contrast(c.greenText, c.surface)], ['greenText/greenTint', contrast(c.greenText, c.greenTint)],
     ['onStatus/closed', contrast(c.onStatus, c.closed)], ['onStatus/open', contrast(c.onStatus, c.open)],
     ['onStatus/limited', contrast(c.onStatus, c.limited)], ['onStatus/user', contrast(c.onStatus, c.user)],
     ['white/green', contrast('#FFFFFF', c.green)], ['ink/limitedFill', contrast('#17181C', c.limitedFill)],
@@ -635,6 +637,20 @@ for (const dark of [false, true]) for (const p of Object.keys(PALETTES) as Palet
     const front = v.cam.P(Math.sin((bearing * Math.PI) / 180) * r, -Math.cos((bearing * Math.PI) / 180) * r);
     ok(w / 390 > (r > 30 ? 0.25 : 0.38) && w / 390 < 0.6 && front[1] < 360 && front[1] > 0, `tavaf görünümü r=${r} m: Kâbe %${Math.round((w / 390) * 100)} genişlik, izleyici ekranda (y=${Math.round(front[1])})`);
   }
+}
+
+// ── Tavaf sahnesinde kullanıcı noktası: üst katta ve kamera başka yandan bakarken de ekranda, Kâbe'ye göre yönü aynı ──
+{
+  let bad = 0;
+  for (const [w, h] of [[393, 340], [320, 300]]) for (const r of [12, 40, 60, 90, 180]) for (let b = 0; b < 360; b += 15) for (const seen of [b, 130]) {
+    const { cam } = buildTawafView({ width: w, height: h, viewerBearing: seen, radius: r });
+    const c = cam.P(0, 0);
+    const p = cam.P(Math.sin((b * Math.PI) / 180) * r, -Math.cos((b * Math.PI) / 180) * r);
+    const [x, y] = keepInside(p, c, w, h, 16);
+    const turn = Math.abs(Math.atan2(y - c[1], x - c[0]) - Math.atan2(p[1] - c[1], p[0] - c[0]));
+    if (x < 15.9 || y < 15.9 || x > w - 15.9 || y > h - 15.9 || Math.min(turn, 2 * Math.PI - turn) > 0.01) bad++;
+  }
+  ok(bad === 0, `tavaf görünümü: kullanıcı noktası her uzaklık ve yönde ekranda (${bad} dışarıda)`);
 }
 
 // ── Mescid-i Haram silüeti: her açı ve ölçekte geçerli çizim, ayrıntı düzeyi, gece ışıkları ──
@@ -1186,11 +1202,13 @@ mosqueChecks().then(transitChecks).then(storageChecks).then(() => process.exit(f
   const fsMod = require('fs') as { readFileSync: (p: string, e: string) => string; existsSync: (p: string) => boolean };
   const asset = `assets/maplibre/maplibre-gl-${MAPLIBRE_VERSION}.html`;
   const frag = fsMod.existsSync(asset) ? fsMod.readFileSync(asset, 'utf8') : '';
-  ok(frag.length > 500000 && frag.split('</script>').length === 2 && frag.startsWith('<style>'), `gömülü kütüphane ${asset} (tek betik, ${Math.round(frag.length / 1024)} KB)`);
+  ok(frag.length > 500000 && frag.split('</script>').length === 3 && frag.startsWith('<style>'), `gömülü kütüphane ${asset} (${Math.round(frag.length / 1024)} KB)`);
+  ok(frag.includes('<script type="text/plain" id="rtl-text">') && frag.split('id="rtl-text">')[1].length > 100000, `gömülü kütüphanede Arapça yazı eklentisi (${RTL_VERSION})`);
   const th = { dark: false, bg: '#FFFFFF', ink: '#000000', user: '#2563EB', building: '#DDDDDD' };
   const inl = onlineMapHtml({ ...th, lib: '<script>window.maplibregl={x:1}</script>' });
   ok(inl.includes('window.maplibregl={x:1}') && inl.includes('if(i===0&&window.maplibregl)'), 'harita sayfası: gömülü kütüphane satır içi, CDN atlanır');
   ok(onlineMapHtml(th).includes('unpkg.com/maplibre-gl@') && !onlineMapHtml(th).includes('window.maplibregl={'), 'harita sayfası: kütüphane yoksa CDN yedeği');
+  ok(inl.includes('setRTLTextPlugin') && onlineMapHtml(th).includes(`mapbox-gl-rtl-text@${RTL_VERSION}`), 'harita sayfası: Arapça adlar bitişik ve sağdan sola yazılır (eklenti)');
   ok(onlineMapHtml({ ...th, frame: 'm7' }).includes('"frame":"m7"') && onlineMapHtml(th).includes('"frame":null'), 'harita sayfası: web iframe kimliği');
 }
 
@@ -1308,6 +1326,10 @@ mosqueChecks().then(transitChecks).then(storageChecks).then(() => process.exit(f
   const d = new Date(2026, 11, 8, 14, 5);
   const day = dateText(d, 'ar', { day: 'numeric', month: 'long', year: 'numeric' });
   ok(clockText(d, 'tr') === '14:05' && clockText(d, 'en') === '14:05' && clockText(d, 'ar') === '14:05' && /2026/.test(day) && /8/.test(day) && !/[٠-٩]/.test(day), `yazım: saat her dilde 24'lük; Arapça tarih miladî ve Batı rakamlı (${day})`);
+  ok(rtlText('GPS جيد') === '\u200FGPS جيد' && rtlText('OpenStreetMap') === 'OpenStreetMap' && rtlText('جيد GPS') === 'جيد GPS' && rtlText('28 ديسمبر') === '28 ديسمبر' && rtlText('') === '',
+    'yazım: Latin harfle başlayan Arapça satır sağdan sola dizilir');
+  ok(ltrText('−1') === '\u2066−1\u2069' && coords({ lat: 21.4225, lng: 39.8262 }) === '\u206621.42250, 39.82620\u2069' && fold(rtlText('GPS جيد')) === fold('GPS جيد'),
+    'yazım: koordinat ve eksi sayı Arapça satırda ters dizilmez; yön işareti aramayı etkilemez');
   ok(latinDigits('٠٥٣٢ ۱۲۳') === '0532 123' && latinDigits('+90 (532)') === '+90 (532)', 'yazım: Arap ve Fars klavyesinin rakamları okunur');
   ok(capital('ilk', 'tr') === 'İlk' && capital('ilk', 'en') === 'Ilk', 'yazım: cümle başı Türkçe i/İ kuralıyla');
 }
@@ -1480,6 +1502,19 @@ function d0() { return new Date(2026, 11, 1, 12); }
   const mg = mergeHospitals(haram, 'tr', [pl('a', sv[0].local, sv[0].lat, sv[0].lng), pl('b', 'مستشفى النور', 21.39, 39.85)], [pl('b', 'Al Noor Hospital', 21.39, 39.85)], sv, 10);
   ok(mg.length === sv.length + 1 && mg.some((h) => h.name === 'Al Noor Hospital' && h.local === 'مستشفى النور') && mergeHospitals(haram, 'ar', [pl('b', 'مستشفى النور', 21.39, 39.85)], [pl('b', 'Al Noor Hospital', 21.39, 39.85)], []).at(0)?.name === 'مستشفى النور',
     'acil: aynı hastane iki kez yazılmaz; ad okunur harfle, şoföre Arapça');
+
+  // Ülke konumdan: [enlem, boylam, beklenen]; telefonun saati İstanbul'da kalmış olsa da Mekke Suudi Arabistan'dır
+  const spots: Record<string, [number, number, string]> = {
+    Mekke: [21.4225, 39.8262, 'sa'], Medine: [24.4672, 39.6111, 'sa'], 'Cidde sahili': [21.6, 39.1, 'sa'], 'Cidde Havalimanı': [21.68, 39.156, 'sa'], Riyad: [24.71, 46.67, 'sa'],
+    Dammam: [26.43, 50.1, 'sa'], Tebük: [28.38, 36.57, 'sa'], Cizan: [16.89, 42.55, 'sa'], Arar: [30.98, 41.02, 'sa'], Yenbu: [24.09, 38.06, 'sa'],
+    İstanbul: [41.01, 28.98, 'tr'], Ankara: [39.93, 32.86, 'tr'], Hatay: [36.2, 36.16, 'tr'], Edirne: [41.68, 26.56, 'tr'], Van: [38.5, 43.38, 'tr'], İzmir: [38.42, 27.14, 'tr'],
+    Berlin: [52.52, 13.4, 'other'], Dubai: [25.2, 55.27, 'other'], Doha: [25.29, 51.53, 'other'], Kuveyt: [29.37, 47.98, 'other'], Manama: [26.22, 50.58, 'other'],
+    Amman: [31.95, 35.93, 'other'], Akabe: [29.53, 35, 'other'], Kahire: [30.04, 31.24, 'other'], "San'a": [15.35, 44.2, 'other'], Bağdat: [33.31, 44.37, 'other'],
+  };
+  const wrong = Object.entries(spots).filter(([, [lat, lng, c]]) => countryAt({ lat, lng }, 'Europe/Istanbul') !== c).map(([n]) => n);
+  ok(!wrong.length, `acil: numaraların ülkesi konumdan (${Object.keys(spots).length} şehir)${wrong.length ? ` — yanlış: ${wrong.join(', ')}` : ''}`);
+  ok(countryAt(null, 'Europe/Istanbul') === 'tr' && countryAt(null, 'Asia/Riyadh') === 'sa' && countryAt(null, 'Europe/Berlin') === 'other' && countryAt({ lat: 36.2, lng: 37.16 }, 'Asia/Damascus') === 'other',
+    'acil: konum yoksa telefonun saat dilimi; komşu ülkenin saatinde Türkiye denmez');
 }
 
 // ── 0.28.0: konum akışı, yedek ──

@@ -10,6 +10,7 @@ import { pick, useI18n } from '@/i18n';
 import { distance } from '@/i18n/format';
 import { niceScale } from '@/scene/layout';
 import { Icon } from './Icon';
+import { SVG_FONT } from './SvgPrims';
 
 export type PlainLL = { lat: number; lng: number };
 export type PlainPin = PlainLL & { id: string; color: string; label?: string; big?: boolean; minor?: boolean; num?: string };
@@ -154,13 +155,13 @@ export function PlainMap({ pins, lines = [], areas = [], user, selectedId, onPin
                   <G key={p.id} onPress={onPin ? () => onPin(p.id) : undefined}>
                     <Circle cx={a} cy={b} r={r + 7} fill="transparent" />
                     <Circle cx={a} cy={b} r={r} fill={p.color} stroke="#FFFFFF" strokeWidth={2} />
-                    {p.num && z >= 2.5 ? <SvgText x={a} y={b - 8} fontSize={10} fontWeight="700" fill={C.ink} textAnchor="middle">{p.num}</SvgText> : null}
+                    {p.num && z >= 2.5 ? <SvgText x={a} y={b - 8} fontSize={10} fontWeight="700" fill={C.ink} textAnchor="middle" fontFamily={SVG_FONT}>{p.num}</SvgText> : null}
                   </G>
                 );
               })}
               {sel?.label && (() => {
                 const [a, b] = S(sel);
-                return <SvgText x={a} y={b - 15} fontSize={12} fontWeight="700" fill={C.ink} textAnchor="middle">{sel.label}</SvgText>;
+                return <SvgText x={a} y={b - 15} fontSize={12} fontWeight="700" fill={C.ink} textAnchor="middle" fontFamily={SVG_FONT}>{sel.label}</SvgText>;
               })()}
               {user && (() => {
                 const [a, b] = S(user);

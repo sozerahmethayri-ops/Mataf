@@ -29,6 +29,7 @@ import { playSequence, stopVoice } from '@/services/voice';
 
 type Mode = 'walk' | 'car' | 'transit';
 const RETRY_MS = 30e3; // kuş uçuşu gösterilirken rota bu aralıkla yeniden istenir
+const TOO_FAR_M = 25e3; // bundan uzağa yürüme süresi yazılmaz (kayıtlı yer başka şehirdeyken "535 sa" çıkıyordu)
 const REROUTE_MS = 20e3; // rotadan çıkınca en sık bu aralıkla yeniden hesaplanır
 const L = {
   title: { tr: 'Yol tarifi', en: 'Directions', ar: 'الاتجاهات' },
@@ -48,6 +49,9 @@ const L = {
   noTransit: { tr: 'Toplu taşıma tarifi seçilmedi. Ulaşım ekranından bir tarif seçin.', en: 'No transit plan chosen. Choose one on the Getting around screen.', ar: 'لم تُختر خطة نقل عام. اختر واحدة من شاشة التنقل.' },
   approxTimes: { tr: 'Saatler yaklaşık (sefer saati yok).', en: 'Times are approximate (no timetable).', ar: 'الأوقات تقريبية (دون جداول).' },
   arrived: { tr: 'Hedefe vardınız', en: 'You have arrived', ar: 'وصلت إلى وجهتك' },
+  tooFar: { tr: 'Yürümek için çok uzak. Araçla ya da toplu taşımayla gidin.', en: 'Too far to walk. Go by car or public transport.', ar: 'المسافة بعيدة للمشي. اذهب بالسيارة أو بالنقل العام.' },
+  byCar: { tr: 'Araçla git', en: 'Go by car', ar: 'بالسيارة' },
+  other: { tr: 'Toplu taşıma', en: 'Transit', ar: 'النقل العام' },
 } satisfies Record<string, ML>;
 
 /** Manevranın simgesi */
@@ -82,10 +86,14 @@ export default function RouteNav() {
       </Screen>
     );
   }
-  return <Guide key={`${dest.lat},${dest.lng},${mode}`} dest={dest} destName={destName} mode={mode} itin={itin} />;
+  const other = linked ? () => router.replace({ pathname: '/ulasim', params: { to: params.to!, name: destName } }) : undefined;
+  const byCar = () => router.replace({ pathname: '/rota', params: linked ? { to: params.to!, name: destName, mode: 'car' } : { mode: 'car' } });
+  return <Guide key={`${dest.lat},${dest.lng},${mode}`} dest={dest} destName={destName} mode={mode} itin={itin} byCar={byCar} other={other} />;
 }
 
-function Guide({ dest, destName, mode, itin }: { dest: LatLng; destName: string; mode: Mode; itin: ReturnType<typeof getNavItinerary> }) {
+function Guide({ dest, destName, mode, itin, byCar, other }: {
+  dest: LatLng; destName: string; mode: Mode; itin: ReturnType<typeof getNavItinerary>; byCar: () => void; other?: () => void;
+}) {
   useKeepAwake();
   const { lang } = useI18n();
   const clock = (iso: string) => clockText(new Date(iso), lang);
@@ -162,6 +170,7 @@ function Guide({ dest, destName, mode, itin }: { dest: LatLng; destName: string;
   // Varış saati konumun alındığı andan (çizimde Date.now() yok)
   const eta = prog && fix?.at ? new Date(fix.at + prog.leftS * 1000) : itin ? new Date(itin.end) : null;
   const next = prog?.next ?? null;
+  const tooFar = mode === 'walk' && !!prog && prog.leftM > TOO_FAR_M;
   const [showSteps, setShowSteps] = useState(false);
   const big = { color: C.onInk, fontSize: fs(24), fontWeight: '800' } as const;
   const under = { color: C.onInk, opacity: 0.9, fontSize: fs(15), fontWeight: '600' } as const;
@@ -221,19 +230,25 @@ function Guide({ dest, destName, mode, itin }: { dest: LatLng; destName: string;
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
           <View style={{ flex: 1 }}>
             <Text style={{ fontSize: fs(22), fontWeight: '800', color: C.ink }}>
-              {prog ? `${route?.approximate ? '≈ ' : ''}${duration(Math.max(1, prog.leftS / 60), lang)}` : itin ? `${itin.approx ? '≈ ' : ''}${duration(itin.minutes, lang)}` : '—'}
+              {tooFar ? distance(prog.leftM, lang) : prog ? `${route?.approximate ? '≈ ' : ''}${duration(Math.max(1, prog.leftS / 60), lang)}` : itin ? `${itin.approx ? '≈ ' : ''}${duration(itin.minutes, lang)}` : '—'}
             </Text>
             <Text style={T.muted}>
-              {[prog ? `${pick(L.left, lang)} ${distance(prog.leftM, lang)}` : '', eta ? `${pick(L.eta, lang)} ${clockText(eta, lang)}` : ''].filter(Boolean).join(' · ')}
+              {tooFar ? pick(L.tooFar, lang) : [prog ? `${pick(L.left, lang)} ${distance(prog.leftM, lang)}` : '', eta ? `${pick(L.eta, lang)} ${clockText(eta, lang)}` : ''].filter(Boolean).join(' · ')}
             </Text>
           </View>
-          {mode !== 'transit' && (
+          {mode !== 'transit' && !tooFar && (
             <IconBtn name={voice ? 'speaker' : 'mute'} label={pick(voice ? L.voiceOn : L.voiceOff, lang)} size={48} tint={voice ? C.accentTint : C.surface} color={voice ? C.accent : C.muted}
               onPress={() => { setVoice(!voice); if (voice) stopVoice().catch(() => undefined); }} />
           )}
           {(itin || route?.steps) && <IconBtn name="list" label={pick(L.steps, lang)} size={48} tint={showSteps ? C.ink : C.surface} color={showSteps ? C.onInk : C.ink} onPress={() => setShowSteps((v) => !v)} />}
           <Btn title={pick(L.end, lang)} kind="secondary" onPress={goBack} />
         </View>
+        {tooFar && (
+          <View style={{ flexDirection: 'row', gap: 8 }}>
+            <Btn title={pick(L.byCar, lang)} icon="car" style={{ flex: 1 }} onPress={byCar} />
+            {other && <Btn title={pick(L.other, lang)} icon="bus" kind="secondary" style={{ flex: 1 }} onPress={other} />}
+          </View>
+        )}
         {showSteps && (
           <ScrollView style={{ maxHeight: 260 }} contentContainerStyle={{ gap: 2 }}>
             {itin

@@ -154,6 +154,7 @@ export default function MapScreen({ back = false }: { back?: boolean } = {}) {
           user={mapUser}
           center={ll([0, 0])}
           padding={{ top: topH, bottom: sheetH, left: 16, right: 64 }}
+          barTop={topH}
           fitKey={`${city}:${dest.id}:${showRoute ? 1 : 0}:${hacFit ? 'hac' : ''}`}
           fitTo={fitTo}
           recenterKey={recenter}

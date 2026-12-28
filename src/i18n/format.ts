@@ -100,5 +100,19 @@ export const distanceWords = (m: number, lang: Lang) => (m < 995 ? count(Math.ma
 /** Cümle başı için ilk harfi büyütür (Türkçe i/İ kuralıyla) */
 export const capital = (s: string, lang: Lang) => s.charAt(0).toLocaleUpperCase(lang) + s.slice(1);
 
+const ARABIC = /[\u0600-\u06FF]/;
+const LATIN_FIRST = /^[^A-Za-z\u00C0-\u024F\u0600-\u06FF\u200E\u200F]*[A-Za-z\u00C0-\u024F]/;
+/**
+ * Latin harfle başlayan Arapça yazının başına görünmez yön işareti (RLM) koyar: telefon ve tarayıcı satırın yönünü ilk
+ * harften anlar, "OpenStreetMap؛ وأرقام…" ve "GPS جيد" soldan sağa diziliyordu. Arapça harf yoksa yazı aynen döner.
+ */
+export const rtlText = (s: string) => (ARABIC.test(s) && LATIN_FIRST.test(s) ? `\u200F${s}` : s);
+
+/** Sırası bozulmaması gereken yazı (enlem–boylam, telefon, eksi sayı): görünmez yalıtma işaretleri arasında, Arapça satırda ters dizilmez. */
+export const ltrText = (s: string) => `\u2066${s}\u2069`;
+
+/** Enlem ve boylam: "21.42250, 39.82620" */
+export const coords = (p: { lat: number; lng: number }) => ltrText(`${p.lat.toFixed(5)}, ${p.lng.toFixed(5)}`);
+
 /** Kullanıcının yazdığı sayı: Arap ve Fars klavyesinin rakamları (٠–٩, ۰–۹) 0–9 olur; yoksa sayı ve telefon boş kalıyordu. */
 export const latinDigits = (s: string) => s.replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x660)).replace(/[۰-۹]/g, (d) => String(d.charCodeAt(0) - 0x6f0));

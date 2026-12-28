@@ -11,7 +11,7 @@ import { Icon, type IconName } from '@/components/Icon';
 import { GoToSheet } from '@/components/QuranGoTo';
 import { ModeSheet, isPageMode, openReading } from '@/components/QuranModes';
 import { AR_DIGITS, MarkSheet, PageMark } from '@/components/QuranParts';
-import { Btn, Header, IconBtn, T, textDir } from '@/components/ui';
+import { Btn, Card, Header, IconBtn, T, textDir } from '@/components/ui';
 import { C, fs, fsAr, shadow } from '@/constants/theme';
 import { MEAL_AUDIO, RECITERS, TAFSIRS, TRANSLIT, type QuranView } from '@/data/quranEditions';
 import { SAJDAH_NOTE, SAJDAH_SIGN, isSajdah, stripSajdahSign, surahHasSajdah } from '@/data/sajdah';
@@ -46,6 +46,7 @@ const L = {
   repeat: { tr: 'Âyet tekrarı (ezber)', en: 'Repeat each verse (memorise)', ar: 'تكرار الآية (للحفظ)' },
   speed: { tr: 'Okuma hızı', en: 'Playback speed', ar: 'سرعة التلاوة' },
   meal: { tr: 'meal', en: 'translation', ar: 'الترجمة' },
+  noMeal: { tr: 'Meal yüklenemedi, yalnız Arapça metin gösteriliyor. İnternete bağlanınca yeniden deneyin.', en: 'The translation could not be loaded; only the Arabic text is shown. Try again when you are online.', ar: 'تعذّر تحميل الترجمة، ويظهر النص العربي فقط. أعد المحاولة عند الاتصال بالإنترنت.' },
   audioErr: { tr: 'Ses yüklenemedi. İnternetinizi kontrol edip yeniden dokunun.', en: 'Audio could not be loaded. Check your internet and tap again.', ar: 'تعذّر تحميل الصوت. تحقق من الإنترنت ثم اضغط مجددًا.' },
   sajdah: { tr: 'Secde âyeti', en: 'Verse of prostration', ar: 'آية سجدة' },
   sub: { tr: '{n}. sûre · s. {p}', en: 'Surah {n} · p. {p}', ar: 'السورة {n} · ص {p}' },
@@ -78,6 +79,8 @@ function Reader({ n, startAyah, b }: { n: number; startAyah: number; b?: string 
   const translit = prefs.translit ? TRANSLIT[lang === 'en' ? 'en' : 'tr'] : null;
   const res = useAsync(() => getSurahText(n, prefs.translation, translit), [n, prefs.translation, translit, attempt]);
   const ayahs = res.data?.ayahs ?? null;
+  // Meal seçili ama gelmedi (internet yok, indirilmemiş): sessizce yalnız Arapça gösterilmez, söylenir
+  const noMeal = !!prefs.translation && !!ayahs && !ayahs.some((x) => x.meal);
   // Yazı büyütme: yalnız bu ekranda (genel yazı ölçeği değişince ekran baştan kurulurdu, yer kaybolurdu)
   const z = prefs.zoom ?? 1;
   // Mushaf ve tecvid görünümü sayfa sayfa ekranda (sağa sola çevrilir): bu sûrenin (ya da ayracın) sayfasından açılır
@@ -240,6 +243,12 @@ function Reader({ n, startAyah, b }: { n: number; startAyah: number; b?: string 
           viewabilityConfig={viewCfg}
           ListHeaderComponent={
             <View style={{ gap: 12, marginBottom: 8 }}>
+              {noMeal && (
+                <Card tint={C.limitedTint}>
+                  <Text style={T.body}>{pick(L.noMeal, lang)}</Text>
+                  <Btn title={t('common.retry')} icon="refresh" kind="secondary" onPress={() => setAttempt((x) => x + 1)} />
+                </Card>
+              )}
               {from > 1
                 ? <Btn title={pick(L.earlier, lang)} icon="up" kind="secondary" onPress={showEarlier} />
                 : <Btn title={pick(L.playAll, lang)} icon="play" kind="secondary" onPress={() => start(0)} />}
@@ -252,7 +261,7 @@ function Reader({ n, startAyah, b }: { n: number; startAyah: number; b?: string 
           )}
           ListFooterComponent={
             <View style={{ gap: 8, marginTop: 12 }}>
-              {surahHasSajdah(n) ? <Text style={[T.small, { color: C.green }]}>{pick(SAJDAH_NOTE, lang)}</Text> : null}
+              {surahHasSajdah(n) ? <Text style={[T.small, { color: C.greenText }]}>{pick(SAJDAH_NOTE, lang)}</Text> : null}
               <Text style={T.small}>{t('quran.source')}</Text>
             </View>
           }
@@ -354,7 +363,7 @@ const AyahRow = memo(function AyahRow({ a, first, n, view, tafsirId, lang, activ
         </View>
         {sj && (
           <View style={{ alignSelf: 'flex-start', paddingHorizontal: 10, paddingVertical: 4, borderRadius: 12, backgroundColor: C.greenTint }}>
-            <Text style={{ fontSize: fs(13), fontWeight: '700', color: C.green }}>{SAJDAH_SIGN} {pick(L.sajdah, lang)}</Text>
+            <Text style={{ fontSize: fs(13), fontWeight: '700', color: C.greenText }}>{SAJDAH_SIGN} {pick(L.sajdah, lang)}</Text>
           </View>
         )}
         {view === 'ar+meal' && a.translit ? <Text style={{ fontSize: fs(14) * z, fontStyle: 'italic', color: C.muted, lineHeight: fs(20) * z }}>{a.translit}</Text> : null}

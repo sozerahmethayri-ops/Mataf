@@ -6,6 +6,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { C, fs } from '@/constants/theme';
 import { useI18n } from '@/i18n';
+import { coords } from '@/i18n/format';
 import { Btn } from './ui';
 
 const ASK = {
@@ -48,7 +49,7 @@ function Body({ kind, name, local, lines = [], phone, at, onClose }: Props) {
         {name && name !== local ? <Text style={{ fontSize: fs(local ? 26 : 34), fontWeight: '800', color: C.ink, ...center }}>{name}</Text> : null}
         {lines.filter(Boolean).map((x) => <Text key={x} style={{ fontSize: fs(19), color: C.ink, ...center }}>{x}</Text>)}
         {phone ? <Text style={{ fontSize: fs(22), fontWeight: '700', color: C.ink, ...center }}>☎ {phone}</Text> : null}
-        <Text style={{ fontSize: fs(15), color: C.muted, ...center }}>{at.lat.toFixed(5)}, {at.lng.toFixed(5)}</Text>
+        <Text style={{ fontSize: fs(15), color: C.muted, ...center }}>{coords(at)}</Text>
         <Btn title={t('common.close')} kind="secondary" onPress={onClose} />
       </ScrollView>
     </SafeAreaView>

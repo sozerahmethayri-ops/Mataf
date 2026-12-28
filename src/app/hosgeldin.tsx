@@ -138,8 +138,8 @@ function Step({ icon, title, sub, st, btn = '', doneLabel, onPress, info }: { ic
         <Text style={{ fontSize: fs(14), color: st === 'no' || st === 'place' ? C.limited : C.muted, lineHeight: fs(20) }}>{sub}</Text>
         {info ? null : st === 'ok' ? (
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-            <Icon name="check" size={16} color={C.green} />
-            <Text style={{ fontSize: fs(14), fontWeight: '700', color: C.green }}>{doneLabel}</Text>
+            <Icon name="check" size={16} color={C.greenText} />
+            <Text style={{ fontSize: fs(14), fontWeight: '700', color: C.greenText }}>{doneLabel}</Text>
           </View>
         ) : st === 'busy' ? <ActivityIndicator color={C.accent} style={{ alignSelf: 'flex-start', minHeight: 44 }} /> : (
           <Pressable onPress={onPress} accessibilityRole="button"

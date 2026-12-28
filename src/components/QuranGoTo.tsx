@@ -26,7 +26,7 @@ const L = {
   juz: { tr: 'Cüz', en: 'Juz', ar: 'جزء' },
   page: { tr: 'Sayfa', en: 'Page', ar: 'صفحة' },
   mark: { tr: 'Ayraç', en: 'Bookmark', ar: 'علامة' },
-  find: { tr: 'Sûre adı ya da 2:255, s 300, c 15', en: 'Surah name or 2:255, p 300, j 15', ar: 'اسم السورة أو 2:255 أو ص 300 أو ج 15' },
+  find: { tr: 'Sûre adı, 2:255, sayfa 300', en: 'Surah name, 2:255, page 300', ar: 'اسم السورة، 2:255، صفحة 300' },
   pageHint: { tr: 'Sayfa numarası (1–604)', en: 'Page number (1–604)', ar: 'رقم الصفحة (1–604)' },
   go: { tr: 'Git', en: 'Go', ar: 'اذهب' },
   noMarks: { tr: 'Henüz ayraç yok. Okurken bir âyete dokunup ayraç koyabilirsiniz.', en: 'No bookmarks yet. Tap a verse while reading to add one.', ar: 'لا توجد علامات بعد. المس آية أثناء القراءة لوضع علامة عليها.' },
@@ -116,7 +116,7 @@ export function GoToSheet({ visible, lang, bookmarks, onGo, onClose }: {
             {bookmarks.map((bm) => (
               <Pressable key={bm.id} onPress={() => go({ kind: 'ayah', s: bm.surah, a: bm.ayah }, bm.id)} accessibilityRole="button"
                 style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 56, paddingHorizontal: 12, borderRadius: 14, backgroundColor: C.surface, opacity: pressed ? 0.7 : 1 })}>
-                <Icon name="bookmark" size={18} color={bm.hatim ? C.green : C.accent} />
+                <Icon name="bookmark" size={18} color={bm.hatim ? C.greenText : C.accent} />
                 <View style={{ flex: 1 }}>
                   <Text style={{ fontSize: fs(15), fontWeight: '600', color: C.ink }}>{bm.name}</Text>
                   <Text style={T.muted}>{surahName(bm.surah, lang)} {d(bm.ayah)} · {pageText(pageOf(bm.surah, bm.ayah))}</Text>

@@ -31,7 +31,7 @@ const GROUPS: { title: { tr: string; en: string; ar: string }; items: Item[] }[]
     items: [
       { icon: 'clock', title: { tr: 'Namaz vakitleri', en: 'Prayer times', ar: 'مواقيت الصلاة' }, to: '/vakitler' },
       { icon: 'check', title: { tr: 'Namaz takibi', en: 'Prayer tracker', ar: 'متابعة الصلاة' }, to: '/namaz-takibi' },
-      { icon: 'book', title: { tr: "Kur'an-ı Kerîm", en: 'The Quran', ar: 'القرآن الكريم' }, to: '/kuran' },
+      { icon: 'book', title: { tr: 'Kur’an-ı Kerîm', en: 'The Quran', ar: 'القرآن الكريم' }, to: '/kuran' },
       { icon: 'bookmark', title: { tr: 'Hatim planı', en: 'Khatm plan', ar: 'خطة الختمة' }, to: '/hatim' },
       { icon: 'compass', title: { tr: 'Kıble', en: 'Qibla', ar: 'القبلة' }, to: '/kible' },
       { icon: 'beads', title: { tr: 'Zikirmatik', en: 'Dhikr counter', ar: 'المسبحة' }, to: '/zikir' },
@@ -82,7 +82,7 @@ const EXTRA: Item[] = [
   { icon: 'bell', title: { tr: 'Ezan bildirimleri', en: 'Adhan notifications', ar: 'إشعارات الأذان' }, to: '/bildirimler' },
   { icon: 'alert', title: { tr: 'Kapı bildir', en: 'Report a gate', ar: 'الإبلاغ عن باب' }, to: '/bildir' },
   { icon: 'tour', title: { tr: 'Ravza 360°', en: 'Rawdah 360°', ar: 'الروضة 360°' }, url: RAWDAH.tourUrl },
-  { icon: 'text', title: { tr: "Kur'an okuma ayarları", en: 'Quran reading settings', ar: 'إعدادات القراءة' }, to: '/kuran-ayarlar' },
+  { icon: 'text', title: { tr: 'Kur’an okuma ayarları', en: 'Quran reading settings', ar: 'إعدادات القراءة' }, to: '/kuran-ayarlar' },
   { icon: 'text', title: { tr: 'Tecvid kuralları (renkli Kur’an)', en: 'Tajweed rules (coloured Quran)', ar: 'أحكام التجويد (المصحف الملوّن)' }, to: '/tecvid' },
   { icon: 'layers', title: { tr: 'İnternetsiz paket (çevrimdışı)', en: 'Offline pack (no internet)', ar: 'الحزمة دون اتصال' }, to: '/cevrimdisi' },
   { icon: 'data', title: { tr: 'Veri kaynakları', en: 'Data sources', ar: 'مصادر البيانات' }, to: '/veriler' },

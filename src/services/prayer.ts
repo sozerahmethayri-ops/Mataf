@@ -7,7 +7,7 @@ export type MethodId = 'UmmAlQura' | 'Turkey' | 'MuslimWorldLeague' | 'Egyptian'
 type ML = { tr: string; en: string; ar: string };
 
 export const METHODS: { id: MethodId; label: ML; make: () => CalculationParameters }[] = [
-  { id: 'UmmAlQura', label: { tr: "Ümmü'l-Kurâ (Mekke)", en: 'Umm al-Qura (Makkah)', ar: 'أم القرى (مكة)' }, make: () => CalculationMethod.UmmAlQura() },
+  { id: 'UmmAlQura', label: { tr: 'Ümmü’l-Kurâ (Mekke)', en: 'Umm al-Qura (Makkah)', ar: 'أم القرى (مكة)' }, make: () => CalculationMethod.UmmAlQura() },
   { id: 'Turkey', label: { tr: 'Diyanet (Türkiye)', en: 'Diyanet (Türkiye)', ar: 'رئاسة الشؤون الدينية (تركيا)' }, make: () => CalculationMethod.Turkey() },
   { id: 'MuslimWorldLeague', label: { tr: 'Dünya İslam Birliği', en: 'Muslim World League', ar: 'رابطة العالم الإسلامي' }, make: () => CalculationMethod.MuslimWorldLeague() },
   { id: 'Egyptian', label: { tr: 'Mısır Genel Kurumu', en: 'Egyptian General Authority', ar: 'الهيئة المصرية العامة للمساحة' }, make: () => CalculationMethod.Egyptian() },

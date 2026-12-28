@@ -1,8 +1,12 @@
 import { memo, useId } from 'react';
+import { Platform } from 'react-native';
 import { Circle, Defs, Ellipse, LinearGradient, Path, Polygon, Rect, Stop } from 'react-native-svg';
 
 import { isDark, nightColor } from '@/constants/theme';
 import type { Prim } from '@/scene/oblique';
+
+/** SVG yazısının yazı tipi: tarayıcı belirtilmezse tırnaklı (Times) çiziyor; telefonda sistem yazısı */
+export const SVG_FONT = Platform.OS === 'web' ? 'system-ui, -apple-system, Segoe UI, Roboto, sans-serif' : undefined;
 
 /** Sahne ilkel şekillerini react-native-svg ile çizer (koyu temada gece tonlarına çevrilir; `keep` olanlar hariç). */
 export const Prims = memo(function Prims({ prims }: { prims: Prim[] }) {
