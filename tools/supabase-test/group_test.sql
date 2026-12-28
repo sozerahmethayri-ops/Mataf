@@ -16,7 +16,7 @@ insert into public.group_members (group_id, name) values (:'gid', 'Sızma');
 select public.join_group('ZZZZZZ', 'Zeynep', '#2563EB');
 select (public.join_group(:'gcode', 'Zeynep', '#2563EB')).name as katildi;
 select 'B şimdi üye satırları' as t, count(*), max(lat) as a_lat from public.group_members;
-\echo B, A'nın satırını değiştirmeyi dener (0 satır beklenir):
+\echo B başkasının satırını değiştirmeyi dener (0 satır beklenir):
 update public.group_members set lat = 0 where user_id = '11111111-1111-1111-1111-111111111111';
 \echo B kendi satırının grubunu değiştirmeyi dener (yetki hatası beklenir):
 update public.group_members set group_id = gen_random_uuid() where user_id = auth.uid();

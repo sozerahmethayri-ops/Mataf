@@ -7,10 +7,18 @@ import { Btn, Header, T } from '@/components/ui';
 import { C, fs } from '@/constants/theme';
 import { BUKHARI_BOOKS } from '@/data/bukhari';
 import { refText } from '@/data/refs';
+import type { ML } from '@/data/sites';
 import { pick, useI18n } from '@/i18n';
 import { count } from '@/i18n/format';
 import { bukhariSection } from '@/services/hadith';
 import { useAsync } from '@/services/useAsync';
+
+/** Metin ağdan, olduğu gibi gelir; açık verideki Türkçe çeviride harf hataları var ("Resu!ü'nün") */
+const NOTE: ML = {
+  tr: 'Kaynak: fawazahmed0/hadith-api (açık veri). Metin kaynaktaki gibidir, yazım hataları olabilir; henüz bir ilahiyatçı kontrolünden geçmedi.',
+  en: 'Source: fawazahmed0/hadith-api (open data). The text is shown as in the source and may contain typing errors; it has not yet been reviewed by a scholar.',
+  ar: 'المصدر: fawazahmed0/hadith-api (بيانات مفتوحة). النص كما ورد في المصدر وقد يتضمن أخطاء مطبعية، ولم يُراجَع بعد من مختص في العلوم الشرعية.',
+};
 
 export default function BukhariBook() {
   const { kitap } = useLocalSearchParams<{ kitap: string }>();
@@ -34,6 +42,7 @@ export default function BukhariBook() {
           data={data}
           keyExtractor={(h, i) => `${h.number}:${i}`}
           contentContainerStyle={{ padding: 16, paddingBottom: 32 }}
+          ListFooterComponent={<Text style={[T.muted, { paddingTop: 16 }]}>{pick(NOTE, lang)}</Text>}
           renderItem={({ item: h }) => (
             <View style={{ paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: C.border, gap: 6 }}>
               <Text style={{ fontSize: fs(12.5), fontWeight: '700', color: C.accent }}>{refText(`Buhârî, ${h.number}`, lang)}</Text>

@@ -146,6 +146,6 @@ export const MADINAH_CORE: Pt[] = [[-257, -297], [211, -297], [211, 44], [-257, 
 export const MADINAH_LABELS = [
   { key: 'dome', pos: GREEN_DOME, h: 26, text: { tr: 'Yeşil Kubbe · Ravza', en: 'Green Dome · Rawdah', ar: 'القبة الخضراء' } },
   { key: 'baqi', pos: [480, 90] as Pt, h: 0, text: { tr: 'Cennetü’l-Bakî', en: 'Jannat al-Baqi', ar: 'البقيع' } },
-  { key: 'minaret', pos: [-217.7, -247.3] as Pt, h: 104, text: { tr: 'Minare 104 m', en: 'Minaret 104 m', ar: 'مئذنة ١٠٤ م' } },
+  { key: 'minaret', pos: [-217.7, -247.3] as Pt, h: 104, text: { tr: 'Minare 104 m', en: 'Minaret 104 m', ar: 'مئذنة 104 م' } },
 ];
 

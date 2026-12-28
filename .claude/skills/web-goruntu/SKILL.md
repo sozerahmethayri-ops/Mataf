@@ -55,7 +55,8 @@ Tam liste `tools/web-shots/shoot.py`'nin başında.
 - **Kur'an:** Sûre listesi taklit edilir, sûre içeriği kapalıdır. Kur'an okuma ve mushaf ekranlarında âyet metni görünmez. Hattın ve âyet işaretlerinin çizimini emülatörde gör (`duman-testi`, görüntü 11 ve 38–39).
 - **Overpass:** Kapalıdır. Harita karoları ağa bağlıdır; bulut oturumunda gelmeyebilir.
 - **İlk açılış:** Hoş geldiniz ekranı çıkmaz; kayıtlı bir ayraçla başlanır.
-- **Arapça:** Web'de sayfa hemen sağdan sola döner. Telefonda yön ancak uygulama yeniden başlayınca döner; telefondaki ters düzen ayrıca emülatörde görülür.
+- **Arapça:** Web'de sayfa hemen sağdan sola döner. Telefonda uygulama kendini yeniden açınca döner; telefondaki ters düzen ayrıca emülatörde görülür (`duman-testi`, görüntü 53–56).
+- **İnternetsiz açılış:** `public/sw.js` yalnız yayında (`/Mataf/` altında) kurulur. Listesini `tools/web-offline/build.mjs` dışa aktarmadan sonra yazar (`web-pages.yml`); bu görüntülerde çalışmaz.
 
 ## Hızlı tek ekran
 

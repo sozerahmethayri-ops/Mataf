@@ -2,6 +2,9 @@
 
 Mekke ve Medine'deki ziyaretçiler için iOS ve Android uygulaması:
 
+- **Doğru vakitler, kaybolmayan bildirimler (0.28.0)** — Ramazan'da Mekke ve Medine'nin yatsısı artık resmî takvimdeki gibi akşamdan 120 dakika sonra (90 dakika hesaplanıyordu). Kandiller, takvimlerdeki gibi gecesinin başladığı günle yazılıyor ve hatırlatması o akşam geliyor. Telefonunuz başka bir ülkenin saatindeyken de sıradaki vakit doğru; gecesi ya da gündüzü bitmeyen kuzey ülkelerinde de vakit çıkıyor. Ezan bildirimleri iki hafta ileriye kuruluyor, süresi dolmadan uygulama hatırlatıyor; yeni Android'lerde ayrıca izin istemeden tam vaktinde geliyor. Telefon kapanıp açılınca bildirim panelindeki vakit kutusu ve ana ekran kutuları siz uygulamayı açmadan geri geliyor. Dar ekranda bu kutu altı vakti iki satırda gösteriyor, kenarı kesilmiyor.
+- **Haritada ve kapılarda yalnız gerçek bilgi (0.28.0)** — Hakkında bildirim olmayan kapı artık “Açık” değil “Bilgi yok” diye görünüyor. Tuvalet, abdest yeri, asansör, sağlık ve yardım noktaları OpenStreetMap'teki gerçek yerleriyle (önceden örnekti). Acil durum numaraları bulunduğunuz ülkeye göre: Suudi Arabistan'da 911 ve diğerleri, Türkiye'de 112; Harem çevresindeki ve hac günlerinde Mina ile Arafat'taki hastaneler internetsiz de listeleniyor. Suudi Arabistan'da aradığınız otel ve adres Latin harfleriyle çıkıyor, Arapça adı şoföre gösterilecek kartta duruyor. Çok uzaktaki bir yere yürüme süresi yazmak yerine araç ve toplu taşıma öneriliyor; rota alınamazsa ok hedefin yönünü gösteriyor ve rota yeniden deneniyor. Bütün haritalarda aynı düğmeler, Arapça yer adları doğru yazılıyor. Mekke'den Medine'ye geçince harita, kapılar ve arama kendiliğinden Medine'yi açıyor.
+- **iPhone'da internetsiz, üç dilde tam, büyük yazıda kesilmeyen ekranlar (0.28.0)** — Web sürümü (iPhone) bir kez açıldıktan sonra internet yokken de açılıyor; silme ve sıfırlama düğmeleri artık orada da soruyor (önceden hiçbir şey olmuyordu). Arapça ve İngilizcede kalan Türkçe yazılar çevrildi: umre ve hac rehberi, kaynaklar, kâriler, hazırlık listesi; İngilizcede duaların okunuşu İngilizce yazımla. Dil Arapçaya çevrilince uygulama kendini yeniden açıyor ve bütün ekranlar sağdan sola dönüyor. Büyük yazıda ve dar ekranda kesilen saatler, düğmeler ve başlıklar ile koyu temada sönük kalan yazılar düzeltildi. Tavaf, sa'y ve taşlama sayaçları sadeleşti; önizlemede sayılan şavtlar gerçek kayda karışmıyor. Zikirmatik'te “Namaz tesbihatı”: 33 Sübhânallah, 33 Elhamdülillâh, 33 Allâhu ekber ve yüzüncüde kelime-i tevhid sırayla gelir. Kaza takibinde tek tek kaçan vakitler de yazılabiliyor. Telefonun yeri dolunca ayraçlar, namaz ve zikir kayıtları kaybolmuyor. Çevrimdışı paket, ekrandan çıksanız da inmeye devam ediyor.
 - **Canlı hutbe çevirisi (0.27.0)** — Menü → Cuma hutbesi → “Hutbeyi dinle ve çevir”: hutbenin dilini (Arapça, Türkçe, İngilizce) ve çeviri dilini seçip “Dinlemeye başla”ya basın; telefon hutbeyi dinler, söylenenleri yazıya döker ve her cümlenin altına çevirisini yazar. Çeviri telefonun içinde yapılır: dil bir kez indirilir (yaklaşık 30 MB, Wi-Fi'da indirin), sonra internetsiz çalışır. Ses ve yazı kaydedilmez, ekran kararmaz, metin istenirse paylaşılır. Makine çevirisidir, dinî ifadelerde hata olabilir; Harem'lerdeki resmî tercüme hizmeti de duruyor. Uygulama bunun için ilk kez mikrofon izni istiyor (yalnız siz başlatınca dinler).
 - **Ana sayfada gerçek fotoğraf: yakınınızdaki İslam eseri (0.26.0)** — Ana sayfanın üstünde artık bulunduğunuz yere yakın bir caminin ya da İslam eserinin gerçek fotoğrafı var: Mekke'de Mescid-i Haram ve Nur Dağı, Medine'de Mescid-i Nebevî, Kuba ve Kıbleteyn, İstanbul'da Ayasofya, Sultanahmet, Süleymaniye, Eyüp Sultan ve Çamlıca; Edirne, Bursa, Konya, Ankara, Divriği; dünyadan Kudüs, Şam, Kahire, Kurtuba, Kazablanka, İsfahan, Semerkant, Saraybosna, Köln, Cakarta ve daha fazlası (34 yapı). Yakında yapı yoksa en yakın yapılardan biri gösterilir, her gün başka biri. Güneş batınca gece fotoğrafına geçer. Fotoğrafa dokununca yapının kısa hikâyesi açılır (üç dilde): ne zaman, kim yaptırdı, neden önemli; yanında uzaklığı ve uygulama içi yol tarifi. Fotoğraflar Wikimedia Commons'tan, her birinde çekenin adı yazar; Mekke ve Medine fotoğrafları uygulamanın içinde, internet yokken de görünür. Eski gökyüzü çizimini isteyen Ayarlar → Ana sayfa → Üstteki görsel'den seçebilir.
 - **“Kıldım” düğmesi gizlenmiyor (0.25.2)** — Ezan bildirimi geldiğinde bildirim panelindeki kalıcı vakit kutusuyla aynı gruba düşüp “MATAF 2” altında kapanabiliyordu; “Kıldım” düğmesi görünmüyordu. Artık kalıcı vakit kutusu ayrı duruyor, ezan bildirimi düğmesiyle açık geliyor.
@@ -51,7 +54,7 @@ Mekke ve Medine'deki ziyaretçiler için iOS ve Android uygulaması:
 - **Sade açılış: ezan vakitleri** — bir sonraki vakte geri sayım halkası, günün altı vakti, Hicrî tarih ve yaklaşan mübarek gün (Kandiller, Ramazan, Bayramlar); konumunuza, Mekke'ye ya da Medine'ye göre. Ana sayfa olarak başka ekran da seçilebilir (Vakitler, Kur'an, Harita, Tavaf, Zikir, Hadis).
 - **Alt çubuk ve Menü** — ortada Ana sayfa; Harita, Kur'an, Ulaşım ve tüm ekranların toplandığı Menü. Sekmeler arasında kaydırarak geçilir.
 - **Uygulama içi online harita** — şehir, ulaşım ve en yakın cami haritaları OpenStreetMap verisiyle (OpenFreeMap) uygulamanın içinde açılır: binalar, sokaklar, mezarlıklar, yer adları; 2D/3D düğmesi binaları yükseltir. İnternet yoksa sade haritaya geçer.
-- **Zikirmatik** — hazır zikirler ya da kendi zikriniz, hedef (33, 99, 100, 500, 1000, sınırsız), namaz sonrası 33-33-34 tesbihat sırası, titreşim; biten zikirler notla deftere kaydedilir.
+- **Zikirmatik** — hazır zikirler ya da kendi zikriniz, hedef (33, 99, 100, 500, 1000, sınırsız), namaz tesbihatı (33-33-33 ve kelime-i tevhid) sırası, titreşim; biten zikirler notla deftere kaydedilir.
 - **Ayrıntılı ayarlar** — yazı boyutu ve Arapça yazı boyutu (önizlemeli), ana sayfa seçimi, harita 2D/3D, kaydırarak geçiş, hareketleri azalt, titreşim.
 - **Beytullah'ın ayrıntılı 3D modeli** — gerçek ölçü ve yönde Kâbe: ışıkla gölgelenen kisve ve dokusu, altın işlemeli kuşak (hizâm) ve kandiller, kapı ve kapı perdesi (sitâre), gümüş çerçeveli Hacerü'l-Esved, Şâzervân mermer eteği, mermer çatı, altın oluk (Mîzâb), Hatîm duvarı ve Makam-ı İbrâhîm; yere düşen gölge. Harita hangi yöne döndürülürse döndürülsün doğru çizilir, uzakta sadeleşir, yakında ayrıntılanır; koyu temada altın ve örtü gerçek renginde kalır.
 - **Gerçek 3D silüet (OpenStreetMap)** — Mescid-i Haram ve Mescid-i Nebevî, OpenStreetMap'in 3D bina verisinden birebir yer, yükseklik ve çatı biçimiyle çizilir: Haram'ın dış hattı ve Mataf avlusu, Mataf halkası, Mes'a, Kral Abdullah genişlemesi, 13 minare (katları, şerefeleri ve kameriye sütunlarıyla), kubbeler ve Ebrâcü'l-Beyt (Saat Kulesi, 601 m; dört kadran ve hilâl). Nebevî'de gerçek dış hat, 10 minare (104 m ve 70 m), Yeşil Kubbe, meydandaki şemsiyeler, çevredeki oteller ve Cennetü'l-Bakî. Cephelerde kemer dizileri; koyu temada pencereler içeriden aydınlanır.
@@ -61,10 +64,10 @@ Mekke ve Medine'deki ziyaretçiler için iOS ve Android uygulaması:
 - **Haram/Nebevî haritasında 2D/3D** — 3D: kendi çizimimiz; 2D: gerçek OSM haritası (Cennetü'l-Bakî, sokaklar, oteller) üzerinde aynı kapılar ve rota.
 - **Şehir haritası** — oteller, yemek, eczane, otobüs, taksi, hastane (OpenStreetMap); otelinizi kaydedip mescide yaya rotası.
 - **En yakın cami (dünyanın her yerinde)** — tek dokunuşta: konumunuza en yakın cami/mescit, mesafe, yürüme süresi, yönü gösteren ok (telefonun pusulasıyla döner), uygulama içi haritada yürüyüş rotası ve sıradaki namaz vakti. Veri OpenStreetMap'ten gelir (önce Photon, sonra Overpass sunucuları); 1,5 km'den başlayıp 60 km'ye kadar arar, internet yokken son aramayı gösterir.
-- **Ulaşım (her ülkede)** — "Buradasınız" adresi ve konum paylaşma; adres/otel/istasyon arama ya da haritaya uzun basarak hedef; **yürüme**, **toplu taşıma** (metro, otobüs, tramvay, tren — hat renkleri, aktarmalar, duraklar) ve **araç/taksi** (süre, mesafe, Uber, telefonun haritasında yol tarifi). "Şoföre göster" kartı hedefi Arapça, Urduca ve İngilizce ricayla büyük yazar. Haram, Nebevî, otel ve en yakın cami hızlı hedeflerdir.
+- **Ulaşım (her ülkede)** — "Buradasınız" adresi ve konum paylaşma; adres/otel/istasyon arama ya da haritaya uzun basarak hedef; **yürüme**, **toplu taşıma** (metro, otobüs, tramvay, tren — hat renkleri, aktarmalar, duraklar) ve **araç/taksi** (süre, mesafe, Uber, uygulama içinde yol tarifi). "Şoföre göster" kartı hedefi Arapça, Urduca ve İngilizce ricayla büyük yazar. Haram, Nebevî, otel ve en yakın cami hızlı hedeflerdir.
 - **Namaz vakitleri ve kıble pusulası** — telefonda hesaplanır (Ümmü'l-Kurâ, Diyanet, MWL…; Türkiye'de Diyanet kendiliğinden), internet gerekmez. Pusula titremez: yön yumuşatılır ve kadran telefonun kendi animasyon katmanında döner.
 - **Ezan bildirimleri** — ezandan 5–45 dk önce ve/veya vaktinde; vakit vakit seçim (güneş: sabahın çıkış uyarısı); Zil, Çan, Nağme (Hicaz), Damla ya da telefonun sesi; **kendi ezan kaydınızı** seçip vakit girince tamamını dinleme. Telefon kilitliyken de gelir, internet gerekmez.
-- **Tema** — açık, koyu ya da sistem; 5 renk paleti (Turuncu, Zümrüt, Gece mavisi, Altın, Gül). Tüm paletler WCAG AA kontrastını sağlar (testli).
+- **Tema** — açık, koyu ya da sistem; 5 renk paleti (Kiremit, Zümrüt, Gece mavisi, Altın, Gül). Tüm paletler WCAG AA kontrastını sağlar (testli).
 - **3D tavaf asistanı** — Kâbe gerçek ölçü ve yönüyle (Hacerü'l-Esved, Rükn-i Irâkî/Şâmî/Yemânî, kapı, Hatîm, Makam-ı İbrâhîm); konumunuz ve bu şavtta yürüdüğünüz yay; Hacerü'l-Esved hizasından başlayan **şavt sayacı** (GPS ile otomatik + elle düzeltme); köşelere geldikçe istilam/selamlama ve dua; **sesli asistan** (şavt duyurusu, "Rabbenâ âtinâ…" kâri sesiyle); tavaf sonrası adımlar (Makam, 2 rekât, Zemzem, sa'y). Ekran açık kalır, cep kilidi vardır.
 - **Kur'an-ı Kerim** — 114 sûre; **dört görünüm** (Mealli, yalnız Arapça, yalnız meal, kesintisiz Mushaf); **birden fazla ayraç** (Hatim ayracı yüzde ilerlemesiyle, diğerleri adlarıyla; okudukça yer kendiliğinden kaydedilir); **12 kâriden ayet ayet sesli okuma**, **9 dilde sesli meal** (Türkçe Diyanet Vakfı dahil), 50+ dilde 100'ü aşkın meal, Latin harfli okunuş, **30+ dilde tefsir** (Türkçe: Muhtasar, Sa'dî, İbn Kesîr); okunan ayet vurgulanır.
 - **Dua kütüphanesi** — 20 kategori, 100'ü aşkın kayıt (sabah-akşam, namaz sonrası, tavaf, sa'y, hac, Medine, sıkıntı, şifa, tövbe, yolculuk, Kur'an'daki dualar…), arama, kaynak numarası, sesli dinleme. Kur'an'daki dualar seçtiğiniz meal dilinde gelir.
@@ -72,7 +75,7 @@ Mekke ve Medine'deki ziyaretçiler için iOS ve Android uygulaması:
 - **Ravza rehberi** — ziyaret saatleri, Nusuk izni, resmî 360° sanal tur bağlantısı.
 - **Türkçe, İngilizce, Arapça** (Arapça sağdan sola).
 
-> Durum: **0.27.0 — geliştirme sürümü.** Bina biçimleri ve kapı yerleri OpenStreetMap'ten gelir (doğruluğu bu veri kadardır); mescit içi hizmet noktaları örnektir. Ayrıntı: [docs/VERI-KAYNAKLARI.md](docs/VERI-KAYNAKLARI.md), [scripts/osm-3d.md](scripts/osm-3d.md).
+> Durum: **0.28.0 — geliştirme sürümü.** Bina biçimleri ve kapı yerleri OpenStreetMap'ten gelir (doğruluğu bu veri kadardır); tuvalet, asansör ve sağlık noktaları da oradandır, sahada denenmedi. Ayrıntı: [docs/VERI-KAYNAKLARI.md](docs/VERI-KAYNAKLARI.md), [scripts/osm-3d.md](scripts/osm-3d.md).
 
 ## Hızlı başlangıç
 
@@ -112,7 +115,7 @@ Derleme bitince verilen bağlantıdan dosyayı indirip GitHub'da **Releases** b�
 
 ## Canlı bildirim sunucusu (isteğe bağlı)
 
-Kurulumsuz çalıştırdığınızda kapı bildirimleri **yalnızca o telefonda** tutulur (yerel demo, örnek bildirimlerle). Herkesin bildirimini herkesin görmesi için ücretsiz bir [Supabase](https://supabase.com) projesi açın:
+Kurulumsuz çalıştırdığınızda kapı bildirimleri **yalnızca o telefonda** tutulur. Herkesin bildirimini herkesin görmesi için ücretsiz bir [Supabase](https://supabase.com) projesi açın:
 
 Ayrıntılı adımlar: [`docs/SUPABASE.md`](docs/SUPABASE.md). Kısaca:
 
@@ -144,14 +147,14 @@ Depo MIT lisanslıdır; Transitous GitHub derlemelerinde açıktır (`EXPO_PUBLI
 EXPO_PUBLIC_TRANSITOUS_CONTACT=https://github.com/sozerahmethayri-ops/Mataf
 ```
 
-Uygulama her isteğe `User-Agent: MATAF/<sürüm> (<iletişim>)` ekler. Transitous'ta İstanbul için yalnız İETT otobüsleri var (metro/tramvay yok); bu yüzden İstanbul'da raylı sistem tarifi OpenStreetMap verisiyle uygulamanın içinde yapılır ("M1B metrosuna binin, Kirazlı yönü · Bağcılar Meydan istasyonunda inin") ve otobüs seçenekleriyle birlikte gösterilir. Suudi Arabistan için Transitous'ta veri yok: Mekke'de otobüs tarifi OpenStreetMap'teki Makkah Bus hatlarından uygulamanın içinde yapılır, Medine'de harita uygulaması açılır. Kullanıcı sayısı artınca günlük istek sınırı için Transitous ile görüşülmeli. Ticari yayında kendi [MOTIS](https://github.com/motis-project/motis) sunucunuzu kurun ya da ticari bir tarif servisi kullanın. Mekke–Medine arası Haremeyn treni ve şehir otobüsleri, ilgili açık veri yayımlandığı ölçüde görünür.
+Uygulama her isteğe `User-Agent: MATAF/<sürüm> (<iletişim>)` ekler. Transitous'ta İstanbul için yalnız İETT otobüsleri var (metro/tramvay yok); bu yüzden İstanbul'da raylı sistem tarifi OpenStreetMap verisiyle uygulamanın içinde yapılır ("M1B metrosuna binin, Kirazlı yönü · Bağcılar Meydan istasyonunda inin") ve otobüs seçenekleriyle birlikte gösterilir. Suudi Arabistan için Transitous'ta veri yok: Mekke'de otobüs tarifi OpenStreetMap'teki Makkah Bus hatlarından uygulamanın içinde yapılır, Medine için veri yok, uygulama araç seçeneğini önerir. Kullanıcı sayısı artınca günlük istek sınırı için Transitous ile görüşülmeli. Ticari yayında kendi [MOTIS](https://github.com/motis-project/motis) sunucunuzu kurun ya da ticari bir tarif servisi kullanın. Mekke–Medine arası Haremeyn treni ve şehir otobüsleri, ilgili açık veri yayımlandığı ölçüde görünür.
 
 ## Ezan bildirimleri
 
-- Bildirimler telefonda kurulur (sunucu yok): seçilen konum ve hesaplama yöntemine göre önümüzdeki ~5 gün; uygulama her açıldığında yenilenir (iOS en çok 64 bekleyen bildirime izin verir).
+- Bildirimler telefonda kurulur (sunucu yok): seçilen konum ve hesaplama yöntemine göre önümüzdeki 14 gün (iOS'ta 7 gün; en çok 64 bekleyen bildirime izin verir); uygulama her açıldığında yenilenir, süre dolmadan bir hatırlatma gelir.
 - Sesler (`assets/sounds/*.wav`) bu projede sentezlenmiştir, telif içermez: `python3 scripts/make-sounds.py assets/sounds`.
 - Tam ezan bildirim sesi olamaz (iOS'ta bildirim sesi en çok 30 sn). Kullanıcı kendi ezan kaydını (mp3/m4a) seçerse, vakit girdiğinde uygulama açıksa ya da bildirime dokununca tamamı çalar; üstte "Durdur" çubuğu çıkar. Uygulamaya hazır ezan kaydı eklemek isterseniz, dağıtım izni olan bir kayıt kullanın.
-- Android'de kesin zamanlı bildirim için `SCHEDULE_EXACT_ALARM` istenir; kullanıcı "Alarmlar ve hatırlatıcılar" iznini kapatırsa bildirim birkaç dakika gecikebilir.
+- Kesin zamanlı bildirim: Android 13 ve üstünde `USE_EXACT_ALARM` ile kendiliğinden açıktır (Play Store bu izni alarm ve takvim uygulamaları için kabul eder; mağazaya çıkarken [koşul](https://developer.android.com/about/versions/14/changes/schedule-exact-alarms) yeniden okunmalı, uygun değilse izin çıkarılmalı). Android 12'de `SCHEDULE_EXACT_ALARM` kapatılırsa bildirim birkaç dakika gecikebilir.
 
 ## Proje yapısı
 
@@ -166,19 +169,20 @@ src/
   scene/          Gerçek ölçekli 3D çizim motoru (eğik izdüşüm) ve Mekke/Medine sahneleri
   services/       Kapı bildirim kuralları + Supabase, rota planlama, konum, namaz vakti, ezan bildirimleri,
                   ulaşım (Photon/OSRM/Transitous), cami arama, Kur'an, hadis, tema, OSM
-  data/           Kapılar, hedefler, hizmet noktaları, Ravza saatleri, dualar
+  data/           Kapılar, hedefler, hizmet noktaları, Ravza saatleri, dualar, rehber adımları
   i18n/           TR / EN / AR metinleri
 supabase/         Veritabanı şeması
-docs/             Mimari, veri kaynakları, otomatik güncelleme
+docs/             Mimari, veri kaynakları, özellik envanteri, Supabase kurulumu
 scripts/          Mantık kontrolü (npm run check)
-tools/            Geliştirme araçları: web ekran görüntüsü (web-shots), Supabase kurallarını yerelde deneme
+tools/            Geliştirme araçları: web ekran görüntüsü (web-shots), web sürümünün internetsiz açılması (web-offline),
+                  gömülü harita sayfası (maplibre), Supabase kurallarını yerelde deneme
 ```
 
 ## Geliştirme komutları
 
 ```bash
 npm run typecheck   # TypeScript kontrolü
-npm run check       # mantık testleri (230'u aşkın): kapı kuralları, rota, tavaf sayacı, harita döndürme,
+npm run check       # mantık testleri (440'ı aşkın): kapı kuralları, rota, tavaf sayacı, harita döndürme,
                     # tema kontrastı, ezan bildirim planı, ulaşım (Photon/OSRM/MOTIS) ayrıştırma
 npm run lint
 ```

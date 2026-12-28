@@ -1,13 +1,13 @@
 # Sunucu kurulumu (Supabase): aile/grup konumu ve canlı kapı bildirimleri
 
-Uygulama sunucusuz da çalışır; bu durumda aile/grup konumu yalnız **önizleme** (bu cihazda, örnek üyelerle),
-kapı bildirimleri de **yerel demo** olur. Gerçek kullanım için ücretsiz bir Supabase projesi yeter.
+Uygulama sunucusuz da çalışır; bu durumda aile/grup konumu yalnız **önizlemedir** (örnek üyelerle), kapı bildirimleri
+de **yalnız bildiren telefonda** görünür. Gerçek kullanım için ücretsiz bir Supabase projesi yeter.
 
 ## 1. Proje
 1. supabase.com → oturum aç → **New project**. Ad: `mataf`, bölge: **Frankfurt (eu-central-1)**. Veritabanı şifresini
    bir yere not edin (uygulamaya gerekmez).
 2. Proje açılınca **SQL Editor** → **New query** → bu depodaki `supabase/schema.sql` dosyasının tamamını yapıştırıp **Run**.
-   Hata vermemeli. (İkinci kez çalıştırılırsa yalnız `create policy` / `alter publication` satırları "zaten var" diyebilir.)
+   Hata vermemeli. Dosya değişince yeniden çalıştırılabilir: var olan kuralları yeniler, kayıtları silmez.
 3. **Authentication → Sign In / Providers** → **Allow anonymous sign-ins** açık olsun. Kullanıcılar e-posta vermeden,
    cihazda saklanan anonim bir oturumla girer.
 
@@ -41,10 +41,16 @@ Beklenmeyen hatalar `client_errors` tablosuna adsız gelir (sürüm, platform, e
 Uygulama yalnız ekleyebilir, okuyamaz; kayıtlar Table Editor'da görünür. Sunucu yoksa kayıt yalnız telefonda kalır
 ve Ayarlar → Hata kaydı'ndan paylaşılabilir.
 
+## Güvenlik özeti (kapı bildirimleri)
+- Herkes son 24 saatin bildirimlerini okur; yalnız oturumu olan (anonim dahil) kendi adına ekler. Kimse kayıt değiştiremez
+  ve silemez; "resmî" işareti ve kaydın saati uygulamadan yazılamaz.
+- Aynı kişi aynı kapıya 2 dakikada bir kez bildirebilir; metinlerin boyu sınırlıdır.
+
 ## Güvenlik özeti (aile/grup konumu)
 - Grup yalnız 6 harfli davet koduyla kurulur/katılınır (`create_group`, `join_group` işlevleri); tabloya doğrudan ekleme yok.
 - Bir üyenin konumunu yalnız aynı gruptakiler okur; herkes yalnız kendi satırını günceller, grubu ve sahibi değiştiremez.
 - Konum geçmişi tutulmaz (satır üzerine yazılır); paylaşım kapatılınca son konum da silinir.
 - Grup en çok 30 kişi; bir kişi günde en çok 10 grup kurabilir.
-- Bu kurallar yerel bir PostgreSQL 16 üzerinde Supabase rolleri taklit edilerek denendi (üye olmayan göremez, yanlış kod
-  reddedilir, başkasının satırı değişmez, grup kimliği değiştirilemez, oturumsuz kullanıcı grup kuramaz).
+- Bu kurallar yerel bir PostgreSQL 16 üzerinde Supabase rolleri taklit edilerek denendi (`tools/supabase-test/`): üye
+  olmayan göremez, yanlış kod reddedilir, başkasının satırı değişmez, grup kimliği değiştirilemez, oturumsuz kullanıcı
+  grup kuramaz; ileri tarihli, durumsuz ya da resmî işaretli bildirim eklenemez.

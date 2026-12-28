@@ -5,7 +5,7 @@ description: MATAF'ın Android emülatör duman testini (android-smoke.yml, scri
 
 # Duman testi (Android emülatör)
 
-GitHub Actions'ta API 34 emülatörü kurulur, APK yüklenir, `scripts/smoke.sh` uygulamayı gezer: sekmeler, 25 ekran, beş kutunun eklenmesi, vakit alarmları, bildirimdeki "Kıldım". Bir tur yaklaşık 25–30 dakika sürer. Sonuçlar "smoke-latest" sürüm sayfasına yüklenir; her tur öncekinin üstüne yazar.
+GitHub Actions'ta API 34 emülatörü kurulur, APK yüklenir, `scripts/smoke.sh` uygulamayı gezer: sekmeler, 25 ekran, beş kutunun eklenmesi, vakit alarmları, Arapçaya geçiş, bildirimdeki "Kıldım", en sonda telefonu yeniden başlatma. Bir tur yaklaşık 30–35 dakika sürer. Sonuçlar "smoke-latest" sürüm sayfasına yüklenir; her tur öncekinin üstüne yazar.
 
 Gerçek telefon denemesi henüz yok; yerel davranışın tek kanıtı bu test. Bu yüzden kutu, bildirim, alarm, yama, izin ya da derin bağlantı değiştiyse "bitti" demeden önce çalıştır.
 
@@ -26,7 +26,7 @@ Betik sonuçları indirir. Yüklenen dosyaların bu turdan olduğunu tarihleriyl
 Elle yapmak gerekirse:
 
 ```bash
-gh workflow run android-smoke.yml -R sozerahmethayri-ops/Mataf --ref main
+gh api -X POST repos/sozerahmethayri-ops/Mataf/actions/workflows/android-smoke.yml/dispatches -f ref=main
 curl -sSL -o status.txt https://github.com/sozerahmethayri-ops/Mataf/releases/download/smoke-latest/status.txt
 ```
 
@@ -35,6 +35,9 @@ curl -sSL -o status.txt https://github.com/sozerahmethayri-ops/Mataf/releases/do
 - `crash.txt` "çökme kaydı yok" ile başlar.
 - `status.txt`'te beş kutu satırı da eklendi gösterir: `widget`, `NextPrayerWidget`, `PrayerListWidget`, `PrayerStripWidget`, `PrayerLogWidget`. Değer `1` ya da `dokunma x y` olabilir, `0` olmamalı.
 - `vakit alarmı: 24 (farklı an: 24)`
+- `tam zamanlı alarm: 24`: alarmlar izin sorulmadan tam zamanlı (`USE_EXACT_ALARM`, 0.28.0).
+- `arapça: uygulama açık evet, düzen sağdan-sola`: Arapça seçilince uygulama kendini yeniden açtı ve yön döndü (0.28.0).
+- `yeniden başlatma: açıldı evet, kalıcı bildirim 1, vakit alarmı 24`: telefon yeniden başlayınca bildirim ve alarmlar uygulama açılmadan geri geldi (0.28.0). `açıldı hayır` emülatörün dönmediğini gösterir; testi yeniden çalıştır.
 - `kıldım: süreç kapatıldı evet, bildirim önce 1, düğme 1, sonra 0, görev 1` (kalıcı vakit bildirimi ve sistemin grup özeti `ranker_group` bu sayıma girmez) — süreç kutu yenilemesi sürerken kapanmayabilir: betik `am kill`'i 6 kez dener (0.25.1)
 - `kalıcı bildirim: 1`: bildirim panelindeki vakit kutusu (0.23.0)
 - `dokununca öndeki` satırında `app.mataf.navigator` geçer: kutuya dokununca uygulama açılır.
@@ -55,11 +58,14 @@ Emülatör ekranı 320×640 dp; gerçek telefonlar daha geniş olduğu için yaz
 | 30–33 | koyu tema, Zümrüt paleti, açık tema, harita teması |
 | 36–37 | Mekke otobüs tarifi ve adımları |
 | 38–39 | mushaf 2. sayfa, kaydırınca 3. sayfa (yön denetimi) |
+| 52 | Kur'an'ın "Görünüm" penceresi (alttan açılır; yazı ve düğmeler ekrana sığmalı) |
+| 53–57 | Arapça: ayarlar, vakitler, harita, Kur'an; 57 Türkçeye dönüş |
 | 50–51 | canlı hutbe çevirisi: ekran ve "Dinlemeye başla"dan sonra (emülatörde konuşma hizmeti olmayabilir; ölçüt çökmemesi) |
 | 40–43 | kutu ekleme onayı, ana ekran, kutuya dokununca |
 | 44–47 | kare, uzun, tek satır, namaz takibi kutuları eklendikten sonra |
 | 48-ana-ekran-0…4 | bütün kutular eklendikten sonra ana ekranın sayfaları |
-| 60–61 | "Kıldım" bildirimi ve dokunduktan sonra |
+| 60–61 | "Kıldım" bildirimi ve dokunduktan sonra; aynı panelde kalıcı vakit bildirimi (dar ekranda üçerli iki satır) |
+| 62 | yeniden başlatmadan sonra bildirim paneli |
 
 `logcat.txt`, `widget-log.txt` (Glance/kutu günlüğü), `alarm.txt`, `alarm-all.txt`, `alarm-sections.txt` (AlarmManager dökümü) ve `map-log.txt` de aynı sayfada.
 
@@ -68,7 +74,7 @@ Emülatör ekranı 320×640 dp; gerçek telefonlar daha geniş olduğu için yaz
 - **`widget eklendi: 0`:** Başlatıcının ekleme penceresi bazen arkada kalıyor. Bu kod hatası değil, otomasyon aksaklığı; testi yeniden çalıştır. O kutunun kodu son başarılı turdan beri değişmediyse bunu not et.
 - **Ana ekran tuşu:** Kutunun konduğu sayfayı her zaman açmıyor. 44–47 boş görünürse `48-ana-ekran-*` sayfalarına bak; `logcat.txt`'te `AddWorkspaceItemsTask` satırı kutunun konduğu sayfayı (`screen=`) gösterir.
 - **`vakit alarmı: 34`:** Çözüldü (0.23.0). Fazlalık, `dumpsys alarm`ın "Removal history" bölümündeki iptal edilmiş eski alarmlarmış; sayım artık o bölümden önce durur. Yine 24'ü aşarsa `alarm-all.txt`'te aynı vakte kurulmuş ikinci bekleyen alarmı (`origWhen`) ara.
-- **Yarım kalan tur:** `status.txt` yalnız `running` içeriyorsa tur yarıda kesilmiştir; iş akışının günlüğüne bak (`gh run view <id> --log-failed`).
+- **Yarım kalan tur:** `status.txt` yalnız `running` içeriyorsa tur yarıda kesilmiştir; iş akışının günlüğüne bak (`gh api repos/sozerahmethayri-ops/Mataf/actions/runs/<id>/jobs`, sonra `…/actions/jobs/<iş>/logs`).
 
 ## Sonucu kaydetme
 
@@ -77,6 +83,6 @@ Temiz turdan sonra CLAUDE.md "Şu anki durum → Doğrulandı" satırına bu tur
 ## Akışa adım eklemek
 
 Adımlar `scripts/smoke.sh`'te:
-- Yardımcılar: `open "rota?param"` (derin bağlantı `mataf://…`), `step "NN-ad" bekleme_sn` (görüntü alır, uygulama ölmüşse `NOT RUNNING` yazar), `shot "ad"`, `tap x y` (binde birlik konum), `tapText "Metin|Diğer"` (uiautomator ile bul, dokun).
+- Yardımcılar: `open "rota?param"` (derin bağlantı `mataf://…`), `step "NN-ad" bekleme_sn` (görüntü alır, uygulama ölmüşse `NOT RUNNING` yazar), `shot "ad"`, `tap x y` (binde birlik konum), `tapText "Metin|Diğer"` (uiautomator ile bul, dokun; metin düğmenin erişilebilirlik adı da olabilir), `centerOf "Metin"` (ortasının konumunu yazar), `seekText "Metin"` (sayfayı kaydırarak arar).
 - Yeni ekran görüntüsüne boş bir numara ver. `status.txt`'e yazdığın yeni ölçütü bu skilldeki listeye ve `smoke_check.py`'ye de ekle.
 - RN ekranı sürekli güncellendiği için uiautomator çoğu zaman "idle" bekler; metinle dokunma tutmazsa binde birlik konumla dene.

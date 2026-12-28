@@ -1,21 +1,22 @@
 -- MATAF canlı bildirim sunucusu (Supabase / PostgreSQL)
--- Supabase SQL Editor'da çalıştırın. Ardından Authentication > Sign In / Providers > "Allow anonymous sign-ins"'i açın.
+-- Supabase SQL Editor'da çalıştırın (yeniden çalıştırılabilir: var olanı yeniler, veriyi silmez). Ardından Authentication > Sign In / Providers > "Allow anonymous sign-ins"'i açın.
 
 create table if not exists public.reports (
   id          uuid primary key default gen_random_uuid(),
-  gate_id     text not null,                       -- ör. 'mk-79', 'md-37'
+  gate_id     text not null check (char_length(gate_id) <= 40),   -- ör. 'mk-79', 'md-37'
   kind        text not null check (kind in ('report', 'comment')),
   status      text check (status in ('open','closed','crowded','exitOnly','entryOnly','women','noAccess')),
   floor       text check (floor in ('basement','ground','first','roof')),
   comment     text check (char_length(comment) <= 500),
-  photo_url   text,
+  photo_url   text check (char_length(photo_url) <= 400),
   user_id     uuid not null default auth.uid(),
-  user_name   text not null default 'Ziyaretçi',
-  country     text,
-  lang        text,
+  user_name   text not null default 'Ziyaretçi' check (char_length(user_name) <= 40),
+  country     text check (char_length(country) <= 60),
+  lang        text check (char_length(lang) <= 8),
   official    boolean not null default false,      -- yalnızca yönetici (service role) true yapabilir
   verified    boolean not null default false,      -- kapıya ≤150 m konumdan gönderildi
-  created_at  timestamptz not null default now()
+  created_at  timestamptz not null default now(),
+  constraint reports_has_value check ((kind = 'report' and status is not null) or (kind = 'comment' and comment is not null))
 );
 
 create index if not exists reports_gate_time on public.reports (gate_id, created_at desc);
@@ -26,13 +27,18 @@ alter table public.reports enable row level security;
 -- açılmaz ("Automatically expose new tables" kapalı); eski projelerde bu satırlar zararsızdır. Satırları RLS süzer.
 grant usage on schema public to anon, authenticated;
 grant select on public.reports to anon, authenticated;
-grant insert on public.reports to authenticated;
+-- Saat (created_at) ve kimlik (id) sütunları yazılamaz: ileri tarihli bir bildirim sonsuza dek "yeni" görünürdü
+revoke insert on public.reports from anon, authenticated;
+grant insert (gate_id, kind, status, floor, comment, photo_url, user_id, user_name, country, lang, official, verified)
+  on public.reports to authenticated;
 
 -- Herkes son 24 saatin bildirimlerini okuyabilir
+drop policy if exists "reports read" on public.reports;
 create policy "reports read" on public.reports
   for select using (created_at > now() - interval '24 hours');
 
 -- Oturum açmış (anonim dahil) kullanıcı yalnızca kendi adına ve resmî olmayan kayıt ekleyebilir
+drop policy if exists "reports insert own" on public.reports;
 create policy "reports insert own" on public.reports
   for insert to authenticated
   with check (user_id = auth.uid() and official = false);
@@ -55,7 +61,10 @@ create trigger reports_rate_limit before insert on public.reports
   for each row execute function public.reports_rate_limit();
 
 -- Gerçek zamanlı yayın
-alter publication supabase_realtime add table public.reports;
+do $$ begin
+  alter publication supabase_realtime add table public.reports;
+exception when duplicate_object then null;
+end $$;
 
 -- Resmî duyuru eklemek (yalnızca sunucu tarafında, service role anahtarıyla):
 -- insert into public.reports (gate_id, kind, status, comment, user_id, user_name, official)
@@ -169,7 +178,10 @@ grant execute on function public.join_group(text, text, text) to authenticated;
 grant execute on function public.is_group_member(uuid) to authenticated;
 
 -- Canlı güncelleme
-alter publication supabase_realtime add table public.group_members;
+do $$ begin
+  alter publication supabase_realtime add table public.group_members;
+exception when duplicate_object then null;
+end $$;
 
 -- İsteğe bağlı temizlik (pg_cron açıksa): 24 saatten eski konumları sil
 -- select cron.schedule('group-clean', '17 * * * *', $$update public.group_members set lat = null, lng = null, accuracy = null where updated_at < now() - interval '24 hours'$$);

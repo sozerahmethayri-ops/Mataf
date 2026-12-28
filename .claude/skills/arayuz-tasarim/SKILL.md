@@ -27,6 +27,7 @@ Renkleri `C` nesnesinden çizim anında oku. Tema değişince `applyTheme` aynı
   - Kiremit'te `accent` #B4420F, `route` #F26A1B; koyuda `accent` #F7934F.
   - Her palette `accent`, `onAccent`, `accentTint`, `accentSoft` ve `route` var.
   - Kiremit dışındaki paletler zemin, yüzey, çizgi ve yazı tonlarını da değiştirir (`PALETTES.*.light/dark`). Tablo Kiremit'in değerleridir.
+- **Yeşil yazı:** `green` dolgu ve simge içindir; yeşil yazıda `greenText` kullan (`green` koyu temada yazı olarak okunmuyordu).
 - **Kontrast:** Her yeni renk çifti açık ve koyu temada WCAG AA'yı geçmeli. `scripts/check-logic.ts`'teki kontrast testleri bütün paletleri dener; yeni çifti oraya ekle.
 - **Anlam renkleri sabit:**
   - kırmızı kapalı; yanında X simgesi olur, renk tek başına anlam taşımaz;
@@ -52,13 +53,15 @@ Renkleri `C` nesnesinden çizim anında oku. Tema değişince `applyTheme` aynı
   | `T.section` | 14/700 | vurgu renginde, cümle düzeninde |
   | `T.arabic` | 24 | satır 40, sağa yaslı |
 
-- **Büyütme:** Hepsi kullanıcının yazı ölçeğiyle büyür. Yeni boyları `fs(n)`, Arapça boyları `fsAr(n)` ile yaz. Düzeni "Çok büyük" yazı boyunda da dene; sığmayan yazı alt satıra inmeli, kesilmemeli.
+- **Büyütme:** Hepsi kullanıcının yazı ölçeğiyle büyür. Yeni boyları `fs(n)`, Arapça boyları `fsAr(n)` ile yaz. Düzeni "Çok büyük" yazı boyunda ve 320 px genişlikte de dene (Android'de "görüntü boyutu: en büyük" 411 dp'lik telefonu ~330 dp yapar); sığmayan yazı alt satıra inmeli, kesilmemeli.
+- **SVG içindeki yazı:** `fontFamily={SVG_FONT}` ver (`components/SvgPrims.tsx`); yoksa web'de tırnaklı yazı tipine düşer.
 - **Büyük harf:** Büyük harf dönüşümü yok; Türkçe "i" harfi "I" oluyordu.
 
 ## Biçim ve davranış
 
 - **Ölçüler:** Aralık `S`: 4/8/12/16/20/24. Köşe `R`: 10/14/18/24/hap. Kart: `surface` zemin, ince `border`. Dokunma alanı en az 44 px.
-- **Hazır parçalar** (`src/components/ui.tsx`): `Screen`, `Header`, `Card`, `Btn`, `Chip`, `Segmented`, `ListRow`, `SelectRow`, `Toggle`, `StatusPill` ve `T` stilleri. Yeni ekran `Screen` + `Header` ile kurulur. Simgeler `Icon.tsx`'teki yol tablosundadır; tabloda olmayan simge adı boş çizilir.
+- **Hazır parçalar** (`src/components/ui.tsx`): `Screen`, `Header`, `Card`, `Btn`, `Chip`, `ChipRow` (yana kayan çip satırı, kenara kadar uzanır), `Segmented`, `ListRow`, `SelectRow`, `SearchBox`, `Toggle`, `StatusPill` ve `T` stilleri. Yeni ekran `Screen` + `Header` ile kurulur. Simgeler `Icon.tsx`'teki yol tablosundadır; tabloda olmayan adı tür denetimi yakalar.
+- **Ortak bileşenler:** alttan pencere `Sheet`; konum izni yokken `NeedLocation`; harita düğmeleri `MapControls`; dua kartı `DuaBlock`; rehber adımı `GuideParts` ve `GuideStepCard`; sayaç `CounterParts`; çubuk grafik `BarChart`. Onay penceresi için `services/dialog.ts` (`confirm`, `inform`): RN `Alert` web'de hiçbir şey yapmaz.
 - **Sadelik:** Ekranda bir ana eylem olur. İkincil seçenek katlanır satıra (`SelectRow`) ya da Menü aramasına gider.
 - **Şablon (yapay zeka) görünümünden kaçın (0.13.5):**
   - simge renkli kare ya da daire zemine oturmaz, yazının yanında durur;

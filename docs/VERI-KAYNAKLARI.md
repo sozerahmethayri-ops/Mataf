@@ -7,17 +7,18 @@
 - **Mes'a:** 394 m uzunluk, 40 m genişlik, 4 kat (İki Kutsal Mescid İşleri Genel Kurumu). Safa, Kâbe'nin ≈150 m güneydoğusunda.
 - **Saat Kulesi:** 601 m. **Mescid-i Haram minareleri:** en yüksek 139 m.
 - **Mescid-i Nebevî:** bina ≈ 98.500 m², avlular 235.000 m² (Saudipedia); zemin kat 12,55 m; 18 m çaplı 27 sürgülü kubbe; yeni minareler ≈105 m; 250 şemsiye, 143.000 m² gölge.
-- **Ravza:** ziyaret saatleri Suudi Basın Ajansı, 20 Ekim 2026 duyurusu; Nusuk izni, içeride 20 dk, yeni izin 365 gün sonra.
+- **Ravza:** ziyaret saatleri Suudi Basın Ajansı, 20 Ekim 2026 duyurusu; Nusuk izni, içeride 20 dk, yeni izin 365 gün sonra. 28.12.2026'da haberlerle yeniden karşılaştırıldı, değişiklik yok.
+- **Yeşil Kubbe:** 1837'de yeşile boyandı (TDV İslâm Ansiklopedisi, “Hücre-i Saâdet”).
 
 ## OpenStreetMap'ten alınanlar (© OpenStreetMap katkıcıları, ODbL)
 
 - **3D binalar:** Mescid-i Haram'ın dış hattı ve Mataf avlusu, Mes'a, Kral Abdullah genişlemesi, 13 minare,
   kubbeler ve Ebrâcü'l-Beyt (Saat Kulesi, 601 m); Mescid-i Nebevî'nin dış hattı, 10 minare (6 × 104 m, 4 × 70 m),
   Yeşil Kubbe'nin yeri ve çapı, çevredeki yapılar ve Cennetü'l-Bakî sınırı. Ayrıntı: `scripts/osm-3d.md`.
-- **Kapı konumları:** OSM giriş noktaları. Mekke: Kral Abdülaziz (1), Kral Fahd (79), Umre (62), Fetih (45),
-  Kral Abdullah (100). Medine: Bab-üs Selam (1), Bab el-Bakî (41), Bab Mekke (37), Kral Fahd (20–22),
-  Kral Suud (7–9), Kral Abdülaziz (33–35). Mekke kapı numaraları yaygın kullanılan numaralardır
-  (OSM'de Umre ve Fetih kapıları 40 ve 30 olarak işli; kaynaklar arasında fark var).
+- **Hizmet noktaları:** Harem çevresindeki tuvalet, abdest yeri, asansör, sağlık ve yardım noktaları (`src/data/osm/services.ts`,
+  28.12.2026, `scripts/services_osm.py`). Kadın/erkek ayrımı OSM etiketinden; sahada tabelayla karşılaştırılmadı. OSM'de
+  Mekke için zemzem noktası yok; mescitlerin içindeki zemzem noktaları bilinmediği için uygulamada yer almaz.
+- **Uhud (Seyyidü'ş-Şühedâ Camii):** 24°30′12,66″K 39°36′45,78″D (Vikipedi). Medine'deki diğer ziyaret yerleri OSM'den.
 - **Yürüme rotası:** gerçek dış hatların çevresinden en kısa yol (görünürlük ağı).
 
 ### Kapılar ve şehir dokusu (0.23.0)
@@ -30,8 +31,6 @@
 ## Tahmin / örnek olanlar (değiştirilmeli)
 
 - Yeşil Kubbe'nin yüksekliği (≈26 m, fotoğraflara göre), Medine'deki şemsiyelerin dizilişi, yüksekliği OSM'de olmayan otellerin yüksekliği.
-- Mescit içi hizmet noktaları (`src/data/content.ts → PLACES`) **örnek veridir**.
-- Yerel demo modundaki bildirim ve yorumlar örnek veridir.
 - Mescit merkez koordinatları (`ANCHORS`) yaklaşıktır.
 
 ## Gerçek veriye geçiş
@@ -49,15 +48,18 @@
 | api.alquran.cloud | Kur'an metni + meal | Arapça metin Tanzil; meal hakları sahiplerine aittir |
 | api.alquran.cloud (`quran-tajweed`) | Tecvidli renkli Kur'an | Tanzil metni, tecvid işaretlemesi alquran.cloud |
 | cdn.islamic.network/quran/audio | Ayet ayet tilavet ve sesli meal (alquran.cloud) | Kayıt hakları kâri/yayıncılara aittir |
-| cdn.jsdelivr.net/gh/spa5k/tafsir_api | Tefsir (30+ dil) | Depo MIT; tefsir metinlerinin hakları yayıncılarına aittir |
-| cdn.jsdelivr.net/gh/fawazahmed0/hadith-api | Sahîh-i Buhârî | Açık veri |
+| cdn.jsdelivr.net/gh/spa5k/tafsir_api (yedek raw.githubusercontent.com) | Tefsir (30+ dil) | Depo MIT; tefsir metinlerinin hakları yayıncılarına aittir |
+| cdn.jsdelivr.net/gh/fawazahmed0/hadith-api (yedek raw.githubusercontent.com) | Sahîh-i Buhârî; bölüm adları gömülü (`src/data/bukhari.ts`: Arapçası API'den, Türkçesi kendi çevirimiz) | Açık veri |
 | photon.komoot.io | Şehir yerleri (otel, yemek, eczane, durak, taksi, hastane) ve en yakın cami — OSM etiketine göre ters arama; konum adı | © OpenStreetMap katkıcıları, ODbL — atıf zorunlu; adil kullanım, uygulama kendini `User-Agent` ile tanıtır |
 | overpass-api.de, overpass.kumi.systems, overpass.private.coffee, maps.mail.ru | En yakın cami için yedek (Photon yanıt vermezse) | ODbL; bazı ağlarda Overpass sunucularına hiç ulaşılamıyor — bu yüzden ilk tercih Photon |
-| Suudi Arabistan acil numaraları (911 birleşik hat Mekke, Medine, Riyad, Doğu Bölgesi; 997, 998, 999, 993) | Acil durum ekranı (uygulamaya gömülü) | Kamuya açık bilgi; Kasım 2026'da kontrol edildi (saudilifeguide.com, expatica, gov.uk); her sürümde yeniden bakılmalı |
-| T.C. Cidde Başkonsolosluğu (cidde-bk.mfa.gov.tr) | Acil durum: başkonsolosluk santrali, acil hattı, Mekke Din Hizmetleri Ataşeliği, Konsolosluk Çağrı Merkezi | Resmî site; Kasım 2026'da kontrol edildi |
-| photon.komoot.io (amenity:hospital/clinic) | Acil durum: en yakın hastaneler | ODbL |
+| Suudi Arabistan acil numaraları (911 birleşik hat Mekke, Medine, Riyad, Doğu Bölgesi; 997, 998, 999, 993) | Acil durum ekranı (uygulamaya gömülü) | Kamuya açık bilgi; 28.12.2026'da kontrol edildi (Saudi Gazette'in NCSO haberleri, wego.com); her sürümde yeniden bakılmalı |
+| 112 | Acil durum ekranı, Suudi Arabistan dışında (`services/country.ts`; ülke konumdan, konum yoksa telefonun saat diliminden bulunur) | Türkiye ve Avrupa Birliği'nde ortak acil numara (Avrupa Komisyonu); başka ülkelerde ekran yerel numarayı sormayı da söyler |
+| T.C. Cidde Başkonsolosluğu (cidde-bk.mfa.gov.tr) | Acil durum: başkonsolosluk santrali, acil hattı, Mekke Din Hizmetleri Ataşeliği, Konsolosluk Çağrı Merkezi | Resmî site (jeddah-cg.mfa.gov.tr); 28.12.2026'da kontrol edildi |
+| photon.komoot.io (amenity:hospital/clinic) | Acil durum: en yakın hastaneler; internet yokken uygulamaya gömülü liste (`services/hospitals.ts`: Harem çevresi, hac günlerinde Mina ve Arafat; OSM) | ODbL |
 | tiles.openfreemap.org | Uygulama içi online harita (vektör karolar, liberty/dark stilleri) | Ücretsiz, anahtarsız; © OpenMapTiles © OpenStreetMap — haritanın köşesinde atıf |
 | maplibre-gl 5.24.1 (uygulamaya gömülü: `assets/maplibre/maplibre-gl-5.24.1.html`, `tools/maplibre/build.mjs`; yedek unpkg.com / cdn.jsdelivr.net) | Harita çizim kütüphanesi (WebView içinde, web'de iframe) | BSD-3-Clause (lisans dosyanın başında); 0.24.0'dan beri CDN yalnız yedek |
+| mapbox-gl-rtl-text 0.3.0 (aynı dosyaya gömülü) | Haritadaki Arapça adların bitişik ve doğru sırada yazılması | BSD-2-Clause ve ICU lisansı (`assets/maplibre/LICENSE-rtl-text.md`) |
+| Natural Earth ülke sınırı (Suudi Arabistan, sadeleştirilmiş; `services/country.ts`) | Konumdan ülkeyi internetsiz bulma | Kamu malı |
 | www.turkiye.gov.tr/diyanet-isleri-cuma-ve-bayram-hutbeleri | Cuma ve bayram hutbeleri (Hutbe ekranı, uygulama içi tarayıcı) | Diyanet İşleri Başkanlığı'nın resmî yayını, e-Devlet'te; metin uygulamaya kopyalanmaz, sayfa olduğu gibi açılır |
 | Telefonun konuşma hizmeti (Android: Google uygulaması / Konuşma Hizmetleri; web: tarayıcının Web Speech API'si) | Canlı hutbe çevirisinde konuşmayı yazıya dökme (`expo-speech-recognition`, MIT) | Ses o hizmete gider (Google'ın koşulları); uygulama ses ve yazı saklamaz. Telefonda dil modeli varsa internetsiz |
 | Google ML Kit Translate (`com.google.mlkit:translate`, `modules/mataf-translate`) | Canlı hutbe çevirisinde çeviri | Telefonda çalışır, metin dışarı gitmez; dil modeli ilk kullanımda Google'dan iner (~30 MB). ML Kit koşulları: developers.google.com/ml-kit/terms |

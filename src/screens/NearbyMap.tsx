@@ -22,7 +22,7 @@ const L = {
   failed: { tr: 'Camiler yüklenemedi. İnternetinizi kontrol edin.', en: 'Could not load mosques. Check your internet.', ar: 'تعذّر تحميل المساجد. تحقّق من الإنترنت.' },
   nearest: { tr: 'En yakın cami', en: 'Nearest mosque', ar: 'أقرب مسجد' },
   chosen: { tr: 'Seçili cami', en: 'Selected mosque', ar: 'المسجد المختار' },
-  walk: { tr: '≈ {n} yürüme', en: '≈ {n} walk', ar: '≈ {n} سيرًا' },
+  walk: { tr: '≈\u00a0{n} yürüme', en: '≈\u00a0{n} walk', ar: '≈\u00a0{n} سيرًا' },
   route: { tr: 'Yol tarifi', en: 'Directions', ar: 'الاتجاهات' },
   all: { tr: 'Tüm camiler', en: 'All mosques', ar: 'كل المساجد' },
   unnamed: { tr: 'Cami', en: 'Mosque', ar: 'مسجد' },

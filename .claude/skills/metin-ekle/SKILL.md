@@ -19,10 +19,17 @@ Hedef kullanıcı Türkiye'den hac ve umreye giden, çoğu teknolojiye uzak, ya�
   const lg = lang as Lang;
   pick(L.left, lg).replace('{p}', name)
   ```
-  `pick` en ve ar'ı isteğe bağlı kabul eder: eksik Arapça sessizce İngilizceye düşer, tür denetimi bunu yakalamaz. Üçünü de sen yaz.
+  `pick` en ve ar'ı isteğe bağlı kabul eder: eksik Arapça sessizce İngilizceye düşer, tür denetimi bunu yakalamaz. Üçünü de sen yaz. Veri dosyalarındaki `T3` ve `ML` türleri üç dili de ister; yeni kayıtta onları kullan.
 - **Birden çok ekranda kullanılan metin:** `src/i18n/strings.ts`'te `tr`, `en`, `ar` sözlüklerine aynı anahtarı ekle; `const { t } = useI18n();` ile `t('anahtar', { p: ad })` yaz. `npm run check` üç sözlüğün aynı anahtarları ve aynı `{değişken}`leri taşıdığını denetler.
 - **React dışındaki metin:** Bildirim, kutu, servis metinleri `src/services/*` içinde aynı `{ tr, en, ar }` biçimiyle durur ve dil parametre olarak verilir; örnek: `widgetProps.ts` içindeki `L`. Kutu çizimi ayrı ortamda çalıştığı için metin kutuya props olarak gider.
-- **Dinî metin:** Âyet, hadis ve dua metni arayüz metni değildir. Onlar için `dini-icerik` skilline bak.
+- **Dinî metin:** Âyet, hadis ve dua metni arayüz metni değildir. Onlar için `dini-icerik` skilline bak. Okunuş ekrana `reading(d.tr, lg)`, kaynak `refText(d.ref, lg)` ile yazılır: İngilizcede İngilizce yazıma çevrilir, Arapçada okunuş gizlenir.
+
+## Sayı, tarih, uzaklık
+
+Elle birleştirme; hazır işlevler üç dilin kuralını bilir (`src/i18n/format.ts`, testli):
+- `distance(m, lg)` "850 m", "1,3 km"; `num`, `percent`; `dateText`, `clockText` (her dilde 24 saat);
+- sayılan adlar: `count(5, 'minute', lg)` gibi, süre için `duration(dk, lg)`; Arapçanın ikil ve çoğul biçimlerini kendisi seçer. Yeni ad gerekiyorsa `UNITS` tablosuna ekle.
+- Arapça satırda Latin parça (telefon numarası, hat adı, para birimi) ters döner: `ltrText(…)` ile sar. Latin harfli başlayan Arapça satırı `rtlText(…)` ile sar.
 
 ## Türkçe
 
@@ -32,11 +39,12 @@ Hedef kullanıcı Türkiye'den hac ve umreye giden, çoğu teknolojiye uzak, ya�
 - **Büyük harf:** Cümle düzeninde yaz; `textTransform: 'uppercase'` kullanma, Türkçe "i" harfi "I" oluyordu.
 - **Noktalama:** Kısa arayüz metninde uzun tire (—) kullanma; virgül, iki nokta ya da nokta yeter.
 - **Dürüstlük:** Veri canlı değilse "canlı" yazma. Demo ve önizleme olduğunu söyle ("Yerel demo (bu cihaz)").
-- **Dinî terimler:** Diyanet yazımını kullan: âyet, sûre, Kur'an, hicrî, Ümmü'l-Kurâ, sa'y, ihram, cemre.
+- **Dinî terimler:** Diyanet yazımını kullan: âyet, sûre, Kur’an, hicrî, Ümmü’l-Kurâ, sa’y, ihram, cemre.
+- **Kesme işareti:** Ekranda görünen metinde kıvrık kesme (’) yaz, düz (') değil.
 
 ## İngilizce
 
-Kısa, cümle düzeninde, gündelik dil: "Time until {p}", "Bookmark this verse". Terimlerde yaygın İngilizce karşılığı kullan (Fajr, Dhuhr, Tawaf, Sa'i). Arayüzde Türkçe kelime bırakma.
+Kısa, cümle düzeninde, gündelik dil: "Time until {p}", "Bookmark this verse". İngiliz yazımı (metre, colour, centre). Terimler: Fajr, Dhuhr, tawaf, sa‘y, Mas‘a, du‘a, Kaaba, Quran. Arayüzde Türkçe kelime bırakma.
 
 ## Arapça
 
@@ -44,7 +52,7 @@ Kısa, cümle düzeninde, gündelik dil: "Time until {p}", "Bookmark this verse"
 - Rakamlar arayüzde Batı rakamıyla yazılır (05:12). Doğu Arap rakamı (`AR_DIGITS`) yalnız Kur'an ekranlarında sayfa ve âyet numarasında kullanılır.
 - Çoğul ve sayı uyumuna dikkat et (محطة واحدة، محطتان، محطات). Gerekirse sayıya göre ayrı metin seç; örnek: `transitText.ts`.
 - Yön:
-  - Telefonda Arapça seçilince `I18nManager.forceRTL` düzeni çevirir; değişiklik uygulama yeniden başlayınca görünür.
+  - Telefonda Arapça seçilince (ve Arapçadan çıkınca) `I18nManager.forceRTL` yazılır ve uygulama kendini yeniden açar (`services/restart.ts`); yön ancak o zaman döner.
   - Web'de `<html dir="rtl">` düzeni hemen çevirir.
   - `flexDirection: 'row'` RTL'de kendiliğinden döner. Elle `left/right` yerine `start/end` kullan.
   - Yön simgeleri (`chevron`, `back`) `Icon.tsx` içinde `useLayoutRtl` ile aynalanır; dönüş okları (`rotl`, `rotr`) aynalanmaz.

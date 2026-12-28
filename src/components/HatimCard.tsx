@@ -19,8 +19,8 @@ export const HL = {
   done: { tr: 'Bugünkü bölüm tamam', en: 'Today’s portion is done', ar: 'أتممت ورد اليوم' },
   finished: { tr: 'Hatminiz tamam. Allah kabul etsin.', en: 'Your khatm is complete. May Allah accept it.', ar: 'تمّت ختمتك، تقبّل الله منك.' },
   read: { tr: 'Okumaya devam', en: 'Continue reading', ar: 'متابعة القراءة' },
-  juz: { tr: '≈ {j} cüz ({p})', en: '≈ {j} juz ({p})', ar: '≈ {j} جزء ({p})' },
-  pages: { tr: '≈ {p}', en: '≈ {p}', ar: '≈ {p}' },
+  juz: { tr: '≈\u00a0{j} cüz ({p})', en: '≈\u00a0{j} juz ({p})', ar: '≈\u00a0{j} جزء ({p})' },
+  pages: { tr: '≈\u00a0{p}', en: '≈\u00a0{p}', ar: '≈\u00a0{p}' },
   range: { tr: 's. {a}–{b}', en: 'p. {a}–{b}', ar: 'ص {a}–{b}' },
   one: { tr: 's. {a}', en: 'p. {a}', ar: 'ص {a}' },
 };

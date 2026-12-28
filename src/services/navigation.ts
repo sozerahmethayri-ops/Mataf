@@ -125,7 +125,7 @@ export function legText(legs: TransitLeg[], i: number, lang: Lang, clock: (iso: 
   const g = legs[i];
   if (g.kind === 'walk') {
     const next = legs.slice(i + 1).find((x) => x.kind !== 'walk');
-    return { head: walkText(next, g.to.name, lang), sub: [g.meters ? distance(g.meters, lang) : '', `≈ ${duration(g.minutes, lang)}`].filter(Boolean).join(' · ') };
+    return { head: walkText(next, g.to.name, lang), sub: [g.meters ? distance(g.meters, lang) : '', `≈\u00a0${duration(g.minutes, lang)}`].filter(Boolean).join(' · ') };
   }
   const b = boardText(g, lang);
   return {

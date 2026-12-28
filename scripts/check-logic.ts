@@ -1340,7 +1340,7 @@ mosqueChecks().then(transitChecks).then(addressChecks).then(storageChecks).then(
   const walkLeg = { ...leg, kind: 'walk' as const, mode: 'WALK', line: '', from: { name: 'START', time: '' }, to: { name: 'Ecyad', time: '' }, minutes: 4, meters: 310 };
   const lt = legText([walkLeg, leg], 1, 'tr', () => '10:20');
   const lw = legText([walkLeg, leg], 0, 'tr', () => '');
-  ok(lw.head === 'Ecyad durağına yürüyün' && lw.sub === '310 m · ≈ 4 dk', `navigasyon: durağa yürüme (${lw.head}, ${lw.sub})`);
+  ok(lw.head === 'Ecyad durağına yürüyün' && lw.sub === '310 m · ≈\u00a04 dk', `navigasyon: durağa yürüme (${lw.head}, ${lw.sub})`);
   const le = legText([leg, { ...walkLeg, to: { name: 'END', time: '' } }], 1, 'tr', () => '');
   ok(le.head === 'Varış noktasına yürüyün', `navigasyon: son yürüme, MOTIS'in END adı yazılmaz (${le.head})`);
   ok(lt.head === 'Ecyad: 7A otobüsüne binin (Harem yönü)' && lt.sub === '5 durak · Harem durağında inin (10:20)', 'navigasyon: toplu taşıma talimatı');

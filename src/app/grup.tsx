@@ -229,7 +229,7 @@ function GroupView() {
               </Pressable>
               {active && at && (
                 <View style={{ paddingHorizontal: 12, paddingBottom: 12, gap: 8 }}>
-                  {r && <Text style={T.muted}>{r.approximate ? '≈ ' : ''}{distance(r.meters, lang)} · {duration(Math.max(1, r.seconds / 60), lang)} {pick(L.route, lang)}</Text>}
+                  {r && <Text style={T.muted}>{r.approximate ? '≈\u00a0' : ''}{distance(r.meters, lang)} · {duration(Math.max(1, r.seconds / 60), lang)} {pick(L.route, lang)}</Text>}
                   <Btn title={pick(L.open, lang)} icon="nav" onPress={() => goToPrivate({ ...at, name: nameOf(m) })} />
                 </View>
               )}

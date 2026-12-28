@@ -11,7 +11,7 @@ Kullanıcılar bu uygulamayla ibadet ediyor. Yanlış bir dua metni, eksik bir h
 
 - **Fıkıh:** Hanefî mezhebi, Diyanet İşleri Başkanlığı kaynakları. Başka mezhepte farklı hüküm varsa ana metin Hanefî görüşüdür; diğeri yerinde not olarak yazılır ("Şâfiîlere göre …").
 - **Kaynak:** Her adımın, duanın ve hükmün yanında kaynağı yazar ("Kaynak: Diyanet İşleri Başkanlığı, Hac ve Umre İlmihali (Hanefî)", "Müslim, 1218"). Hadis numaraları sunnah.com numaralandırmasıyla verilir.
-- **Kontrol notu:** Rehber ekranlarında "henüz bir ilahiyatçı kontrolünden geçmedi" notu durur; örnekleri `umre.tsx`, `hac.tsx`, `tecvid.tsx`, `kaza.tsx`, `HadithScreen.tsx`. Notu, proje sahibi hoca kontrolünün bittiğini söyleyene dek kaldırma. Yeni rehber ekranına da koy.
+- **Kontrol notu:** Rehber ekranlarında "henüz bir ilahiyatçı kontrolünden geçmedi" notu durur; ortak parça `NotReviewed` (`components/GuideParts.tsx`); örnekleri `umre.tsx`, `hac.tsx`, `tecvid.tsx`, `kaza.tsx`, `HadithScreen.tsx`. Notu, proje sahibi hoca kontrolünün bittiğini söyleyene dek kaldırma. Yeni rehber ekranına da koy.
 - **Fetva yok:** Uygulama kişisel durum için hüküm vermez. "Kendi durumunuz için kafilenizdeki din görevlisine danışın" yönlendirmesi kalır.
 
 ## Metin değiştirme kuralı
@@ -28,17 +28,21 @@ Kullanıcılar bu uygulamayla ibadet ediyor. Yanlış bir dua metni, eksik bir h
 | Âyet metni, meal, ses, tefsir | API'den gelir, gömülü değil: `services/quran.ts`, `data/quranEditions.ts` | alquran.cloud; varsayılan meal `tr.diyanet`, kâri `ar.alafasy`, meal sesi `tr.vakfi-audio`, tefsir `turkish-mokhtasar` |
 | Tecvid renkleri ve kurallar | `services/tajweed.ts`, `data/tajweed.ts`, `app/tecvid.tsx` | alquran.cloud `quran-tajweed` işaretlemesi |
 | Hadis duaları | `data/duas.ts` (`ar`, okunuş `tr`, anlam `mean`, kaynak `ref`) | Buhârî, Müslim, Ebû Dâvûd, Tirmizî |
+| Kaynakların üç dildeki adı | `data/refs.ts` (`refText`); yeni `ref` yazınca oradaki tabloya da ekle, test eksikleri yakalar | |
+| Okunuşun İngilizce yazımı | `i18n/reading.ts`: Türkçe okunuştan harf çevrimi, ayrı metin yok | |
+| Zikirler ve namaz tesbihatı | `data/zikir.ts` | Müslim, 597 (33-33-33, yüzüncüde kelime-i tevhid) |
 | Tavaf ve sa'y duaları | `data/tawaf.ts` | kayıttaki `ref` alanı |
 | Umre ve hac adımları | `data/umre.ts`, `data/hac.ts` | Diyanet Hac ve Umre İlmihali (Hanefî); hac adımlarında ceza ve dayanak da yazar |
 | Secde âyetleri | `data/sajdah.ts` | Hanefî 14 yer; Hac 77 Şâfiîlere göre secdedir, listede yok |
-| Sahîh-i Buhârî | `screens/HadithScreen.tsx` | fawazahmed0/hadith-api (açık veri) |
+| Sahîh-i Buhârî | `screens/HadithScreen.tsx`; bölüm adları gömülü `data/bukhari.ts` (Türkçesi kendi çevirimiz) | fawazahmed0/hadith-api (açık veri) |
+| Sûre adları | `data/surahs.ts` (Türkçesi Diyanet yazımı) | alquran.cloud |
 | Günün duası | `services/daily.ts` | kaynaklı kısa dualardan |
 | Kaza | `app/kaza.tsx` | Diyanet (Hanefî) |
-| Namaz vakti | `services/prayer.ts` | Suudi saat dilimlerinde Ümmü'l-Kurâ, Türkiye'de Diyanet (`CalculationMethod.Turkey`) |
-| Hicrî takvim, mübarek günler, hac günleri | `services/hijri.ts` | Ümmü'l-Kurâ takvimi; Regaib Recep'in ilk cumasına göre |
+| Namaz vakti | `services/prayer.ts` | Suudi saat dilimlerinde Ümmü'l-Kurâ (yatsı akşamdan 90 dk, Ramazan'da 120 dk sonra), Türkiye'de Diyanet (`CalculationMethod.Turkey`); kutup bölgelerinde en yakın yer |
+| Hicrî takvim, mübarek günler, hac günleri | `services/hijri.ts` | Ümmü'l-Kurâ takvimi; Regaib Recep'in ilk cumasına göre; kandil, gecesinin başladığı akşamın tarihiyle (Diyanet'in 2027 takvimiyle testli) |
 
 - **İkindi:** İkindi hesabında mezhep ayarı yok; adhan kütüphanesinin varsayılanı kullanılıyor. Resmî takvimlerle (Diyanet, Ümmü'l-Kurâ) karşılaştırmadan değiştirme.
-- **Hicrî tarih:** Takvimden hesaplanır. Suudi Arabistan'ın hilal ilanıyla bir gün kayabilir. Hac rehberi bunu yazar (`hac.tsx`, `calNote`); tarih gösteren yeni ekrana da aynı notu koy.
+- **Hicrî tarih:** Takvimden hesaplanır. Suudi Arabistan'ın hilal ilanıyla bir gün kayabilir. 2026 Ramazan'ında Diyanet 19, Suudi Arabistan 18 Şubat'la başladı. Tarih gösteren her ekran ve hatırlatma bunu yazar (`hac.tsx` `calNote`, `PrayerTimes.tsx` `shift`, `cemerat.tsx`, `adhanPlan.ts`); yeni ekrana da koy.
 
 ## Kur'an hattı ve mushaf
 

@@ -14,10 +14,10 @@ description: MATAF'ın Android ana ekran kutularını (widget) geliştirme ve d�
 | Uzun (vakit listesi) | `PrayerListWidget.tsx` | 2×3 | altı satır ayrı `Column`'da |
 | Tek satır (şerit) | `PrayerStripWidget.tsx` | 4×1 | dar kutuda "kaldı" yazılmaz |
 | Namaz takibi | `PrayerLogWidget.tsx` | 4×2 | `PrayerLogWidgetProps`; "bugün"ü kutu kendisi bulur |
-| Kalıcı vakit bildirimi | `PrayerNotification.tsx` | bildirim | `createCustomNotification`; kapalı/açık düzen; `setOngoingPrayer` (widgetSync.android.ts) koyar, vakit alarmı yeniden çizer |
+| Kalıcı vakit bildirimi | `PrayerNotification.tsx` | bildirim | `createCustomNotification`; kapalı/açık düzen; `setOngoingPrayer` (widgetSync.android.ts) koyar, vakit alarmı yeniden çizer; altı vakit sığmıyorsa üçerli iki satır (`noticeCells` ekran genişliği ve yazı boyundan hesaplar) |
 
 - **Veri (React'sız, testli):** `src/services/widgetProps.ts`. `buildWidgetProps` 30 günlük vakti, yeri, dili, rengi ve şeffaflığı hazırlar. `buildLogWidgetProps` namaz takibi kutusunu hazırlar. `widgetTicks`/`widgetNext` sıradaki anları bulur. `withAlpha` ve `widgetMode` de burada.
-- **Yazma:** `widgetSync.android.ts` yer, yöntem, dil ya da tema değişince bütün vakit kutularına `updateSnapshot` yapar ve sonraki 24 vakti `scheduleWidgetTicks` ile AlarmManager'a verir. Namaz takibi kutusu için `logWidget.android.ts` + `useLogWidgetSync.ts`. Web ve iOS'ta `.ts` boş eşleri var.
+- **Yazma:** `widgetSync.android.ts` yer, yöntem, dil ya da tema değişince bütün vakit kutularına `updateSnapshot` yapar ve 30 günün anlarını `scheduleWidgetTicks` ile verir: yerel kod hepsini saklar, sıradaki 24'ünü AlarmManager'a kurar, her alarmda ve telefon yeniden başlayınca saklanan listeden yeniden kurar. Namaz takibi kutusu için `logWidget.android.ts` + `useLogWidgetSync.ts`. Web ve iOS'ta `.ts` boş eşleri var.
 - **Ekleme:** `WidgetPinRow` (Vakitler, Ayarlar, Namaz takibi ekranları) `requestPinWidget(ad)` çağırır. Derin bağlantı `mataf://vakitler?widget=<Ad>`.
 - **Kayıt:** `app.json` → `plugins` → `expo-widgets` → `widgets[]`: ad, görünen ad, açıklama, `minWidth/minHeight`, `targetCell*`, `initialLayout`.
 - **Ayarlar:** `theme:prefs.widget` (`dark` varsayılan, `light`, `theme`) ve `theme:prefs.widgetClear` (%0–80, varsayılan 40). Anahtar adları kalıcıdır; değiştirme.
@@ -57,7 +57,8 @@ Her kutunun çizim işlevi `'widget'` yönergesiyle başlar. Gövde derlemede di
 
 Yamanın içeriği:
 - kutu sabitleme (`requestPinWidget`), kurulu kutu sayısı, dokununca uygulamanın açılması, 30 dk yenileme;
-- `scheduleWidgetTicks` + `WidgetTicks.kt` (vakit anında yenileme);
+- `scheduleWidgetTicks` + `WidgetTicks.kt` (vakit anında yenileme; anlar saklanır);
+- `WidgetsBootReceiver.kt` + `OngoingNotification.kt` (telefon yeniden başlayınca ve uygulama güncellenince alarmlar, kutular ve kalıcı bildirim uygulama açılmadan geri gelir; 0.28.0);
 - canlı geri sayım (`countdownTo` → `WidgetCountdown.kt` + `res/layout/expo_widgets_countdown.xml`);
 - `env.width` ve `env.height`.
 - kalıcı (ongoing) bildirime kendi grubu (`CustomNotificationBuilder.kt`, 0.25.2): Android onu ezan bildirimiyle "MATAF 2" diye toplayıp "Kıldım" düğmesini kapalı grupta gizlemesin.
@@ -88,6 +89,5 @@ Yamayı değiştirme adımları:
 
 ## Bilinen sınırlar
 
-- Telefon yeniden başlayınca vakit alarmları silinir; uygulama açılana dek 30 dk'lık yenileme sürer.
 - Pixel başlatıcısında geniş kutu 5×3 açılıyor; içeriğin altında ve üstünde boşluk kalıyor.
 - Samsung ve Xiaomi başlatıcılarında hiç denenmedi.

@@ -396,7 +396,7 @@ export default function TransportScreen({ back = false }: { back?: boolean } = {
                   <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}><ActivityIndicator color={C.muted} /><Text style={T.muted}>{l('routing')}</Text></View>
                 ) : (
                   <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', gap: 8 }}>
-                    <Text style={{ fontSize: fs(30), fontWeight: '800', color: C.ink }}>{cur.approximate ? '≈ ' : ''}{duration(Math.max(1, cur.seconds / 60), lg)}</Text>
+                    <Text style={{ fontSize: fs(30), fontWeight: '800', color: C.ink }}>{cur.approximate ? '≈\u00a0' : ''}{duration(Math.max(1, cur.seconds / 60), lg)}</Text>
                     <Text style={T.muted}>{distance(cur.meters, lg)}{mode === 'car' ? ` · ${l('noTraffic')}` : ''}</Text>
                   </View>
                 )
@@ -495,7 +495,7 @@ function ItinCard({ it, lang, active, onPress, l, names }: { it: Itinerary; lang
     <Pressable onPress={onPress} accessibilityRole="button" accessibilityState={{ selected: active }}
       style={{ borderWidth: active ? 2 : 1, borderColor: active ? C.accent : C.border, borderRadius: R.lg, padding: 12, gap: 10, backgroundColor: C.bg }}>
       <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 8 }}>
-        <Text style={{ fontSize: fs(20), fontWeight: '800', color: C.ink }}>{it.approx ? '≈ ' : ''}{duration(it.minutes, lang)}</Text>
+        <Text style={{ fontSize: fs(20), fontWeight: '800', color: C.ink }}>{it.approx ? '≈\u00a0' : ''}{duration(it.minutes, lang)}</Text>
         <Text style={[T.muted, { flexShrink: 1 }]}>{it.approx ? l('approxTime') : `${hhmm(it.start, lang)} → ${hhmm(it.end, lang)}`} · {it.transfers ? count(it.transfers, 'transfer', lang) : l('direct')}</Text>
       </View>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 4 }}>
@@ -527,7 +527,7 @@ function ItinCard({ it, lang, active, onPress, l, names }: { it: Itinerary; lang
                   ) : (
                     <>
                       <Text style={[T.body, { fontWeight: '700' }]}>{b?.head}{b?.dir ? <Text style={{ fontWeight: '500', color: C.muted }}> ({b.dir})</Text> : null}</Text>
-                      <Text style={T.small}>{tidyName(nm(g.from.name), lang)} → {tidyName(nm(g.to.name), lang)} · {count(g.stops + 1, 'stop', lang)} · {it.approx ? '≈ ' : ''}{duration(g.minutes, lang)}{g.agency ? ` · ${g.agency}` : ''}</Text>
+                      <Text style={T.small}>{tidyName(nm(g.from.name), lang)} → {tidyName(nm(g.to.name), lang)} · {count(g.stops + 1, 'stop', lang)} · {it.approx ? '≈\u00a0' : ''}{duration(g.minutes, lang)}{g.agency ? ` · ${g.agency}` : ''}</Text>
                       <Text style={[T.small, { color: C.ink2, fontWeight: '600' }]}>{alightText(g, lang)}</Text>
                     </>
                   )}

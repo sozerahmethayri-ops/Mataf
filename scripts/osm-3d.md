@@ -118,6 +118,29 @@ out body center;
 
 Çevirme: `npx tsx scripts/gates_osm.ts out.json > src/data/gatesExtra.ts`. Kapının dış ve iç noktası bina hattından bulunur; `npm run check` hepsinin doğru tarafta olduğunu denetler.
 
+## Hizmet noktaları (src/data/osm/services.ts, 0.28.0)
+
+Harem çevresindeki tuvalet, abdest yeri, asansör, sağlık ve yardım noktaları (Mekke 900 m, Medine 700 m):
+
+```
+[out:json][timeout:180];
+(
+  nwr(around:900,21.4225,39.8262)[amenity~"^(toilets|drinking_water|water_point|clinic|hospital|doctors|lost_property|lost_property_office|first_aid|shower)$"];
+  nwr(around:900,21.4225,39.8262)[healthcare]; nwr(around:900,21.4225,39.8262)[emergency];
+  nwr(around:900,21.4225,39.8262)[highway=elevator]; nwr(around:900,21.4225,39.8262)[tourism=information];
+  nwr(around:900,21.4225,39.8262)[name~"Zamzam|زمزم|Lost|مفقود|تائه|wheel|عربات|مصعد|دورات|Toilet|WC|صحي|إسعاف|سلم|escalator",i];
+  nwr(around:700,24.4675,39.6114)[amenity~"^(toilets|drinking_water|water_point|clinic|hospital|doctors|lost_property|lost_property_office|first_aid|shower)$"];
+  nwr(around:700,24.4675,39.6114)[healthcare]; nwr(around:700,24.4675,39.6114)[emergency];
+  nwr(around:700,24.4675,39.6114)[highway=elevator]; nwr(around:700,24.4675,39.6114)[tourism=information];
+  nwr(around:700,24.4675,39.6114)[name~"Zamzam|زمزم|Lost|مفقود|تائه|wheel|عربات|مصعد|دورات|Toilet|WC|صحي|إسعاف",i];
+);
+out center tags;
+```
+
+Çevirme: `python3 -I scripts/services_osm.py out.json > src/data/osm/services.ts`. Betik yalnız türü açıkça yazılı noktaları
+alır; kadın/erkek ayrımını etiket varsa yazar. Tabelada adı olan sağlık yerleri OSM kimliğiyle eşlenir (betikteki `AID`),
+adları `src/data/services.ts`'tedir. 28.12.2026'da OSM'de Mekke için zemzem noktası yoktu.
+
 ## Geniş çevre: bina tabanları ve yollar (src/data/osm/context.ts, 0.23.0)
 
 ```

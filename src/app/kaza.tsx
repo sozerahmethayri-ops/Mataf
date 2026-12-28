@@ -31,9 +31,10 @@ const L = {
   sub: { tr: 'Kaza namazı ve oruç', en: 'Make-up prayers and fasts', ar: 'قضاء الصلاة والصوم' },
   left: { tr: 'Kalan', en: 'Remaining', ar: 'المتبقي' },
   fasts: { tr: '{n} oruç', en: '{n} of fasting', ar: 'الصوم: {n}' },
-  row: { tr: 'Kalan {r} · Kılınan {d}', en: 'Left {r} · Done {d}', ar: 'المتبقي {r} · المقضي {d}' },
-  rowFast: { tr: 'Kalan {r} · Tutulan {d}', en: 'Left {r} · Done {d}', ar: 'المتبقي {r} · المقضي {d}' },
-  finish: { tr: '{p} tamam. Bu hedefle ≈ {n} sonra biter ({d}).', en: '{p} done. With this goal you finish in ≈ {n} ({d}).', ar: 'أُنجز {p}. بهذا الهدف ينتهي القضاء بعد ≈ {n} ({d}).' },
+  // Sığmazsa satır yalnız noktadan sonra bölünür (bölünmez boşluklar)
+  row: { tr: 'Kalan\u00a0{r}\u00a0· Kılınan\u00a0{d}', en: 'Left\u00a0{r}\u00a0· Done\u00a0{d}', ar: 'المتبقي\u00a0{r}\u00a0· المقضي\u00a0{d}' },
+  rowFast: { tr: 'Kalan\u00a0{r}\u00a0· Tutulan\u00a0{d}', en: 'Left\u00a0{r}\u00a0· Done\u00a0{d}', ar: 'المتبقي\u00a0{r}\u00a0· المقضي\u00a0{d}' },
+  finish: { tr: '{p} tamam. Bu hedefle ≈\u00a0{n} sonra biter ({d}).', en: '{p} done. With this goal you finish in ≈\u00a0{n} ({d}).', ar: 'أُنجز {p}. بهذا الهدف ينتهي القضاء بعد ≈\u00a0{n} ({d}).' },
   goal: { tr: 'Günlük hedef: kaç günlük kaza?', en: 'Daily goal: how many days’ prayers?', ar: 'الهدف اليومي: قضاء صلوات كم يوم؟' },
   prayed: { tr: 'Kıldım', en: 'Prayed', ar: 'صليت' },
   fasted: { tr: 'Tuttum', en: 'Fasted', ar: 'صمت' },

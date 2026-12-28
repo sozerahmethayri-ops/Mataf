@@ -22,7 +22,7 @@ const L = {
   sub: { tr: 'Wi-Fi’dayken indirin, internetsiz kullanın', en: 'Download on Wi-Fi, use without internet', ar: 'نزّلها عبر Wi-Fi واستخدمها دون إنترنت' },
   intro: { tr: 'Mekke ve Medine’de kalabalıkta mobil internet kesilebilir. Burada indirdikleriniz internetsiz çalışır.', en: 'Mobile internet can fail in the crowds of Makkah and Madinah. What you download here works without internet.', ar: 'قد ينقطع إنترنت الهاتف في زحام مكة والمدينة. ما تنزّله هنا يعمل دون إنترنت.' },
   already: { tr: 'İndirmeden de internetsiz çalışanlar: namaz vakitleri, kıble, Harem’in 3D haritası, dualar, tavaf ve sa’y sayaçları, hac ve umre rehberi, zikirmatik, kaza takibi ve acil numaralar.', en: 'These work offline without any download: prayer times, qibla, the 3D map of the Haram, du‘as, tawaf and sa‘y counters, the Hajj and Umrah guides, dhikr counter, missed prayers and emergency numbers.', ar: 'يعمل دون إنترنت ودون تنزيل: المواقيت، والقبلة، وخريطة الحرم ثلاثية الأبعاد، والأدعية، وعدّادا الطواف والسعي، ودليلا الحج والعمرة، والمسبحة، وقضاء الفوائت، وأرقام الطوارئ.' },
-  all: { tr: 'Hepsini indir (≈ {n})', en: 'Download all (≈ {n})', ar: 'تنزيل الكل (≈ {n})' },
+  all: { tr: 'Hepsini indir (≈\u00a0{n})', en: 'Download all (≈\u00a0{n})', ar: 'تنزيل الكل (≈\u00a0{n})' },
   quran: { tr: 'Kur’an-ı Kerîm', en: 'The Quran', ar: 'القرآن الكريم' },
   quranSub: { tr: 'Arapça metin, tecvidli metin ve okuma ayarlarınızda seçili meal.', en: 'Arabic text, tajweed text and the translation chosen in your reading settings.', ar: 'النص العربي ونص التجويد والترجمة المختارة في إعدادات القراءة.' },
   stale: { tr: 'Yeni seçtiğiniz meal henüz inmedi', en: 'The translation you chose is not downloaded yet', ar: 'الترجمة التي اخترتها لم تُنزَّل بعد' },

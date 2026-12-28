@@ -230,7 +230,7 @@ function Guide({ dest, destName, mode, itin, byCar, other }: {
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
           <View style={{ flex: 1 }}>
             <Text style={{ fontSize: fs(22), fontWeight: '800', color: C.ink }}>
-              {tooFar ? distance(prog.leftM, lang) : prog ? `${route?.approximate ? '≈ ' : ''}${duration(Math.max(1, prog.leftS / 60), lang)}` : itin ? `${itin.approx ? '≈ ' : ''}${duration(itin.minutes, lang)}` : '—'}
+              {tooFar ? distance(prog.leftM, lang) : prog ? `${route?.approximate ? '≈\u00a0' : ''}${duration(Math.max(1, prog.leftS / 60), lang)}` : itin ? `${itin.approx ? '≈\u00a0' : ''}${duration(itin.minutes, lang)}` : '—'}
             </Text>
             <Text style={T.muted}>
               {tooFar ? pick(L.tooFar, lang) : [prog ? `${pick(L.left, lang)} ${distance(prog.leftM, lang)}` : '', eta ? `${pick(L.eta, lang)} ${clockText(eta, lang)}` : ''].filter(Boolean).join(' · ')}

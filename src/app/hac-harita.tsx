@@ -147,7 +147,7 @@ export default function HacHaritaScreen() {
             </View>
             {here && (
               <Text style={T.muted}>
-                {r ? `${pick(L.route, lg)}: ${r.approximate ? '≈ ' : ''}${distance(r.meters, lg)} · ${duration(Math.max(1, r.seconds / 60), lg)}` : distance(meters(here, sel), lg)}
+                {r ? `${pick(L.route, lg)}: ${r.approximate ? '≈\u00a0' : ''}${distance(r.meters, lg)} · ${duration(Math.max(1, r.seconds / 60), lg)}` : distance(meters(here, sel), lg)}
               </Text>
             )}
             <Btn title={pick(L.open, lg)} icon="nav" onPress={() => goTo({ lat: sel.lat, lng: sel.lng, name: pick(sel.name, lg), local: sel.name.ar }, here)} />
