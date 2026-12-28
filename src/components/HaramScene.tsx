@@ -90,7 +90,7 @@ export type SceneProps = {
 
 const round5 = (p: Pt): Pt => [Math.round(p[0] / 5) * 5, Math.round(p[1] / 5) * 5];
 
-const WEB_NO_TOUCH = (Platform.OS === 'web' ? { touchAction: 'none' } : null) as ViewStyle | null;
+const WEB_NO_TOUCH = (Platform.OS === 'web' ? { touchAction: 'none', userSelect: 'none' } : null) as ViewStyle | null;
 
 export function HaramScene(props: SceneProps) {
   const {

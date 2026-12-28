@@ -4,7 +4,7 @@ import { KeyboardAvoidingView, Linking, Platform, Pressable, ScrollView, Text, T
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Icon } from '@/components/Icon';
-import { Btn, Header, IconBtn, STATUS_TONE, Screen, T, ago, textDir } from '@/components/ui';
+import { Btn, Header, IconBtn, STATUS_TONE, Screen, T, ago, inputFs, textDir } from '@/components/ui';
 import { C, fs } from '@/constants/theme';
 import { GATES, dist, gateLabel, toLatLng, type ML } from '@/data/sites';
 import { pick, useI18n } from '@/i18n';
@@ -126,7 +126,7 @@ export default function GateDetail() {
         {backend === 'supabase' && (
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, padding: 12, borderTopWidth: 1, borderTopColor: C.border }}>
             <TextInput value={draft} onChangeText={setDraft} placeholder={t('detail.write')} accessibilityLabel={t('detail.write')} placeholderTextColor={C.muted} maxLength={500} onSubmitEditing={send} returnKeyType="send"
-              style={{ flex: 1, minWidth: 0, minHeight: 48, borderWidth: 1, borderColor: C.borderStrong, borderRadius: 24, paddingHorizontal: 16, paddingVertical: 8, fontSize: fs(15), color: C.ink, textAlign: textDir(rtl).textAlign }} />
+              style={{ flex: 1, minWidth: 0, minHeight: 48, borderWidth: 1, borderColor: C.borderStrong, borderRadius: 24, paddingHorizontal: 16, paddingVertical: 8, fontSize: inputFs(), color: C.ink, textAlign: textDir(rtl).textAlign }} />
             <IconBtn name="send" label={pick(L.send, lang)} size={48} tint={C.accent} color={C.onAccent} onPress={send} />
           </View>
         )}

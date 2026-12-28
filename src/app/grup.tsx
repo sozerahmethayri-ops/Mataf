@@ -10,7 +10,7 @@ import { Icon } from '@/components/Icon';
 import { NeedLocation } from '@/components/NeedLocation';
 import { OnlineMap } from '@/components/OnlineMap';
 import type { PlainPin } from '@/components/PlainMap';
-import { Btn, Card, Header, SectionTitle, T, ToggleRow, a11y, ago, textDir } from '@/components/ui';
+import { Btn, Card, Header, SectionTitle, T, ToggleRow, a11y, ago, inputFs, textDir } from '@/components/ui';
 import { C, fs } from '@/constants/theme';
 import { ANCHORS } from '@/data/sites';
 import type { T3 } from '@/data/umre';
@@ -107,7 +107,7 @@ function Setup() {
     fn().catch((e) => inform(t, pick(errorOf(e), lang))).finally(() => setBusy(false));
   };
   const nameOk = myName.trim().length >= 2;
-  const input = [{ minHeight: 48, borderRadius: 12, borderWidth: 1, borderColor: C.borderStrong, paddingHorizontal: 12, paddingVertical: 8, color: C.ink, fontSize: fs(15) }, textDir(rtl)];
+  const input = [{ minHeight: 48, borderRadius: 12, borderWidth: 1, borderColor: C.borderStrong, paddingHorizontal: 12, paddingVertical: 8, color: C.ink, fontSize: inputFs() }, textDir(rtl)];
   return (
     <ScrollView contentContainerStyle={{ padding: 16, gap: 12, paddingBottom: insets.bottom + 24 }} keyboardShouldPersistTaps="handled">
       {!grp.server ? (

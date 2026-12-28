@@ -59,7 +59,7 @@ node tools/web-shots/crawl.mjs /tmp/web tr 390          # dil, genişlik
 node tools/web-shots/crawl.mjs /tmp/web tr 320 1.35     # en dar ekran, en büyük yazı
 ```
 
-Her ekran için JS hatasını, boş ekranı, taşan ve kesilen yazıyı, küçük dokunma alanını, ekran okuyucuya gitmeyen durumu ve yanlış dildeki yazıyı yazar (anlamları dosyanın başında). Dört ayar aynı anda çalışabilir; her birine ayrı bağlantı noktası ver. Beklenen bulgular: Arapçada dil adları, "© OpenStreetMap", kaynak adları; 320 px ve en büyük yazıda `/namaz-takibi` tablosunun kutuları (yedi gün × beş vakit sığmıyor, 38 px).
+Her ekran için JS hatasını, boş ekranı, taşan ve kesilen yazıyı, küçük dokunma alanını, iPhone'da sayfayı yakınlaştıran küçük yazı alanını, ekran okuyucuya gitmeyen durumu ve yanlış dildeki yazıyı yazar (anlamları dosyanın başında). Dört ayar aynı anda çalışabilir; her birine ayrı bağlantı noktası ver. Beklenen bulgular: Arapçada dil adları, "© OpenStreetMap", kaynak adları; 320 px ve en büyük yazıda `/namaz-takibi` tablosunun kutuları (yedi gün × beş vakit sığmıyor, 38 px).
 
 ## Taklitler ve sınırlar
 

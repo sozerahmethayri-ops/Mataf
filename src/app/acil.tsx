@@ -10,7 +10,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Icon, type IconName } from '@/components/Icon';
 import { NeedLocation } from '@/components/NeedLocation';
 import { OnlineMap } from '@/components/OnlineMap';
-import { Btn, Card, Header, IconBtn, Screen, SectionTitle, T, a11y, textDir } from '@/components/ui';
+import { Btn, Card, Header, IconBtn, Screen, SectionTitle, T, a11y, inputFs, textDir } from '@/components/ui';
 import { C, fs } from '@/constants/theme';
 import type { ML } from '@/data/sites';
 import { pick, useI18n } from '@/i18n';
@@ -222,7 +222,7 @@ export default function EmergencyScreen() {
           <View key={f.key} style={{ gap: 4 }}>
             <Text style={T.small}>{pick(f.label, lang)}{lang === 'ar' ? '' : ` · ${f.label.ar}`}</Text>
             <TextInput value={health[f.key]} onChangeText={(v) => setHealth({ [f.key]: v } as Partial<Health>)} keyboardType={f.phone ? 'phone-pad' : 'default'} accessibilityLabel={pick(f.label, lang)}
-              style={{ minHeight: 48, borderRadius: 12, backgroundColor: C.surface, paddingHorizontal: 12, paddingVertical: 8, fontSize: fs(15), color: C.ink, textAlign: textDir(rtl).textAlign }} />
+              style={{ minHeight: 48, borderRadius: 12, backgroundColor: C.surface, paddingHorizontal: 12, paddingVertical: 8, fontSize: inputFs(), color: C.ink, textAlign: textDir(rtl).textAlign }} />
           </View>
         ))}
         {hasHealth && <Btn title={pick(L.show, lang)} kind="secondary" icon="external" onPress={() => setCardOpen(true)} />}

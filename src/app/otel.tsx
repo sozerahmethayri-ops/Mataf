@@ -7,7 +7,7 @@ import { DriverCard } from '@/components/DriverCard';
 import { Icon } from '@/components/Icon';
 import { NeedLocation } from '@/components/NeedLocation';
 import { OnlineMap } from '@/components/OnlineMap';
-import { Btn, Card, Header, SearchBox, SectionTitle, Segmented, T, textDir } from '@/components/ui';
+import { Btn, Card, Header, SearchBox, SectionTitle, Segmented, T, inputFs, textDir } from '@/components/ui';
 import { C, fs } from '@/constants/theme';
 import { ANCHORS, type City } from '@/data/sites';
 import type { T3 } from '@/data/umre';
@@ -217,7 +217,7 @@ function Field({ label, value, onSave, arabic, phone }: { label: string; value?:
     <View style={{ gap: 4 }}>
       <Text style={T.small}>{label}</Text>
       <TextInput value={v} onChangeText={setV} onEndEditing={done} onBlur={done} keyboardType={phone ? 'phone-pad' : 'default'} accessibilityLabel={label}
-        style={[{ minHeight: 46, borderRadius: 12, borderWidth: 1, borderColor: C.borderStrong, backgroundColor: C.bg, paddingHorizontal: 12, paddingVertical: 8, fontSize: fs(15), color: C.ink }, textDir(!!arabic || (rtl && !phone))]} />
+        style={[{ minHeight: 46, borderRadius: 12, borderWidth: 1, borderColor: C.borderStrong, backgroundColor: C.bg, paddingHorizontal: 12, paddingVertical: 8, fontSize: inputFs(), color: C.ink }, textDir(!!arabic || (rtl && !phone))]} />
     </View>
   );
 }

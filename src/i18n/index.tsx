@@ -49,14 +49,19 @@ const stored = AsyncStorage.getItem(STORE_KEY).then((v) => (isLang(v) ? v : dete
  * sağa sayılır: ipucu yazısının üç noktası ters uca düşüyordu, boş kutunun yönü ayrıca verilir (0.28.0).
  */
 const INPUT_CSS = 'html[dir=rtl] input:placeholder-shown,html[dir=rtl] textarea:placeholder-shown{direction:rtl;text-align:right}';
+/**
+ * iPhone'da düğmeye uzun basınca Safari üstündeki yazıyı seçmeye başlıyor ve basış yarım kalıyor: tavaf ve sa'y kilidi
+ * (basılı tutunca açılır) açılmıyordu. Düğmelerdeki yazı seçilmez (0.28.0).
+ */
+const PRESS_CSS = '[role=button],[role=tab],[role=switch],[role=radio],[role=checkbox],[role=link],[role=search]{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}';
 function setPageDirection(lang: Lang) {
   const rtl = isRtl(lang);
   document.documentElement.dir = rtl ? 'rtl' : 'ltr';
   document.documentElement.lang = lang;
-  if (!document.getElementById('mataf-rtl')) {
+  if (!document.getElementById('mataf-css')) {
     const el = document.createElement('style');
-    el.id = 'mataf-rtl';
-    el.textContent = INPUT_CSS;
+    el.id = 'mataf-css';
+    el.textContent = INPUT_CSS + PRESS_CSS;
     document.head.appendChild(el);
   }
   const sheet = (document.getElementById('react-native-stylesheet') as HTMLStyleElement | null)?.sheet;

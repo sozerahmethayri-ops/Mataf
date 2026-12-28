@@ -6,7 +6,7 @@ import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 
 import { Icon } from '@/components/Icon';
 import { Sheet } from '@/components/Sheet';
-import { Btn, T, textDir } from '@/components/ui';
+import { Btn, T, inputFs, textDir } from '@/components/ui';
 import { C, fs } from '@/constants/theme';
 import { TAJWEED_RULES } from '@/data/tajweed';
 import { pick } from '@/i18n';
@@ -58,7 +58,7 @@ export function MarkSheet({ visible, ayah, surah, lang, bookmarks, onPick, onClo
       <View style={{ flexDirection: 'row', gap: 8 }}>
         <TextInput value={name} onChangeText={setName} placeholder={pick(QL.newMark, lang)} placeholderTextColor={C.muted} maxLength={40}
           onFocus={() => setTyping(true)} onBlur={() => setTyping(false)} onSubmitEditing={add} returnKeyType="done"
-          style={[{ flex: 1, minWidth: 0, minHeight: 48, borderRadius: 14, backgroundColor: C.surface, paddingHorizontal: 12, fontSize: fs(15), color: C.ink }, textDir(lang === 'ar')]} />
+          style={[{ flex: 1, minWidth: 0, minHeight: 48, borderRadius: 14, backgroundColor: C.surface, paddingHorizontal: 12, fontSize: inputFs(), color: C.ink }, textDir(lang === 'ar')]} />
         <Btn title={pick(QL.add, lang)} kind="secondary" disabled={!name.trim()} onPress={add} />
       </View>
     </Sheet>

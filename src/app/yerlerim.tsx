@@ -9,7 +9,7 @@ import { Icon, type IconName } from '@/components/Icon';
 import { NeedLocation } from '@/components/NeedLocation';
 import { OnlineMap } from '@/components/OnlineMap';
 import type { PlainPin } from '@/components/PlainMap';
-import { Btn, Card, Chip, Header, IconBtn, SectionTitle, T, textDir } from '@/components/ui';
+import { Btn, Card, Chip, Header, IconBtn, SectionTitle, T, inputFs, textDir } from '@/components/ui';
 import { C, fs } from '@/constants/theme';
 import type { T3 } from '@/data/umre';
 import { pick, useI18n } from '@/i18n';
@@ -80,7 +80,7 @@ export default function MyPlacesScreen() {
   };
   const share = (p: MyPlace) => shareText(t, `${p.name}${p.note ? ` (${p.note})` : ''}\n${mapLink(p)}`);
   const del = (p: MyPlace) => confirm(t, pick(L.delQ, lg).replace('{n}', p.name), { yes: t('common.delete'), danger: true, onYes: () => { remove(p.id); if (sel === p.id) setSel(null); } });
-  const input = [{ minHeight: 48, borderRadius: 14, borderWidth: 1, borderColor: C.borderStrong, paddingHorizontal: 14, paddingVertical: 8, fontSize: fs(15), color: C.ink }, textDir(rtl)];
+  const input = [{ minHeight: 48, borderRadius: 14, borderWidth: 1, borderColor: C.borderStrong, paddingHorizontal: 14, paddingVertical: 8, fontSize: inputFs(), color: C.ink }, textDir(rtl)];
 
   const weak = fix && (fix.accuracy ?? 0) > 35;
   return (

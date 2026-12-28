@@ -63,7 +63,9 @@ Renkleri `C` nesnesinden çizim anında oku. Tema değişince `applyTheme` aynı
 - **Hazır parçalar** (`src/components/ui.tsx`): `Screen`, `Header`, `Card`, `Btn`, `Chip`, `ChipRow` (yana kayan çip satırı, kenara kadar uzanır), `Segmented`, `ListRow`, `SelectRow`, `SearchBox`, `ToggleRow` (aç/kapat; satırın her yeri dokunulur), `StatusPill` ve `T` stilleri. Yeni ekran `Screen` + `Header` ile kurulur. Simgeler `Icon.tsx`'teki yol tablosundadır; tabloda olmayan adı tür denetimi yakalar.
 - **Ortak bileşenler:** alttan pencere `Sheet`; konum izni yokken `NeedLocation`; harita düğmeleri `MapControls`; dua kartı `DuaBlock`; rehber adımı `GuideParts` ve `GuideStepCard`; sayaç `CounterParts`; çubuk grafik `BarChart`. Onay penceresi için `services/dialog.ts` (`confirm`, `inform`): RN `Alert` web'de hiçbir şey yapmaz.
 - **Ekran okuyucu:** Seçili, işaretli ve açık durumu `{...a11y('radio', { selected: on })}` ile ver (`ui.tsx`). `accessibilityState` web'de (iPhone) yok sayılır; `a11y` orada `aria-*` yazar.
-- **Ekranın açık kalması:** `useAwake()` (`services/useAwake.ts`); expo'nun `useKeepAwake`'i web'de ekrandan çıkarken hata veriyor ve uygulamaya dönünce kilidi yeniden almıyor.
+- **Ekranın açık kalması:** `useAwake()` (`services/useAwake.ts`, web'de `useAwake.web.ts`); expo'nun `useKeepAwake`'i web'de ekrandan çıkarken hata veriyor ve uygulamaya dönünce kilidi yeniden almıyor.
+- **Yazı alanı:** Yazı boyu `inputFs()` (`ui.tsx`). iPhone'da Safari 16 pikselden küçük yazılı alana dokununca sayfayı yakınlaştırıp öyle bırakır.
+- **Uzun basma:** `role`'ü düğme olan öğelerde yazı seçimi web'de kapalıdır (`i18n/index.tsx`, `PRESS_CSS`). `role`'süz bir öğeye `onLongPress` verirsen `userSelect: 'none'` ekle; yoksa iPhone'da yazı seçilir ve basış yarım kalır.
 - **Sadelik:** Ekranda bir ana eylem olur. İkincil seçenek katlanır satıra (`SelectRow`) ya da Menü aramasına gider.
 - **Şablon (yapay zeka) görünümünden kaçın (0.13.5):**
   - simge renkli kare ya da daire zemine oturmaz, yazının yanında durur;

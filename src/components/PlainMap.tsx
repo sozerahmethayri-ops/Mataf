@@ -39,7 +39,7 @@ type Props = {
 const M = 111320;
 const STEP = 1.6;
 const clampZ = (z: number) => Math.min(60, Math.max(0.2, z));
-const WEB_NO_TOUCH = (Platform.OS === 'web' ? { touchAction: 'none' } : null) as ViewStyle | null;
+const WEB_NO_TOUCH = (Platform.OS === 'web' ? { touchAction: 'none', userSelect: 'none' } : null) as ViewStyle | null;
 const L = {
   zin: { tr: 'Yakınlaştır', en: 'Zoom in', ar: 'تكبير' },
   zout: { tr: 'Uzaklaştır', en: 'Zoom out', ar: 'تصغير' },

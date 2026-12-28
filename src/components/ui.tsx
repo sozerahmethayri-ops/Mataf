@@ -99,6 +99,12 @@ export function Chip({ label, active, onPress, dot }: { label: string; active?: 
 }
 
 /** Tarayıcının dikdörtgen odak çerçevesi yuvarlak kutuların içine düşüyordu; odak kutunun kenar rengiyle gösterilir. */
+/**
+ * Yazı alanının yazı boyu. iPhone'da Safari 16 pikselden küçük yazılı alana dokununca sayfayı yakınlaştırıp öyle
+ * bırakıyor; ekran kayıyordu. Web'de en az 16.
+ */
+export const inputFs = (n = 15) => (Platform.OS === 'web' ? Math.max(16, fs(n)) : fs(n));
+
 export const NO_OUTLINE = (Platform.OS === 'web' ? { outlineStyle: 'none' } : null) as TextStyle | null;
 
 /** Arama kutusu: büyüteç, yazı alanı, temizle düğmesi (ya da `busy` iken dönen simge). */
@@ -112,7 +118,7 @@ export function SearchBox({ value, onChange, placeholder, label, busy, autoFocus
       <Icon name="search" size={18} color={C.muted} />
       <TextInput value={value} onChangeText={onChange} placeholder={placeholder} placeholderTextColor={C.muted} accessibilityLabel={label ?? placeholder}
         autoFocus={autoFocus} autoCorrect={false} returnKeyType="search" onSubmitEditing={onSubmit} onFocus={() => setOn(true)} onBlur={() => setOn(false)}
-        style={[{ flex: 1, minWidth: 0, minHeight: 45, paddingVertical: 8, fontSize: fs(15), color: C.ink, textAlign: textDir(rtl).textAlign }, NO_OUTLINE]} />
+        style={[{ flex: 1, minWidth: 0, minHeight: 45, paddingVertical: 8, fontSize: inputFs(), color: C.ink, textAlign: textDir(rtl).textAlign }, NO_OUTLINE]} />
       {busy ? <ActivityIndicator color={C.muted} style={{ width: 44 }} /> : value ? (
         <Pressable onPress={() => onChange('')} accessibilityRole="button" accessibilityLabel={t('common.clear')} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
           <Icon name="close" size={16} color={C.muted} />

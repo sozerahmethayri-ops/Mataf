@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { Pressable, Text, TextInput, View } from 'react-native';
 
 import { Icon } from '@/components/Icon';
-import { Btn, Chip, ChipRow, Header, Screen, Segmented, SectionTitle, T, a11y, textDir } from '@/components/ui';
+import { Btn, Chip, ChipRow, Header, Screen, Segmented, SectionTitle, T, a11y, inputFs, textDir } from '@/components/ui';
 import { C, fs } from '@/constants/theme';
 import { GATES, dist, gateLabel, toLocal, type ML } from '@/data/sites';
 import { pick, useI18n } from '@/i18n';
@@ -118,7 +118,7 @@ export default function ReportScreen() {
 
       <SectionTitle>{t('report.comment')}</SectionTitle>
       <TextInput value={comment} onChangeText={setComment} multiline maxLength={500} placeholder={t('detail.write')} accessibilityLabel={t('report.comment')} placeholderTextColor={C.muted}
-        style={{ minHeight: 88, borderWidth: 1, borderColor: C.borderStrong, borderRadius: 14, padding: 12, fontSize: fs(15), color: C.ink, textAlign: textDir(rtl).textAlign, textAlignVertical: 'top' }} />
+        style={{ minHeight: 88, borderWidth: 1, borderColor: C.borderStrong, borderRadius: 14, padding: 12, fontSize: inputFs(), color: C.ink, textAlign: textDir(rtl).textAlign, textAlignVertical: 'top' }} />
 
       <Btn title={!gate ? pick(L.pickGate, lang) : !status ? pick(L.pickStatus, lang) : t('report.send')} onPress={submit} disabled={busy || !gate || !status} style={{ marginTop: 8 }} />
       <Text style={[T.small, { textAlign: 'center' }]}>{shared ? t('report.rule') : pick(L.localRule, lang)}</Text>

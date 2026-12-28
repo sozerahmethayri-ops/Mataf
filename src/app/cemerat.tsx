@@ -9,7 +9,7 @@ import { Pressable, Text, TextInput, View } from 'react-native';
 import { DuaBlock } from '@/components/DuaBlock';
 import { NotReviewed } from '@/components/GuideParts';
 import { Icon } from '@/components/Icon';
-import { Btn, Card, Chip, Header, NO_OUTLINE, Screen, SectionTitle, Segmented, T, TextBtn, ToggleRow, textDir } from '@/components/ui';
+import { Btn, Card, Chip, Header, NO_OUTLINE, Screen, SectionTitle, Segmented, T, TextBtn, ToggleRow, inputFs, textDir } from '@/components/ui';
 import { C, fs } from '@/constants/theme';
 import { CEMRE_TEKBIR, HAC_STEPS, TESRIK_TEKBIR } from '@/data/hac';
 import { refText } from '@/data/refs';
@@ -179,7 +179,7 @@ export default function CemeratScreen() {
       {adding && (
         <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
           <TextInput value={name} onChangeText={setName} placeholder={pick(L.personName, lg)} placeholderTextColor={C.muted} accessibilityLabel={pick(L.personName, lg)} autoFocus onSubmitEditing={addPerson} maxLength={40}
-            style={[{ flex: 1, minWidth: 0, minHeight: 48, borderRadius: 12, borderWidth: 1, borderColor: C.borderStrong, paddingHorizontal: 12, color: C.ink, fontSize: fs(15), textAlign: textDir(rtl).textAlign }, NO_OUTLINE]} />
+            style={[{ flex: 1, minWidth: 0, minHeight: 48, borderRadius: 12, borderWidth: 1, borderColor: C.borderStrong, paddingHorizontal: 12, color: C.ink, fontSize: inputFs(), textAlign: textDir(rtl).textAlign }, NO_OUTLINE]} />
           <Btn title={pick(L.add, lg)} onPress={addPerson} />
         </View>
       )}

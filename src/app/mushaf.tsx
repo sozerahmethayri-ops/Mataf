@@ -293,8 +293,9 @@ const MushafPage = memo(function MushafPage({ page, width, z, font, tajweed, dar
                   {starts && g.s !== 1 && g.s !== 9 && (
                     <Text style={{ fontFamily: qff, fontSize: size, lineHeight: line, color: C.ink, textAlign: 'center', writingDirection: 'rtl' }}>{BASMALA}</Text>
                   )}
-                  {/* direction: web'de paragraf sağdan sola olsun (writingDirection yalnız iOS'ta işler) */}
-                  <Text style={{ fontFamily: qff, fontSize: size, lineHeight: line, color: C.ink, textAlign: 'justify', writingDirection: 'rtl', direction: 'rtl' }}>
+                  {/* direction: web'de paragraf sağdan sola olsun (writingDirection yalnız iOS'ta işler).
+                      userSelect: âyete uzun basınca menü açılır; iPhone'da yazı seçimi basışı yarıda kesiyordu */}
+                  <Text style={{ fontFamily: qff, fontSize: size, lineHeight: line, color: C.ink, textAlign: 'justify', writingDirection: 'rtl', direction: 'rtl', userSelect: 'none' }}>
                     {g.ayahs.map((x) => {
                       const sj = isSajdah(x.s, x.a);
                       const segs = tajweed ? stripTajweedBasmala(x.s, x.a, parseTajweed(x.text)) : null;

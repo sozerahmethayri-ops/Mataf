@@ -6,7 +6,7 @@ import { FlatList, Pressable, ScrollView, Text, TextInput, View } from 'react-na
 import { Icon } from '@/components/Icon';
 import { AR_DIGITS } from '@/components/QuranParts';
 import { Sheet } from '@/components/Sheet';
-import { Btn, NO_OUTLINE, Segmented, T, textDir } from '@/components/ui';
+import { Btn, NO_OUTLINE, Segmented, T, inputFs, textDir } from '@/components/ui';
 import { C, fs } from '@/constants/theme';
 import { AYAH_COUNTS } from '@/data/quranEditions';
 import { PAGE_COUNT, pageOf } from '@/data/quranPages';
@@ -61,7 +61,7 @@ export function GoToSheet({ visible, lang, bookmarks, onGo, onClose }: {
             <Icon name="search" size={18} color={C.muted} />
             <TextInput value={q} onChangeText={setQ} placeholder={pick(L.find, lang)} placeholderTextColor={C.muted} autoCorrect={false}
               onSubmitEditing={() => { if (direct) go(direct); }} returnKeyType="go"
-              style={[{ flex: 1, minWidth: 0, minHeight: 44, fontSize: fs(15), color: C.ink }, textDir(lang === 'ar'), NO_OUTLINE]} />
+              style={[{ flex: 1, minWidth: 0, minHeight: 44, fontSize: inputFs(), color: C.ink }, textDir(lang === 'ar'), NO_OUTLINE]} />
           </View>
           {direct && direct.kind !== 'ayah' ? (
             <Btn title={`${pick(L.go, lang)} · ${direct.kind === 'page' ? `${pick(L.page, lang)} ${d(direct.p)}` : `${pick(L.juz, lang)} ${d(direct.j)}`}`} onPress={() => go(direct)} />
