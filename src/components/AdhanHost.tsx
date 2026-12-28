@@ -12,6 +12,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { C, shadow, fs } from '@/constants/theme';
 import { useI18n } from '@/i18n';
 import { initNotifications, loadNotifPrefs, notificationsSupported, refreshSchedule } from '@/services/adhanNotify';
+import { useCoarseLocation } from '@/services/location';
+import { useMethod } from '@/services/method';
 import { PRAYED_ACTION, prayedFromResponse, prayedInBackground } from '@/services/prayedTask';
 import { markPrayed } from '@/services/usePrayerLog';
 
@@ -58,18 +60,21 @@ export function AdhanHost() {
     return () => { listeners.delete(setOn); };
   }, []);
 
-  // Planı yenile: açılışta ve uygulama öne geldiğinde (en sık 20 dakikada bir)
+  // Planı yenile: açılışta, dil, yöntem ya da yer değişince (yolculuktan sonra yeni şehrin vakitleri) ve uygulama öne
+  // geldiğinde (en sık 20 dakikada bir). Konum burada istenmez, yalnız okunmuşsa kullanılır.
+  const { fix } = useCoarseLocation(false);
+  const method = useMethod();
+  const at = fix ? `${fix.lat.toFixed(2)},${fix.lng.toFixed(2)}` : '';
   useEffect(() => {
     if (!notificationsSupported) return;
     const run = () => {
-      if (Date.now() - lastRefresh.current < 20 * 60 * 1000) return;
       lastRefresh.current = Date.now();
-      refreshSchedule(lang as 'tr' | 'en' | 'ar');
+      refreshSchedule(lang);
     };
-    run();
-    const sub = AppState.addEventListener('change', (s) => s === 'active' && run());
-    return () => sub.remove();
-  }, [lang]);
+    const first = setTimeout(run, 1500);
+    const sub = AppState.addEventListener('change', (s) => { if (s === 'active' && Date.now() - lastRefresh.current > 20 * 60e3) run(); });
+    return () => { clearTimeout(first); sub.remove(); };
+  }, [lang, at, method]);
 
   useEffect(() => {
     if (!notificationsSupported) return;
@@ -118,15 +123,15 @@ export function AdhanHost() {
   }, []);
 
   if (!on) return null;
-  const label = { tr: 'Ezan okunuyor', en: 'Adhan is playing', ar: 'يُرفع الأذان' }[lang as 'tr' | 'en' | 'ar'];
-  const stop = { tr: 'Durdur', en: 'Stop', ar: 'إيقاف' }[lang as 'tr' | 'en' | 'ar'];
+  const label = { tr: 'Ezan okunuyor', en: 'Adhan is playing', ar: 'يُرفع الأذان' }[lang];
+  const stop = { tr: 'Durdur', en: 'Stop', ar: 'إيقاف' }[lang];
   return (
     <View pointerEvents="box-none" style={{ position: 'absolute', left: 0, right: 0, top: insets.top + 8, alignItems: 'center' }}>
-      <View style={[{ flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: C.ink, borderRadius: 999, paddingLeft: 16, paddingRight: 6, paddingVertical: 6 }, shadow]}>
+      <View style={[{ flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: C.ink, borderRadius: 999, paddingStart: 16, paddingEnd: 6, paddingVertical: 6 }, shadow]}>
         <Text style={{ color: C.onInk, fontWeight: '700', fontSize: fs(15) }}>{label}</Text>
         <Pressable onPress={stopAdhan} accessibilityRole="button" accessibilityLabel={stop}
-          style={{ backgroundColor: C.onInk, borderRadius: 999, paddingHorizontal: 14, paddingVertical: 8 }}>
-          <Text style={{ color: C.ink, fontWeight: '800' }}>{stop}</Text>
+          style={{ backgroundColor: C.onInk, borderRadius: 999, minHeight: 44, justifyContent: 'center', paddingHorizontal: 18 }}>
+          <Text style={{ color: C.ink, fontWeight: '700', fontSize: fs(15) }}>{stop}</Text>
         </Pressable>
       </View>
     </View>

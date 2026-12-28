@@ -2,34 +2,28 @@
 // sayfa koduyla (onlineMapHtml). Kütüphane uygulamayla gelir (assets/maplibre), CDN gerekmez. Harita açılamazsa
 // (WebGL ya da internet yok) sade harita (PlainMap) gösterilir; 20 sn'de açılmazsa arada sade harita durur.
 import { createElement, useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Pressable, Text, View } from 'react-native';
+import { ActivityIndicator, View } from 'react-native';
 
-import { C, fs, shadow } from '@/constants/theme';
-import { pick, useI18n } from '@/i18n';
+import { C } from '@/constants/theme';
+import { pick, useI18n, useLayoutRtl } from '@/i18n';
 import { loadMapLib, mapLibNow } from '@/services/mapLib';
 import { useTheme } from '@/services/ThemeContext';
-import { Icon } from './Icon';
+import { MapControls, MapNotice } from './MapControls';
 import { onlineMapHtml } from './onlineMapHtml';
 import { PlainMap } from './PlainMap';
 import type { OnlineMapProps } from './OnlineMap.types';
 
 export type { OnlineMapProps };
 
-const L = {
-  failed: { tr: 'Harita yüklenemedi · tekrar dene', en: 'Map did not load · try again', ar: 'لم تُحمَّل الخريطة · أعد المحاولة' },
-  loading: { tr: 'Harita yükleniyor…', en: 'Loading map…', ar: 'جارٍ تحميل الخريطة…' },
-  to2d: { tr: '2B görünüm', en: '2D view', ar: 'عرض ثنائي الأبعاد' },
-  to3d: { tr: '3B görünüm', en: '3D view', ar: 'عرض ثلاثي الأبعاد' },
-  me: { tr: 'Konumuma git', en: 'Go to my location', ar: 'اذهب إلى موقعي' },
-  zin: { tr: 'Yakınlaştır', en: 'Zoom in', ar: 'تكبير' },
-  zout: { tr: 'Uzaklaştır', en: 'Zoom out', ar: 'تصغير' },
-};
-
+const TITLE = { tr: 'Harita', en: 'Map', ar: 'خريطة' };
 let seq = 0;
 type Frame = { contentWindow: (Window & { matafSet?: (st: unknown) => void }) | null };
 
 export function OnlineMap(props: OnlineMapProps) {
-  const { pins, lines = [], areas = [], fitTo, user, selectedId, onPin, onLongPress, center, padding, fitUser, controls = true, zoomLevel = 0 } = props;
+  const { pins, lines = [], areas = [], fitTo, user, selectedId, onPin, onLongPress, center, fitUser, controls = true, zoomLevel = 0 } = props;
+  // `left` yazının başladığı, `right` bittiği kenardır: Arapçada düğmelerle birlikte yer değiştirir
+  const rtl = useLayoutRtl();
+  const padding = rtl && props.padding ? { ...props.padding, left: props.padding.right, right: props.padding.left } : props.padding;
   const { dark, prefs } = useTheme();
   const { lang } = useI18n();
   const [id] = useState(() => `m${++seq}`);
@@ -101,11 +95,7 @@ export function OnlineMap(props: OnlineMapProps) {
     return (
       <View style={{ flex: 1 }}>
         {plain}
-        <Pressable onPress={() => { setFailed(false); setReady(false); setSlow(false); setAttempt((n) => n + 1); }} accessibilityRole="button"
-          style={[{ position: 'absolute', top: (padding?.top ?? 0) + 10, alignSelf: 'center', flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, height: 32, borderRadius: 16, backgroundColor: C.bg }, shadow]}>
-          <Icon name="refresh" size={14} color={C.accent} />
-          <Text style={{ fontSize: fs(12), fontWeight: '700', color: C.ink }}>{pick(L.failed, lang)}</Text>
-        </Pressable>
+        <MapNotice top={(padding?.top ?? 0) + 10} onRetry={() => { setFailed(false); setReady(false); setSlow(false); setAttempt((n) => n + 1); }} />
       </View>
     );
   }
@@ -117,41 +107,19 @@ export function OnlineMap(props: OnlineMapProps) {
         key: attempt,
         ref,
         srcDoc: html,
-        title: 'map',
+        title: pick(TITLE, lang),
         style: { border: 0, width: '100%', height: '100%', display: 'block', backgroundColor: C.mapGround },
       })}
       {!ready && !slow && <ActivityIndicator style={{ position: 'absolute', top: '45%', alignSelf: 'center' }} color={C.accent} />}
       {!ready && slow && (
         <View style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 }}>
           {plain}
-          <View style={[{ position: 'absolute', top: (padding?.top ?? 0) + 10, alignSelf: 'center', flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, height: 30, borderRadius: 15, backgroundColor: C.bg }, shadow]}>
-            <ActivityIndicator size="small" color={C.accent} />
-            <Text style={{ fontSize: fs(12), fontWeight: '700', color: C.ink }}>{pick(L.loading, lang)}</Text>
-          </View>
+          <MapNotice top={(padding?.top ?? 0) + 10} />
         </View>
       )}
       {controls && ready && (
-        <View style={{ position: 'absolute', right: (padding?.right ?? 0) + 10, top: (padding?.top ?? 0) + 10, gap: 8 }}>
-          <Pressable onPress={() => setOwn3d((v) => !v)} accessibilityRole="button" accessibilityLabel={pick(threeD ? L.to2d : L.to3d, lang)}
-            style={[{ width: 42, height: 42, borderRadius: 21, backgroundColor: C.bg, alignItems: 'center', justifyContent: 'center' }, shadow]}>
-            <Text style={{ fontSize: fs(13), fontWeight: '800', color: C.ink }}>{threeD ? '2D' : '3D'}</Text>
-          </Pressable>
-          {user && (
-            <Pressable onPress={() => setRecenter((n) => n + 1)} accessibilityRole="button" accessibilityLabel={pick(L.me, lang)}
-              style={[{ width: 42, height: 42, borderRadius: 21, backgroundColor: C.bg, alignItems: 'center', justifyContent: 'center' }, shadow]}>
-              <Icon name="locate" size={20} color={C.user} />
-            </Pressable>
-          )}
-          <View style={[{ width: 42, borderRadius: 21, backgroundColor: C.bg, overflow: 'hidden' }, shadow]}>
-            <Pressable onPress={() => setOwnZoom((n) => n + 1)} accessibilityRole="button" accessibilityLabel={pick(L.zin, lang)} style={{ height: 44, alignItems: 'center', justifyContent: 'center' }}>
-              <Icon name="plus" size={20} color={C.ink} />
-            </Pressable>
-            <View style={{ height: 1, marginHorizontal: 9, backgroundColor: C.border }} />
-            <Pressable onPress={() => setOwnZoom((n) => n - 1)} accessibilityRole="button" accessibilityLabel={pick(L.zout, lang)} style={{ height: 44, alignItems: 'center', justifyContent: 'center' }}>
-              <Icon name="minus" size={20} color={C.ink} />
-            </Pressable>
-          </View>
-        </View>
+        <MapControls threeD={threeD} on3d={() => setOwn3d((v) => !v)} onMe={user ? () => setRecenter((n) => n + 1) : undefined} onZoom={(n) => setOwnZoom((z) => z + n)}
+          top={(padding?.top ?? 0) + 10} end={(props.padding?.right ?? 0) + 10} />
       )}
     </View>
   );

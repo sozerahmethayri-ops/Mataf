@@ -1,49 +1,48 @@
-import { useState } from 'react';
-import { Pressable, Share, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 
 import { C, fs, fsAr } from '@/constants/theme';
+import { refText } from '@/data/refs';
 import type { DuaText } from '@/data/tawaf';
 import { pick, useI18n } from '@/i18n';
-import { duaSpeech, playSequence, stopVoice } from '@/services/voice';
+import { count } from '@/i18n/format';
+import { shareText } from '@/services/share';
+import { useSpeech } from '@/services/useSpeech';
+import { duaSpeech } from '@/services/voice';
 import { Icon } from './Icon';
-import { T } from './ui';
+import { IconBtn, T } from './ui';
 
 const L = {
   listen: { tr: 'Dinle', en: 'Listen', ar: 'استمع' },
   stop: { tr: 'Durdur', en: 'Stop', ar: 'إيقاف' },
   reciter: { tr: 'Kâri: Mişârî Alafasy', en: 'Reciter: Mishary Alafasy', ar: 'القارئ: مشاري العفاسي' },
   tts: { tr: 'Cihaz sesi (tilavet değildir)', en: 'Device voice (not a recitation)', ar: 'صوت الجهاز (ليس تلاوة)' },
-  times: { tr: 'kez', en: 'times', ar: 'مرات' },
 };
 
 /** Arapça metin, okunuş, anlam ve kaynakla tek dua; sesli dinleme ve paylaşma. */
 export function DuaBlock({ d, tint = C.accentSoft, compact, right }: { d: DuaText; tint?: string; compact?: boolean; right?: React.ReactNode }) {
-  const { lang } = useI18n();
-  const [playing, setPlaying] = useState(false);
+  const { t, lang } = useI18n();
+  const { playing, toggle } = useSpeech();
   const meaning = pick(d.mean, lang);
-  const toggle = () => {
-    if (playing) { stopVoice(); setPlaying(false); return; }
-    setPlaying(true);
-    playSequence(duaSpeech(d), () => setPlaying(false)).catch(() => setPlaying(false));
-  };
+  const source = refText(d.ref, lang);
+  const when = [d.when ? pick(d.when, lang) : '', d.count ? count(d.count, 'time', lang) : ''].filter(Boolean).join(' · ');
+  const fg = playing ? C.onAccent : C.accent;
   return (
     <View style={{ backgroundColor: tint, borderRadius: 16, padding: compact ? 12 : 14, gap: 8 }}>
-      {d.when ? <Text style={[T.small, { color: C.accent, fontWeight: '700' }]}>{pick(d.when, lang)}{d.count ? ` · ${d.count} ${pick(L.times, lang)}` : ''}</Text> : null}
+      {when ? <Text style={[T.small, { color: C.accent, fontWeight: '700' }]}>{when}</Text> : null}
       <Text style={[T.arabic, compact && { fontSize: fsAr(22), lineHeight: fsAr(40) }]}>{d.ar}</Text>
-      {lang !== 'ar' ? <Text style={{ fontSize: fs(14), fontStyle: 'italic', color: C.ink2, lineHeight: fs(20) }}>{d.tr}</Text> : null}
+      {lang !== 'ar' && d.tr ? <Text style={{ fontSize: fs(14), fontStyle: 'italic', color: C.ink2, lineHeight: fs(20) }}>{d.tr}</Text> : null}
       {meaning ? <Text style={T.body}>{meaning}</Text> : null}
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 2 }}>
-        <Pressable onPress={toggle} accessibilityRole="button" accessibilityLabel={pick(playing ? L.stop : L.listen, lang)}
-          style={{ flexDirection: 'row', alignItems: 'center', gap: 6, height: 36, paddingHorizontal: 12, borderRadius: 18, backgroundColor: playing ? C.accent : C.bg }}>
-          <Icon name={playing ? 'stop' : 'play'} size={14} color={playing ? C.onAccent : C.accent} fill={playing ? C.onAccent : C.accent} />
-          <Text style={{ fontSize: fs(13), fontWeight: '700', color: playing ? C.onAccent : C.accent }}>{pick(playing ? L.stop : L.listen, lang)}</Text>
+      <Text style={T.small}>{source}</Text>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+        <Pressable onPress={() => toggle(duaSpeech(d))} accessibilityRole="button" accessibilityLabel={pick(playing ? L.stop : L.listen, lang)}
+          style={{ flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44, paddingHorizontal: 14, borderRadius: 22, backgroundColor: playing ? C.accent : C.bg }}>
+          <Icon name={playing ? 'stop' : 'play'} size={14} color={fg} fill={fg} />
+          <Text style={{ fontSize: fs(13.5), fontWeight: '700', color: fg }}>{pick(playing ? L.stop : L.listen, lang)}</Text>
         </Pressable>
-        <Text style={[T.small, { flex: 1 }]} numberOfLines={2}>{d.ref}{'\n'}{pick(d.quran ? L.reciter : L.tts, lang)}</Text>
+        <Text style={[T.small, { flex: 1 }]}>{pick(d.quran ? L.reciter : L.tts, lang)}</Text>
         {right}
-        <Pressable onPress={() => Share.share({ message: `${d.ar}\n${d.tr}\n${meaning}\n— ${d.ref}` })} accessibilityRole="button" accessibilityLabel="Paylaş" hitSlop={8}
-          style={{ width: 36, height: 36, borderRadius: 18, backgroundColor: C.bg, alignItems: 'center', justifyContent: 'center' }}>
-          <Icon name="share" size={16} color={C.ink2} />
-        </Pressable>
+        <IconBtn name="share" label={t('common.share')} tint={C.bg} color={C.ink2}
+          onPress={() => shareText(t, [d.ar, lang === 'ar' ? '' : d.tr, meaning, `(${source})`].filter(Boolean).join('\n\n'))} />
       </View>
     </View>
   );

@@ -123,6 +123,9 @@ function extraGate([c, no, x, y, ox, oy, ix, iy, women, key]: ExtraGate): Gate {
 /** Bütün kapılar: önce ana kapılar, sonra OSM'den gelen diğerleri (src/data/gatesExtra.ts) */
 export const GATES: Gate[] = [...MAIN_GATES.map((g) => ({ ...g, main: true })), ...EXTRA_GATES.map(extraGate)];
 
+/** Kapının adı ve numarası: "Kral Fahd Kapısı (79)". Numarası zaten adında olana ("Kapı 153", "(20–22)") yeniden yazılmaz. */
+export const gateLabel = (g: Gate, lang: keyof ML) => (/\d/.test(g.name[lang]) ? g.name[lang] : `${g.name[lang]} (${g.no})`);
+
 export const DESTINATIONS: Destination[] = [
   { id: 'mataf', city: 'makkah', label: 'dest.mataf', pos: [-30, -2], inside: true },
   { id: 'safa', city: 'makkah', label: 'dest.safa', pos: [116, 92], inside: true },

@@ -90,7 +90,7 @@ export function HomeHero({ lm, shot, lang, now, lat, lng, kind, height, label, o
             <View style={{ position: 'absolute', left: 16, right: 16, bottom: overlap + 10, alignItems: 'flex-start', gap: 4 }} pointerEvents="box-none">
               <Pressable onPress={() => router.push({ pathname: '/yapi/[id]', params: { id: lm.id } })} accessibilityRole="button"
                 accessibilityLabel={`${name}. ${pick(L.open, lang)}`} hitSlop={6}
-                style={{ maxWidth: '100%', minHeight: 36, paddingHorizontal: 12, paddingVertical: 6, borderRadius: 18, flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: INK.glass, borderWidth: 1, borderColor: INK.glassBorder }}>
+                style={{ maxWidth: '100%', minHeight: 44, paddingHorizontal: 14, paddingVertical: 6, borderRadius: 22, flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: INK.glass, borderWidth: 1, borderColor: INK.glassBorder }}>
                 <Text style={{ flexShrink: 1, fontSize: fs(14), fontWeight: '700', color: INK.text }} numberOfLines={1}>
                   {name}<Text style={{ fontWeight: '500', color: INK.textSoft }}>{` · ${pick(lm.city, lang)}`}</Text>
                 </Text>

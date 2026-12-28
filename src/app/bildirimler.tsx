@@ -11,13 +11,14 @@ import { Icon } from '@/components/Icon';
 import { Btn, Card, Chip, Header, Screen, SectionTitle, Segmented, T, Toggle } from '@/components/ui';
 import { C } from '@/constants/theme';
 import { pick, useI18n } from '@/i18n';
+import { count, dateText, duration } from '@/i18n/format';
 import { BEFORE_CHOICES, DEFAULT_NOTIF, SOUNDS, prayerName, type NotifPrefs, type SoundId } from '@/services/adhanPlan';
-import { NOTIF_KEY, applySchedule, askExactAlarm, exactAlarmGranted, mergeNotif, notificationsSupported, sendTest, type ApplyResult } from '@/services/adhanNotify';
+import { NOTIF_KEY, PLAN_DAYS, applySchedule, askExactAlarm, exactAlarmGranted, mergeNotif, notificationsSupported, sendTest, type ApplyResult } from '@/services/adhanNotify';
+import { fixLocation } from '@/services/location';
 import type { PrayerKey } from '@/services/prayer';
 import { usePersisted } from '@/services/usePersisted';
 import { refreshWidgetTicks, setOngoingPrayer } from '@/services/widgetSync';
 
-type Lang = 'tr' | 'en' | 'ar';
 const L = {
   title: { tr: 'Ezan bildirimleri', en: 'Adhan notifications', ar: 'إشعارات الأذان' },
   enable: { tr: 'Ezan yaklaşınca bildir', en: 'Notify before adhan', ar: 'نبّهني قبل الأذان' },
@@ -30,18 +31,17 @@ const L = {
   madinah: { tr: 'Medine', en: 'Madinah', ar: 'المدينة' },
   before: { tr: 'Ne kadar önce?', en: 'How early?', ar: 'قبل كم؟' },
   none: { tr: 'Önceden yok', en: 'None', ar: 'لا' },
-  min: { tr: 'dk', en: 'min', ar: 'د' },
   atTime: { tr: 'Vakit girince de bildir', en: 'Also notify at adhan time', ar: 'نبّهني أيضًا عند الأذان' },
   which: { tr: 'Hangi vakitler?', en: 'Which prayers?', ar: 'أي الصلوات؟' },
   sunriseNote: { tr: 'Güneş: sabah namazının vakti çıkmadan önce uyarır.', en: 'Sunrise: warns before Fajr time ends.', ar: 'الشروق: تنبيه قبل خروج وقت الفجر.' },
   sound: { tr: 'Bildirim sesi', en: 'Notification sound', ar: 'صوت الإشعار' },
-  test: { tr: 'Deneme bildirimi gönder (5 sn)', en: 'Send a test notification (5 s)', ar: 'أرسل إشعارًا تجريبيًا (٥ ث)' },
-  testSent: { tr: 'Deneme bildirimi 5 saniye içinde gelecek.', en: 'Test notification arrives in 5 seconds.', ar: 'سيصل الإشعار التجريبي خلال ٥ ثوانٍ.' },
+  test: { tr: 'Deneme bildirimi gönder (5 sn)', en: 'Send a test notification (5 s)', ar: 'أرسل إشعارًا تجريبيًا (5 ثوانٍ)' },
+  testSent: { tr: 'Deneme bildirimi 5 saniye içinde gelecek.', en: 'Test notification arrives in 5 seconds.', ar: 'سيصل الإشعار التجريبي خلال 5 ثوانٍ.' },
   adhan: { tr: 'Ezan sesi', en: 'Adhan recording', ar: 'تسجيل الأذان' },
   adhanInfo: {
     tr: 'Bildirim sesi en çok 30 saniye olabildiği için tam ezan bildirimle çalınamaz. Kendi ezan kaydınızı (mp3, m4a) seçerseniz vakit girdiğinde uygulama açıksa ya da bildirime dokunduğunuzda tamamı okunur.',
     en: 'Notification sounds are limited to 30 seconds, so a full adhan cannot play as the alert. Pick your own adhan recording (mp3, m4a) and it plays in full when the time comes while the app is open, or when you tap the notification.',
-    ar: 'لا يتجاوز صوت الإشعار ٣٠ ثانية، لذا لا يمكن تشغيل الأذان كاملًا كتنبيه. اختر تسجيل أذان (mp3، m4a) ليُرفع كاملًا عند دخول الوقت والتطبيق مفتوح، أو عند لمس الإشعار.',
+    ar: 'لا يتجاوز صوت الإشعار 30 ثانية، لذا لا يمكن تشغيل الأذان كاملًا كتنبيه. اختر تسجيل أذان (mp3، m4a) ليُرفع كاملًا عند دخول الوقت والتطبيق مفتوح، أو عند لمس الإشعار.',
   },
   pick: { tr: 'Ezan kaydı seç', en: 'Choose adhan recording', ar: 'اختر تسجيل الأذان' },
   change: { tr: 'Değiştir', en: 'Change', ar: 'تغيير' },
@@ -49,21 +49,22 @@ const L = {
   listen: { tr: 'Dinle', en: 'Listen', ar: 'استمع' },
   stop: { tr: 'Durdur', en: 'Stop', ar: 'إيقاف' },
   special: { tr: 'Mübarek gün hatırlatması', en: 'Holy day reminder', ar: 'تذكير الأيام المباركة' },
-  specialSub: { tr: 'Kandil, Ramazan ve bayramlardan bir önceki akşam. Kurban Bayramı’nda vakit bildirimleri teşrik tekbirini de hatırlatır.', en: 'The evening before holy nights, Ramadan and Eids. During Eid al-Adha the prayer alerts also remind the takbir al-tashriq.', ar: 'مساء قبل الليالي المباركة ورمضان والأعياد.' },
+  specialSub: { tr: 'Kandil, Ramazan ve bayramlardan bir önceki akşam. Kurban Bayramı’nda vakit bildirimleri teşrik tekbirini de hatırlatır.', en: 'The evening before holy nights, Ramadan and Eids. During Eid al-Adha the prayer alerts also remind the takbir al-tashriq.', ar: 'في المساء السابق لليالي المباركة ورمضان والأعياد. وفي عيد الأضحى يذكّرك التنبيه بتكبير التشريق أيضًا.' },
   friday: { tr: 'Cuma hatırlatması', en: 'Friday reminder', ar: 'تذكير الجمعة' },
   fridaySub: { tr: 'Cuma sabahı; dokununca Kehf sûresi açılır.', en: 'Friday morning; tap to open Surah al-Kahf.', ar: 'صباح الجمعة؛ اضغط لفتح سورة الكهف.' },
   playAdhan: { tr: 'Vakit girince ezanı oku', en: 'Play adhan at prayer time', ar: 'ارفع الأذان عند دخول الوقت' },
-  ok: { tr: 'Kuruldu: önümüzdeki günler için {n} bildirim. İlki {t}.', en: 'Set: {n} notifications for the coming days. First at {t}.', ar: 'تم: {n} إشعارًا للأيام القادمة. الأول {t}.' },
+  ok: { tr: 'Kuruldu. İlk bildirim: {t}.', en: 'All set. First notification: {t}.', ar: 'تم الضبط. أول إشعار: {t}.' },
   noPerm: { tr: 'Bildirim izni kapalı. Telefon ayarlarından MATAF için bildirimlere izin verin.', en: 'Notifications are not allowed. Enable them for MATAF in phone settings.', ar: 'الإشعارات غير مسموحة. فعّلها لـ MATAF من إعدادات الهاتف.' },
-  noLoc: { tr: 'Konum bilinmiyor. Konum izni verin ya da Mekke/Medine seçin.', en: 'Location unknown. Allow location or choose Makkah/Madinah.', ar: 'الموقع غير معروف. اسمح بالموقع أو اختر مكة/المدينة.' },
+  noLoc: { tr: 'Konumunuz bilinmediği için kurulamadı. Konuma izin verin ya da aşağıdan Mekke veya Medine’yi seçin.', en: 'Could not be set because your location is unknown. Allow location, or choose Makkah or Madinah below.', ar: 'تعذّر الضبط لأن موقعك غير معروف. اسمح بالموقع أو اختر مكة أو المدينة أدناه.' },
+  allowLoc: { tr: 'Konuma izin ver', en: 'Allow location', ar: 'السماح بالموقع' },
   openSettings: { tr: 'Ayarları aç', en: 'Open settings', ar: 'افتح الإعدادات' },
   exactNote: { tr: 'Bildirimler birkaç dakika gecikebilir. Ezan bildirimi ve ana ekran kutusu tam vaktinde gelsin diye “Alarmlar ve hatırlatıcılar” iznini açın.', en: 'Alerts may arrive a few minutes late. Allow “Alarms & reminders” so the adhan alert and the home screen widget change exactly on time.', ar: 'قد تتأخر التنبيهات بضع دقائق. فعّل إذن «المنبهات والتذكيرات» ليصل تنبيه الأذان وتتغير أداة الشاشة الرئيسية في الوقت تمامًا.' },
   exactBtn: { tr: 'İzni aç', en: 'Allow', ar: 'السماح' },
   web: { tr: 'Bildirimler telefonda (iOS/Android) çalışır; bu önizlemede sesleri dinleyebilirsiniz.', en: 'Notifications work on the phone (iOS/Android); you can preview the sounds here.', ar: 'تعمل الإشعارات على الهاتف؛ يمكنك معاينة الأصوات هنا.' },
   notes: {
-    tr: '• Uygulamaya özel sesler (Zil, Çan, Nağme, Damla) kendi derlemenizde (APK/IPA) çalar; Expo Go’da telefonun varsayılan sesi duyulur.\n• Bildirimler birkaç günlük kurulur ve uygulamayı her açtığınızda yenilenir.\n• Android’de pil tasarrufu bildirimleri geciktirebilir: MATAF için “Alarmlar ve hatırlatıcılar” iznini açın, pil kısıtlamasını kaldırın.',
-    en: '• Custom sounds (Chime, Bell, Melody, Drops) play in your own build (APK/IPA); in Expo Go the default sound plays.\n• Notifications are set a few days ahead and refreshed whenever you open the app.\n• On Android, battery saving can delay notifications: allow “Alarms & reminders” for MATAF and remove battery restrictions.',
-    ar: '• الأصوات الخاصة (جرس، ناقوس، نغمة، قطرات) تعمل في نسختك المبنية (APK/IPA)؛ في Expo Go يُسمع الصوت الافتراضي.\n• تُضبط الإشعارات لأيام قليلة وتتجدد كلما فتحت التطبيق.\n• في أندرويد قد يؤخر توفير الطاقة الإشعارات: فعّل «المنبهات والتذكيرات» لـ MATAF وأزل قيود البطارية.',
+    tr: '• Bildirimler {d} için kurulur, uygulamayı her açtığınızda yenilenir.\n• Geç geliyorsa telefonun pil ayarlarında MATAF için kısıtlamayı kaldırın.',
+    en: '• Notifications are set for {d} ahead and renewed every time you open the app.\n• If they arrive late, remove battery restrictions for MATAF in phone settings.',
+    ar: '• تُضبط الإشعارات لمدة {d} وتتجدد كلما فتحت التطبيق.\n• إن تأخرت فأزل قيود البطارية عن MATAF من إعدادات الهاتف.',
   },
 } satisfies Record<string, { tr: string; en: string; ar: string }>;
 
@@ -93,8 +94,7 @@ function deleteFile(uri: string) {
 }
 
 export default function NotificationSettings() {
-  const { lang } = useI18n();
-  const lg = lang as Lang;
+  const { lang: lg } = useI18n();
   const l = (k: keyof typeof L) => pick(L[k], lg);
   const [raw, setPrefs, ready] = usePersisted<NotifPrefs>(NOTIF_KEY, DEFAULT_NOTIF);
   const prefs = mergeNotif(raw);
@@ -174,8 +174,12 @@ export default function NotificationSettings() {
     setPrefs({ adhanUri: '', adhanName: '' });
   };
 
+  const allowPlace = () => {
+    fixLocation().then((r) => (r === 'ok' ? applySchedule(mergeNotif(raw), lg).then(setStatus) : undefined)).catch(() => undefined);
+  };
+
   const okText = status?.ok && status.count && status.first
-    ? l('ok').replace('{n}', String(status.count)).replace('{t}', status.first.toLocaleString(lg === 'ar' ? 'ar-SA' : lg, { weekday: 'short', hour: '2-digit', minute: '2-digit' }))
+    ? l('ok').replace('{t}', dateText(status.first, lg, { weekday: 'long', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }))
     : '';
 
   return (
@@ -208,7 +212,12 @@ export default function NotificationSettings() {
             <Btn title={l('openSettings')} kind="secondary" onPress={() => Linking.openSettings()} />
           </View>
         )}
-        {status && !status.ok && status.reason === 'location' && <Text style={[T.small, { color: C.closed }]}>{l('noLoc')}</Text>}
+        {status && !status.ok && status.reason === 'location' && (
+          <View style={{ gap: 8 }}>
+            <Text style={[T.small, { color: C.closed }]}>{l('noLoc')}</Text>
+            <Btn title={l('allowLoc')} kind="secondary" icon="locate" onPress={allowPlace} />
+          </View>
+        )}
         {prefs.enabled && !exact && (
           <View style={{ gap: 8 }}>
             <Text style={[T.small, { color: C.limited }]}>{l('exactNote')}</Text>
@@ -226,7 +235,7 @@ export default function NotificationSettings() {
         <SectionTitle>{l('before')}</SectionTitle>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
           {BEFORE_CHOICES.map((m) => (
-            <Chip key={m} label={m ? `${m} ${l('min')}` : l('none')} active={prefs.before === m} onPress={() => setPrefs({ before: m })} />
+            <Chip key={m} label={m ? duration(m, lg) : l('none')} active={prefs.before === m} onPress={() => setPrefs({ before: m })} />
           ))}
         </View>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
@@ -273,7 +282,7 @@ export default function NotificationSettings() {
                 {src != null && (
                   <Pressable onPress={() => (preview === s.id ? stopPreview() : playPreview(s.id, src))} hitSlop={8} accessibilityRole="button"
                     accessibilityLabel={`${preview === s.id ? l('stop') : l('listen')}: ${pick(s.ml, lg)}`}
-                    style={{ width: 36, height: 36, borderRadius: 18, backgroundColor: C.accentTint, alignItems: 'center', justifyContent: 'center' }}>
+                    style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: C.accentTint, alignItems: 'center', justifyContent: 'center' }}>
                     <Icon name={preview === s.id ? 'stop' : 'play'} color={C.accent} size={16} />
                   </Pressable>
                 )}
@@ -295,7 +304,7 @@ export default function NotificationSettings() {
                 <Icon name="speaker" color={C.accent} />
                 <Text style={[T.body, { flex: 1, fontWeight: '600' }]} numberOfLines={1}>{prefs.adhanName}</Text>
               </View>
-              <View style={{ flexDirection: 'row', gap: 8 }}>
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
                 <Btn title={preview === 'adhan' ? l('stop') : l('listen')} icon={preview === 'adhan' ? 'stop' : 'play'} kind="secondary" style={{ flex: 1 }}
                   onPress={() => (preview === 'adhan' ? stopPreview() : playPreview('adhan', { uri: prefs.adhanUri }))} />
                 <Btn title={l('change')} kind="secondary" style={{ flex: 1 }} onPress={pickAdhan} />
@@ -311,7 +320,7 @@ export default function NotificationSettings() {
           )}
         </Card>
 
-        <Text style={T.small}>{l('notes')}</Text>
+        {notificationsSupported && <Text style={T.small}>{l('notes').replace('{d}', count(PLAN_DAYS, 'day', lg))}</Text>}
       </View>
     </Screen>
   );

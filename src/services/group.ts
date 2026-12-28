@@ -83,10 +83,11 @@ class SupabaseGroups implements GroupBackend {
   }
 }
 
-/** Önizleme: yalnız bu cihazda; örnek üyeler benim çevremde yavaşça dolaşır. */
+/** Önizleme: yalnız bu cihazda; örnek üyeler benim çevremde yavaşça dolaşır. Adlarını ekran dile göre yazar (grup.tsx). */
 class DemoGroups implements GroupBackend {
   kind = 'demo' as const;
-  private me: GroupMember | null = null;
+  // Uygulama yeniden açılınca da kendi satırım listede olsun (önceden grubu kurmadan kayboluyordu)
+  private me: GroupMember = { userId: 'me', name: '', color: '#C2410C', sharing: true, me: true };
   private center: Pos = { lat: 21.4225, lng: 39.8262 };
   private t0 = Date.now();
   async create(name: string, member: string, color: string) {
@@ -95,7 +96,7 @@ class DemoGroups implements GroupBackend {
   }
   async join(code: string, member: string, color: string) {
     this.me = { userId: 'me', name: member, color, sharing: true, me: true };
-    return { id: 'demo', code, name: 'Önizleme' };
+    return { id: 'demo', code, name: '' };
   }
   async members(): Promise<GroupMember[]> {
     const k = (Date.now() - this.t0) / 60e3;
@@ -106,7 +107,7 @@ class DemoGroups implements GroupBackend {
       accuracy: 12, updatedAt: Date.now() - ageMin * 60e3,
     });
     return [
-      ...(this.me ? [{ ...this.me }] : []),
+      { ...this.me },
       fake('d1', 'Annem', 0.0021, 0.0012, 0.5),
       fake('d2', 'Ahmet', -0.0035, 0.0028, 6),
       fake('d3', 'Zeynep', 0.0009, -0.0041, 40),
@@ -114,9 +115,9 @@ class DemoGroups implements GroupBackend {
   }
   async update(_g: GroupInfo, pos: Pos | null, sharing: boolean) {
     if (pos) this.center = pos;
-    if (this.me) this.me = { ...this.me, sharing, lat: sharing && pos ? pos.lat : null, lng: sharing && pos ? pos.lng : null, updatedAt: Date.now() };
+    this.me = { ...this.me, sharing, lat: sharing && pos ? pos.lat : null, lng: sharing && pos ? pos.lng : null, updatedAt: Date.now() };
   }
-  async leave() { this.me = null; }
+  async leave() { this.me = { ...this.me, sharing: true, lat: null, lng: null, updatedAt: null }; }
   subscribe() { return () => undefined; }
 }
 

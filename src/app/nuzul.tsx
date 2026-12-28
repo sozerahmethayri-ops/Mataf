@@ -11,6 +11,7 @@ import { Btn, Card, Header, T } from '@/components/ui';
 import { C, fs } from '@/constants/theme';
 import { MECCAN_COUNT, NUZUL_EPISODES, NUZUL_ORDER, NUZUL_PERIODS } from '@/data/nuzul';
 import { AYAH_COUNTS } from '@/data/quranEditions';
+import { refText } from '@/data/refs';
 import type { ML } from '@/data/sites';
 import { pick, useI18n } from '@/i18n';
 import { surahName } from '@/services/quran';
@@ -26,7 +27,7 @@ const L = {
   video: { tr: 'Videoyu izle', en: 'Watch the video', ar: 'شاهد الفيديو' },
   meccan: { tr: 'Mekke\'de inenler ({n})', en: 'Revealed in Makkah ({n})', ar: 'المكية ({n})' },
   medinan: { tr: 'Medine\'de inenler ({n})', en: 'Revealed in Madinah ({n})', ar: 'المدنية ({n})' },
-  row: { tr: '{s}. sûre · {a} âyet', en: 'Surah {s} · {a} verses', ar: 'السورة {s} · {a} آية' },
+  row: { tr: '{s}. sûre · {a} âyet', en: 'Surah {s} · {a} verses', ar: 'السورة {s} · آياتها {a}' },
   source: { tr: 'Kaynak', en: 'Source', ar: 'المصدر' },
   note: { tr: 'Sıra: Kahire 1924 mushafının geleneksel sırası (Tanzil ile aynı). Ra\'d, Rahmân, İnsân, Zilzâl gibi birkaç sûrenin Mekkî mi Medenî mi olduğu tartışmalıdır. Henüz bir ilahiyatçı kontrolünden geçmedi.', en: 'Order: the traditional order of the 1924 Cairo mushaf (same as Tanzil). Whether a few surahs (e.g. al-Raʿd, al-Rahman, al-Insan, al-Zalzalah) are Makkan or Madinan is debated. Not yet reviewed by a scholar.', ar: 'الترتيب: الترتيب التقليدي لمصحف القاهرة 1924 (كما في تنزيل). في مكية بعض السور ومدنيتها خلاف (كالرعد والرحمن والإنسان والزلزلة). لم يُراجَع بعدُ من عالم.' },
 } satisfies Record<string, ML>;
@@ -60,7 +61,7 @@ export default function NuzulScreen() {
               <Text style={T.h2}>{pick(e.title, lang)}</Text>
               <Text style={T.small}>{pick(e.when, lang)} · {pick(e.place, lang)}</Text>
               <Text style={T.body}>{pick(e.story, lang)}</Text>
-              <Text style={T.small}>{pick(L.source, lang)}: {e.sources}</Text>
+              <Text style={T.small}>{pick(L.source, lang)}: {refText(e.sources, lang)}</Text>
               <View style={{ flexDirection: 'row', gap: 10 }}>
                 <Btn title={pick(L.read, lang)} icon="book" style={{ flex: 1 }} onPress={() => open(e.s, e.from)} />
                 {e.video ? <Btn title={pick(L.video, lang)} icon="play" kind="secondary" style={{ flex: 1 }} onPress={() => Linking.openURL(e.video!)} /> : null}

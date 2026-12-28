@@ -4,40 +4,30 @@ import * as Location from 'expo-location';
 import { useEffect, useRef, useState } from 'react';
 
 import { toLocal } from '@/data/sites';
-import { MASA_LENGTH, nearMasa, pointOnMasa, type SayFix } from './say';
+import { watchFix } from './location';
+import { MASA_LENGTH, masaDistance, nearMasa, pointOnMasa, type SayFix } from './say';
+import { feedSource, type FeedSource } from './tawaf';
 
-export type SayFeedSource = 'gps' | 'away' | 'demo';
-const nearOk = (f: SayFix | null) => !!f && nearMasa(f.p) && f.acc < 80;
+const sourceOf = (f: SayFix): FeedSource => feedSource(f.acc, nearMasa(f.p), Math.max(0, masaDistance(f.p) - 120));
 
 export function useSayFeed(opts: { walking: boolean; speed: number; forceDemo?: boolean; onFix: (f: SayFix) => void }) {
   const { walking, speed, forceDemo } = opts;
   const cb = useRef(opts.onFix);
   useEffect(() => { cb.current = opts.onFix; });
   const [denied, setDenied] = useState(false);
-  const [lastGps, setLastGps] = useState<SayFix | null>(null);
-  const source: SayFeedSource = forceDemo ? 'demo' : nearOk(lastGps) ? 'gps' : 'away';
+  const [gps, setGps] = useState<FeedSource>('wait');
+  const source: FeedSource = forceDemo ? 'demo' : gps;
 
-  useEffect(() => {
-    let sub: Location.LocationSubscription | undefined;
-    let alive = true;
-    (async () => {
-      const { status } = await Location.requestForegroundPermissionsAsync();
-      if (status !== 'granted') { if (alive) setDenied(true); return; }
-      sub = await Location.watchPositionAsync(
-        { accuracy: Location.Accuracy.BestForNavigation, timeInterval: 1000, distanceInterval: 0 },
-        (l) => {
-          if (!alive) return;
-          const f: SayFix = { p: toLocal('makkah', l.coords.latitude, l.coords.longitude), acc: l.coords.accuracy ?? 50, t: l.timestamp || Date.now() };
-          setLastGps(f);
-          if (!forceDemo && nearOk(f)) cb.current(f);
-        },
-      );
-    })().catch(() => alive && setDenied(true));
-    return () => { alive = false; sub?.remove(); };
-  }, [forceDemo]);
+  useEffect(() => watchFix({ accuracy: Location.Accuracy.BestForNavigation, timeInterval: 1000, distanceInterval: 0 }, (l) => {
+    const f: SayFix = { p: toLocal('makkah', l.coords.latitude, l.coords.longitude), acc: l.coords.accuracy ?? 50, t: l.timestamp || Date.now() };
+    const src = sourceOf(f);
+    setGps(src);
+    if (!forceDemo && src !== 'away') cb.current(f);
+  }, setDenied), [forceDemo]);
 
   // Önizleme: Safâ'da başlar, 1,2 m/sn × hız çarpanıyla gidip gelir, uçlarda 4 sn durur
   const demo = useRef({ s: 4, dir: 1, wait: 0, t: 0 });
+  useEffect(() => { if (source === 'demo') demo.current = { s: 4, dir: 1, wait: 0, t: 0 }; }, [source]);
   useEffect(() => {
     if (source !== 'demo') return;
     const id = setInterval(() => {
@@ -58,5 +48,5 @@ export function useSayFeed(opts: { walking: boolean; speed: number; forceDemo?: 
     return () => clearInterval(id);
   }, [source, walking, speed]);
 
-  return { denied, source, lastGps };
+  return { denied, source };
 }

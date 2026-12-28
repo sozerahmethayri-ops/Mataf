@@ -29,6 +29,3 @@ export function useMyPlaces() {
   const remove = useCallback((id: string) => set({ items: st.items.filter((x) => x.id !== id) }), [set, st.items]);
   return { places: st.items, ready, add, remove };
 }
-
-/** Google Haritalar bağlantısı (WhatsApp'ta paylaşmak için; her telefonda açılır) */
-export const shareLink = (p: { lat: number; lng: number }) => `https://maps.google.com/?q=${p.lat.toFixed(6)},${p.lng.toFixed(6)}`;

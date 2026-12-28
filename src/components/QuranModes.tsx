@@ -13,6 +13,7 @@ import { MODES, isPageMode } from '@/data/quranModes';
 import { pageOf } from '@/data/quranPages';
 import type { ML } from '@/data/sites';
 import { pick } from '@/i18n';
+import { percent } from '@/i18n/format';
 import type { Lang } from '@/i18n/strings';
 
 export { MODES, isPageMode };
@@ -70,7 +71,7 @@ export function ModeSheet({ visible, lang, value, zoom, onPick, onZoom, onClose 
                 style={{ width: 48, height: 44, borderRadius: 12, backgroundColor: C.bg, alignItems: 'center', justifyContent: 'center' }}>
                 <Text style={{ fontSize: fs(15), fontWeight: '700', color: C.ink }}>A−</Text>
               </Pressable>
-              <Text style={{ minWidth: 48, textAlign: 'center', fontSize: fs(14), fontWeight: '700', color: C.accent }}>{`${Math.round(zoom * 100)}%`}</Text>
+              <Text style={{ minWidth: 48, textAlign: 'center', fontSize: fs(14), fontWeight: '700', color: C.accent }}>{percent(zoom * 100, lang)}</Text>
               <Pressable onPress={() => onZoom(nextZoom(zoom, 1))} accessibilityRole="button" accessibilityLabel={pick(QL.zoomIn, lang)}
                 style={{ width: 48, height: 44, borderRadius: 12, backgroundColor: C.bg, alignItems: 'center', justifyContent: 'center' }}>
                 <Text style={{ fontSize: fs(18), fontWeight: '700', color: C.ink }}>A+</Text>

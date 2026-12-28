@@ -38,14 +38,18 @@ export function markKaza(s: KazaState, k: KazaKey, d: 1 | -1, when: Date): KazaS
   return { ...s, done: { ...s.done, [k]: doneK }, days };
 }
 
+/** Yüz yılı aşan sayı yazım yanlışıdır */
+const MAX_OWED = 36500;
+const whole = (n: number | undefined) => Math.min(MAX_OWED, Math.max(0, Math.round(n || 0)));
+
 /**
- * Hesaplayıcı: kaç gün namaz kılınmadı / oruç tutulmadı → borç. `add` true ise mevcut borca eklenir.
- * Vitir seçili değilse vitrin borcu da yine yazılır ama hesaplara katılmaz.
+ * Hesaplayıcı: kaç gün namaz kılınmadı / oruç tutulmadı → borç. `add` true ise mevcut borca eklenir. `single`: tek tek
+ * kaçan vakitler (ör. 2 sabah namazı). Vitir seçili değilse vitrin borcu da yine yazılır ama hesaplara katılmaz.
  */
-export function setOwedDays(s: KazaState, prayerDays: number, fastDays: number, add: boolean): KazaState {
+export function setOwedDays(s: KazaState, prayerDays: number, fastDays: number, add: boolean, single: Partial<Record<KazaKey, number>> = {}): KazaState {
   const owed = { ...s.owed };
-  for (const k of PRAYER_KEYS) owed[k] = (add ? owed[k] : 0) + Math.max(0, Math.round(prayerDays));
-  owed.oruc = (add ? owed.oruc : 0) + Math.max(0, Math.round(fastDays));
+  for (const k of PRAYER_KEYS) owed[k] = whole((add ? owed[k] : 0) + whole(prayerDays) + whole(single[k]));
+  owed.oruc = whole((add ? owed.oruc : 0) + whole(fastDays));
   const done = { ...s.done };
   for (const k of ALL_KEYS) done[k] = Math.min(done[k], owed[k]);
   return { ...s, owed, done };

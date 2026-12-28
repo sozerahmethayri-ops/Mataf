@@ -1,5 +1,6 @@
-// Şehir haritası verisi: OpenStreetMap (Overpass API) + yaya rotası (FOSSGIS OSRM).
+// Çevredeki yerler: OpenStreetMap verisi (Photon) ve yaya rotası (FOSSGIS OSRM).
 // Lisans: © OpenStreetMap katkıcıları, ODbL. Haritada atıf gösterilmelidir.
+import type { Lang } from '@/i18n/strings';
 import { cachedJson } from './cache';
 
 export type PoiCat = 'hotel' | 'food' | 'pharmacy' | 'bus' | 'taxi' | 'hospital';
@@ -15,11 +16,15 @@ const CATS: { cat: PoiCat; tags: string[] }[] = [
   { cat: 'hospital', tags: ['amenity:hospital', 'amenity:clinic'] },
 ];
 
-export async function nearbyPois(lat: number, lng: number, radius = 1200): Promise<Poi[]> {
+/** `lang`: Türkçe ve İngilizcede varsa İngilizce ad gelir (yerel adlar çoğunlukla Arap harfli), Arapçada yerel ad. */
+export async function nearbyPois(lat: number, lng: number, radius: number, lang: Lang): Promise<Poi[]> {
+  const names = lang === 'ar' ? '' : '&lang=en';
   type F = { geometry?: { coordinates?: [number, number] }; properties?: Record<string, string | number | undefined> };
   const results = await Promise.allSettled(CATS.map(async ({ cat, tags }) => {
-    const url = `https://photon.komoot.io/reverse?lat=${lat.toFixed(5)}&lon=${lng.toFixed(5)}&radius=${radius / 1000}&limit=25&${tags.map((t) => `osm_tag=${t}`).join('&')}`;
-    const r = await cachedJson<{ features?: F[] }>(`poi:${cat}:${lat.toFixed(3)},${lng.toFixed(3)},${radius}`, url, 3 * 24 * 3600 * 1000);
+    const url = `https://photon.komoot.io/reverse?lat=${lat.toFixed(5)}&lon=${lng.toFixed(5)}&radius=${radius / 1000}&limit=25&${tags.map((t) => `osm_tag=${t}`).join('&')}${names}`;
+    const r = await cachedJson<{ features?: F[] }>(`poi:${cat}:${lat.toFixed(3)},${lng.toFixed(3)},${radius}${names}`, url, 3 * 24 * 3600 * 1000, (d) => ({
+      features: d.features?.map((f) => ({ geometry: { coordinates: f.geometry?.coordinates }, properties: { osm_type: f.properties?.osm_type, osm_id: f.properties?.osm_id, name: f.properties?.name } })),
+    }));
     return (r.data.features ?? []).flatMap((f) => {
       const [lo, la] = f.geometry?.coordinates ?? [];
       if (la == null || lo == null) return [];

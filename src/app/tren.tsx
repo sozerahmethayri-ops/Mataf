@@ -2,7 +2,6 @@
 // bilgisi; sefer saatleri ve bilet için resmî siteye bağlantı.
 import { useMemo, useState } from 'react';
 import { Linking, Pressable, ScrollView, Text, View } from 'react-native';
-import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Icon } from '@/components/Icon';
@@ -12,13 +11,15 @@ import { Btn, Card, Header, SectionTitle, T } from '@/components/ui';
 import { C, fs } from '@/constants/theme';
 import { HHR_LINKS, HHR_STATIONS, HHR_TIMES, HHR_TIPS } from '@/data/train';
 import { pick, useI18n } from '@/i18n';
-import { useLocation } from '@/services/location';
+import { distance } from '@/i18n/format';
+import { goTo } from '@/services/directions';
+import { useCoarseLocation } from '@/services/location';
 import { meters } from '@/services/transport';
 
-type Lang = 'tr' | 'en' | 'ar';
 const L = {
   title: { tr: 'Haremeyn treni', en: 'Haramain train', ar: 'قطار الحرمين' },
   sub: { tr: 'Mekke – Cidde – Medine hızlı treni', en: 'Makkah – Jeddah – Madinah high-speed rail', ar: 'قطار مكة – جدة – المدينة السريع' },
+  station: { tr: 'Tren istasyonu', en: 'Train station', ar: 'محطة قطار الحرمين' },
   times: { tr: 'Yaklaşık süreler', en: 'Approximate times', ar: 'المدد التقريبية' },
   stations: { tr: 'İstasyonlar', en: 'Stations', ar: 'المحطات' },
   tips: { tr: 'Bilet ve bagaj', en: 'Tickets and luggage', ar: 'التذاكر والأمتعة' },
@@ -26,15 +27,13 @@ const L = {
   book: { tr: 'Bilet al', en: 'Buy ticket', ar: 'احجز' },
   nearest: { tr: 'size en yakın', en: 'nearest to you', ar: 'الأقرب إليك' },
   route: { tr: 'Yol tarifi', en: 'Directions', ar: 'الاتجاهات' },
-  src: { tr: 'İstasyon yerleri: © OpenStreetMap katkıcıları. Süreler: Suudi Basın Ajansı (Mayıs 2026). Sefer ve ücretler değişebilir; resmî siteye bakın.', en: 'Station locations: © OpenStreetMap contributors. Times: Saudi Press Agency (May 2026). Services and fares change; check the official site.', ar: 'مواقع المحطات: © مساهمو OpenStreetMap. المدد: وكالة الأنباء السعودية (مايو 2026).' },
+  src: { tr: 'İstasyon yerleri: © OpenStreetMap katkıcıları. Süreler: Suudi Basın Ajansı (Mayıs 2026). Sefer ve ücretler değişebilir; resmî siteye bakın.', en: 'Station locations: © OpenStreetMap contributors. Times: Saudi Press Agency (May 2026). Services and fares change; check the official site.', ar: 'مواقع المحطات: © مساهمو OpenStreetMap. المدد: وكالة الأنباء السعودية (مايو 2026). قد تتغير الرحلات والأسعار؛ راجع الموقع الرسمي.' },
 };
-const fmtKm = (m: number) => (m < 1000 ? `${Math.round(m / 10) * 10} m` : `${Math.round(m / 1000).toLocaleString('tr-TR')} km`);
 
 export default function TrainScreen() {
-  const { lang } = useI18n();
-  const lg = lang as Lang;
+  const { lang: lg } = useI18n();
   const insets = useSafeAreaInsets();
-  const { fix } = useLocation();
+  const { fix } = useCoarseLocation(true, false); // yalnız "size en yakın" için: izin sorulmaz
   const here = useMemo(() => (fix ? { lat: fix.lat, lng: fix.lng } : null), [fix]);
   const [sel, setSel] = useState<string | null>(null);
   const pins: PlainPin[] = HHR_STATIONS.map((s) => ({ id: s.id, lat: s.lat, lng: s.lng, color: '#0F766E', label: pick(s.name, lg), big: s.id === sel }));
@@ -71,18 +70,17 @@ export default function TrainScreen() {
         {HHR_STATIONS.map((s) => {
           const on = s.id === sel;
           return (
-            <Pressable key={s.id} onPress={() => setSel(on ? null : s.id)} accessibilityRole="button"
-              style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10, paddingHorizontal: 10, borderRadius: 14, backgroundColor: on ? C.accentSoft : 'transparent', opacity: pressed ? 0.75 : 1 })}>
-              <Icon name="train" size={20} color="#0F766E" />
-              <View style={{ flex: 1 }}>
+            <View key={s.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 4, paddingHorizontal: 10, borderRadius: 14, backgroundColor: on ? C.accentSoft : 'transparent' }}>
+              <Icon name="train" size={20} color={C.open} />
+              <Pressable onPress={() => setSel(on ? null : s.id)} accessibilityRole="button" accessibilityState={{ selected: on }} style={{ flex: 1, minHeight: 48, justifyContent: 'center' }}>
                 <Text style={{ fontSize: fs(15), fontWeight: '600', color: C.ink }}>{pick(s.name, lg)}{nearest?.id === s.id && <Text style={{ fontSize: fs(12.5), fontWeight: '700', color: C.green }}>{`  ${pick(L.nearest, lg)}`}</Text>}</Text>
-                {(s.note || here) && <Text style={T.small}>{[s.note && pick(s.note, lg), here && fmtKm(meters(here, s))].filter(Boolean).join(' · ')}</Text>}
-              </View>
-              <Pressable onPress={() => router.push({ pathname: '/ulasim', params: { to: `${s.lat.toFixed(6)},${s.lng.toFixed(6)}`, name: pick(s.name, lg) } })} accessibilityRole="button" hitSlop={6}
-                style={{ height: 34, paddingHorizontal: 12, borderRadius: 17, backgroundColor: C.surface, justifyContent: 'center' }}>
+                {(s.note || here) && <Text style={T.small}>{[s.note && pick(s.note, lg), here && distance(meters(here, s), lg)].filter(Boolean).join(' · ')}</Text>}
+              </Pressable>
+              <Pressable onPress={() => goTo({ lat: s.lat, lng: s.lng, name: `${pick(L.title, lg)}: ${pick(s.name, lg)}`, local: `${L.station.ar} ${s.name.ar}` }, here)} accessibilityRole="button" accessibilityLabel={`${pick(L.route, lg)}: ${pick(s.name, lg)}`}
+                style={{ minHeight: 44, paddingHorizontal: 14, borderRadius: 22, backgroundColor: C.surface, justifyContent: 'center' }}>
                 <Text style={{ fontSize: fs(13), fontWeight: '700', color: C.accent }}>{pick(L.route, lg)}</Text>
               </Pressable>
-            </Pressable>
+            </View>
           );
         })}
 

@@ -1,6 +1,8 @@
 // Uygulama içi navigasyon (0.25.0, proje sahibinin isteği: Google Haritalar'a/Yandex'e yönlendirme yok): rotadaki
 // ilerleme, sıradaki manevra ve uzaklığı, talimat metni (tr/en/ar), rotadan çıkma. Yürüme ve araç rotası OSRM'den
 // (adımlarıyla), toplu taşıma Transitous/çevrimdışı tariften. React'sız; scripts/check-logic.ts'te test edilir.
+import { capital, count, distance, distanceWords, duration } from '../i18n/format';
+import { alightText, boardText, tidyName, walkText } from './transitText';
 import { meters, type LatLng, type NavStep, type StreetRoute, type TransitLeg } from './transport';
 
 type Lang = 'tr' | 'en' | 'ar';
@@ -21,6 +23,12 @@ export function project(coords: LatLng[], p: LatLng): { seg: number; t: number; 
     if (off < best.off) best = { seg: i, t, off };
   }
   return best;
+}
+
+/** Bir noktadan diğerine yön (°, kuzey 0, saat yönünde); rota sunucusuna ulaşılamazsa hedefin yönü gösterilir */
+export function bearing(a: LatLng, b: LatLng): number {
+  const dx = (b.lng - a.lng) * Math.cos((a.lat * Math.PI) / 180);
+  return ((Math.atan2(dx, b.lat - a.lat) * 180) / Math.PI + 360) % 360;
 }
 
 /** Rota boyunca birikimli uzaklık (m): cum[i] = başlangıçtan i. noktaya */
@@ -75,7 +83,6 @@ const DIR: Record<string, { tr: string; en: string; ar: string }> = {
   straight: { tr: 'düz devam edin', en: 'continue straight', ar: 'استمر مباشرة' },
   uturn: { tr: 'geri dönün', en: 'make a U-turn', ar: 'استدر للخلف' },
 };
-const cap = (s: string) => s.charAt(0).toLocaleUpperCase('tr') + s.slice(1);
 
 /** Manevranın talimatı: "Sağa dönün · Ibrahim Al Khalil" */
 export function stepText(s: NavStep, lang: Lang): string {
@@ -98,14 +105,7 @@ export function stepText(s: NavStep, lang: Lang): string {
     case 'merge': case 'on ramp': case 'off ramp': default:
       t = dir[lang];
   }
-  return cap(t) + name;
-}
-
-/** Kısa uzaklık: "120 m", "1,2 km" */
-export function distText(m: number, lang: Lang): string {
-  if (m < 1000) return `${m < 100 ? Math.max(5, Math.round(m / 5) * 5) : Math.round(m / 10) * 10} m`;
-  const k = (m / 1000).toFixed(m < 10000 ? 1 : 0);
-  return `${lang === 'tr' ? k.replace('.', ',') : k} km`;
+  return capital(t, lang) + name;
 }
 
 /** Sesli yönlendirme cümlesi: "120 metre sonra sağa dönün" */
@@ -113,30 +113,24 @@ export function spokenText(s: NavStep, toNext: number, lang: Lang): string {
   const what = stepText(s, lang).split(' · ')[0];
   if (s.type === 'arrive' && toNext < 30) return what;
   if (toNext < 25) return what;
-  const d = toNext < 1000 ? `${Math.round(toNext / 10) * 10}` : (toNext / 1000).toFixed(1).replace('.', lang === 'tr' ? ',' : '.');
-  const unit = toNext < 1000 ? { tr: 'metre', en: 'metres', ar: 'متر' }[lang] : { tr: 'kilometre', en: 'kilometres', ar: 'كيلومتر' }[lang];
-  return { tr: `${d} ${unit} sonra ${what.toLocaleLowerCase('tr')}`, en: `In ${d} ${unit}, ${what.toLowerCase()}`, ar: `بعد ${d} ${unit} ${what}` }[lang];
+  const d = distanceWords(toNext, lang);
+  return { tr: `${d} sonra ${what.toLocaleLowerCase('tr')}`, en: `In ${d}, ${what.toLowerCase()}`, ar: `بعد ${d} ${what}` }[lang];
 }
 
-const VEHICLE: Record<Exclude<TransitLeg['kind'], 'walk'>, { tr: string; en: string; ar: string }> = {
-  bus: { tr: 'otobüsüne', en: 'bus', ar: 'الحافلة' }, metro: { tr: 'metrosuna', en: 'metro', ar: 'المترو' }, tram: { tr: 'tramvayına', en: 'tram', ar: 'الترام' },
-  train: { tr: 'trenine', en: 'train', ar: 'القطار' }, ferry: { tr: 'vapuruna', en: 'ferry', ar: 'العبّارة' }, other: { tr: 'aracına', en: 'service', ar: 'الوسيلة' },
-};
-
-/** Toplu taşımada bacağın talimatı: yürüme ya da "Ecyad: 7A otobüsüne binin (Harem yönü)" / "5 durak · Harem durağında inin (10:20)" */
-export function legText(g: TransitLeg, lang: Lang, clock: (iso: string) => string): { head: string; sub: string } {
+/**
+ * Toplu taşımada bacağın talimatı: "Ecyad: 7A otobüsüne binin (Harem yönü)" ve "5 durak · Harem durağında inin (10:20)";
+ * yürümede sonraki durağa ya da varış noktasına. MOTIS başlangıç ve hedefi START/END diye adlandırır: ad yazılmaz.
+ */
+export function legText(legs: TransitLeg[], i: number, lang: Lang, clock: (iso: string) => string): { head: string; sub: string } {
+  const g = legs[i];
   if (g.kind === 'walk') {
-    return {
-      head: { tr: `${g.to.name} yönüne yürüyün`, en: `Walk to ${g.to.name}`, ar: `امشِ إلى ${g.to.name}` }[lang],
-      sub: `${g.meters ? distText(g.meters, lang) : ''}${g.meters ? ' · ' : ''}${{ tr: `≈ ${g.minutes} dk`, en: `≈ ${g.minutes} min`, ar: `≈ ${g.minutes} د` }[lang]}`,
-    };
+    const next = legs.slice(i + 1).find((x) => x.kind !== 'walk');
+    return { head: walkText(next, g.to.name, lang), sub: [g.meters ? distance(g.meters, lang) : '', `≈ ${duration(g.minutes, lang)}`].filter(Boolean).join(' · ') };
   }
-  const vehicle = VEHICLE[g.kind];
-  const dir = g.headsign ? { tr: ` (${g.headsign} yönü)`, en: ` (towards ${g.headsign})`, ar: ` (باتجاه ${g.headsign})` }[lang] : '';
-  const stops = g.stops + 1;
+  const b = boardText(g, lang);
   return {
-    head: { tr: `${g.from.name}: ${g.line} ${vehicle.tr} binin${dir}`, en: `${g.from.name}: take the ${g.line} ${vehicle.en}${dir}`, ar: `${g.from.name}: اركب ${vehicle.ar} ${g.line}${dir}` }[lang],
-    sub: { tr: `${stops} durak · ${g.to.name} durağında inin (${clock(g.to.time)})`, en: `${stops} stops · get off at ${g.to.name} (${clock(g.to.time)})`, ar: `${stops} محطات · انزل في ${g.to.name} (${clock(g.to.time)})` }[lang],
+    head: `${tidyName(g.from.name, lang)}: ${b.head}${b.dir ? ` (${b.dir})` : ''}`,
+    sub: `${count(g.stops + 1, 'stop', lang)} · ${alightText(g, lang)} (${clock(g.to.time)})`,
   };
 }
 

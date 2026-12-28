@@ -3,6 +3,7 @@
 //  • Ayet kaydı (QuranRef): Kur'an'daki dualar; Arapça metin, okunuş ve meal alquran.cloud'dan, kullanıcının
 //    seçtiği meal dilinde gelir, ses kâri kaydıdır.
 // Kaynak numaraları: Buhârî/Müslim/Ebû Dâvûd/Tirmizî (sunnah.com numaralandırması).
+import type { IconName } from '@/components/Icon';
 import type { ML } from '@/data/sites';
 import { ISTILAM, MAQAM_AYAH, RABBANA, TAWAF_DHIKR, type DuaText } from './tawaf';
 
@@ -13,14 +14,14 @@ export const isQuranRef = (d: DuaEntry): d is QuranRef => !('ar' in d);
 const w = (tr: string, en: string, ar = ''): ML => ({ tr, en, ar });
 const dhikr = (id: string) => TAWAF_DHIKR.find((d) => d.id === id)!;
 
-const TAHLIL = 'لَا إِلَهَ إِلَّا اللَّهُ وَحْدَهُ لَا شَرِيكَ لَهُ، لَهُ الْمُلْكُ وَلَهُ الْحَمْدُ، وَهُوَ عَلَى كُلِّ شَيْءٍ قَدِيرٌ';
-const TAHLIL_TR = 'Lâ ilâhe illallâhü vahdehû lâ şerîke leh, lehü’l-mülkü ve lehü’l-hamdü ve hüve alâ külli şey’in kadîr';
-const TAHLIL_MEAN = w(
+export const TAHLIL = 'لَا إِلَهَ إِلَّا اللَّهُ وَحْدَهُ لَا شَرِيكَ لَهُ، لَهُ الْمُلْكُ وَلَهُ الْحَمْدُ، وَهُوَ عَلَى كُلِّ شَيْءٍ قَدِيرٌ';
+export const TAHLIL_TR = 'Lâ ilâhe illallâhü vahdehû lâ şerîke leh, lehü’l-mülkü ve lehü’l-hamdü ve hüve alâ külli şey’in kadîr';
+export const TAHLIL_MEAN = w(
   'Allah’tan başka ilah yoktur; O tektir, ortağı yoktur. Mülk O’nundur, hamd O’na mahsustur ve O her şeye gücü yetendir.',
   'There is no god but Allah alone, without partner. His is the dominion and His is the praise, and He has power over all things.',
 );
 
-export const DUA_LIB: { id: string; title: ML; icon: string; items: DuaEntry[] }[] = [
+export const DUA_LIB: { id: string; title: ML; icon: IconName; items: DuaEntry[] }[] = [
   {
     id: 'tavaf', icon: 'kaaba', title: w('Tavaf', 'Tawaf', 'الطواف'),
     items: [ISTILAM, RABBANA, ...TAWAF_DHIKR, MAQAM_AYAH],

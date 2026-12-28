@@ -5,13 +5,16 @@ import * as Location from 'expo-location';
 import { useEffect, useRef, useState } from 'react';
 
 import { toLocal } from '@/data/sites';
-import { pointAt, type Fix } from './tawaf';
+import { watchFix } from './location';
+import { feedSource, pointAt, type FeedSource, type Fix } from './tawaf';
 
-export type FeedSource = 'gps' | 'away' | 'demo';
 export const DEMO_RADIUS = 24;
 
-/** Mescid-i Haram'da mıyız? (Kâbe'ye 300 m'den yakın ve ölçüm makul) */
-export const nearKaaba = (f: Fix | null) => !!f && Math.hypot(f.p[0], f.p[1]) < 300 && f.acc < 80;
+/** Mescid-i Haram'da mıyız? (Kâbe'ye 300 m'den yakın) */
+const sourceOf = (f: Fix): FeedSource => {
+  const r = Math.hypot(f.p[0], f.p[1]);
+  return feedSource(f.acc, r < 300, Math.max(0, r - 300));
+};
 
 /**
  * Mescid-i Haram'daysanız gerçek GPS ölçümleri, değilseniz demo yürüyüş geri çağrıya verilir.
@@ -22,33 +25,20 @@ export function useTawafFeed(opts: { walking: boolean; speed: number; forceDemo?
   const cb = useRef(opts.onFix);
   useEffect(() => { cb.current = opts.onFix; });
   const [denied, setDenied] = useState(false);
-  const [lastGps, setLastGps] = useState<Fix | null>(null);
-  const source: FeedSource = forceDemo ? 'demo' : nearKaaba(lastGps) ? 'gps' : 'away';
-  const useGps = useRef(false);
-  useEffect(() => { useGps.current = source === 'gps'; });
+  const [gps, setGps] = useState<FeedSource>('wait');
+  const source: FeedSource = forceDemo ? 'demo' : gps;
 
   // Gerçek GPS: her zaman dinlenir (Mescid'de olup olmadığımızı anlamak için de gerekir)
-  useEffect(() => {
-    let sub: Location.LocationSubscription | undefined;
-    let alive = true;
-    (async () => {
-      const { status } = await Location.requestForegroundPermissionsAsync();
-      if (status !== 'granted') { if (alive) setDenied(true); return; }
-      sub = await Location.watchPositionAsync(
-        { accuracy: Location.Accuracy.BestForNavigation, timeInterval: 1000, distanceInterval: 0 },
-        (l) => {
-          if (!alive) return;
-          const f: Fix = { p: toLocal('makkah', l.coords.latitude, l.coords.longitude), acc: l.coords.accuracy ?? 50, t: l.timestamp || Date.now() };
-          setLastGps(f);
-          if (useGps.current || (!forceDemo && nearKaaba(f))) cb.current(f);
-        },
-      );
-    })().catch(() => alive && setDenied(true));
-    return () => { alive = false; sub?.remove(); };
-  }, [forceDemo]);
+  useEffect(() => watchFix({ accuracy: Location.Accuracy.BestForNavigation, timeInterval: 1000, distanceInterval: 0 }, (l) => {
+    const f: Fix = { p: toLocal('makkah', l.coords.latitude, l.coords.longitude), acc: l.coords.accuracy ?? 50, t: l.timestamp || Date.now() };
+    const src = sourceOf(f);
+    setGps(src);
+    if (!forceDemo && src !== 'away') cb.current(f);
+  }, setDenied), [forceDemo]);
 
   // Demo: Kâbe çevresinde 24 m yarıçapta, saatin tersine 0,8 m/sn yürüyüş (hız çarpanıyla)
   const demoDeg = useRef(-38);
+  useEffect(() => { if (source === 'demo') demoDeg.current = -38; }, [source]); // her önizleme çizginin az gerisinden başlar
   useEffect(() => {
     if (source !== 'demo') return;
     const id = setInterval(() => {
@@ -60,5 +50,5 @@ export function useTawafFeed(opts: { walking: boolean; speed: number; forceDemo?
     return () => clearInterval(id);
   }, [source, walking, speed]);
 
-  return { denied, source, lastGps };
+  return { denied, source };
 }

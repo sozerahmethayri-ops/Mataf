@@ -1,18 +1,22 @@
 import type { Poi, PoiCat } from '@/services/osm';
+import type { ShownStatus } from '@/services/reports';
 
 export const POI_COLORS: Record<PoiCat, string> = {
   hotel: '#7C3AED', food: '#B45309', pharmacy: '#0F766E', bus: '#1D4ED8', taxi: '#A16207', hospital: '#B42318',
 };
 
-export type LatLngLite = { latitude: number; longitude: number };
-
+type Point = { lat: number; lng: number };
 export type CityMapProps = {
-  center: { lat: number; lng: number };
+  center: Point;
   pois: Poi[];
-  hotel?: { lat: number; lng: number } | null;
-  gates: { id: string; no: string; lat: number; lng: number; closed: boolean }[];
-  route?: LatLngLite[];
-  onLongPress?: (p: { lat: number; lng: number }) => void;
+  /** Kayıtlı otel ve haritada yazan adı */
+  hotel?: (Point & { label: string }) | null;
+  gates: (Point & { id: string; label: string; status: ShownStatus })[];
+  user?: Point | null;
+  selectedId?: string;
+  /** Değişince harita noktaları yeniden çerçeveler (şehir, tür) */
+  fitKey?: string;
+  onLongPress?: (p: Point) => void;
   onPoiPress?: (p: Poi) => void;
   onGatePress?: (id: string) => void;
   /** Haritayı örten üst/alt paneller (px). */

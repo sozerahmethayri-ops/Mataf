@@ -1,18 +1,21 @@
 // Namaz vakitleri telefonda hesaplanır (adhan). İnternet gerekmez.
-import AsyncStorage from '@react-native-async-storage/async-storage';
-import { CalculationMethod, Coordinates, PrayerTimes, Qibla, type CalculationParameters } from 'adhan';
+import { CalculationMethod, Coordinates, PolarCircleResolution, PrayerTimes, Qibla, type CalculationParameters } from 'adhan';
+
+import { toHijri } from './hijri';
 
 export type MethodId = 'UmmAlQura' | 'Turkey' | 'MuslimWorldLeague' | 'Egyptian' | 'Karachi' | 'NorthAmerica' | 'Dubai';
+type ML = { tr: string; en: string; ar: string };
 
-export const METHODS: { id: MethodId; label: string; make: () => CalculationParameters }[] = [
-  { id: 'UmmAlQura', label: "Ümmü'l-Kurâ (Mekke)", make: () => CalculationMethod.UmmAlQura() },
-  { id: 'Turkey', label: 'Diyanet (Türkiye)', make: () => CalculationMethod.Turkey() },
-  { id: 'MuslimWorldLeague', label: 'Muslim World League', make: () => CalculationMethod.MuslimWorldLeague() },
-  { id: 'Egyptian', label: 'Egyptian General Authority', make: () => CalculationMethod.Egyptian() },
-  { id: 'Karachi', label: 'Karachi', make: () => CalculationMethod.Karachi() },
-  { id: 'NorthAmerica', label: 'ISNA (Kuzey Amerika)', make: () => CalculationMethod.NorthAmerica() },
-  { id: 'Dubai', label: 'Dubai', make: () => CalculationMethod.Dubai() },
+export const METHODS: { id: MethodId; label: ML; make: () => CalculationParameters }[] = [
+  { id: 'UmmAlQura', label: { tr: "Ümmü'l-Kurâ (Mekke)", en: 'Umm al-Qura (Makkah)', ar: 'أم القرى (مكة)' }, make: () => CalculationMethod.UmmAlQura() },
+  { id: 'Turkey', label: { tr: 'Diyanet (Türkiye)', en: 'Diyanet (Türkiye)', ar: 'رئاسة الشؤون الدينية (تركيا)' }, make: () => CalculationMethod.Turkey() },
+  { id: 'MuslimWorldLeague', label: { tr: 'Dünya İslam Birliği', en: 'Muslim World League', ar: 'رابطة العالم الإسلامي' }, make: () => CalculationMethod.MuslimWorldLeague() },
+  { id: 'Egyptian', label: { tr: 'Mısır Genel Kurumu', en: 'Egyptian General Authority', ar: 'الهيئة المصرية العامة للمساحة' }, make: () => CalculationMethod.Egyptian() },
+  { id: 'Karachi', label: { tr: 'Karaçi (Pakistan, Hindistan)', en: 'Karachi (Pakistan, India)', ar: 'كراتشي (باكستان والهند)' }, make: () => CalculationMethod.Karachi() },
+  { id: 'NorthAmerica', label: { tr: 'ISNA (Kuzey Amerika)', en: 'ISNA (North America)', ar: 'إسنا (أمريكا الشمالية)' }, make: () => CalculationMethod.NorthAmerica() },
+  { id: 'Dubai', label: { tr: 'Dubai', en: 'Dubai', ar: 'دبي' }, make: () => CalculationMethod.Dubai() },
 ];
+export const methodLabel = (id: MethodId, lang: 'tr' | 'en' | 'ar') => METHODS.find((m) => m.id === id)?.label[lang] ?? id;
 
 export const PLACES = {
   makkah: { lat: 21.4225, lng: 39.8262, tz: 'Asia/Riyadh' },
@@ -21,37 +24,67 @@ export const PLACES = {
 
 export type PrayerKey = 'fajr' | 'sunrise' | 'dhuhr' | 'asr' | 'maghrib' | 'isha';
 export const PRAYERS: PrayerKey[] = ['fajr', 'sunrise', 'dhuhr', 'asr', 'maghrib', 'isha'];
+export type DayTimes = Record<PrayerKey, Date>;
 
-export function times(lat: number, lng: number, method: MethodId, date = new Date()) {
+/**
+ * `date`in (cihazın yerel gün/ay/yılı) vakitleri.
+ * Ümmü'l-Kurâ takviminde yatsı akşamdan 90 dk, Ramazan'da 120 dk sonradır; kütüphane yalnız 90'ı bilir (adhan METHODS.md:
+ * "add a +30 minute custom adjustment for Isha during Ramadan"). Güneşin hiç doğmadığı ya da batmadığı yerlerde vakitler,
+ * oluştuğu en yakın enleme göre takdir edilir (Diyanet'in yaklaşımı); yoksa saat hesaplanamıyordu.
+ */
+export function times(lat: number, lng: number, method: MethodId, date = new Date()): DayTimes {
   const params = (METHODS.find((m) => m.id === method) ?? METHODS[0]).make();
+  params.polarCircleResolution = PolarCircleResolution.AqrabBalad;
+  if (method === 'UmmAlQura' && toHijri(date).m === 9) params.adjustments.isha += 30;
   const pt = new PrayerTimes(new Coordinates(lat, lng), date, params);
-  return { fajr: pt.fajr, sunrise: pt.sunrise, dhuhr: pt.dhuhr, asr: pt.asr, maghrib: pt.maghrib, isha: pt.isha } as Record<PrayerKey, Date>;
+  return { fajr: pt.fajr, sunrise: pt.sunrise, dhuhr: pt.dhuhr, asr: pt.asr, maghrib: pt.maghrib, isha: pt.isha };
 }
 
-export function nextPrayer(lat: number, lng: number, method: MethodId, now = new Date()) {
-  const today = times(lat, lng, method, now);
-  for (const k of PRAYERS) if (today[k] > now) return { key: k, at: today[k], prev: prevOf(k, today, lat, lng, method, now) };
-  const tomorrow = new Date(now.getTime() + 24 * 3600 * 1000);
-  const t2 = times(lat, lng, method, tomorrow);
-  return { key: 'fajr' as PrayerKey, at: t2.fajr, prev: today.isha };
+const dayAt = (now: Date, add: number) => new Date(now.getFullYear(), now.getMonth(), now.getDate() + add, 12);
+
+/**
+ * Sıradaki vakit. Yerin takvim günü telefonunkinden bir gün önce ya da sonra olabilir (Avustralya'da Mekke'ye bakmak),
+ * bu yüzden dünden başlayarak ilk gelecek vakit aranır.
+ */
+export function nextPrayer(lat: number, lng: number, method: MethodId, now = new Date()): { key: PrayerKey; at: Date; prev: Date } {
+  let prev: Date | null = null;
+  for (let i = -1; i <= 3; i++) {
+    const t = times(lat, lng, method, dayAt(now, i));
+    for (const k of PRAYERS) {
+      if (t[k] > now && prev) return { key: k, at: t[k], prev };
+      prev = t[k];
+    }
+  }
+  const t = times(lat, lng, method, dayAt(now, 1));
+  return { key: 'fajr', at: t.fajr, prev: now };
+}
+
+/** Verilen saat dilimindeki takvim günü ("2027-01-04"); dilim yoksa telefonunki. */
+export function civilDay(d: Date, tz?: string) {
+  if (tz) {
+    try {
+      const p = dayFormat(tz).formatToParts(d);
+      const g = (k: string) => p.find((x) => x.type === k)?.value ?? '';
+      if (g('year')) return `${g('year')}-${g('month')}-${g('day')}`;
+    } catch { /* dilim desteklenmiyor */ }
+  }
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
 
 /**
  * Ekranda gösterilecek günün vakitleri. Yatsı geçince yarının vakitleri döner; böylece vurgulanan
- * imsak ile geri sayımın saati aynı olur (küçük uygulama da böyle davranır).
+ * imsak ile geri sayımın saati aynı olur (küçük uygulama da böyle davranır). `date` o günün öğlesi (cihaz saatiyle),
+ * `tomorrow` yerin takvimine göre yarın mı.
  */
-export function shownDay(lat: number, lng: number, method: MethodId, now = new Date()) {
-  const today = times(lat, lng, method, now);
-  if (today.isha > now) return { t: today, date: now, tomorrow: false };
-  const date = new Date(now.getTime() + 24 * 3600 * 1000);
-  return { t: times(lat, lng, method, date), date, tomorrow: true };
-}
-
-function prevOf(k: PrayerKey, today: Record<PrayerKey, Date>, lat: number, lng: number, method: MethodId, now: Date) {
-  const i = PRAYERS.indexOf(k);
-  if (i > 0) return today[PRAYERS[i - 1]];
-  const y = times(lat, lng, method, new Date(now.getTime() - 24 * 3600 * 1000));
-  return y.isha;
+export function shownDay(lat: number, lng: number, method: MethodId, now = new Date(), tz?: string) {
+  const today = civilDay(now, tz);
+  for (let i = -1; i <= 3; i++) {
+    const date = dayAt(now, i);
+    const t = times(lat, lng, method, date);
+    if (t.isha > now) return { t, date, tomorrow: civilDay(date) > today };
+  }
+  const date = dayAt(now, 0);
+  return { t: times(lat, lng, method, date), date, tomorrow: false };
 }
 
 export const qiblaDeg = (lat: number, lng: number) => Qibla(new Coordinates(lat, lng));
@@ -68,25 +101,39 @@ export function guessMethod(): MethodId {
   return 'MuslimWorldLeague';
 }
 
-export async function getMethod(): Promise<MethodId> {
-  return ((await AsyncStorage.getItem('mataf.method')) as MethodId) || guessMethod();
+/** Mekke ve Medine'nin 80 km çevresi: ezanlar Ümmü'l-Kurâ takvimiyle okunur. */
+export function inHaramArea(lat: number, lng: number) {
+  return Object.values(PLACES).some((p) => {
+    const r = Math.PI / 180;
+    const a = Math.sin(((p.lat - lat) * r) / 2) ** 2 + Math.cos(lat * r) * Math.cos(p.lat * r) * Math.sin(((p.lng - lng) * r) / 2) ** 2;
+    return 6371 * 2 * Math.asin(Math.sqrt(a)) < 80;
+  });
 }
-export async function setMethod(m: MethodId) {
-  await AsyncStorage.setItem('mataf.method', m);
+/** Seçilen yöntem; Mekke ve Medine'deyken hep Ümmü'l-Kurâ (Türkiye'de Diyanet'i seçip umreye giden, Harem'in ezanını görsün). */
+export const methodAt = (lat: number, lng: number, chosen: MethodId): MethodId => (inHaramArea(lat, lng) ? 'UmmAlQura' : chosen);
+
+const timeFormats = new Map<string, Intl.DateTimeFormat>();
+const dayFormats = new Map<string, Intl.DateTimeFormat>();
+function dayFormat(tz: string) {
+  let f = dayFormats.get(tz);
+  if (!f) {
+    f = new Intl.DateTimeFormat('en-CA', { year: 'numeric', month: '2-digit', day: '2-digit', timeZone: tz });
+    dayFormats.set(tz, f);
+  }
+  return f;
 }
 
+/** "05:12": her dilde 24 saat ve Batı rakamı. Biçimleyici saklanır (her çizimde yeniden kurmak yavaştı). */
 export function fmtTime(d: Date, tz?: string) {
+  if (Number.isNaN(d.getTime())) return '--:--';
   try {
-    return new Intl.DateTimeFormat('tr-TR', { hour: '2-digit', minute: '2-digit', timeZone: tz }).format(d);
+    let f = timeFormats.get(tz ?? '');
+    if (!f) {
+      f = new Intl.DateTimeFormat('tr-TR', { hour: '2-digit', minute: '2-digit', timeZone: tz });
+      timeFormats.set(tz ?? '', f);
+    }
+    return f.format(d);
   } catch {
     return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
-  }
-}
-
-export function hijri(d: Date, lang: string) {
-  try {
-    return new Intl.DateTimeFormat(`${lang}-u-ca-islamic-umalqura`, { day: 'numeric', month: 'long', year: 'numeric' }).format(d);
-  } catch {
-    return '';
   }
 }

@@ -16,6 +16,10 @@ export type SpeechItem =
 let player: AudioPlayer | null = null;
 let modeReady = false;
 let token = 0;
+/** Şimdiki okumanın numarası: playSequence her çağrıda, stopVoice her durdurmada yeni numara verir */
+export const voiceRun = () => token;
+const START_MS = 9000; // kayıt bu sürede başlamazsa cihaz sesi okur
+const STALL_MS = 12000; // başladıktan sonra bağlantı koparsa bu kadar beklenir
 
 async function ensurePlayer() {
   if (!modeReady) {
@@ -48,15 +52,23 @@ export async function playSequence(items: SpeechItem[], onEnd?: () => void) {
     }
     const p = await ensurePlayer();
     const ok = await new Promise<boolean>((res) => {
-      let started = false;
-      const timer = setTimeout(() => { if (!started) { sub.remove(); res(false); } }, 9000);
+      let at = -1; // son görülen konum (sn)
+      let moved = Date.now();
+      const end = (good: boolean) => { clearInterval(timer); sub.remove(); res(good); };
+      // İnternet yoksa ya da ses yarıda kalırsa sıra takılmasın: sonraki parçaya (ya da cihaz sesine) geçilir
+      const timer = setInterval(() => {
+        if (my !== token) end(true);
+        else if (Date.now() - moved > (at > 0 ? STALL_MS : START_MS)) end(false);
+      }, 1000);
       const sub = p.addListener('playbackStatusUpdate', (s) => {
-        if (my !== token) { clearTimeout(timer); sub.remove(); res(true); return; }
-        if (s.playing) started = true;
-        if (s.didJustFinish) { clearTimeout(timer); sub.remove(); res(true); }
+        if (my !== token) { end(true); return; }
+        if (s.error) { end(false); return; }
+        if (s.currentTime !== at) { at = s.currentTime; if (at > 0) moved = Date.now(); }
+        if (s.didJustFinish) end(true);
       });
-      try { p.replace({ uri: it.uri }); p.play(); } catch { clearTimeout(timer); sub.remove(); res(false); }
+      try { p.replace({ uri: it.uri }); p.play(); } catch { end(false); }
     });
+    if (!ok) { try { p.pause(); } catch { /* yok say */ } }
     if (!ok && it.fallback && my === token) {
       // Bağlantı yoksa cihaz sesiyle oku
       await new Promise<void>((res) => Speech.speak(it.fallback!.text, { language: LOCALE[it.fallback!.lang], rate: 0.8, onDone: () => res(), onStopped: () => res(), onError: () => res() }));

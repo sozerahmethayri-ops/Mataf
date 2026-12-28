@@ -2,18 +2,21 @@
 // Notlar:
 //  • Expo Go'da yerel bildirimler çalışır ama uygulamaya özel sesler (zil, çan…) yalnız kendi derlemenizde
 //    (EAS / development build) duyulur; Expo Go'da telefonun varsayılan sesi çalar.
-//  • iOS en çok 64 bekleyen bildirim tutar: ~5 günlük plan kurulur, uygulama her açıldığında yenilenir.
+//  • Plan Android'de 14, iOS'ta ~5 günlüktür (iOS en çok 64 bekleyen bildirim tutar); uygulama her açıldığında, yer,
+//    yöntem ya da dil değişince yenilenir. Uygulama hiç açılmazsa plan bitmeden bir hatırlatma gelir.
 //  • Tam ezan kaydı bildirim sesi olamaz (iOS 30 sn sınırı, Android kanal sesi derlemeye gömülü olmalı);
 //    kullanıcının seçtiği ezan dosyası uygulama açıkken vakit girince ya da bildirime dokununca çalar.
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import * as Location from 'expo-location';
 import * as Notifications from 'expo-notifications';
 import { Platform } from 'react-native';
 
-import { DEFAULT_NOTIF, SOUNDS, channelId, notifText, planExtras, planNotifications, type NotifPrefs } from './adhanPlan';
+import { DEFAULT_NOTIF, SOUNDS, channelId, notifText, planExtras, planNotifications, renewReminder, type NotifPrefs } from './adhanPlan';
+import { knownPlace, refreshCoarse } from './location';
+import { getMethod } from './method';
 import { PRAYED_ACTION, registerPrayedTask } from './prayedTask';
-import { PLACES, fmtTime, getMethod, times, type MethodId } from './prayer';
+import { PLACES, fmtTime, methodAt, times, type MethodId } from './prayer';
 import { dayKey } from './prayerLog';
+import { patchPersisted } from './usePersisted';
 
 /** Vakit girdi bildirimindeki "Kıldım" düğmesinin kategorisi */
 const PRAYER_CATEGORY = 'prayer-at';
@@ -22,6 +25,13 @@ export const NOTIF_KEY = 'adhan:prefs';
 type Lang = 'tr' | 'en' | 'ar';
 
 export const notificationsSupported = Platform.OS !== 'web';
+
+const ANDROID = Platform.OS === 'android';
+/** Plan kaç günlük (Android'de uygulama başına 500 alarm sınırının çok altında; iOS'u 64 bildirim sınırı belirler) */
+export const PLAN_DAYS = ANDROID ? 14 : 7;
+const MAX_PENDING = ANDROID ? 220 : 60;
+/** Bu uygulamanın kurduğu planın kimlikleri; deneme bildirimi plan yenilenirken silinmez. */
+const TEST_ID = 'deneme';
 
 export function mergeNotif(raw: Partial<NotifPrefs> | null | undefined): NotifPrefs {
   return { ...DEFAULT_NOTIF, ...(raw ?? {}), prayers: { ...DEFAULT_NOTIF.prayers, ...(raw?.prayers ?? {}) } };
@@ -59,7 +69,7 @@ async function ensureChannels(lang: Lang) {
   const title = { tr: 'Ezan hatırlatma', en: 'Adhan reminder', ar: 'تذكير الأذان' }[lang];
   for (const s of SOUNDS) {
     await Notifications.setNotificationChannelAsync(channelId(s.id), {
-      name: `${title} — ${s.ml[lang]}`,
+      name: `${title} · ${s.ml[lang]}`,
       importance: Notifications.AndroidImportance.HIGH, // eslint-disable-line import/namespace -- çalışma zamanında var; eklenti enum dışa aktarımını göremiyor
       sound: s.file ?? (s.id === 'default' ? 'default' : null),
       vibrationPattern: [0, 400, 250, 400],
@@ -93,59 +103,74 @@ export async function askExactAlarm(): Promise<boolean> {
   try { return (await Notifications.requestExactAlarmPermissionsAsync()).granted; } catch { return false; }
 }
 
-/** Hangi konumun vakitleri? "Bulunduğum yer" için son bilinen konum (izin varsa güncellenir). */
-async function resolvePlace(p: NotifPrefs): Promise<{ lat: number; lng: number; tz?: string; method: MethodId } | null> {
+/** Hangi konumun vakitleri? "Bulunduğum yer" için eldeki yer; `ask` ise gerekirse izin istenir ve konum beklenir. */
+async function resolvePlace(p: NotifPrefs, ask: boolean): Promise<{ lat: number; lng: number; tz?: string; method: MethodId } | null> {
   if (p.place !== 'here') return { ...PLACES[p.place], method: 'UmmAlQura' };
-  let lat = p.lat;
-  let lng = p.lng;
-  try {
-    const perm = await Location.getForegroundPermissionsAsync();
-    if (perm.granted) {
-      const l = await Location.getLastKnownPositionAsync({ maxAge: 6 * 3600 * 1000 });
-      if (l) { lat = l.coords.latitude; lng = l.coords.longitude; }
-    }
-  } catch { /* son kayıtlı konumla devam */ }
-  if (lat == null || lng == null) return null;
-  if (lat !== p.lat || lng !== p.lng) {
-    AsyncStorage.setItem(NOTIF_KEY, JSON.stringify({ ...p, lat, lng })).catch(() => undefined);
-  }
-  return { lat, lng, method: await getMethod() };
+  const fix = (await knownPlace()) ?? (ask ? await refreshCoarse(true) : null) ?? (p.lat != null && p.lng != null ? { lat: p.lat, lng: p.lng } : null);
+  return fix ? { lat: fix.lat, lng: fix.lng, method: methodAt(fix.lat, fix.lng, await getMethod()) } : null;
 }
 
 export type ApplyResult = { ok: boolean; count: number; first?: Date; reason?: 'web' | 'permission' | 'location' | 'off' };
+type Request = Notifications.NotificationRequestInput & { identifier: string };
 
-/** Tüm ezan bildirimlerini siler ve tercihlere göre yeniden kurar. */
-export async function applySchedule(prefs: NotifPrefs, lang: Lang, { ask = false } = {}): Promise<ApplyResult> {
-  if (!notificationsSupported) return { ok: false, count: 0, reason: 'web' };
-  await Notifications.cancelAllScheduledNotificationsAsync();
-  // Hac hatırlatmaları ezan bildirimlerinden bağımsız açılabilir
-  if (!prefs.enabled && !prefs.hajj && !prefs.quran) return { ok: true, count: 0, reason: 'off' };
+/** Bu açılışta telefona kurulan bildirimler (kimlik → içerik): aynısı ikinci kez kurulmaz. */
+const placed = new Map<string, string>();
+let listed = false;
+
+/**
+ * Telefondaki planı istenen hale getirir: fazlalar silinir, eksik ya da değişmiş olanlar kurulur. Önceden hepsi silinip
+ * yeniden kuruluyordu; uygulama arada kapanırsa hiç bildirim kalmıyordu. Her açılışta bir kez hepsi yeniden kurulur
+ * (bazı telefonlar pil tasarrufunda alarmları siler).
+ */
+async function sync(wanted: Request[], exact: boolean) {
+  const keep = new Set(wanted.map((w) => w.identifier));
+  const old = listed ? [...placed.keys()] : (await Notifications.getAllScheduledNotificationsAsync()).map((n) => n.identifier);
+  for (const id of old) {
+    if (keep.has(id) || id === TEST_ID) continue;
+    await Notifications.cancelScheduledNotificationAsync(id);
+    placed.delete(id);
+  }
+  listed = true;
+  for (const w of wanted) {
+    const sig = JSON.stringify([w, exact]);
+    if (placed.get(w.identifier) === sig) continue;
+    await Notifications.scheduleNotificationAsync(w);
+    placed.set(w.identifier, sig);
+  }
+}
+
+async function build(prefs: NotifPrefs, lang: Lang, ask: boolean): Promise<ApplyResult> {
+  // Hac ve hatim hatırlatmaları ezan bildirimlerinden bağımsız açılabilir
+  if (!prefs.enabled && !prefs.hajj && !prefs.quran) {
+    await sync([], false);
+    return { ok: true, count: 0, reason: 'off' };
+  }
   if (!(await notifPermission(ask))) return { ok: false, count: 0, reason: 'permission' };
-  const resolved = await resolvePlace(prefs);
+  const resolved = await resolvePlace(prefs, ask && prefs.enabled);
   if (!resolved && prefs.enabled) return { ok: false, count: 0, reason: 'location' };
   const place = resolved ?? { ...PLACES.makkah, method: 'UmmAlQura' as MethodId };
   await ensureChannels(lang);
   await setPrayedCategory(lang);
   const now = new Date();
+  const timesFor = (day: Date) => times(place.lat, place.lng, place.method, day);
   const extras = planExtras({
-    now, days: 7, lang, special: prefs.enabled && prefs.special, hajj: prefs.hajj, friday: prefs.enabled && prefs.friday, quran: prefs.quran,
-    timesFor: (day) => times(place.lat, place.lng, place.method, day),
+    now, days: PLAN_DAYS, lang, special: prefs.enabled && prefs.special, hajj: prefs.hajj, friday: prefs.enabled && prefs.friday, quran: prefs.quran,
+    timesFor,
     timesAt: (lat, lng, day) => times(lat, lng, 'UmmAlQura', day),
-  }).slice(0, 20);
-  for (const x of extras) {
-    await Notifications.scheduleNotificationAsync({
-      identifier: x.id,
-      content: { title: x.title, body: x.body, sound: 'default', data: { kind: 'reminder', url: x.url } },
-      trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: x.at, channelId: REMINDER_CHANNEL },
-    });
-  }
-  // iOS en çok 64 bekleyen bildirim tutar: hatırlatmalar önce, ezanlar kalan yere
-  const plan = prefs.enabled ? planNotifications((day) => times(place.lat, place.lng, place.method, day), now, prefs, { max: 60 - extras.length }) : [];
+  }).slice(0, ANDROID ? 40 : 20);
+  // Sınır dolarsa hatırlatmalar önce, ezanlar kalan yere
+  const plan = prefs.enabled ? planNotifications(timesFor, now, prefs, { days: PLAN_DAYS, max: MAX_PENDING - extras.length - 1 }) : [];
+  const renew = renewReminder(plan, lang);
+  const wanted: Request[] = [...extras, ...(renew ? [renew] : [])].map((x) => ({
+    identifier: x.id,
+    content: { title: x.title, body: x.body, sound: 'default', data: { kind: 'reminder', url: x.url } },
+    trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: x.at, channelId: REMINDER_CHANNEL },
+  }));
   const sound = SOUNDS.find((s) => s.id === prefs.sound) ?? SOUNDS[0];
   for (const p of plan) {
     const minutes = Math.round((p.prayerAt.getTime() - p.at.getTime()) / 60000);
     const { title, body } = notifText(p, lang, fmtTime(p.prayerAt, place.tz), minutes);
-    await Notifications.scheduleNotificationAsync({
+    wanted.push({
       identifier: p.id,
       content: {
         title,
@@ -153,13 +178,26 @@ export async function applySchedule(prefs: NotifPrefs, lang: Lang, { ask = false
         sound: sound.file ?? (sound.id === 'silent' ? false : 'default'),
         data: { kind: 'adhan', type: p.kind, prayer: p.prayer, day: dayKey(p.prayerAt), url: '/vakitler' },
         ...(p.kind === 'at' && p.prayer !== 'sunrise' ? { categoryIdentifier: PRAYER_CATEGORY } : {}),
-        ...(Platform.OS === 'android' ? { priority: Notifications.AndroidNotificationPriority.MAX } : {}),
+        ...(ANDROID ? { priority: Notifications.AndroidNotificationPriority.MAX } : {}),
       },
       trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: p.at, channelId: channelId(sound.id) },
     });
   }
+  await sync(wanted, await exactAlarmGranted());
   const firsts = [plan[0]?.at, extras[0]?.at].filter((d): d is Date => !!d).sort((a, b) => a.getTime() - b.getTime());
   return { ok: true, count: plan.length + extras.length, first: firsts[0] };
+}
+
+let queue: Promise<unknown> = Promise.resolve();
+/**
+ * Bildirimleri tercihlere göre kurar. Sırayla çalışır: Ayarlar'da art arda dokununca ya da açılıştaki yenilemeyle
+ * çakışınca iki plan birbirine karışmasın (önceden iki kez kurulan ya da eksik kalan bildirim olabiliyordu).
+ */
+export function applySchedule(prefs: NotifPrefs, lang: Lang, { ask = false } = {}): Promise<ApplyResult> {
+  if (!notificationsSupported) return Promise.resolve({ ok: false, count: 0, reason: 'web' });
+  const run = queue.then(() => build(prefs, lang, ask));
+  queue = run.catch(() => undefined);
+  return run;
 }
 
 /**
@@ -173,12 +211,15 @@ async function setPrayedCategory(lang: Lang) {
   ]).catch(() => undefined);
 }
 
-/** Uygulama açılışında / öne gelişinde sessizce yenile (izin istemeden). */
+/** Uygulama açılışında, öne gelişinde, yer ya da yöntem değişince sessizce yenile (izin istemeden). */
 export async function refreshSchedule(lang: Lang) {
   if (!notificationsSupported) return;
-  const prefs = await loadNotifPrefs();
-  if (!prefs.enabled && !prefs.hajj && !prefs.quran) return;
-  await applySchedule(prefs, lang).catch(() => undefined);
+  await applySchedule(await loadNotifPrefs(), lang).catch(() => undefined);
+}
+
+/** Ezan bildirimleri ekranı dışından değişiklik (karşılama, hac, hatim): tercihi kaydeder ve planı kurar. */
+export async function changeNotif(patch: Partial<NotifPrefs>, lang: Lang, { ask = true } = {}): Promise<ApplyResult> {
+  return applySchedule(mergeNotif(await patchPersisted(NOTIF_KEY, DEFAULT_NOTIF, patch)), lang, { ask });
 }
 
 /** Seçilen sesi denemek için 5 sn sonra bir örnek bildirim. "Kıldım" düğmesi de görünür; dokununca yalnız kapanır. */
@@ -188,6 +229,7 @@ export async function sendTest(prefs: NotifPrefs, lang: Lang) {
   await setPrayedCategory(lang);
   const sound = SOUNDS.find((s) => s.id === prefs.sound) ?? SOUNDS[0];
   await Notifications.scheduleNotificationAsync({
+    identifier: TEST_ID,
     content: {
       title: { tr: 'Deneme: ezan hatırlatması', en: 'Test: adhan reminder', ar: 'تجربة: تذكير الأذان' }[lang],
       body: { tr: `Ses: ${sound.ml.tr}`, en: `Sound: ${sound.ml.en}`, ar: `الصوت: ${sound.ml.ar}` }[lang],

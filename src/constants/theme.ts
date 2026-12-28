@@ -15,6 +15,7 @@ const LIGHT = {
   ink2: '#4A3D33',
   muted: '#6F5D4C',
   onInk: '#FFFFFF', // koyu (ink) zemin üstündeki yazı
+  onStatus: '#FFFFFF', // dolu durum rengi (closed, open, limited, user) üstündeki yazı ve simge
   overlay: 'rgba(251,247,241,0.94)', // harita etiketleri
   closed: '#B42318',
   closedTint: '#FCE9E6',
@@ -43,6 +44,7 @@ const DARK: Base = {
   ink2: '#E2D7CA',
   muted: '#B3A393',
   onInk: '#17120E',
+  onStatus: '#17120E', // koyu temada durum renkleri açık tondadır: beyaz yazı okunmuyordu
   overlay: 'rgba(35,28,22,0.94)',
   closed: '#FF8A80',
   closedTint: '#3A1715',

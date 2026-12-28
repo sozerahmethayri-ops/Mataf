@@ -12,10 +12,10 @@ import { LANDMARK_ASSETS } from '@/data/landmarkAssets';
 import { COUNTRIES } from '@/data/landmarks';
 import type { ML } from '@/data/sites';
 import { pick, useI18n } from '@/i18n';
-import type { Lang } from '@/i18n/strings';
-import { uaHeaders } from '@/services/cache';
-import { groupByCountry, kmText, thumbUrl } from '@/services/landmarks';
+import { distance } from '@/i18n/format';
+import { groupByCountry, thumbUrl } from '@/services/landmarks';
 import { usePrayerPlace } from '@/services/prayerPlace';
+import { uaHeaders } from '@/services/ua';
 
 const L = {
   title: { tr: 'İslam eserleri', en: 'Islamic landmarks', ar: 'معالم إسلامية' },
@@ -24,9 +24,8 @@ const L = {
 } satisfies Record<string, ML>;
 
 export default function Yapilar() {
-  const { lang } = useI18n();
-  const lg = lang as Lang;
-  const { loc } = usePrayerPlace(lang);
+  const { lang: lg } = useI18n();
+  const { loc } = usePrayerPlace(lg);
   const groups = useMemo(() => groupByCountry(loc), [loc]);
   return (
     <Screen>
@@ -41,7 +40,7 @@ export default function Yapilar() {
                 style={{ width: 64, height: 56, borderRadius: 10, backgroundColor: C.border }} accessible={false} />
               <View style={{ flex: 1 }}>
                 <Text style={{ fontSize: fs(15.5), fontWeight: '700', color: C.ink }} numberOfLines={2}>{pick(lm.name, lg)}</Text>
-                <Text style={T.small} numberOfLines={1}>{`${pick(lm.city, lg)} · ${kmText(km, lg)}`}</Text>
+                <Text style={T.muted}>{`${pick(lm.city, lg)} · ${distance(km * 1000, lg)}`}</Text>
               </View>
               <Icon name="chevron" size={16} color={C.muted} />
             </Pressable>

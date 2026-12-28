@@ -1,15 +1,17 @@
+// Sûre okuma ekranı: âyet âyet (mealli, tefsirli, yalnız Arapça, yalnız meal). Liste açılan âyetten başlar ("Kaldığınız
+// yer", ayraç, "2:255"): uzun sûrede yüzlerce satır ölçülmeden doğru yer görünür; öncekiler düğmeyle sayfa sayfa eklenir.
 import { setAudioModeAsync, useAudioPlayer } from 'expo-audio';
 import { useKeepAwake } from 'expo-keep-awake';
 import { router, useLocalSearchParams } from 'expo-router';
-import { memo, useEffect, useRef, useState } from 'react';
+import { memo, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, FlatList, Platform, Pressable, Share, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { Icon } from '@/components/Icon';
+import { Icon, type IconName } from '@/components/Icon';
 import { GoToSheet } from '@/components/QuranGoTo';
 import { ModeSheet, isPageMode, openReading } from '@/components/QuranModes';
 import { AR_DIGITS, MarkSheet, PageMark } from '@/components/QuranParts';
-import { Btn, Header, IconBtn, T } from '@/components/ui';
+import { Btn, Header, IconBtn, T, textDir } from '@/components/ui';
 import { C, fs, fsAr, shadow } from '@/constants/theme';
 import { MEAL_AUDIO, RECITERS, TAFSIRS, TRANSLIT, type QuranView } from '@/data/quranEditions';
 import { SAJDAH_NOTE, SAJDAH_SIGN, isSajdah, stripSajdahSign, surahHasSajdah } from '@/data/sajdah';
@@ -21,7 +23,8 @@ import type { Lang } from '@/i18n/strings';
 import { getSurahAudio, getSurahText, surahName, type FullAyah } from '@/services/quran';
 import { useQuranPrefs, type Bookmark } from '@/services/QuranPrefs';
 import { JUZ_STARTS, juzOf } from '@/services/hatim';
-import { surahLength } from '@/services/quranIndex';
+import { localAyahAudio } from '@/services/offline';
+import { ayahAudioUrl, globalAyah, surahLength } from '@/services/quranIndex';
 import { getTafsir } from '@/services/tafsir';
 import { useAsync } from '@/services/useAsync';
 import { useQuranFont } from '@/services/useQuranFont';
@@ -34,27 +37,36 @@ const L = {
   view: { tr: 'Görünüm ve yazı boyu', en: 'View and text size', ar: 'طريقة العرض وحجم الخط' },
   tafsirErr: { tr: 'Tefsir yüklenemedi (internet?)', en: 'Could not load the tafsir (internet?)', ar: 'تعذّر تحميل التفسير' },
   playAll: { tr: 'Sûreyi dinle', en: 'Play surah', ar: 'استمع إلى السورة' },
+  earlier: { tr: 'Önceki âyetler', en: 'Earlier verses', ar: 'الآيات السابقة' },
+  toggle: { tr: 'Oynat ya da duraklat', en: 'Play or pause', ar: 'تشغيل أو إيقاف مؤقت' },
+  next: { tr: 'Sonraki âyet', en: 'Next verse', ar: 'الآية التالية' },
+  stop: { tr: 'Durdur', en: 'Stop', ar: 'إيقاف' },
+  share: { tr: 'Âyeti paylaş', en: 'Share the verse', ar: 'مشاركة الآية' },
   repeat: { tr: 'Âyet tekrarı (ezber)', en: 'Repeat each verse (memorise)', ar: 'تكرار الآية (للحفظ)' },
   speed: { tr: 'Okuma hızı', en: 'Playback speed', ar: 'سرعة التلاوة' },
   meal: { tr: 'meal', en: 'translation', ar: 'الترجمة' },
-  audioErr: { tr: 'Ses yüklenemedi; bağlantınızı kontrol edin.', en: 'Audio could not be loaded; check your connection.', ar: 'تعذّر تحميل الصوت؛ تحقق من الاتصال.' },
-  surah: { tr: '. sûre', en: '', ar: '' },
+  audioErr: { tr: 'Ses yüklenemedi. İnternetinizi kontrol edip yeniden dokunun.', en: 'Audio could not be loaded. Check your internet and tap again.', ar: 'تعذّر تحميل الصوت. تحقق من الإنترنت ثم اضغط مجددًا.' },
   sajdah: { tr: 'Secde âyeti', en: 'Verse of prostration', ar: 'آية سجدة' },
   sub: { tr: '{n}. sûre · s. {p}', en: 'Surah {n} · p. {p}', ar: 'السورة {n} · ص {p}' },
   mark: { tr: 'Ayraç', en: 'Bookmark', ar: 'علامة' },
   reading: { tr: 'ayracıyla okuyorsunuz · yeriniz kendiliğinden kaydediliyor', en: 'reading with this bookmark · your place is saved automatically', ar: 'تقرأ بهذه العلامة · يُحفظ موضعك تلقائيًا' },
 } satisfies Record<string, ML>;
 
-
 type Phase = 'ar' | 'meal';
 /** Ezber için âyet tekrarı (0 = sürekli) ve okuma hızları */
 const REPEATS = [1, 3, 5, 10, 0];
 const RATES = [1, 1.25, 1.5, 0.75];
 
+/** Sûre, âyet ya da ayraç değişince ekran o yerden yeniden kurulur. */
 export default function SurahReader() {
-  useKeepAwake();
   const { sure, b, a } = useLocalSearchParams<{ sure: string; b?: string; a?: string }>();
-  const n = Number(sure) || 1;
+  const n = Math.max(1, Math.min(114, Math.floor(Number(sure)) || 1));
+  const start = Math.max(1, Math.min(surahLength(n), Math.floor(Number(a)) || 1));
+  return <Reader key={`${n}:${start}:${b ?? ''}`} n={n} startAyah={start} b={b} />;
+}
+
+function Reader({ n, startAyah, b }: { n: number; startAyah: number; b?: string }) {
+  useKeepAwake();
   const { t, lang } = useI18n();
   const { prefs, setPrefs, bookmarks, saveBookmark } = useQuranPrefs();
   const view: QuranView = prefs.view ?? 'ar+meal';
@@ -68,11 +80,10 @@ export default function SurahReader() {
   // Yazı büyütme: yalnız bu ekranda (genel yazı ölçeği değişince ekran baştan kurulurdu, yer kaybolurdu)
   const z = prefs.zoom ?? 1;
   // Mushaf ve tecvid görünümü sayfa sayfa ekranda (sağa sola çevrilir): bu sûrenin (ya da ayracın) sayfasından açılır
-  const startAyah = Number(a) || 0;
   const pageView = isPageMode(view);
   useEffect(() => {
     if (!pageView) return;
-    router.replace({ pathname: '/mushaf', params: { p: String(pageOf(n, Math.max(1, startAyah))), ...(b ? { b } : null) } });
+    router.replace({ pathname: '/mushaf', params: { p: String(pageOf(n, startAyah)), ...(b ? { b } : null) } });
   }, [pageView]); // eslint-disable-line react-hooks/exhaustive-deps
   // Hat (yazı stili): seçilen Kur'an yazı tipi; boyut ve satır yüksekliği yazıya göre (harekeler kesilmesin)
   const { f: qf, fontFamily: qff } = useQuranFont(prefs.font);
@@ -83,7 +94,7 @@ export default function SurahReader() {
   const player = useAudioPlayer(null);
   const [now, setNow] = useState<{ idx: number; phase: Phase } | null>(null);
   const [audioErr, setAudioErr] = useState(false);
-  const queue = useRef<{ ar: string[]; meal: string[]; idx: number; phase: Phase; mode: typeof prefs.mode; count?: number } | null>(null);
+  const queue = useRef<{ meal: string[]; idx: number; phase: Phase; mode: typeof prefs.mode; count?: number } | null>(null);
   // Ezber: her âyet kaç kez çalınsın (0 = sürekli) ve hız
   const [repeat, setRepeat] = useState(1);
   const [rate, setRate] = useState(1);
@@ -91,13 +102,19 @@ export default function SurahReader() {
   const d = (x: number) => (lang === 'ar' ? AR_DIGITS(x) : String(x));
   const p1 = pageOf(n, 1);
   const p2 = pageOf(n, surahLength(n));
-  const scrollToAyah = (k: number, animated = true) => list.current?.scrollToIndex({ index: k - 1, viewPosition: 0.1, animated });
-  // Ayraçtan açıldıysa kaldığı ayete git
-  useEffect(() => {
-    if (!ayahs || startAyah < 2) return;
-    const id = setTimeout(() => { try { scrollToAyah(Math.min(startAyah, ayahs.length), false); } catch { /* yok say */ } }, 350);
-    return () => clearTimeout(id);
-  }, [ayahs, startAyah]);
+  // Listenin ilk âyeti. Yüklenmemiş bir yere gidilirken liste o âyetten yeniden kurulur (kaydırarak aramak yarı yolda kalıyordu)
+  const [from, setFrom] = useState(startAyah);
+  const shown = useMemo(() => ayahs?.slice(from - 1) ?? [], [ayahs, from]);
+  const goTo = (k: number, viewPosition = 0) => {
+    if (k < from) setFrom(k);
+    else list.current?.scrollToIndex({ index: k - from, viewPosition, animated: true });
+  };
+  /** Mushafta bir önceki sayfa başı (sayfa ortasından açıldıysa bu sayfanın başı) */
+  const showEarlier = () => {
+    let k = from - 1;
+    while (k > 1 && pageOf(n, k - 1) === pageOf(n, from - 1)) k--;
+    setFrom(k);
+  };
   // Ayraçla okunuyorsa görünen ilk ayet yeri olarak kaydedilir (1,5 sn sonra)
   const activeRef = useRef<Bookmark | undefined>(active);
   const saveRef = useRef(saveBookmark);
@@ -106,11 +123,10 @@ export default function SurahReader() {
   useEffect(() => { activeRef.current = active; saveRef.current = saveBookmark; surahRef.current = n; lastRef.current = (s, a) => setPrefs({ last: { s, a, p: pageOf(s, a) } }); });
   const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(() => () => { if (saveTimer.current) clearTimeout(saveTimer.current); }, []);
-  const lastSeen = useRef(Math.max(1, startAyah));
+  const lastSeen = useRef(startAyah);
   const [onViewable] = useState(() => ({ viewableItems }: { viewableItems: { item?: unknown }[] }) => {
     const bm = activeRef.current;
-    const first = viewableItems[0]?.item as FullAyah | FullAyah[] | undefined;
-    const ay = Array.isArray(first) ? first[0]?.n : first?.n;
+    const ay = (viewableItems[0]?.item as FullAyah | undefined)?.n;
     if (!ay) return;
     lastSeen.current = ay;
     // Kaldığınız yer her zaman; ayraçla açıldıysa ayraç da (1,5 sn durunca)
@@ -122,15 +138,18 @@ export default function SurahReader() {
   });
   const [viewCfg] = useState(() => ({ itemVisiblePercentThreshold: 40 }));
 
+  // idx: âyetin sûredeki sırası (0'dan). Kâri sesi çevrimdışı paketteyse telefondan, değilse ağdan
   const playAt = (idx: number, phase: Phase) => {
     const q = queue.current;
-    if (!q || idx >= q.ar.length) { stop(); return; }
-    const uri = phase === 'ar' ? q.ar[idx] : q.meal[idx];
+    if (!q || idx >= surahLength(n)) { stop(); return; }
+    const g = globalAyah(n, idx + 1);
+    const uri = phase === 'ar' ? (localAyahAudio(g, prefs.reciter) ?? ayahAudioUrl(g, prefs.reciter)) : q.meal[idx];
     if (!uri) { advance(idx, phase); return; }
     q.idx = idx; q.phase = phase;
     setNow({ idx, phase });
+    setAudioErr(false);
     try { player.replace({ uri }); player.setPlaybackRate(rate, 'high'); player.play(); } catch { setAudioErr(true); }
-    list.current?.scrollToIndex({ index: idx, viewPosition: 0.25, animated: true });
+    goTo(idx + 1, 0.25);
   };
   const advance = (idx: number, phase: Phase) => {
     const q = queue.current;
@@ -148,7 +167,9 @@ export default function SurahReader() {
   useEffect(() => {
     const sub = player.addListener('playbackStatusUpdate', (s) => {
       const q = queue.current;
-      if (q && s.didJustFinish) advance(q.idx, q.phase);
+      if (!q) return;
+      if (s.error) setAudioErr(true);
+      else if (s.didJustFinish) advance(q.idx, q.phase);
     });
     return () => sub.remove();
   });
@@ -157,19 +178,13 @@ export default function SurahReader() {
   const start = async (idx: number) => {
     setAudioErr(false);
     stopVoice();
-    try {
-      await setAudioModeAsync({ playsInSilentMode: true, shouldPlayInBackground: true, interruptionMode: 'doNotMix' }).catch(() => undefined);
-      const wantMeal = prefs.mode !== 'ar' && !!prefs.mealAudio;
-      const [ar, meal] = await Promise.all([
-        prefs.mode === 'meal' && wantMeal ? Promise.resolve([] as string[]) : getSurahAudio(n, prefs.reciter),
-        wantMeal ? getSurahAudio(n, prefs.mealAudio!) : Promise.resolve([] as string[]),
-      ]);
-      const mode = wantMeal ? prefs.mode : 'ar';
-      queue.current = { ar: mode === 'meal' ? meal : ar, meal, idx, phase: mode === 'meal' ? 'meal' : 'ar', mode };
-      playAt(idx, mode === 'meal' ? 'meal' : 'ar');
-    } catch {
-      setAudioErr(true);
-    }
+    await setAudioModeAsync({ playsInSilentMode: true, shouldPlayInBackground: true, interruptionMode: 'doNotMix' }).catch(() => undefined);
+    // Sesli meal listesi alınamazsa (internet yok) yalnız Arapça okunur
+    const meal = prefs.mode !== 'ar' && prefs.mealAudio ? await getSurahAudio(n, prefs.mealAudio).catch(() => []) : [];
+    const mode = meal.length ? prefs.mode : 'ar';
+    const phase: Phase = mode === 'meal' ? 'meal' : 'ar';
+    queue.current = { meal, idx, phase, mode };
+    playAt(idx, phase);
   };
   // Satır düğmeleri kararlı bir nesneden çağrılır (satırlar hafızalı kalsın); güncel start effect'te yazılır
   const startRef = useRef<(i: number) => void>(() => undefined);
@@ -177,6 +192,7 @@ export default function SurahReader() {
   useEffect(() => { startRef.current = (i) => { start(i); }; });
   const toggle = () => {
     if (!now) return start(0);
+    if (audioErr) return playAt(now.idx, now.phase);
     if (player.playing) player.pause(); else player.play();
     setNow({ ...now });
   };
@@ -208,8 +224,9 @@ export default function SurahReader() {
         </View>
       ) : !ayahs || pageView ? <ActivityIndicator style={{ marginTop: 32 }} color={C.accent} /> : (
         <FlatList
+          key={from}
           ref={list}
-          data={ayahs}
+          data={shown}
           keyExtractor={(x) => String(x.n)}
           contentContainerStyle={{ padding: 16, paddingBottom: 120 }}
           // Yazı büyütünce yalnız yüklü satırlar yeniden dizilir: az sayıda tutulur (önceden ~20 ekranlık satır yüklüydü)
@@ -217,17 +234,19 @@ export default function SurahReader() {
           maxToRenderPerBatch={4}
           windowSize={5}
           removeClippedSubviews={Platform.OS === 'android'}
-          onScrollToIndexFailed={(e) => list.current?.scrollToOffset({ offset: e.averageItemLength * e.index, animated: true })}
+          onScrollToIndexFailed={(e) => setFrom(from + e.index)}
           onViewableItemsChanged={onViewable}
           viewabilityConfig={viewCfg}
           ListHeaderComponent={
             <View style={{ gap: 12, marginBottom: 8 }}>
-              <Btn title={pick(L.playAll, lang)} icon="play" kind="secondary" onPress={() => start(0)} />
-              {n !== 1 && n !== 9 ? <Text style={[T.arabic, { fontFamily: qff, textAlign: 'center', fontSize: arSize(26), lineHeight: arLine(arSize(26), fsAr(44) * z) }]}>بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ</Text> : null}
+              {from > 1
+                ? <Btn title={pick(L.earlier, lang)} icon="up" kind="secondary" onPress={showEarlier} />
+                : <Btn title={pick(L.playAll, lang)} icon="play" kind="secondary" onPress={() => start(0)} />}
+              {from === 1 && n !== 1 && n !== 9 ? <Text style={[T.arabic, { fontFamily: qff, textAlign: 'center', fontSize: arSize(26), lineHeight: arLine(arSize(26), fsAr(44) * z) }]}>بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ</Text> : null}
             </View>
           }
           renderItem={({ item, index }) => (
-            <AyahRow a={item} index={index} n={n} view={view} tafsirId={prefs.tafsir} lang={lang} active={now?.idx === index}
+            <AyahRow a={item} first={index === 0} n={n} view={view} tafsirId={prefs.tafsir} lang={lang} active={now?.idx === item.n - 1}
               arFont={qff} arSize={arSize(24)} arLine={arLine(arSize(24), fsAr(40) * z)} z={z} act={act} />
           )}
           ListFooterComponent={
@@ -240,28 +259,32 @@ export default function SurahReader() {
       )}
 
       {(now || audioErr) && (
-        <View style={[{ position: 'absolute', left: 12, right: 12, bottom: 16, borderRadius: 20, backgroundColor: C.ink, padding: 12, flexDirection: 'row', alignItems: 'center', gap: 10 }, shadow]}>
-          <Pressable onPress={toggle} accessibilityRole="button" accessibilityLabel="Oynat/Duraklat" style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: C.route, alignItems: 'center', justifyContent: 'center' }}>
-            <Icon name={player.playing ? 'pause' : 'play'} size={18} color="#FFFFFF" fill="#FFFFFF" />
+        <View style={[{ position: 'absolute', left: 12, right: 12, bottom: 16, borderRadius: 20, backgroundColor: C.ink, padding: 10, flexDirection: 'row', alignItems: 'center', gap: 4 }, shadow]}>
+          <Pressable onPress={toggle} accessibilityRole="button" accessibilityLabel={pick(L.toggle, lang)} style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: C.route, alignItems: 'center', justifyContent: 'center' }}>
+            <Icon name={player.playing && !audioErr ? 'pause' : 'play'} size={18} color="#FFFFFF" fill="#FFFFFF" />
           </Pressable>
-          <View style={{ flex: 1 }}>
+          <View style={{ flex: 1, paddingHorizontal: 6 }} accessibilityLiveRegion={audioErr ? 'polite' : 'none'}>
             {audioErr ? <Text style={{ color: C.onInk, fontSize: fs(13) }}>{pick(L.audioErr, lang)}</Text> : (
               <>
-                <Text style={{ color: C.onInk, fontSize: fs(14), fontWeight: '700' }} numberOfLines={1}>{surahName(n, lang)} · {now ? (ayahs?.[now.idx]?.n ?? now.idx + 1) : ''}</Text>
+                <Text style={{ color: C.onInk, fontSize: fs(14), fontWeight: '700' }} numberOfLines={1}>{surahName(n, lang)} {now ? d(now.idx + 1) : ''}</Text>
                 <Text style={{ color: C.onInk, opacity: 0.75, fontSize: fs(12) }} numberOfLines={1}>{now?.phase === 'meal' ? `${pick(L.meal, lang)} · ${mealName ?? ''}` : reciterName}</Text>
               </>
             )}
           </View>
-          <Pressable onPress={() => setRepeat((r) => REPEATS[(REPEATS.indexOf(r) + 1) % REPEATS.length])} accessibilityRole="button" accessibilityLabel={pick(L.repeat, lang)} hitSlop={6}
-            style={{ minWidth: 40, height: 32, paddingHorizontal: 8, borderRadius: 16, borderWidth: 1, borderColor: repeat === 1 ? 'rgba(255,255,255,0.35)' : C.route, alignItems: 'center', justifyContent: 'center' }}>
-            <Text style={{ color: '#FFFFFF', fontSize: fs(12), fontWeight: '700' }}>{repeat === 0 ? '∞' : `×${repeat}`}</Text>
+          {!audioErr && (
+            <>
+              <BarChip label={pick(L.repeat, lang)} text={repeat === 0 ? '∞' : `×${repeat}`} on={repeat !== 1} onPress={() => setRepeat((x) => REPEATS[(REPEATS.indexOf(x) + 1) % REPEATS.length])} />
+              <BarChip label={pick(L.speed, lang)} text={`${rate}x`.replace('.', lang === 'tr' ? ',' : '.')} on={rate !== 1}
+                onPress={() => { const x = RATES[(RATES.indexOf(rate) + 1) % RATES.length]; setRate(x); try { player.setPlaybackRate(x, 'high'); } catch { /* yok say */ } }} />
+              <Pressable onPress={() => { if (now && queue.current) queue.current.count = 0; if (now) playAt(now.idx + 1, queue.current?.mode === 'meal' ? 'meal' : 'ar'); }}
+                accessibilityRole="button" accessibilityLabel={pick(L.next, lang)} style={{ width: 36, height: 44, alignItems: 'center', justifyContent: 'center' }}>
+                <Icon name="next" size={18} color="#FFFFFF" fill="#FFFFFF" />
+              </Pressable>
+            </>
+          )}
+          <Pressable onPress={() => { stop(); setAudioErr(false); }} accessibilityRole="button" accessibilityLabel={pick(L.stop, lang)} style={{ width: 36, height: 44, alignItems: 'center', justifyContent: 'center' }}>
+            <Icon name="close" size={18} color="#FFFFFF" />
           </Pressable>
-          <Pressable onPress={() => { const r = RATES[(RATES.indexOf(rate) + 1) % RATES.length]; setRate(r); try { player.setPlaybackRate(r, 'high'); } catch { /* yok say */ } }} accessibilityRole="button" accessibilityLabel={pick(L.speed, lang)} hitSlop={6}
-            style={{ minWidth: 44, height: 32, paddingHorizontal: 8, borderRadius: 16, borderWidth: 1, borderColor: rate === 1 ? 'rgba(255,255,255,0.35)' : C.route, alignItems: 'center', justifyContent: 'center' }}>
-            <Text style={{ color: '#FFFFFF', fontSize: fs(12), fontWeight: '700' }}>{`${rate}x`.replace('.', lang === 'tr' ? ',' : '.')}</Text>
-          </Pressable>
-          <Pressable onPress={() => { if (now && queue.current) queue.current.count = 0; if (now) playAt(now.idx + 1, queue.current?.mode === 'meal' ? 'meal' : 'ar'); }} accessibilityLabel="Sonraki" hitSlop={8}><Icon name="next" size={18} color="#FFFFFF" fill="#FFFFFF" /></Pressable>
-          <Pressable onPress={() => { stop(); setAudioErr(false); }} accessibilityLabel="Durdur" hitSlop={8}><Icon name="close" size={18} color="#FFFFFF" /></Pressable>
         </View>
       )}
       <MarkSheet visible={markFor != null} ayah={markFor ?? 1} surah={n} lang={lang} bookmarks={bookmarks}
@@ -270,7 +293,7 @@ export default function SurahReader() {
         onGo={(t, bId) => {
           setSheet(null);
           const [ts, ta] = t.kind === 'ayah' ? [t.s, t.a] : t.kind === 'page' ? pageAyahs(t.p)[0] : JUZ_STARTS[t.j - 1];
-          if (ts === n && !bId) { try { scrollToAyah(Math.min(ta, ayahs?.length ?? ta)); } catch { /* yok say */ } return; }
+          if (ts === n && !bId) { goTo(ta); return; }
           router.replace({ pathname: '/kuran/[sure]', params: { sure: String(ts), a: String(ta), ...(bId ? { b: bId } : null) } });
         }} />
       <ModeSheet visible={sheet === 'view'} lang={lang} value={view} zoom={z} onClose={() => setSheet(null)}
@@ -283,33 +306,47 @@ export default function SurahReader() {
   );
 }
 
-function Chipish({ icon, label, onPress }: { icon: string; label: string; onPress: () => void }) {
+/** Çalma çubuğundaki küçük seçenek (tekrar, hız); dokunma alanı 44 px */
+function BarChip({ label, text, on, onPress }: { label: string; text: string; on: boolean; onPress: () => void }) {
   return (
-    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={label || icon}
-      style={{ flexDirection: 'row', alignItems: 'center', gap: 6, height: 32, paddingHorizontal: label ? 12 : 9, borderRadius: 16, backgroundColor: C.surface }}>
-      <Icon name={icon} size={14} color={C.accent} fill={icon === 'play' ? C.accent : 'none'} />
-      {label ? <Text style={{ fontSize: fs(12.5), fontWeight: '600', color: C.ink }}>{label}</Text> : null}
+    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={`${label}: ${text}`} style={{ minWidth: 40, height: 44, alignItems: 'center', justifyContent: 'center' }}>
+      <View style={{ minWidth: 40, height: 32, paddingHorizontal: 7, borderRadius: 16, borderWidth: 1, borderColor: on ? C.route : 'rgba(255,255,255,0.35)', alignItems: 'center', justifyContent: 'center' }}>
+        <Text style={{ color: '#FFFFFF', fontSize: fs(12), fontWeight: '700' }}>{text}</Text>
+      </View>
+    </Pressable>
+  );
+}
+
+/** Âyetin altındaki düğme: görünen hap 34, dokunma alanı 44 px */
+function Chipish({ icon, label, hint, onPress }: { icon: IconName; label?: string; hint?: string; onPress: () => void }) {
+  return (
+    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={label ?? hint} style={{ minHeight: 44, justifyContent: 'center' }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 34, paddingHorizontal: label ? 12 : 10, borderRadius: 17, backgroundColor: C.surface }}>
+        <Icon name={icon} size={15} color={C.accent} fill={icon === 'play' ? C.accent : 'none'} />
+        {label ? <Text style={{ fontSize: fs(13), fontWeight: '600', color: C.ink }}>{label}</Text> : null}
+      </View>
     </Pressable>
   );
 }
 
 type RowActs = { play: (i: number) => void; mark: (ayah: number) => void };
-type RowProps = { a: FullAyah; index: number; n: number; view: QuranView; tafsirId: string; lang: Lang; active: boolean; arFont?: string; arSize: number; arLine: number; z: number; act: RowActs };
+type RowProps = { a: FullAyah; first: boolean; n: number; view: QuranView; tafsirId: string; lang: Lang; active: boolean; arFont?: string; arSize: number; arLine: number; z: number; act: RowActs };
 
 /**
  * Tek âyet satırı (sayfa işareti, Arapça, okunuş, meal, düğmeler). Ayrı ve hafızalı: dinlerken yalnız çalan satır,
  * yazı büyütünce yalnız yüklü satırlar yeniden çizilir (önceden her değişiklikte bütün liste yeniden kuruluyordu).
  */
-const AyahRow = memo(function AyahRow({ a, index, n, view, tafsirId, lang, active, arFont, arSize, arLine, z, act }: RowProps) {
-  const newPage = index === 0 || pageOf(n, a.n) !== pageOf(n, a.n - 1);
+const AyahRow = memo(function AyahRow({ a, first, n, view, tafsirId, lang, active, arFont, arSize, arLine, z, act }: RowProps) {
+  const newPage = first || pageOf(n, a.n) !== pageOf(n, a.n - 1);
+  const no = lang === 'ar' ? AR_DIGITS(a.n) : String(a.n);
   const sj = isSajdah(n, a.n);
   return (
     <>
       {newPage && <PageMark page={pageOf(n, a.n)} juz={juzOf(n, a.n)} lang={lang} />}
       <View style={{ paddingVertical: 14, paddingHorizontal: active ? 10 : 0, marginHorizontal: active ? -10 : 0, borderRadius: 14, backgroundColor: active ? C.accentSoft : 'transparent', borderBottomWidth: active ? 0 : 1, borderBottomColor: C.border, gap: 8 }}>
         <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 12 }}>
-          <View style={{ width: 28, height: 28, borderRadius: 14, borderWidth: 1.5, borderColor: sj ? C.green : C.route, alignItems: 'center', justifyContent: 'center', marginTop: 6, backgroundColor: active ? C.accent : 'transparent' }}>
-            <Text style={{ fontSize: fs(11), fontWeight: '700', color: active ? C.onAccent : C.accent }}>{a.n}</Text>
+          <View style={{ minWidth: 28, height: 28, paddingHorizontal: 4, borderRadius: 14, borderWidth: 1.5, borderColor: sj ? C.green : C.route, alignItems: 'center', justifyContent: 'center', marginTop: 6, backgroundColor: active ? C.accent : 'transparent' }}>
+            <Text style={{ fontSize: fs(11), fontWeight: '700', color: active ? C.onAccent : C.accent }}>{no}</Text>
           </View>
           {view === 'meal' && a.meal ? <Text style={[T.body, { flex: 1, fontSize: fs(17) * z, lineHeight: fs(26) * z, color: C.ink }]}>{a.meal}</Text> : <Text style={[T.arabic, { flex: 1, fontFamily: arFont, fontSize: arSize, lineHeight: arLine }]}>{stripSajdahSign(a.ar)}</Text>}
         </View>
@@ -321,11 +358,11 @@ const AyahRow = memo(function AyahRow({ a, index, n, view, tafsirId, lang, activ
         {view === 'ar+meal' && a.translit ? <Text style={{ fontSize: fs(14) * z, fontStyle: 'italic', color: C.muted, lineHeight: fs(20) * z }}>{a.translit}</Text> : null}
         {(view === 'ar+meal' || view === 'tefsir') && a.meal ? <Text style={[T.body, { fontSize: fs(15) * z, lineHeight: fs(22) * z }]}>{a.meal}</Text> : null}
         {view === 'tefsir' ? <TafsirBlock id={tafsirId} s={n} a={a.n} lang={lang} z={z} /> : null}
-        <View style={{ flexDirection: 'row', gap: 8 }}>
-          <Chipish icon="play" label={pick(L.play, lang)} onPress={() => act.play(index)} />
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 8, marginBottom: -8 }}>
+          <Chipish icon="play" label={pick(L.play, lang)} onPress={() => act.play(a.n - 1)} />
           <Chipish icon="tafsir" label={pick(L.tafsir, lang)} onPress={() => router.push({ pathname: '/tefsir', params: { s: String(n), a: String(a.n) } })} />
           <Chipish icon="bookmark" label={pick(L.mark, lang)} onPress={() => act.mark(a.n)} />
-          <Chipish icon="share" label="" onPress={() => Share.share({ message: `${a.ar}\n${a.meal ?? ''}\n— ${surahName(n, lang)} ${a.n}` })} />
+          <Chipish icon="share" hint={pick(L.share, lang)} onPress={() => Share.share({ message: `${a.ar}\n${a.meal ?? ''}\n— ${surahName(n, lang)} ${a.n}` })} />
         </View>
       </View>
     </>
@@ -343,7 +380,7 @@ function TafsirBlock({ id, s, a, lang, z }: { id: string; s: number; a: number; 
       {r.loading ? <ActivityIndicator color={C.accent} /> : r.error ? (
         <Text style={T.small}>{pick(L.tafsirErr, lang)}</Text>
       ) : r.data ? (
-        <Text style={[T.body, { fontSize: fs(14.5) * z, lineHeight: fs(22) * z, textAlign: rtl ? 'right' : 'left', writingDirection: rtl ? 'rtl' : 'ltr' }]}>{r.data}</Text>
+        <Text style={[T.body, { fontSize: fs(14.5) * z, lineHeight: fs(22) * z, ...textDir(rtl) }]}>{r.data}</Text>
       ) : null}
     </View>
   );

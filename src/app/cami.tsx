@@ -1,50 +1,52 @@
+// En yakın cami: konuma göre liste, yön oku ve uygulama içi yol tarifi (arama: services/mosques).
 import * as Location from 'expo-location';
 import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Linking, Pressable, ScrollView, Text, View } from 'react-native';
+import { ActivityIndicator, AppState, Linking, Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Path } from 'react-native-svg';
 
 import { Icon } from '@/components/Icon';
 import { MosqueMap } from '@/components/MosqueMap';
-import { Btn, Card, Header, T } from '@/components/ui';
+import { Btn, Card, Header, T, ago } from '@/components/ui';
 import { C, shadow, fs } from '@/constants/theme';
 import type { ML } from '@/data/sites';
 import { pick, useI18n } from '@/i18n';
-import { useHeading } from '@/services/location';
+import { distance, duration } from '@/i18n/format';
+import { askLocation } from '@/services/askLocation';
+import { useHeading, within } from '@/services/location';
+import { useMethod } from '@/services/method';
 import { searchMosques } from '@/services/mosqueStore';
-import { distanceM, fmtDistance, relocate, walkMinutes, type LatLng, type Mosque, type SearchResult } from '@/services/mosques';
+import { distanceM, relocate, walkMinutes, type LatLng, type Mosque, type SearchResult } from '@/services/mosques';
 import { walkRoute } from '@/services/osm';
-import { fmtTime, getMethod, nextPrayer, type MethodId } from '@/services/prayer';
+import { fmtTime, methodAt, nextPrayer } from '@/services/prayer';
+import { useNow } from '@/services/useNow';
 
-type Lang = 'tr' | 'en' | 'ar';
 const L = {
   title: { tr: 'En yakın cami', en: 'Nearest mosque', ar: 'أقرب مسجد' },
   locating: { tr: 'Konumunuz alınıyor…', en: 'Getting your location…', ar: 'جارٍ تحديد موقعك…' },
   searching: { tr: 'Çevrenizdeki camiler aranıyor…', en: 'Searching for mosques around you…', ar: 'جارٍ البحث عن المساجد القريبة…' },
   denied: { tr: 'En yakın camiyi bulmak için konum izni gerekiyor.', en: 'Location permission is needed to find the nearest mosque.', ar: 'يلزم إذن الموقع للعثور على أقرب مسجد.' },
-  openSettings: { tr: 'Ayarları aç', en: 'Open settings', ar: 'افتح الإعدادات' },
+  allow: { tr: 'Konuma izin ver', en: 'Allow location', ar: 'اسمح بالموقع' },
+  nopos: { tr: 'Konumunuz alınamadı. Telefonun konumunu açın ya da açık alanda tekrar deneyin.', en: 'Could not get your location. Turn on location or try again outdoors.', ar: 'تعذّر تحديد موقعك. شغّل خدمة الموقع أو حاول في مكان مفتوح.' },
   error: { tr: 'Camiler yüklenemedi. İnternet bağlantınızı kontrol edip tekrar deneyin.', en: 'Could not load mosques. Check your connection and try again.', ar: 'تعذّر تحميل المساجد. تحقق من الاتصال وحاول مرة أخرى.' },
-  retry: { tr: 'Tekrar dene', en: 'Try again', ar: 'أعد المحاولة' },
-  empty: { tr: '60 km içinde kayıtlı cami bulunamadı. Kıble yönüne dönerek namazınızı kılabilirsiniz.', en: 'No mosque is recorded within 60 km. You can pray facing the Qibla.', ar: 'لا يوجد مسجد مسجّل ضمن ٦٠ كم. يمكنك الصلاة باتجاه القبلة.' },
+  empty: { tr: '60 km içinde kayıtlı cami bulunamadı. Kıble yönüne dönerek namazınızı kılabilirsiniz.', en: 'No mosque is recorded within 60 km. You can pray facing the Qibla.', ar: 'لا يوجد مسجد مسجّل ضمن 60 كم. يمكنك الصلاة باتجاه القبلة.' },
   offline: { tr: 'İnternet yok: son aramadaki camiler gösteriliyor', en: 'Offline: showing mosques from your last search', ar: 'لا يوجد اتصال: تُعرض مساجد آخر بحث' },
   directions: { tr: 'Yol tarifi', en: 'Directions', ar: 'الاتجاهات' },
-  route: { tr: 'Telefonun harita uygulamasında aç', en: 'Open in your maps app', ar: 'افتح في تطبيق الخرائط' },
-  walk: { tr: 'dk yürüme', en: 'min walk', ar: 'دقيقة سيرًا' },
+  route: { tr: 'Rotayı haritada göster', en: 'Show the route on the map', ar: 'اعرض المسار على الخريطة' },
+  walk: { tr: '~{d} yürüme', en: '~{d} walk', ar: '~{d} سيرًا' },
   others: { tr: 'Diğer yakın camiler', en: 'Other mosques nearby', ar: 'مساجد قريبة أخرى' },
   unnamed: { tr: 'İsimsiz cami', en: 'Unnamed mosque', ar: 'مسجد بلا اسم' },
   mosque: { tr: 'Cami', en: 'Mosque', ar: 'مسجد' },
   musalla: { tr: 'Mescit / namazgâh', en: 'Prayer place (musalla)', ar: 'مصلى' },
   multifaith: { tr: 'İbadet odası (çok inançlı)', en: 'Multi-faith prayer room', ar: 'غرفة صلاة متعددة الأديان' },
   wheelchair: { tr: 'Tekerlekli sandalyeye uygun', en: 'Wheelchair accessible', ar: 'مهيأ للكراسي المتحركة' },
-  hours: { tr: 'Açık', en: 'Open', ar: 'مفتوح' },
+  hours: { tr: 'Saatler', en: 'Hours', ar: 'الأوقات' },
   missing: { tr: 'Bildiğiniz bir cami listede yok mu? Haritaya not bırakın', en: 'Know a mosque that is missing? Leave a note on the map', ar: 'هل تعرف مسجدًا غير موجود؟ اترك ملاحظة على الخريطة' },
   next: { tr: 'Sıradaki vakit', en: 'Next prayer', ar: 'الصلاة القادمة' },
-  min: { tr: 'dk', en: 'min', ar: 'د' },
-  hr: { tr: 'sa', en: 'h', ar: 'س' },
   qibla: { tr: 'Kıble pusulası', en: 'Qibla compass', ar: 'بوصلة القبلة' },
-  noHeading: { tr: 'Ok kuzeye göre; telefonu düz tutunca yönünüze döner', en: 'Arrow relative to north; hold the phone flat to follow your heading', ar: 'السهم بالنسبة للشمال' },
-  accuracy: { tr: 'Konum ±', en: 'Location ±', ar: 'الدقة ±' },
+  noHeading: { tr: 'Ok kuzeye göre; telefonu düz tutunca yönünüze döner', en: 'Arrow relative to north; hold the phone flat to follow your heading', ar: 'السهم بالنسبة للشمال؛ أمسك الهاتف مستويًا ليتبع اتجاهك' },
+  accuracy: { tr: 'Konum ±{d}', en: 'Location ±{d}', ar: 'الدقة ±{d}' },
   osm: { tr: '© OpenStreetMap katkıcıları · Veriyi gönüllüler girer; bazı camiler eksik olabilir.', en: '© OpenStreetMap contributors · Volunteer data; some mosques may be missing.', ar: '© مساهمو OpenStreetMap · بيانات تطوعية وقد تنقص بعض المساجد.' },
 } satisfies Record<string, ML>;
 const PRAYER_NAMES: Record<string, ML> = {
@@ -52,11 +54,10 @@ const PRAYER_NAMES: Record<string, ML> = {
   asr: { tr: 'İkindi', en: 'Asr', ar: 'العصر' }, maghrib: { tr: 'Akşam', en: 'Maghrib', ar: 'المغرب' }, isha: { tr: 'Yatsı', en: 'Isha', ar: 'العشاء' },
 };
 
-type State = 'locating' | 'searching' | 'ready' | 'denied' | 'error';
+type State = 'locating' | 'searching' | 'ready' | 'denied' | 'nopos' | 'error';
 
 export default function NearestMosque() {
-  const { lang } = useI18n();
-  const lg = lang as Lang;
+  const { t, lang } = useI18n();
   const insets = useSafeAreaInsets();
   const heading = useHeading(true);
   const [state, setState] = useState<State>('locating');
@@ -65,27 +66,25 @@ export default function NearestMosque() {
   const [selId, setSelId] = useState<string | undefined>(undefined);
   const [route, setRoute] = useState<{ latitude: number; longitude: number }[] | undefined>(undefined);
   const [attempt, setAttempt] = useState(0);
-  const [method, setMethod] = useState<MethodId>('UmmAlQura');
-  const [now, setNow] = useState(() => new Date());
+  const chosen = useMethod();
+  const [now] = useNow();
   const searchedAt = useRef<LatLng | null>(null);
-  const busy = useRef(false);
-
-  useEffect(() => { getMethod().then(setMethod).catch(() => undefined); }, []);
-  useEffect(() => { const id = setInterval(() => setNow(new Date()), 30000); return () => clearInterval(id); }, []);
 
   // Konum: önce son bilinen (anında), sonra güncel; yürürken izlenir. 1 km'den fazla uzaklaşınca yeniden aranır.
   useEffect(() => {
     let alive = true;
+    let busy = false;
     let sub: Location.LocationSubscription | undefined;
+    searchedAt.current = null;
     const search = (o: LatLng) => {
-      if (busy.current) return;
-      busy.current = true;
+      if (busy) return;
+      busy = true;
       searchedAt.current = o;
       setState((s) => (s === 'ready' ? s : 'searching'));
-      searchMosques(o, lg)
+      searchMosques(o, lang)
         .then((r) => { if (alive) { setResult(r); setState('ready'); } })
         .catch(() => { if (alive) setState('error'); })
-        .finally(() => { busy.current = false; });
+        .finally(() => { busy = false; });
     };
     const onPos = (l: Location.LocationObject) => {
       if (!alive) return;
@@ -99,18 +98,20 @@ export default function NearestMosque() {
       if (status !== 'granted') { setState('denied'); return; }
       const last = await Location.getLastKnownPositionAsync({ maxAge: 10 * 60e3 }).catch(() => null);
       if (last) onPos(last);
-      const cur = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced }).catch(() => null);
+      const cur = await within(Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced }), 20000).catch(() => null)
+        ?? (last ? null : await Location.getLastKnownPositionAsync().catch(() => null));
       if (cur) onPos(cur);
-      else if (!last) { setState('error'); return; }
-      sub = await Location.watchPositionAsync({ accuracy: Location.Accuracy.High, distanceInterval: 5 }, onPos);
-    })().catch(() => alive && setState('error'));
+      else if (!last && alive) { setState('nopos'); return; }
+      const s = await Location.watchPositionAsync({ accuracy: Location.Accuracy.High, distanceInterval: 5 }, onPos);
+      if (alive) sub = s; else s.remove();
+    })().catch(() => { if (alive) setState('nopos'); });
     return () => { alive = false; sub?.remove(); };
-  }, [attempt, lg]);
+  }, [attempt, lang]);
 
   const list: Mosque[] = result && pos ? relocate(result.mosques, pos) : result?.mosques ?? [];
   const sel = list.find((m) => m.id === selId) ?? list[0];
-  const np = pos ? nextPrayer(pos.lat, pos.lng, method, now) : null;
-  const npMin = np ? Math.max(0, Math.round((np.at.getTime() - now.getTime()) / 60000)) : 0;
+  const np = pos ? nextPrayer(pos.lat, pos.lng, methodAt(pos.lat, pos.lng, chosen), now) : null;
+  const walk = (m: Mosque) => pick(L.walk, lang).replace('{d}', duration(walkMinutes(m.dist), lang));
   const kindLabel = (m: Mosque) => pick(m.kind === 'musalla' ? L.musalla : m.kind === 'multifaith' ? L.multifaith : L.mosque, lang);
   const nameOf = (m: Mosque) => m.name || pick(L.unnamed, lang);
   const rel = (m: Mosque) => (heading != null ? m.bearing - heading : m.bearing);
@@ -129,12 +130,22 @@ export default function NearestMosque() {
       setRouting(false);
     }
   };
-  const retry = () => { searchedAt.current = null; setResult(null); setRoute(undefined); setState('locating'); setAttempt((a) => a + 1); };
+  const retry = () => { setResult(null); setRoute(undefined); setState('locating'); setAttempt((a) => a + 1); };
+  // Kullanıcı izni telefonun ayarlarından açıp döndüyse arama kendiliğinden başlar
+  useEffect(() => {
+    if (state !== 'denied') return;
+    const app = AppState.addEventListener('change', (st) => {
+      if (st === 'active') Location.getForegroundPermissionsAsync().then((p) => { if (p.granted) retry(); }).catch(() => undefined);
+    });
+    return () => app.remove();
+  }, [state]);
+  const allow = () => { askLocation(t, lang).then((ok) => { if (ok) retry(); }).catch(() => undefined); };
+  const go = () => { if (sel) router.push({ pathname: '/rota', params: { to: `${sel.lat.toFixed(6)},${sel.lng.toFixed(6)}`, name: nameOf(sel), mode: 'walk' } }); };
 
   return (
     <View style={{ flex: 1, backgroundColor: C.bg }}>
       <View style={{ paddingTop: insets.top + 6, paddingHorizontal: 16 }}>
-        <Header back title={pick(L.title, lang)} subtitle={pos?.acc ? `${pick(L.accuracy, lang)}${Math.round(pos.acc)} m` : undefined} />
+        <Header back title={pick(L.title, lang)} subtitle={pos?.acc ? pick(L.accuracy, lang).replace('{d}', distance(pos.acc, lang)) : undefined} />
       </View>
 
       {(state === 'locating' || state === 'searching') && !result ? (
@@ -145,13 +156,13 @@ export default function NearestMosque() {
       ) : state === 'denied' ? (
         <View style={{ padding: 16, gap: 12 }}>
           <Text style={T.body}>{pick(L.denied, lang)}</Text>
-          <Btn title={pick(L.openSettings, lang)} onPress={() => Linking.openSettings()} />
+          <Btn title={pick(L.allow, lang)} icon="locate" onPress={allow} />
           <Btn title={pick(L.qibla, lang)} kind="secondary" icon="compass" onPress={() => router.push('/kible')} />
         </View>
-      ) : state === 'error' && !result ? (
+      ) : (state === 'error' || state === 'nopos') && !result ? (
         <View style={{ padding: 16, gap: 12 }}>
-          <Text style={T.body}>{pick(L.error, lang)}</Text>
-          <Btn title={pick(L.retry, lang)} onPress={retry} />
+          <Text style={T.body}>{pick(state === 'nopos' ? L.nopos : L.error, lang)}</Text>
+          <Btn title={t('common.retry')} onPress={retry} />
           <Btn title={pick(L.qibla, lang)} kind="secondary" icon="compass" onPress={() => router.push('/kible')} />
         </View>
       ) : (
@@ -164,13 +175,13 @@ export default function NearestMosque() {
           <View style={{ padding: 16, gap: 12 }}>
             {result?.offline && (
               <View style={{ padding: 10, borderRadius: 12, backgroundColor: C.limitedTint }}>
-                <Text style={{ fontSize: fs(13), fontWeight: '600', color: C.limited }}>{pick(L.offline, lang)} ({fmtTime(new Date(result.at))})</Text>
+                <Text style={{ fontSize: fs(13), fontWeight: '600', color: C.limited }}>{pick(L.offline, lang)} ({ago(result.at, t, lang)})</Text>
               </View>
             )}
             {np && (
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                 <Icon name="clock" size={16} color={C.muted} />
-                <Text style={T.muted}>{pick(L.next, lang)}: <Text style={{ color: C.ink, fontWeight: '700' }}>{pick(PRAYER_NAMES[np.key], lang)} {fmtTime(np.at)}</Text> · {npMin >= 60 ? `${Math.floor(npMin / 60)} ${pick(L.hr, lang)} ${npMin % 60}` : npMin} {pick(L.min, lang)}</Text>
+                <Text style={T.muted}>{pick(L.next, lang)}: <Text style={{ color: C.ink, fontWeight: '700' }}>{pick(PRAYER_NAMES[np.key], lang)} {fmtTime(np.at)}</Text> · {duration((np.at.getTime() - now.getTime()) / 60000, lang)}</Text>
               </View>
             )}
 
@@ -180,9 +191,9 @@ export default function NearestMosque() {
                   <Arrow deg={rel(sel)} size={68} color="#FFFFFF" bg="rgba(255,255,255,0.16)" />
                   <View style={{ flex: 1, gap: 2 }}>
                     <Text style={{ color: '#FFFFFF', fontSize: fs(19), fontWeight: '800' }} numberOfLines={2}>{nameOf(sel)}</Text>
-                    <Text style={{ color: '#D8F0E0', fontSize: fs(13) }}>{kindLabel(sel)}{sel.denomination ? ` · ${sel.denomination}` : ''}</Text>
-                    <Text style={{ color: '#FFFFFF', fontSize: fs(28), fontWeight: '800', marginTop: 4 }}>{fmtDistance(sel.dist, lg)}</Text>
-                    <Text style={{ color: '#D8F0E0', fontSize: fs(13) }}>~{walkMinutes(sel.dist)} {pick(L.walk, lang)}</Text>
+                    <Text style={{ color: '#D8F0E0', fontSize: fs(13) }}>{kindLabel(sel)}</Text>
+                    <Text style={{ color: '#FFFFFF', fontSize: fs(28), fontWeight: '800', marginTop: 4 }}>{distance(sel.dist, lang)}</Text>
+                    <Text style={{ color: '#D8F0E0', fontSize: fs(13) }}>{walk(sel)}</Text>
                   </View>
                 </View>
                 {heading == null && <Text style={{ color: '#D8F0E0', fontSize: fs(11.5) }}>{pick(L.noHeading, lang)}</Text>}
@@ -193,14 +204,14 @@ export default function NearestMosque() {
                   </View>
                 )}
                 <View style={{ flexDirection: 'row', gap: 10 }}>
-                  <Pressable onPress={showRoute} accessibilityRole="button" disabled={routing}
-                    style={{ flex: 1, height: 48, borderRadius: 24, backgroundColor: '#FFFFFF', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
-                    {routing ? <ActivityIndicator color={C.green} /> : <Icon name="nav" size={18} color={C.green} />}
+                  <Pressable onPress={go} accessibilityRole="button"
+                    style={{ flex: 1, minHeight: 48, borderRadius: 24, backgroundColor: '#FFFFFF', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
+                    <Icon name="nav" size={18} color={C.green} />
                     <Text style={{ fontSize: fs(15), fontWeight: '700', color: C.green }}>{pick(L.directions, lang)}</Text>
                   </Pressable>
-                  <Pressable onPress={() => router.push({ pathname: '/rota', params: { to: `${sel.lat.toFixed(6)},${sel.lng.toFixed(6)}`, name: nameOf(sel), mode: 'walk' } })} accessibilityRole="button" accessibilityLabel={pick(L.route, lang)}
+                  <Pressable onPress={showRoute} accessibilityRole="button" accessibilityLabel={pick(L.route, lang)} disabled={routing}
                     style={{ width: 48, height: 48, borderRadius: 24, borderWidth: 1.5, borderColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' }}>
-                    <Icon name="walk" size={20} color="#FFFFFF" />
+                    {routing ? <ActivityIndicator color="#FFFFFF" /> : <Icon name="map" size={20} color="#FFFFFF" />}
                   </Pressable>
                 </View>
               </View>
@@ -219,22 +230,22 @@ export default function NearestMosque() {
                     style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, borderRadius: 16, backgroundColor: C.surface }}>
                     <Arrow deg={rel(m)} size={36} color={C.green} bg={C.greenTint} />
                     <View style={{ flex: 1 }}>
-                      <Text style={{ fontSize: fs(15), fontWeight: '600', color: C.ink }} numberOfLines={1}>{nameOf(m)}</Text>
-                      <Text style={T.small}>{kindLabel(m)} · ~{walkMinutes(m.dist)} {pick(L.walk, lang)}</Text>
+                      <Text style={{ fontSize: fs(15), fontWeight: '600', color: C.ink }} numberOfLines={2}>{nameOf(m)}</Text>
+                      <Text style={T.small}>{kindLabel(m)} · {walk(m)}</Text>
                     </View>
-                    <Text style={{ fontSize: fs(15), fontWeight: '700', color: C.ink }}>{fmtDistance(m.dist, lg)}</Text>
+                    <Text style={{ fontSize: fs(15), fontWeight: '700', color: C.ink }}>{distance(m.dist, lang)}</Text>
                   </Pressable>
                 ))}
               </>
             )}
 
-            <Pressable onPress={() => router.push('/kible')} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 6 }}>
+            <Pressable onPress={() => router.push('/kible')} accessibilityRole="link" style={{ minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
               <Icon name="compass" size={18} color={C.accent} />
               <Text style={{ color: C.accent, fontWeight: '700' }}>{pick(L.qibla, lang)}</Text>
             </Pressable>
             {pos && (
               <Pressable onPress={() => Linking.openURL(osmNoteUrl(pos.lat, pos.lng))} accessibilityRole="link"
-                style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 6 }}>
+                style={{ minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                 <Icon name="pin" size={18} color={C.accent} />
                 <Text style={{ flex: 1, color: C.accent, fontWeight: '700' }}>{pick(L.missing, lang)}</Text>
               </Pressable>

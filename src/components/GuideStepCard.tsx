@@ -7,6 +7,7 @@ import { DuaBlock } from '@/components/DuaBlock';
 import { Icon, type IconName } from '@/components/Icon';
 import { Btn, Card, SectionTitle, T } from '@/components/ui';
 import { C, fs } from '@/constants/theme';
+import { refText } from '@/data/refs';
 import type { DuaText } from '@/data/tawaf';
 import type { T3 } from '@/data/umre';
 import { pick } from '@/i18n';
@@ -52,16 +53,14 @@ export function GuideStepCard({ step, n, lg, done, open, onToggleOpen, onToggleD
       <Pressable onPress={onToggleOpen} accessibilityRole="button" accessibilityState={{ expanded: open }}
         style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, backgroundColor: done ? C.openTint : today ? C.accentSoft : C.bg }}>
         <View style={{ width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: done ? C.open : C.accentTint }}>
-          {done ? <Icon name="check" size={17} color="#FFFFFF" width={3} /> : <Text style={{ fontSize: fs(14), fontWeight: '800', color: C.accent }}>{n}</Text>}
+          {done ? <Icon name="check" size={17} color={C.onStatus} width={3} /> : <Text style={{ fontSize: fs(14), fontWeight: '800', color: C.accent }}>{n}</Text>}
         </View>
         <View style={{ flex: 1, gap: 2 }}>
           {(badge || today) && (
-            <Text style={{ fontSize: fs(11.5), fontWeight: '800', color: C.accent, letterSpacing: 0.3 }} numberOfLines={1}>
-              {today ? `${pick(L.today, lg).toLocaleUpperCase(lg)}${badge ? ' · ' : ''}` : ''}{badge ?? ''}
-            </Text>
+            <Text style={{ fontSize: fs(12.5), fontWeight: '700', color: C.accent }}>{[today ? pick(L.today, lg) : '', badge ?? ''].filter(Boolean).join(' · ')}</Text>
           )}
           <Text style={{ fontSize: fs(15.5), fontWeight: '700', color: C.ink }}>{pick(step.title, lg)}</Text>
-          {!open && <Text style={T.small} numberOfLines={2}>{pick(step.summary, lg)}</Text>}
+          {!open && <Text style={T.muted} numberOfLines={2}>{pick(step.summary, lg)}</Text>}
         </View>
         <Icon name={step.icon} size={20} color={done ? C.open : C.muted} />
       </Pressable>
@@ -70,9 +69,9 @@ export function GuideStepCard({ step, n, lg, done, open, onToggleOpen, onToggleD
           <Text style={T.body}>{pick(step.summary, lg)}</Text>
           {step.callout && (
             <Card tint={C.accentSoft} style={{ gap: 6 }}>
-              <Text style={[T.small, { color: C.accent, fontWeight: '700' }]}>{pick(step.callout.title, lg)}</Text>
+              <Text style={[T.muted, { color: C.accent, fontWeight: '700' }]}>{pick(step.callout.title, lg)}</Text>
               <Text style={T.body}>{pick(step.callout.text, lg)}</Text>
-              {step.callout.note && <Text style={T.small}>{pick(step.callout.note, lg)}</Text>}
+              {step.callout.note && <Text style={T.muted}>{pick(step.callout.note, lg)}</Text>}
             </Card>
           )}
           <SectionTitle>{pick(L.todo, lg)}</SectionTitle>
@@ -97,14 +96,14 @@ export function GuideStepCard({ step, n, lg, done, open, onToggleOpen, onToggleD
                   <Icon name="alert" size={16} color={C.closed} />
                   <View style={{ flex: 1, gap: 2 }}>
                     <Text style={[T.body, { fontWeight: '600' }]}>{pick(m.text, lg)}</Text>
-                    {m.penalty && <Text style={T.small}>{pick(m.penalty, lg)}</Text>}
+                    {m.penalty && <Text style={T.muted}>{pick(m.penalty, lg)}</Text>}
                   </View>
                 </View>
               ))}
             </>
           )}
           {step.src && step.src.length > 0 && (
-            <Text style={[T.small, { color: C.muted }]}>{pick(L.src, lg)}: {step.src.join(' · ')}</Text>
+            <Text style={T.small}>{pick(L.src, lg)}: {step.src.map((s) => refText(s, lg)).join(' · ')}</Text>
           )}
           <Btn title={pick(done ? L.undo : L.doneBtn, lg)} kind={done ? 'secondary' : 'green'} icon={done ? undefined : 'check'} onPress={onToggleDone} />
         </View>

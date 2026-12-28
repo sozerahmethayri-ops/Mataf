@@ -1,5 +1,6 @@
 // Ezan hatırlatmaları: hangi bildirimin ne zaman kurulacağını hesaplayan saf mantık.
 // React Native'e bağlı değil — scripts/check-logic.ts doğrudan test eder.
+import { count } from '@/i18n/format';
 import { specialOn, toHijri } from './hijri';
 import type { PrayerKey } from './prayer';
 
@@ -70,9 +71,8 @@ export type Planned = { id: string; at: Date; prayer: PrayerKey; kind: 'before' 
 const ymd = (d: Date) => `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}`;
 
 /**
- * Önümüzdeki günlerin bildirimlerini sırayla döndürür.
- * iOS bir uygulama için en çok 64 bekleyen bildirim tutar; `max` (60) bunun altında kalır.
- * Uygulama her açıldığında plan yenilenir, böylece pencere ileri kayar.
+ * Önümüzdeki günlerin bildirimlerini sırayla döndürür. Gün ve sayı sınırı platforma göre (adhanNotify): iOS bir uygulama
+ * için en çok 64 bekleyen bildirim tutar. Uygulama her açıldığında plan yenilenir, böylece pencere ileri kayar.
  */
 export function planNotifications(
   timesFor: (day: Date) => Record<PrayerKey, Date>,
@@ -114,22 +114,26 @@ const NAMES: Record<PrayerKey, ML> = {
 };
 export const prayerName = (k: PrayerKey, lang: 'tr' | 'en' | 'ar') => NAMES[k][lang];
 
+/** Bildirimlerde cuma günü öğlenin adı "Cuma" (o gün okunan ezan cuma ezanıdır). */
+const FRIDAY_NAME: ML = { tr: 'Cuma', en: 'Jumu‘ah', ar: 'الجمعة' };
+
 /** Bildirim başlığı ve metni. `time` hazır biçimlenmiş saat (ör. "12:21"). */
 export function notifText(p: Planned, lang: 'tr' | 'en' | 'ar', time: string, minutes: number) {
   const tesrik = p.kind === 'at' && isTesrik(p.prayer, p.prayerAt)
     ? { tr: ' Farzdan sonra teşrik tekbiri.', en: ' Takbir al-tashriq after the fard.', ar: ' تكبير التشريق بعد الفريضة.' }[lang]
     : '';
-  const n = NAMES[p.prayer][lang];
+  const n = (p.prayer === 'dhuhr' && p.prayerAt.getDay() === 5 ? FRIDAY_NAME : NAMES[p.prayer])[lang];
+  const left = count(minutes, 'minute', lang);
   if (p.prayer === 'sunrise') {
     return {
-      title: { tr: `Güneşin doğmasına ${minutes} dk`, en: `${minutes} min to sunrise`, ar: `${minutes} دقيقة على الشروق` }[lang],
-      body: { tr: `Sabah namazının vakti ${time}'de çıkıyor.`, en: `Fajr time ends at ${time}.`, ar: `ينتهي وقت الفجر الساعة ${time}.` }[lang],
+      title: { tr: `Güneşin doğmasına ${left}`, en: `${left} to sunrise`, ar: `الشروق بعد ${left}` }[lang],
+      body: { tr: `Sabah namazının son vakti: ${time}.`, en: `Fajr time ends at ${time}.`, ar: `ينتهي وقت الفجر الساعة ${time}.` }[lang],
     };
   }
   if (p.kind === 'before') {
     return {
-      title: { tr: `${n} ezanına ${minutes} dk`, en: `${minutes} min to ${n} adhan`, ar: `${minutes} دقيقة على أذان ${n}` }[lang],
-      body: { tr: `${n} namazı ${time}'de. Abdest ve hazırlık için vakit var.`, en: `${n} prayer at ${time}. Time to prepare and make wudu.`, ar: `صلاة ${n} الساعة ${time}. وقت للوضوء والاستعداد.` }[lang],
+      title: { tr: `${n} ezanına ${left}`, en: `${left} to ${n} adhan`, ar: `أذان ${n} بعد ${left}` }[lang],
+      body: { tr: `${n} vakti: ${time}. Abdest ve hazırlık için vakit var.`, en: `${n} is at ${time}. Time to make wudu and get ready.`, ar: `صلاة ${n} الساعة ${time}. وقت للوضوء والاستعداد.` }[lang],
     };
   }
   const fajrNote = p.prayer === 'fajr'
@@ -163,27 +167,44 @@ const ARAFAT = { lat: 21.3549, lng: 39.9841 };
 const MINA = { lat: 21.4133, lng: 39.8933 };
 const MAKKAH = { lat: 21.4225, lng: 39.8262 };
 
+/** Ramazan ve bayram günü ülkenin ilanıyla değişebilir: hatırlatma kesin konuşmaz (2026'da Diyanet ile Suudi ilanı bir gün farklıydı). */
+const CALENDAR_NOTE: Record<L3, string> = {
+  tr: 'Tarih Ümmü’l-Kurâ takvimine göre; ülkenizin ilanı bir gün farklı olabilir.',
+  en: 'By the Umm al-Qura calendar; your country may announce a different day.',
+  ar: 'حسب تقويم أم القرى؛ وقد يختلف إعلان بلدك يومًا.',
+};
 const SPECIAL_TEXT: Record<'night' | 'ramadan' | 'eid' | 'arefe' | 'day', { title: Record<L3, string>; body: Record<L3, string> }> = {
   night: { title: { tr: 'Bu gece {n}', en: 'Tonight: {n}', ar: 'الليلة: {n}' }, body: { tr: 'Kandiliniz mübarek olsun. Dua, Kur’an ve namaz için güzel bir gece.', en: 'A blessed night for prayer, du‘a and the Quran.', ar: 'ليلة مباركة للصلاة والدعاء وقراءة القرآن.' } },
-  ramadan: { title: { tr: 'Yarın Ramazan başlıyor', en: 'Ramadan starts tomorrow', ar: 'رمضان يبدأ غدًا' }, body: { tr: 'İlk sahur bu gece. Ramazanınız mübarek olsun.', en: 'The first suhur is tonight. Ramadan Mubarak.', ar: 'السحور الأول الليلة. رمضان مبارك.' } },
-  eid: { title: { tr: 'Yarın {n}', en: 'Tomorrow: {n}', ar: 'غدًا: {n}' }, body: { tr: 'Bayramınız mübarek olsun.', en: 'Eid Mubarak.', ar: 'عيد مبارك.' } },
+  ramadan: { title: { tr: 'Yarın Ramazan başlıyor', en: 'Ramadan starts tomorrow', ar: 'رمضان يبدأ غدًا' }, body: { tr: 'İlk sahur bu gece. Ramazanınız mübarek olsun. {k}', en: 'The first suhur is tonight. Ramadan Mubarak. {k}', ar: 'السحور الأول الليلة. رمضان مبارك. {k}' } },
+  eid: { title: { tr: 'Yarın {n}', en: 'Tomorrow: {n}', ar: 'غدًا: {n}' }, body: { tr: 'Bayramınız mübarek olsun. {k}', en: 'Eid Mubarak. {k}', ar: 'عيد مبارك. {k}' } },
   arefe: { title: { tr: 'Yarın Arefe günü', en: 'Tomorrow is the Day of Arafah', ar: 'غدًا يوم عرفة' }, body: { tr: 'Teşrik tekbiri yarın sabah namazından itibaren her farzdan sonra getirilir.', en: 'Takbir al-tashriq starts after tomorrow’s Fajr, after every fard prayer.', ar: 'يبدأ تكبير التشريق بعد فجر الغد عقب كل فريضة.' } },
   day: { title: { tr: 'Yarın {n}', en: 'Tomorrow: {n}', ar: 'غدًا: {n}' }, body: { tr: 'Hayırlı ve mübarek olsun.', en: 'May it be blessed.', ar: 'جعله الله مباركًا.' } },
+};
+
+const FRIDAY_TEXT = {
+  title: { tr: 'Hayırlı cumalar', en: 'Blessed Friday', ar: 'جمعة مباركة' },
+  body: { tr: 'Kehf sûresini açmak için dokunun.', en: 'Tap to open Surah al-Kahf.', ar: 'اضغط لفتح سورة الكهف.' },
+};
+/** Plan bitmeden: uygulama haftalarca açılmazsa ezan bildirimleri sessizce kesiliyordu. */
+const RENEW_TEXT = {
+  title: { tr: 'Ezan bildirimleri bitmek üzere', en: 'Adhan reminders are about to end', ar: 'تنبيهات الأذان على وشك الانتهاء' },
+  body: { tr: 'Sürmesi için MATAF’ı bir kez açın.', en: 'Open MATAF once to keep them coming.', ar: 'افتح MATAF مرة واحدة لتستمر.' },
+};
+/** Son günün gündüz vaktinden (öğle, ikindi ya da akşam) 15 dk sonra bir hatırlatma; gece uyandırmaz. */
+export function renewReminder(plan: Planned[], lang: L3): Extra | null {
+  const day = [...plan].reverse().find((p) => p.prayer === 'dhuhr' || p.prayer === 'asr' || p.prayer === 'maghrib');
+  if (!day) return null;
+  return { id: 'plan-bitiyor', at: new Date(day.prayerAt.getTime() + 15 * 60e3), title: RENEW_TEXT.title[lang], body: RENEW_TEXT.body[lang], url: '/' };
+}
+const QURAN_TEXT = {
+  title: { tr: 'Hatim planı', en: 'Khatm plan', ar: 'خطة الختمة' },
+  body: { tr: 'Bugünkü bölümünüzü okumak için dokunun.', en: 'Tap to read today’s portion.', ar: 'اضغط لقراءة ورد اليوم.' },
 };
 
 /**
  * `days` gün içindeki mübarek gün ve hac hatırlatmaları. Mübarek günler bir önceki akşam (akşam vakti, kullanıcının
  * yeri), hac anları Arafat/Mina vakitlerine göre (Ümmü'l-Kurâ). Sıralı döner.
  */
-const FRIDAY_TEXT = {
-  title: { tr: 'Hayırlı cumalar', en: 'Blessed Friday', ar: 'جمعة مباركة' },
-  body: { tr: 'Kehf sûresini açmak için dokunun.', en: 'Tap to open Surah al-Kahf.', ar: 'اضغط لفتح سورة الكهف.' },
-};
-const QURAN_TEXT = {
-  title: { tr: 'Hatim planı', en: 'Khatm plan', ar: 'خطة الختمة' },
-  body: { tr: 'Bugünkü bölümünüzü okumak için dokunun.', en: 'Tap to read today’s portion.', ar: 'اضغط لقراءة ورد اليوم.' },
-};
-
 export function planExtras(opts: {
   now: Date; days: number; lang: L3; special: boolean; hajj: boolean;
   /** Cuma sabahı (güneş doğduktan 1 saat sonra) */
@@ -204,14 +225,14 @@ export function planExtras(opts: {
   for (let i = 0; i <= days; i++) {
     const day = new Date(now.getFullYear(), now.getMonth(), now.getDate() + i, 12);
     const next = new Date(day.getFullYear(), day.getMonth(), day.getDate() + 1, 12);
-    const tag = `${day.getFullYear()}${day.getMonth() + 1}${day.getDate()}`;
+    const tag = ymd(day);
     if (opts.special) {
       const hn = toHijri(next);
       const sp = specialOn(next);
       if (sp) {
         const kind = sp.night ? 'night' : hn.m === 9 && hn.d === 1 ? 'ramadan' : hn.m === 12 && hn.d === 9 ? 'arefe' : (hn.m === 10 && hn.d === 1) || (hn.m === 12 && hn.d === 10) ? 'eid' : 'day';
         const tx = SPECIAL_TEXT[kind];
-        add(`ozel-${tag}`, timesFor(day).maghrib, tx.title[lang].replace('{n}', sp.name[lang]), tx.body[lang], '/vakitler');
+        add(`ozel-${tag}`, timesFor(day).maghrib, tx.title[lang].replace('{n}', sp.name[lang]), tx.body[lang].replace('{k}', CALENDAR_NOTE[lang]), '/vakitler');
       }
     }
     if (opts.friday && day.getDay() === 5) {

@@ -1,16 +1,19 @@
-import { router } from 'expo-router';
 import { useState, type ReactNode } from 'react';
-import { Platform, Pressable, ScrollView, Switch, Text, View, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { ActivityIndicator, I18nManager, Platform, Pressable, ScrollView, Switch, Text, TextInput, View, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { C, R, S, fs, fsAr, onThemeChange, shadow } from '@/constants/theme';
-import type { GateStatus } from '@/services/reports';
 import { useI18n } from '@/i18n';
-import type { Key } from '@/i18n/strings';
+import { count, duration } from '@/i18n/format';
+import type { Key, Lang } from '@/i18n/strings';
+import { goBack } from '@/services/goBack';
+import type { ShownStatus } from '@/services/reports';
 import { Icon, type IconName } from './Icon';
 
 export function Screen({ children, scroll = true, pad = true, style }: { children: ReactNode; scroll?: boolean; pad?: boolean; style?: StyleProp<ViewStyle> }) {
-  const inner = <View style={[pad && { paddingHorizontal: S.lg }, { gap: S.md, paddingBottom: S.xxl }, style]}>{children}</View>;
+  // Alttaki gezinme çubuğu (Android'de üç düğme, 48 px) son satırın üstüne binmesin
+  const { bottom } = useSafeAreaInsets();
+  const inner = <View style={[pad && { paddingHorizontal: S.lg }, { gap: S.md, paddingBottom: S.xxl + bottom }, style]}>{children}</View>;
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: C.bg }} edges={['top', 'left', 'right']}>
       {scroll ? <ScrollView contentContainerStyle={{ flexGrow: 1 }} keyboardShouldPersistTaps="handled">{inner}</ScrollView> : inner}
@@ -23,7 +26,7 @@ export function Header({ title, subtitle, back, right }: { title: string; subtit
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: S.md, paddingTop: S.sm }}>
       {back && (
-        <IconBtn name="back" label={t('common.back')} onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} />
+        <IconBtn name="back" label={t('common.back')} onPress={goBack} />
       )}
       <View style={{ flex: 1 }}>
         <Text style={[T.h1, back && { fontSize: fs(20) }]} accessibilityRole="header">{title}</Text>
@@ -48,9 +51,19 @@ export function Btn({ title, onPress, kind = 'primary', icon, style, disabled }:
   const fg = kind === 'secondary' ? C.ink : kind === 'green' ? '#FFFFFF' : C.onAccent;
   return (
     <Pressable accessibilityRole="button" onPress={onPress} disabled={disabled}
-      style={({ pressed }) => [{ height: 48, borderRadius: 24, paddingHorizontal: 18, backgroundColor: bg, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, opacity: disabled ? 0.5 : pressed ? 0.8 : 1 }, kind === 'secondary' && { borderWidth: 1.5, borderColor: C.borderStrong }, style]}>
+      style={({ pressed }) => [{ minHeight: 48, borderRadius: 24, paddingHorizontal: 18, paddingVertical: 8, backgroundColor: bg, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, opacity: disabled ? 0.5 : pressed ? 0.8 : 1 }, kind === 'secondary' && { borderWidth: 1.5, borderColor: C.borderStrong }, style]}>
       {icon && <Icon name={icon} color={fg} size={18} />}
-      <Text style={{ color: fg, fontSize: fs(15), fontWeight: '700' }}>{title}</Text>
+      <Text style={{ flexShrink: 1, color: fg, fontSize: fs(15), fontWeight: '700', textAlign: 'center' }}>{title}</Text>
+    </Pressable>
+  );
+}
+
+/** İkincil küçük eylem: simge ve yazı, çerçevesiz (ör. "Son taşı geri al", "Bu kişiyi sil") */
+export function TextBtn({ title, icon, onPress, color = C.ink2, style }: { title: string; icon?: IconName; onPress: () => void; color?: string; style?: StyleProp<ViewStyle> }) {
+  return (
+    <Pressable onPress={onPress} accessibilityRole="button" style={({ pressed }) => [{ alignSelf: 'center', minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 12, opacity: pressed ? 0.7 : 1 }, style]}>
+      {icon && <Icon name={icon} size={16} color={color} />}
+      <Text style={{ flexShrink: 1, fontSize: fs(14), fontWeight: '700', color }}>{title}</Text>
     </Pressable>
   );
 }
@@ -58,10 +71,34 @@ export function Btn({ title, onPress, kind = 'primary', icon, style, disabled }:
 export function Chip({ label, active, onPress, dot }: { label: string; active?: boolean; onPress?: () => void; dot?: string }) {
   return (
     <Pressable accessibilityRole="button" accessibilityState={{ selected: !!active }} onPress={onPress} hitSlop={4}
-      style={[{ height: 38, paddingHorizontal: 14, borderRadius: 19, flexDirection: 'row', alignItems: 'center', gap: 6 }, active ? { backgroundColor: C.accent } : { backgroundColor: C.bg, borderWidth: 1, borderColor: C.borderStrong }]}>
+      style={[{ minHeight: 44, paddingHorizontal: 16, paddingVertical: 6, borderRadius: 22, flexDirection: 'row', alignItems: 'center', gap: 6 }, active ? { backgroundColor: C.accent } : { backgroundColor: C.bg, borderWidth: 1, borderColor: C.borderStrong }]}>
       {dot && <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: active ? C.onAccent : dot }} />}
-      <Text style={{ fontSize: fs(13), fontWeight: active ? '700' : '500', color: active ? C.onAccent : C.ink }}>{label}</Text>
+      <Text style={{ flexShrink: 1, fontSize: fs(13.5), fontWeight: active ? '700' : '500', color: active ? C.onAccent : C.ink }}>{label}</Text>
     </Pressable>
+  );
+}
+
+/** Tarayıcının dikdörtgen odak çerçevesi yuvarlak kutuların içine düşüyordu; odak kutunun kenar rengiyle gösterilir. */
+export const NO_OUTLINE = (Platform.OS === 'web' ? { outlineStyle: 'none' } : null) as TextStyle | null;
+
+/** Arama kutusu: büyüteç, yazı alanı, temizle düğmesi (ya da `busy` iken dönen simge). */
+export function SearchBox({ value, onChange, placeholder, label, busy, autoFocus, onSubmit, style }: {
+  value: string; onChange: (v: string) => void; placeholder: string; label?: string; busy?: boolean; autoFocus?: boolean; onSubmit?: () => void; style?: StyleProp<ViewStyle>;
+}) {
+  const { t, rtl } = useI18n();
+  const [on, setOn] = useState(false);
+  return (
+    <View style={[{ minHeight: 48, borderRadius: 24, borderWidth: 1.5, borderColor: on ? C.accent : C.borderStrong, backgroundColor: C.bg, flexDirection: 'row', alignItems: 'center', gap: 8, paddingStart: 14 }, style]}>
+      <Icon name="search" size={18} color={C.muted} />
+      <TextInput value={value} onChangeText={onChange} placeholder={placeholder} placeholderTextColor={C.muted} accessibilityLabel={label ?? placeholder}
+        autoFocus={autoFocus} autoCorrect={false} returnKeyType="search" onSubmitEditing={onSubmit} onFocus={() => setOn(true)} onBlur={() => setOn(false)}
+        style={[{ flex: 1, minWidth: 0, minHeight: 45, paddingVertical: 8, fontSize: fs(15), color: C.ink, textAlign: textDir(rtl).textAlign }, NO_OUTLINE]} />
+      {busy ? <ActivityIndicator color={C.muted} style={{ width: 44 }} /> : value ? (
+        <Pressable onPress={() => onChange('')} accessibilityRole="button" accessibilityLabel={t('common.clear')} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
+          <Icon name="close" size={16} color={C.muted} />
+        </Pressable>
+      ) : <View style={{ width: 6 }} />}
+    </View>
   );
 }
 
@@ -89,8 +126,8 @@ export function Segmented<V extends string>({ value, options, onChange }: { valu
         const on = o.value === value;
         return (
           <Pressable key={o.value} accessibilityRole="button" accessibilityState={{ selected: on }} onPress={() => onChange(o.value)}
-            style={[{ flex: 1, height: 36, borderRadius: 10, alignItems: 'center', justifyContent: 'center' }, on && { backgroundColor: C.bg, ...shadow, shadowOpacity: 0.08, elevation: 1 }]}>
-            <Text style={{ fontSize: fs(13), fontWeight: on ? '700' : '500', color: on ? C.accent : C.muted }}>{o.label}</Text>
+            style={[{ flex: 1, minHeight: 44, borderRadius: 10, paddingHorizontal: 4, paddingVertical: 6, alignItems: 'center', justifyContent: 'center' }, on && { backgroundColor: C.bg, ...shadow, shadowOpacity: 0.08, elevation: 1 }]}>
+            <Text style={{ fontSize: fs(13.5), fontWeight: on ? '700' : '600', color: on ? C.accent : C.muted, textAlign: 'center' }}>{o.label}</Text>
           </Pressable>
         );
       })}
@@ -98,7 +135,7 @@ export function Segmented<V extends string>({ value, options, onChange }: { valu
   );
 }
 
-const statusTone = (): Record<GateStatus, { fg: string; bg: string; key: Key }> => ({
+const statusTone = (): Record<ShownStatus, { fg: string; bg: string; key: Key }> => ({
   open: { fg: C.open, bg: C.openTint, key: 'status.open' },
   closed: { fg: C.closed, bg: C.closedTint, key: 'status.closed' },
   crowded: { fg: C.limited, bg: C.limitedTint, key: 'status.crowded' },
@@ -106,10 +143,11 @@ const statusTone = (): Record<GateStatus, { fg: string; bg: string; key: Key }> 
   entryOnly: { fg: C.limited, bg: C.limitedTint, key: 'status.entryOnly' },
   women: { fg: C.limited, bg: C.limitedTint, key: 'status.women' },
   noAccess: { fg: C.limited, bg: C.limitedTint, key: 'status.noAccess' },
+  unknown: { fg: C.ink2, bg: C.surface, key: 'status.unknown' },
 });
 export const STATUS_TONE = statusTone();
 
-export function StatusPill({ status }: { status: GateStatus }) {
+export function StatusPill({ status }: { status: ShownStatus }) {
   const { t } = useI18n();
   const tone = STATUS_TONE[status];
   return (
@@ -132,7 +170,7 @@ export function SelectRow<V extends string>({ title, value, options, onChange, l
           <Text style={{ fontSize: fs(15), fontWeight: '600', color: C.ink }}>{title}</Text>
           <Text style={{ fontSize: fs(13), fontWeight: '600', color: C.accent }} numberOfLines={1}>{cur?.label ?? value}</Text>
         </View>
-        <View style={{ transform: [{ rotate: open ? '-90deg' : '90deg' }] }}><Icon name="chevron" color={C.muted} size={16} /></View>
+        <Icon name={open ? 'chevUp' : 'chevDown'} color={C.muted} size={18} />
       </Pressable>
       {open && (
         <View style={{ marginBottom: S.sm, borderRadius: R.md, backgroundColor: C.surface, overflow: 'hidden' }}>
@@ -158,7 +196,7 @@ export function SelectRow<V extends string>({ title, value, options, onChange, l
 export function ListRow({ title, subtitle, onPress, right, left }: { title: string; subtitle?: string; onPress?: () => void; right?: ReactNode; left?: ReactNode }) {
   return (
     <Pressable onPress={onPress} accessibilityRole={onPress ? 'button' : undefined}
-      style={({ pressed }) => [{ minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: S.md, borderBottomWidth: 1, borderBottomColor: C.border, paddingVertical: S.sm, opacity: pressed ? 0.7 : 1 }]}>
+      style={({ pressed }) => [{ minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: S.md, borderBottomWidth: 1, borderBottomColor: C.border, paddingVertical: S.sm, opacity: pressed && onPress ? 0.7 : 1 }]}>
       {left}
       <View style={{ flex: 1, gap: 2 }}>
         <Text style={{ fontSize: fs(15), fontWeight: '600', color: C.ink }}>{title}</Text>
@@ -169,13 +207,23 @@ export function ListRow({ title, subtitle, onPress, right, left }: { title: stri
   );
 }
 
-export function ago(ms: number | undefined, t: ReturnType<typeof useI18n>['t']) {
+/** "şimdi", "5 dk önce", "2 sa önce", "3 gün önce" */
+export function ago(ms: number | undefined, t: ReturnType<typeof useI18n>['t'], lang: Lang) {
   if (!ms) return '';
   const m = Math.round((Date.now() - ms) / 60000);
   if (m < 1) return t('common.now');
-  if (m < 60) return t('gates.ago', { t: `${m} ${t('common.min')}` });
-  return t('gates.ago', { t: `${Math.round(m / 60)} sa` });
+  const h = Math.round(m / 60);
+  return t('gates.ago', { t: m < 60 ? duration(m, lang) : h < 24 ? duration(h * 60, lang) : count(Math.round(h / 24), 'day', lang) });
 }
+
+/**
+ * Metin, arayüzün değil kendi dilinin yönüne yaslanır: Arapça sağa, Türkçe ve İngilizce sola. Android sağdan sola düzende
+ * "right" ile "left"i yer değiştirir (Arapça arayüzde âyet ve dualar sola yaslanıyordu, 0.28.0); web değiştirmez.
+ */
+export const textDir = (rtl: boolean): TextStyle => ({
+  textAlign: I18nManager.isRTL ? (rtl ? 'start' : 'end') : rtl ? 'right' : 'left',
+  writingDirection: rtl ? 'rtl' : 'ltr',
+});
 
 const buildT = () => ({
   h1: { fontSize: fs(26), fontWeight: '700', color: C.ink, letterSpacing: -0.3 } as TextStyle,
@@ -186,7 +234,7 @@ const buildT = () => ({
   small: { fontSize: fs(12), color: C.muted } as TextStyle,
   // Bölüm başlığı cümle düzeninde ve palet renginde: büyük harf dönüşümü Türkçe "i"yi "I" yapıyordu
   section: { fontSize: fs(14), fontWeight: '700', color: C.accent, marginTop: S.sm } as TextStyle,
-  arabic: { fontSize: fsAr(24), lineHeight: fsAr(40), color: C.ink, textAlign: 'right', writingDirection: 'rtl' } as TextStyle,
+  arabic: { fontSize: fsAr(24), lineHeight: fsAr(40), color: C.ink, ...textDir(true) } as TextStyle,
 });
 /** Yazı stilleri — tema değişince aynı nesne yeni renklerle güncellenir. */
 export const T = buildT();

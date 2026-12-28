@@ -2,7 +2,7 @@ import Svg, { Circle, Path } from 'react-native-svg';
 
 import { useLayoutRtl } from '@/i18n';
 
-const P: Record<string, string> = {
+const P = {
   map: 'M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2zM9 4v14M15 6v14',
   gate: 'M6 21V9a6 6 0 0 1 12 0v12M3 21h18M14 14h.01',
   book: 'M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5v14zM6.5 17A2.5 2.5 0 0 0 4 19.5 2.5 2.5 0 0 0 6.5 22H20v-5',
@@ -19,6 +19,8 @@ const P: Record<string, string> = {
   check: 'm5 12 5 5L20 7',
   alert: 'M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0zM12 9v4M12 17h.01',
   chevron: 'm9 6 6 6-6 6',
+  chevDown: 'm6 9 6 6 6-6',
+  chevUp: 'm6 15 6-6 6 6',
   nav: 'M3 11 22 2l-9 19-2-8-8-2z',
   locate: 'M12 2v3M12 19v3M2 12h3M19 12h3',
   layers: 'm12 3 9 5-9 5-9-5 9-5zM3 13l9 5 9-5',
@@ -80,7 +82,7 @@ const P: Record<string, string> = {
   phone: 'M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z',
   sos: 'M12 3 2 20h20L12 3zM12 10v4M12 17h.01',
   cube: 'M12 2 3 7v10l9 5 9-5V7l-9-5zM3 7l9 5 9-5M12 12v10',
-};
+} satisfies Record<string, string>;
 
 const CIRCLES: Record<string, [number, number, number][]> = {
   clock: [[12, 12, 9]],

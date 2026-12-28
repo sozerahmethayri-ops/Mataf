@@ -1,10 +1,9 @@
 // İlk açılış: dil, konum izni ve ezan bildirimi tek sayfada. "Başla" ile kapanır, bir daha görünmez.
 // mataf://hosgeldin?bitti=1 ekranı hemen kapatır (emülatör denemesi için).
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Location from 'expo-location';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Linking, Platform, Pressable, ScrollView, Text, View } from 'react-native';
+import { ActivityIndicator, AppState, Linking, Platform, Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Icon, type IconName } from '@/components/Icon';
@@ -12,12 +11,14 @@ import { Btn, Segmented } from '@/components/ui';
 import { C, fs } from '@/constants/theme';
 import { pick, useI18n } from '@/i18n';
 import { LANGS } from '@/i18n/strings';
-import { NOTIF_KEY, applySchedule, loadNotifPrefs, notificationsSupported } from '@/services/adhanNotify';
-import { APK_URL } from '@/services/shareApp';
+import { askExactAlarm, changeNotif, exactAlarmGranted, notificationsSupported } from '@/services/adhanNotify';
+import { askLocation } from '@/services/askLocation';
+import { refreshCoarse } from '@/services/location';
 import { setOnboarded } from '@/services/onboarding';
+import { APK_URL } from '@/services/shareApp';
 
-type Lang = 'tr' | 'en' | 'ar';
-type St = 'idle' | 'busy' | 'ok' | 'no';
+/** place: bildirim için konum gerekiyor; exact: kuruldu ama tam vaktinde gelmesi için izin eksik */
+type St = 'idle' | 'busy' | 'ok' | 'no' | 'place' | 'exact';
 const L = {
   title: { tr: 'Hoş geldiniz', en: 'Welcome', ar: 'أهلًا وسهلًا' },
   sub: { tr: 'Namaz vakitleri, Kur’an, kıble ve Mekke–Medine rehberi. Çoğu özellik internetsiz çalışır.', en: 'Prayer times, Quran, qibla and a Makkah–Madinah guide. Most features work offline.', ar: 'مواقيت الصلاة والقرآن والقبلة ودليل مكة والمدينة. معظم الميزات تعمل دون اتصال.' },
@@ -25,11 +26,15 @@ const L = {
   loc: { tr: 'Konum', en: 'Location', ar: 'الموقع' },
   locSub: { tr: 'Vakitler, kıble ve en yakın cami için. Konumunuz telefonda kalır.', en: 'For prayer times, qibla and the nearest mosque. Your location stays on the phone.', ar: 'للمواقيت والقبلة وأقرب مسجد. يبقى موقعك على الهاتف.' },
   locBtn: { tr: 'Konuma izin ver', en: 'Allow location', ar: 'السماح بالموقع' },
-  locNo: { tr: 'İzin verilmedi: Mekke vakitleri kullanılır, sonra Ayarlar’dan açabilirsiniz.', en: 'Not allowed: Makkah times are used; you can allow it later.', ar: 'لم يُسمح: تُستخدم مواقيت مكة، ويمكنك السماح لاحقًا.' },
+  locNo: { tr: 'İzin verilmedi: Mekke vakitleri görünür. İsterseniz yeniden deneyin.', en: 'Not allowed: Makkah times are shown. You can try again.', ar: 'لم يُسمح: ستظهر مواقيت مكة. يمكنك المحاولة مجددًا.' },
   notif: { tr: 'Ezan bildirimi', en: 'Adhan reminder', ar: 'تنبيه الأذان' },
   notifSub: { tr: 'Vakit girince ve 10 dakika önce haber verir. Sonra değiştirebilirsiniz.', en: 'At prayer time and 10 minutes before. You can change it later.', ar: 'عند دخول الوقت وقبله بعشر دقائق. يمكنك تغييره لاحقًا.' },
   notifBtn: { tr: 'Bildirimleri aç', en: 'Turn on reminders', ar: 'تشغيل التنبيهات' },
-  notifNo: { tr: 'Açılamadı. Ayarlar → Ezan bildirimleri’nden deneyebilirsiniz.', en: 'Could not turn on. Try Settings → Adhan notifications.', ar: 'تعذّر التشغيل. جرّب الإعدادات ← إشعارات الأذان.' },
+  notifNo: { tr: 'Bildirim izni kapalı. Telefon ayarlarında MATAF için açabilirsiniz.', en: 'Notifications are not allowed. You can allow them for MATAF in phone settings.', ar: 'الإشعارات غير مسموحة. يمكنك السماح بها لتطبيق MATAF من إعدادات الهاتف.' },
+  notifPlace: { tr: 'Ezan saati bulunduğunuz yere göre kurulur: önce konuma izin verin.', en: 'Adhan times depend on where you are: allow location first.', ar: 'تُضبط أوقات الأذان حسب مكانك: اسمح بالموقع أولًا.' },
+  notifExact: { tr: 'Açıldı. Tam vaktinde gelsin diye “Alarmlar ve hatırlatıcılar” iznini de verin.', en: 'On. Also allow “Alarms & reminders” so they arrive exactly on time.', ar: 'تم التشغيل. فعّل أيضًا إذن «المنبهات والتذكيرات» لتصل في وقتها تمامًا.' },
+  exactBtn: { tr: 'İzni aç', en: 'Allow', ar: 'السماح' },
+  settings: { tr: 'Ayarları aç', en: 'Open settings', ar: 'فتح الإعدادات' },
   done: { tr: 'Açık', en: 'On', ar: 'مفعّل' },
   home: { tr: 'Ana ekrana ekleyin', en: 'Add to your home screen', ar: 'أضفه إلى الشاشة الرئيسية' },
   homeIos: { tr: 'Safari’de alttaki Paylaş düğmesine (kare ve yukarı ok) dokunun, sonra “Ana Ekrana Ekle”yi seçin. Uygulama gibi açılır.', en: 'In Safari tap the Share button (square with an arrow), then “Add to Home Screen”. It opens like an app.', ar: 'في سفاري اضغط زر المشاركة (مربع وسهم) ثم «إضافة إلى الشاشة الرئيسية». يفتح كتطبيق.' },
@@ -39,35 +44,43 @@ const L = {
 };
 
 export default function Welcome() {
-  const { lang, setLang } = useI18n();
-  const lg = lang as Lang;
+  const { t, lang: lg, setLang } = useI18n();
   const insets = useSafeAreaInsets();
   const { bitti } = useLocalSearchParams<{ bitti?: string }>();
   const [loc, setLoc] = useState<St>('idle');
-  const [notif, setNotif] = useState<St>(notificationsSupported ? 'idle' : 'no');
+  const [notif, setNotif] = useState<St>('idle');
 
   // Yığında birden çok karşılama ekranı olabilir (açılış + derin bağlantı): hepsini kapatıp ana sayfaya dön
   const finish = () => { setOnboarded().then(() => (router.canDismiss() ? router.dismissAll() : router.replace('/'))); };
   useEffect(() => { if (bitti === '1') finish(); }, [bitti]);
+  // İzin önceden verilmişse ya da kullanıcı telefonun ayarlarından açıp döndüyse adım "Açık" görünür
   useEffect(() => {
-    Location.getForegroundPermissionsAsync().then((p) => p.granted && setLoc('ok')).catch(() => undefined);
+    const check = () => {
+      Location.getForegroundPermissionsAsync().then((p) => { if (p.granted) { setLoc('ok'); refreshCoarse(false); } }).catch(() => undefined);
+    };
+    check();
+    const sub = AppState.addEventListener('change', (s) => { if (s === 'active') check(); });
+    return () => sub.remove();
   }, []);
 
-  const askLoc = () => {
-    setLoc('busy');
-    Location.requestForegroundPermissionsAsync().then((p) => setLoc(p.granted ? 'ok' : 'no')).catch(() => setLoc('no'));
-  };
-  const askNotif = () => {
+  const askNotif = async () => {
     setNotif('busy');
-    loadNotifPrefs()
-      .then(async (p) => {
-        const next = { ...p, enabled: true };
-        await AsyncStorage.setItem(NOTIF_KEY, JSON.stringify(next));
-        const r = await applySchedule(next, lg, { ask: true });
-        setNotif(r.ok ? 'ok' : 'no');
-      })
-      .catch(() => setNotif('no'));
+    try {
+      const r = await changeNotif({ enabled: true }, lg);
+      if (r.reason === 'location') setNotif('place');
+      else if (!r.ok) setNotif('no');
+      else setNotif((await exactAlarmGranted()) ? 'ok' : 'exact');
+    } catch {
+      setNotif('no');
+    }
   };
+  const askLoc = async () => {
+    setLoc('busy');
+    const ok = await askLocation(t, lg);
+    setLoc(ok ? 'ok' : 'no');
+    if (ok && notif === 'place') askNotif(); // bildirim konumu bekliyordu
+  };
+  const allowExact = () => { askExactAlarm().then((ok) => { if (ok) { setNotif('ok'); changeNotif({}, lg); } }).catch(() => undefined); };
 
   return (
     <ScrollView style={{ flex: 1, backgroundColor: C.bg }} contentContainerStyle={{ flexGrow: 1, paddingTop: insets.top + 36, paddingBottom: insets.bottom + 24, paddingHorizontal: 24, gap: 22 }}>
@@ -78,15 +91,16 @@ export default function Welcome() {
 
       <View style={{ gap: 8 }}>
         <Text style={{ fontSize: fs(13), fontWeight: '700', color: C.muted }}>{pick(L.lang, lg)}</Text>
-        <Segmented<string> value={lang} onChange={(code) => { const to = LANGS.find((x) => x.code === code); if (to) setLang(to.code); }}
+        <Segmented<string> value={lg} onChange={(code) => { const to = LANGS.find((x) => x.code === code); if (to) setLang(to.code); }}
           options={LANGS.map((x) => ({ value: x.code, label: x.label }))} />
       </View>
 
-      <Step icon="locate" title={pick(L.loc, lg)} sub={loc === 'no' ? pick(L.locNo, lg) : pick(L.locSub, lg)} st={loc}
-        btn={pick(L.locBtn, lg)} doneLabel={pick(L.done, lg)} onPress={askLoc} />
-      {Platform.OS !== 'web' && (
-        <Step icon="bell" title={pick(L.notif, lg)} sub={notif === 'no' ? pick(L.notifNo, lg) : pick(L.notifSub, lg)} st={notif}
-          btn={pick(L.notifBtn, lg)} doneLabel={pick(L.done, lg)} onPress={askNotif} />
+      <Step icon="locate" title={pick(L.loc, lg)} sub={pick(loc === 'no' ? L.locNo : L.locSub, lg)} st={loc}
+        btn={loc === 'no' ? t('common.retry') : pick(L.locBtn, lg)} doneLabel={pick(L.done, lg)} onPress={askLoc} />
+      {notificationsSupported && (
+        <Step icon="bell" title={pick(L.notif, lg)} sub={pick(notif === 'no' ? L.notifNo : notif === 'place' ? L.notifPlace : notif === 'exact' ? L.notifExact : L.notifSub, lg)} st={notif}
+          btn={pick(notif === 'no' ? L.settings : notif === 'place' ? L.locBtn : notif === 'exact' ? L.exactBtn : L.notifBtn, lg)} doneLabel={pick(L.done, lg)}
+          onPress={notif === 'no' ? () => { setNotif('idle'); Linking.openSettings().catch(() => undefined); } : notif === 'place' ? askLoc : notif === 'exact' ? allowExact : askNotif} />
       )}
 
       {webDevice === 'ios' && <Step icon="share" title={pick(L.home, lg)} sub={pick(L.homeIos, lg)} st="ok" doneLabel="" info />}
@@ -121,18 +135,18 @@ function Step({ icon, title, sub, st, btn = '', doneLabel, onPress, info }: { ic
       </View>
       <View style={{ flex: 1, gap: 8 }}>
         <Text style={{ fontSize: fs(16), fontWeight: '700', color: C.ink }}>{title}</Text>
-        <Text style={{ fontSize: fs(13.5), color: st === 'no' ? C.limited : C.muted, lineHeight: fs(19) }}>{sub}</Text>
+        <Text style={{ fontSize: fs(14), color: st === 'no' || st === 'place' ? C.limited : C.muted, lineHeight: fs(20) }}>{sub}</Text>
         {info ? null : st === 'ok' ? (
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
             <Icon name="check" size={16} color={C.green} />
             <Text style={{ fontSize: fs(14), fontWeight: '700', color: C.green }}>{doneLabel}</Text>
           </View>
-        ) : st === 'busy' ? <ActivityIndicator color={C.accent} style={{ alignSelf: 'flex-start' }} /> : st === 'idle' ? (
+        ) : st === 'busy' ? <ActivityIndicator color={C.accent} style={{ alignSelf: 'flex-start', minHeight: 44 }} /> : (
           <Pressable onPress={onPress} accessibilityRole="button"
-            style={({ pressed }) => ({ alignSelf: 'flex-start', height: 38, paddingHorizontal: 16, borderRadius: 19, backgroundColor: C.accent, justifyContent: 'center', opacity: pressed ? 0.85 : 1 })}>
-            <Text style={{ fontSize: fs(14), fontWeight: '700', color: C.onAccent }}>{btn}</Text>
+            style={({ pressed }) => ({ alignSelf: 'flex-start', minHeight: 44, paddingHorizontal: 18, paddingVertical: 8, borderRadius: 22, backgroundColor: C.accent, justifyContent: 'center', opacity: pressed ? 0.85 : 1 })}>
+            <Text style={{ fontSize: fs(15), fontWeight: '700', color: C.onAccent }}>{btn}</Text>
           </Pressable>
-        ) : null}
+        )}
       </View>
     </View>
   );

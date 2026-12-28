@@ -5,6 +5,7 @@
 // Yarıçap kademeli büyür (1,5 → 60 km); son başarılı sonuç cihazda saklanır (internet yokken gösterilir).
 // Bu dosya saf TypeScript'tir (React Native'e bağlı değil); testler doğrudan çalıştırır.
 // Cihazda saklama için `src/services/mosqueStore.ts` kullanılır.
+import { uaHeaders } from './ua';
 
 export type LatLng = { lat: number; lng: number };
 export type MosqueKind = 'mosque' | 'musalla' | 'multifaith';
@@ -29,8 +30,6 @@ export const OVERPASS_ENDPOINTS = [
   'https://overpass.private.coffee/api/interpreter',
 ];
 export const PHOTON = 'https://photon.komoot.io';
-export const UA = 'MATAF/0.6 (Android; https://github.com/sozerahmethayri-ops/Mataf)';
-const ua = (): Record<string, string> => (typeof navigator !== 'undefined' && navigator.product === 'ReactNative' ? { 'User-Agent': UA } : {});
 
 /** Adından cami olduğu anlaşılanlar (birçok dilde). */
 export const MOSQUE_NAME = /(cami|mescid|mescit|mosque|masjid|masjed|mesjid|moschee|mosqu[eé]e|mezquita|moskee|moskeija|meczet|me[cč]et|d[žz]amija|jami|jamia|jama'?at|musall?a|mussal+ah|namazg[aâ]h|islamic cent|islamisch|islamique|islamitisch|tekke|dergah|مسجد|جامع|مصلى|مصلّى)/i;
@@ -148,7 +147,7 @@ async function getJson(fetcher: Fetcher, url: string, timeoutMs: number) {
   const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : undefined;
   const timer = setTimeout(() => ctrl?.abort(), timeoutMs);
   try {
-    const res = await fetcher(url, { method: 'GET', headers: { ...ua(), Accept: 'application/json' }, signal: ctrl?.signal });
+    const res = await fetcher(url, { method: 'GET', headers: { ...uaHeaders(), Accept: 'application/json' }, signal: ctrl?.signal });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     return await res.json();
   } finally {
@@ -190,8 +189,8 @@ async function queryOnce(o: LatLng, radius: number, fetcher: Fetcher, timeoutMs:
       const get = url.includes('mail.ru');
       const q = encodeURIComponent(buildQuery(o, radius));
       const res = await fetcher(get ? `${url}?data=${q}` : url, get
-        ? { method: 'GET', headers: ua(), signal: ctrl?.signal }
-        : { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded', ...ua() }, body: `data=${q}`, signal: ctrl?.signal });
+        ? { method: 'GET', headers: uaHeaders(), signal: ctrl?.signal }
+        : { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded', ...uaHeaders() }, body: `data=${q}`, signal: ctrl?.signal });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       return (await res.json()) as { elements?: El[] };
     } catch (e) {
@@ -248,16 +247,3 @@ export const relocate = (list: Mosque[], o: LatLng) =>
 
 /** Yürüme süresi tahmini (dk): kuş uçuşu × 1,3 sokak payı, 1,25 m/sn. */
 export const walkMinutes = (m: number) => Math.max(1, Math.round((m * 1.3) / 1.25 / 60));
-
-export function fmtDistance(m: number, lang: 'tr' | 'en' | 'ar') {
-  if (m < 1000) return `${Math.round(m / 10) * 10} m`;
-  const km = m / 1000;
-  const s = km < 10 ? km.toFixed(1) : String(Math.round(km));
-  return `${lang === 'tr' ? s.replace('.', ',') : s} km`;
-}
-
-/** Telefonun harita uygulamasında yürüyüş tarifi (Google Haritalar her yerde açılır). */
-export function directionsUrl(to: LatLng, platform: string) {
-  if (platform === 'ios') return `http://maps.apple.com/?daddr=${to.lat},${to.lng}&dirflg=w`;
-  return `https://www.google.com/maps/dir/?api=1&destination=${to.lat},${to.lng}&travelmode=walking`;
-}

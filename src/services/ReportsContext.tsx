@@ -1,7 +1,7 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 
 import { GATES } from '@/data/sites';
-import { createBackend, localUser, summarize, type Backend, type GateStatus, type GateSummary, type Report } from './reports';
+import { createBackend, MIN_CONFIRMATIONS, summarize, type Backend, type GateStatus, type GateSummary, type Report } from './reports';
 
 type Ctx = {
   backend: Backend['name'];
@@ -13,19 +13,22 @@ type Ctx = {
   error?: string;
   lastSync?: number;
   refresh: () => Promise<void>;
-  add: (r: Omit<Report, 'id' | 'createdAt' | 'userId' | 'userName'> & { userName?: string }) => Promise<Report>;
+  add: (r: Omit<Report, 'id' | 'createdAt' | 'userId' | 'userName'>) => Promise<Report>;
 };
+/** Sunucuya yazılan ad (supabase/schema.sql ile aynı); ekranda dile göre çevrilir. */
+export const VISITOR = 'Ziyaretçi';
 
 const ReportsContext = createContext<Ctx | null>(null);
 
 export function ReportsProvider({ children }: { children: React.ReactNode }) {
   const backend = useMemo(() => createBackend(), []);
   const [reports, setReports] = useState<Report[]>([]);
-  const [userId, setUserId] = useState('u-anon');
+  const [userId, setUserId] = useState('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string>();
   const [lastSync, setLastSync] = useState<number>();
-  const [tick, setTick] = useState(0);
+  // Özetlerin "şimdi"si: dakikada bir ve yeni bildirim gelince ilerler, süresi dolan bildirimler düşer
+  const [now, setNow] = useState(() => Date.now());
 
   const refresh = useCallback(async () => {
     setLoading(true);
@@ -33,6 +36,7 @@ export function ReportsProvider({ children }: { children: React.ReactNode }) {
       setReports(await backend.list());
       setError(undefined);
       setLastSync(Date.now());
+      setNow(Date.now());
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
     } finally {
@@ -41,30 +45,35 @@ export function ReportsProvider({ children }: { children: React.ReactNode }) {
   }, [backend]);
 
   useEffect(() => {
-    localUser().then(setUserId);
+    backend.user().then(setUserId, () => undefined);
     backend.list().then(
-      (r) => { setReports(r); setError(undefined); setLastSync(Date.now()); setLoading(false); },
+      (r) => { setReports(r); setError(undefined); setLastSync(Date.now()); setNow(Date.now()); setLoading(false); },
       (e) => { setError(e instanceof Error ? e.message : String(e)); setLoading(false); },
     );
-    const unsub = backend.subscribe((r) => setReports((prev) => (prev.some((x) => x.id === r.id) ? prev : [...prev, r])));
+    const unsub = backend.subscribe((r) => {
+      setReports((prev) => (prev.some((x) => x.id === r.id) ? prev : [...prev, r]));
+      setNow(Date.now());
+    });
     // Süresi dolan bildirimlerin düşmesi için dakikada bir yeniden hesapla; 5 dakikada bir sunucudan tazele.
-    const t1 = setInterval(() => setTick((x) => x + 1), 60 * 1000);
+    const t1 = setInterval(() => setNow(Date.now()), 60 * 1000);
     const t2 = setInterval(refresh, 5 * 60 * 1000);
     return () => { unsub(); clearInterval(t1); clearInterval(t2); };
   }, [backend, refresh]);
 
   const summaries = useMemo(() => {
     const out: Record<string, GateSummary> = {};
-    for (const g of GATES) out[g.id] = summarize(reports, g.id);
+    const need = backend.name === 'local' ? 1 : MIN_CONFIRMATIONS;
+    for (const g of GATES) out[g.id] = summarize(reports, g.id, now, need);
     return out;
-    // tick: zaman ilerledikçe yeniden hesaplanır
-  }, [reports, tick]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [reports, backend, now]);
 
   const statusOf = useCallback((id: string) => summaries[id]?.status ?? 'open', [summaries]);
 
   const add = useCallback<Ctx['add']>(async (r) => {
-    const full = await backend.add({ ...r, userId, userName: r.userName ?? 'Siz' });
+    const full = await backend.add({ ...r, userId, userName: VISITOR });
     setReports((prev) => (prev.some((x) => x.id === full.id) ? prev : [...prev, full]));
+    setNow(Date.now());
+    setUserId(full.userId); // sunucuda kimlik ilk bildirimde belli olur
     return full;
   }, [backend, userId]);
 

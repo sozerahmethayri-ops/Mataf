@@ -4,8 +4,8 @@ export const MAPLIBRE_VERSION = '5.24.1';
 
 export type OnlineMapTheme = {
   dark: boolean; bg: string; ink: string; user: string; building: string;
-  /** Çevrimdışı paket: yerel stil (mataf:// adresli) ve kütüphane klasörü (file://) */
-  offline?: { style: object; libBase?: string };
+  /** Çevrimdışı paket: yerel stil (mataf:// adresli) */
+  offline?: { style: object };
   /** Uygulamaya gömülü kütüphane (<style> + <script> parçası, services/mapLib); yoksa CDN'den yüklenir */
   lib?: string | null;
   /** Web: sayfa bir iframe içinde; iletiler üst pencereye bu kimlikle gider */
@@ -23,7 +23,6 @@ export function onlineMapHtml(th: OnlineMapTheme) {
     offline: !!th.offline,
     frame: th.frame ?? null,
     cdns: [
-      ...(th.offline?.libBase ? [th.offline.libBase] : []),
       `https://unpkg.com/maplibre-gl@${MAPLIBRE_VERSION}/dist/`,
       `https://cdn.jsdelivr.net/npm/maplibre-gl@${MAPLIBRE_VERSION}/dist/`,
     ],

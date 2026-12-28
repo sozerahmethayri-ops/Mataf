@@ -1,61 +1,62 @@
 // Uygulama içi sabit içerikler. Kaynaklar ve doğrulama notları docs/VERI-KAYNAKLARI.md'de.
-import type { City, Pt } from './sites';
+import type { ML } from './sites';
 
-// ── Mescid içi hizmet noktaları (ÖRNEK VERİ — resmî kurum verisiyle değiştirilecek) ──
-export type PlaceCat = 'gate' | 'zamzam' | 'wc' | 'lift' | 'access' | 'aid' | 'lost' | 'meet';
-export type Place = { id: string; city: City; cat: PlaceCat; name: string; detail: string; pos: Pt; gateId?: string };
-
-export const PLACES: Place[] = [
-  { id: 'p1', city: 'makkah', cat: 'meet', name: 'Buluşma noktası · Kral Fahd Kapısı önü', detail: 'Batı avlusu', pos: [-262, -10] },
-  { id: 'p2', city: 'makkah', cat: 'wc', name: 'Tuvalet ve abdesthane · erkek', detail: 'Batı avlusu, alt kat', pos: [-275, 40] },
-  { id: 'p3', city: 'makkah', cat: 'wc', name: 'Tuvalet ve abdesthane · kadın', detail: 'Batı avlusu, alt kat', pos: [-275, 80] },
-  { id: 'p4', city: 'makkah', cat: 'zamzam', name: 'Zemzem standı · Kral Fahd revakı', detail: 'Zemin', pos: [-200, -15] },
-  { id: 'p5', city: 'makkah', cat: 'zamzam', name: 'Zemzem · Mataf kenarı', detail: 'Zemin', pos: [-55, 20] },
-  { id: 'p6', city: 'makkah', cat: 'access', name: 'Tekerlekli sandalye teslim noktası', detail: 'Kral Fahd Kapısı yanı', pos: [-245, 10] },
-  { id: 'p7', city: 'makkah', cat: 'access', name: 'Engelli tavaf yolu', detail: '1. kat', pos: [-60, -40] },
-  { id: 'p8', city: 'makkah', cat: 'lift', name: 'Asansör · Kral Fahd revakı', detail: 'Zemin → 1. kat → çatı', pos: [-215, 5] },
-  { id: 'p9', city: 'makkah', cat: 'aid', name: 'Sağlık noktası · batı', detail: 'Zemin', pos: [-225, 30] },
-  { id: 'p10', city: 'makkah', cat: 'lost', name: 'Kayıp eşya ofisi', detail: 'Güney avlusu', pos: [-30, 200] },
-  { id: 'p11', city: 'madinah', cat: 'meet', name: 'Buluşma noktası · Kral Fahd Kapısı önü', detail: 'Kuzey avlusu', pos: [0, -230] },
-  { id: 'p12', city: 'madinah', cat: 'wc', name: 'Tuvalet ve abdesthane', detail: 'Kuzey avlusu, alt kat', pos: [-80, -250] },
-  { id: 'p13', city: 'madinah', cat: 'zamzam', name: 'Zemzem kapları', detail: 'Mescit içi, sütun dipleri', pos: [0, -100] },
-  { id: 'p14', city: 'madinah', cat: 'aid', name: 'Sağlık noktası', detail: 'Doğu avlusu', pos: [175, 20] },
-];
-
-// ── Ravza ziyaret saatleri (Suudi Basın Ajansı, 20 Ekim 2026; otomatik güncellenecek) ──
-export const RAWDAH = {
-  version: '2026-10-20',
-  source: 'Suudi Basın Ajansı (SPA), 20 Ekim 2026',
+// ── Ravza ziyareti (saatler: Suudi Basın Ajansı, 20 Ekim 2026; elle güncellenir) ──
+const FAJR: ML = { tr: 'sabah namazı', en: 'Fajr', ar: 'الفجر' };
+const ISHA: ML = { tr: 'yatsı', en: 'Isha', ar: 'العشاء' };
+/** Aralık: saat ya da vakit adı, [başlangıç, bitiş] */
+export type Slot = [string | ML, string | ML];
+export const RAWDAH: {
+  source: ML; tourUrl: string; nusukUrl: string; insideMinutes: number; reissueDays: number; entry: ML;
+  hours: Record<'men' | 'women', { satThu: Slot[]; fri: Slot[] }>; steps: ML[];
+} = {
+  source: { tr: 'Suudi Basın Ajansı, 20 Ekim 2026', en: 'Saudi Press Agency, 20 October 2026', ar: 'وكالة الأنباء السعودية، 20 أكتوبر 2026' },
   tourUrl: 'https://vr.qurancomplex.gov.sa/msq/',
   nusukUrl: 'https://www.nusuk.sa/',
   insideMinutes: 20,
   reissueDays: 365,
-  entry: { tr: 'Bab Mekke (Kapı 37) önündeki güney avluları', en: 'Southern courtyards in front of Makkah Gate (37)', ar: 'الساحات الجنوبية أمام باب مكة (37)' },
+  entry: { tr: 'Güney avlusu, Bab Mekke (37) önü', en: 'Southern courtyard, in front of Makkah Gate (37)', ar: 'الساحة الجنوبية أمام باب مكة (37)' },
   hours: {
-    men: { satThu: ['02:00 – sabah namazı', '11:20 – yatsı'], fri: ['02:00 – sabah namazı', '09:00 – yatsı'] },
-    women: { satThu: ['sabah namazı – 11:00', 'yatsı – 02:00'], fri: ['sabah namazı – 09:00', 'yatsı – 02:00'] },
+    men: { satThu: [['02:00', FAJR], ['11:20', ISHA]], fri: [['02:00', FAJR], ['09:00', ISHA]] },
+    women: { satThu: [[FAJR, '11:00'], [ISHA, '02:00']], fri: [[FAJR, '09:00'], [ISHA, '02:00']] },
   },
   steps: [
-    'Güney avlusu · Bab Mekke (37) önünde izin kontrolü',
-    'Görevlinin işaretiyle Ravza’ya giriş',
-    'Yeşil halıda 2 rekât namaz ve dua · 20 dk',
-    'Muvâcehe-i Şerîfe önünde selam',
-    'Çıkış · Bab el-Bakî (41)',
+    { tr: 'Güney avlusunda, Bab Mekke (37) önünde izin kontrolü', en: 'Permit check in the southern courtyard, in front of Makkah Gate (37)', ar: 'التحقق من التصريح في الساحة الجنوبية أمام باب مكة (37)' },
+    { tr: 'Görevlinin işaretiyle Ravza’ya giriş', en: 'Enter the Rawdah when the staff signal', ar: 'الدخول إلى الروضة بإشارة الموظف' },
+    { tr: 'Yeşil halıda iki rekât namaz ve dua (20 dakika)', en: 'Two rak‘ahs and du‘a on the green carpet (20 minutes)', ar: 'صلاة ركعتين والدعاء على السجاد الأخضر (20 دقيقة)' },
+    { tr: 'Muvâcehe-i Şerîfe önünde selam', en: 'Greeting at the Noble Facing (al-Muwajahah)', ar: 'السلام أمام المواجهة الشريفة' },
+    { tr: 'Çıkış: Bab el-Bakî (41)', en: 'Exit: Bab al-Baqi (41)', ar: 'الخروج من باب البقيع (41)' },
   ],
 };
 
-// ── Dualar (Arapça metin, okunuş, Türkçe anlam, kaynak) ──
-// ── Veri kaynakları ekranı için ──
-export const SOURCES = [
-  { id: 'reports', title: 'Kapı durumları', meta: 'Ziyaretçi bildirimleri (yerel demo / Supabase)', live: true },
-  { id: 'official', title: 'Resmî kapanmalar ve rotalar', meta: 'Genel Kurum akıllı haritası (entegrasyon anlaşması bekleniyor)', live: true },
-  { id: 'quran', title: 'Kur’an metni ve meal', meta: 'alquran.cloud · cihazda saklanır', live: false, cacheKey: 'quran' },
-  { id: 'hadith', title: 'Sahîh-i Buhârî', meta: 'fawazahmed0/hadith-api · cihazda saklanır', live: false, cacheKey: 'hadith' },
-  { id: 'osm', title: 'Şehir haritası yerleri', meta: 'OpenStreetMap (Overpass) · haftalık', live: false, cacheKey: 'osm' },
-  { id: 'rawdah', title: 'Ravza saatleri', meta: `SPA · sürüm ${'2026-10-20'}`, live: false },
-  { id: 'prayer', title: 'Namaz vakitleri', meta: 'Telefonda hesaplanır (adhan)', live: false },
-  { id: 'fiqh', title: 'Umre ve hac rehberleri', meta: 'Diyanet Hac İlmihali (Hanefî) · TDV İslâm Ansiklopedisi · her adımda dayanak', live: false },
-  { id: 'duas', title: 'Dualar ve zikirler', meta: 'Kur’an ve hadis (sunnah.com numaraları) · her duada kaynak', live: false },
-  { id: 'landmarks', title: 'İslam eserleri (ana sayfa fotoğrafı)', meta: 'Wikimedia Commons (her fotoğrafta çeken ve lisans) · Wikidata (CC0)', live: false },
-  { id: 'hacsites', title: 'Hac yerleri ve sınırlar', meta: 'OpenStreetMap (ODbL) · Arafat, Mina, Harem sınırı yaklaşık · 26 Kasım 2026', live: false },
+// ── Veri kaynakları ekranı ──
+export type Source = { id: string; title: ML; meta: ML };
+export const SOURCES: Source[] = [
+  { id: 'gates', title: { tr: 'Kapıların yeri ve numarası', en: 'Gate locations and numbers', ar: 'مواقع الأبواب وأرقامها' },
+    meta: { tr: 'OpenStreetMap; Mekke’nin ana kapı numaraları Genel Kurum’un 2025 duyurusundan', en: 'OpenStreetMap; the main gate numbers in Makkah from the Authority’s 2025 announcement', ar: 'OpenStreetMap؛ وأرقام أبواب مكة الرئيسية من إعلان الهيئة العامة عام 2025' } },
+  { id: 'services', title: { tr: 'Tuvalet, asansör, sağlık ve yardım noktaları', en: 'Toilets, lifts, health and help points', ar: 'دورات المياه والمصاعد ونقاط الصحة والإرشاد' },
+    meta: { tr: 'OpenStreetMap, 28 Aralık 2026', en: 'OpenStreetMap, 28 December 2026', ar: 'OpenStreetMap، 28 ديسمبر 2026' } },
+  { id: 'map', title: { tr: 'Haritalar', en: 'Maps', ar: 'الخرائط' },
+    meta: { tr: 'OpenFreeMap, OpenMapTiles, OpenStreetMap; 3D Harem çizimi OpenStreetMap bina verisinden', en: 'OpenFreeMap, OpenMapTiles, OpenStreetMap; the 3D Haram view is drawn from OpenStreetMap building data', ar: 'OpenFreeMap وOpenMapTiles وOpenStreetMap؛ ومشهد الحرم ثلاثي الأبعاد من بيانات مباني OpenStreetMap' } },
+  { id: 'places', title: { tr: 'Otel, adres ve cami araması', en: 'Hotel, address and mosque search', ar: 'البحث عن الفنادق والعناوين والمساجد' },
+    meta: { tr: 'Photon (OpenStreetMap)', en: 'Photon (OpenStreetMap)', ar: 'Photon (OpenStreetMap)' } },
+  { id: 'routes', title: { tr: 'Yol tarifi ve toplu taşıma', en: 'Directions and public transport', ar: 'الاتجاهات والنقل العام' },
+    meta: { tr: 'Yürüme ve araç: OSRM. Toplu taşıma: Transitous; Mekke otobüsleri ve İstanbul raylı sistemi OpenStreetMap’ten', en: 'Walking and driving: OSRM. Public transport: Transitous; Makkah buses and Istanbul rail from OpenStreetMap', ar: 'المشي والسيارة: OSRM. النقل العام: Transitous؛ وحافلات مكة وقطارات إسطنبول من OpenStreetMap' } },
+  { id: 'prayer', title: { tr: 'Namaz vakitleri', en: 'Prayer times', ar: 'مواقيت الصلاة' },
+    meta: { tr: 'Telefonda hesaplanır; hesap yöntemi Ayarlar’da yazar', en: 'Calculated on the phone; the method is shown in Settings', ar: 'تُحسب على الهاتف؛ وطريقة الحساب مذكورة في الإعدادات' } },
+  { id: 'quran', title: { tr: 'Kur’an metni, mealler ve ses', en: 'Quran text, translations and audio', ar: 'نص القرآن والترجمات والتلاوات' },
+    meta: { tr: 'alquran.cloud (metin: Tanzil); açtığınız sûreler telefonda saklanır', en: 'alquran.cloud (text: Tanzil); the surahs you open are kept on the phone', ar: 'alquran.cloud (النص: Tanzil)؛ وتُحفظ السور التي تفتحها على الهاتف' } },
+  { id: 'tafsir', title: { tr: 'Tefsirler', en: 'Tafsirs', ar: 'التفاسير' },
+    meta: { tr: 'spa5k/tafsir_api', en: 'spa5k/tafsir_api', ar: 'spa5k/tafsir_api' } },
+  { id: 'hadith', title: { tr: 'Sahîh-i Buhârî', en: 'Sahih al-Bukhari', ar: 'صحيح البخاري' },
+    meta: { tr: 'fawazahmed0/hadith-api (açık veri); açtığınız bölümler telefonda saklanır', en: 'fawazahmed0/hadith-api (open data); the books you open are kept on the phone', ar: 'fawazahmed0/hadith-api (بيانات مفتوحة)؛ وتُحفظ الكتب التي تفتحها على الهاتف' } },
+  { id: 'duas', title: { tr: 'Dualar ve zikirler', en: 'Du‘as and dhikr', ar: 'الأدعية والأذكار' },
+    meta: { tr: 'Kur’an ve hadis (sunnah.com numaraları); her duanın altında kaynağı yazar', en: 'Quran and hadith (sunnah.com numbering); each du‘a shows its source', ar: 'القرآن والحديث (بترقيم sunnah.com)؛ والمصدر مكتوب تحت كل دعاء' } },
+  { id: 'fiqh', title: { tr: 'Umre ve hac rehberleri', en: 'Umrah and Hajj guides', ar: 'أدلة العمرة والحج' },
+    meta: { tr: 'Diyanet Hac İlmihali (Hanefî), TDV İslâm Ansiklopedisi; her adımda dayanağı yazar', en: 'Diyanet Hajj Manual (Hanafi), TDV Encyclopaedia of Islam; each step shows its basis', ar: 'دليل الحج لرئاسة الشؤون الدينية التركية (المذهب الحنفي) وموسوعة الإسلام؛ والمستند مكتوب في كل خطوة' } },
+  { id: 'hacsites', title: { tr: 'Hac yerleri ve sınırlar', en: 'Hajj sites and boundaries', ar: 'المشاعر والحدود' },
+    meta: { tr: 'OpenStreetMap, 26 Kasım 2026; Arafat, Mina ve Harem sınırları yaklaşıktır', en: 'OpenStreetMap, 26 November 2026; the Arafat, Mina and Haram boundaries are approximate', ar: 'OpenStreetMap، 26 نوفمبر 2026؛ وحدود عرفات ومنى والحرم تقريبية' } },
+  { id: 'rawdah', title: { tr: 'Ravza ziyaret saatleri', en: 'Rawdah visiting hours', ar: 'أوقات زيارة الروضة' }, meta: RAWDAH.source },
+  { id: 'landmarks', title: { tr: 'İslam eserleri (ana sayfa fotoğrafı)', en: 'Islamic landmarks (home photo)', ar: 'المعالم الإسلامية (صورة الصفحة الرئيسية)' },
+    meta: { tr: 'Wikimedia Commons (her fotoğrafta çeken ve lisans), Wikidata (CC0)', en: 'Wikimedia Commons (photographer and licence shown), Wikidata (CC0)', ar: 'ويكيميديا كومنز (المصور والترخيص مع كل صورة)، ويكي بيانات (CC0)' } },
 ];

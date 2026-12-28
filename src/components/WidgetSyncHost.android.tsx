@@ -9,8 +9,9 @@ import { usePrayerWidgetSync } from '@/services/widgetSync';
 
 export function WidgetSyncHost() {
   const { lang } = useI18n();
-  const { loc, method, label, waiting } = usePrayerPlace(lang);
+  // İzni burada sorma: karşılama ekranından önce sistemin izin penceresi çıkmasın
+  const { loc, method, label, waiting } = usePrayerPlace(lang, false);
   usePrayerWidgetSync({ loc, method, label, waiting });
-  useLogWidgetSync(lang as 'tr' | 'en' | 'ar');
+  useLogWidgetSync(lang);
   return null;
 }

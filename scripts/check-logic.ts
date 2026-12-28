@@ -11,10 +11,10 @@ import { MAPLIBRE_VERSION, onlineMapHtml } from '../src/components/onlineMapHtml
 import { MECCAN_COUNT, NUZUL_EPISODES, NUZUL_ORDER, nuzulRank } from '../src/data/nuzul';
 import { MODES, isPageMode } from '../src/data/quranModes';
 import { normTabs, resolveTabPath, routeFor, setSlot } from '../src/services/tabs';
-import { distText, legText, offRoute, progress, spokenText, stepText } from '../src/services/navigation';
+import { bearing, legText, offRoute, progress, spokenText, stepText } from '../src/services/navigation';
 import { COUNTRIES, LANDMARKS } from '../src/data/landmarks';
 import { EMPTY_CAPTION, LOCALE, MAX_LINES, captionText, errorAction, needsTranslation, onResult, setTranslation } from '../src/services/liveCaption';
-import { NEAR_KM, byDistance, creditText, groupByCountry, kmText, landmarkFor, shotFor, thumbUrl } from '../src/services/landmarks';
+import { NEAR_KM, byDistance, creditText, groupByCountry, landmarkFor, shotFor, thumbUrl } from '../src/services/landmarks';
 import { DUA_LIB, isQuranRef } from '../src/data/duas';
 import { TAWAF_DHIKR, type DuaText } from '../src/data/tawaf';
 import { OVERPASS_ENDPOINTS, bearingDeg, distanceM, findMosques, parseOverpass, parsePhotonMosques, pickMosques, type El, type Fetcher } from '../src/services/mosques';
@@ -45,7 +45,8 @@ import { PRAYED_ACTION, prayedFromResponse } from '../src/services/prayedTask.ty
 import { DICTS } from '../src/i18n/strings';
 import { JUZ_STARTS, TOTAL_AYAH, cleanPlan, fromGlobal, hatimToday, juzOf, juzPos, readAtJuz, readFromMark, targetRead } from '../src/services/hatim';
 import { PAGE_START, fromGlobalAyah, pageAyahs, pageGlobalRange, pageOf } from '../src/data/quranPages';
-import { zikirToday } from '../src/services/zikirStats';
+import { pendingZikir, settleZikir, withPending, zikirToday } from '../src/services/zikirStats';
+import { DHIKRS, TESBIHAT_TOTAL, tesbihatAt } from '../src/data/zikir';
 import { CHECKLIST } from '../src/data/checklist';
 import { PHRASES } from '../src/data/phrases';
 import { dropWords, parseTajweed, plainOf, stripTajweedBasmala } from '../src/services/tajweed';
@@ -57,19 +58,20 @@ const { existsSync } = require('fs') as { existsSync: (path: string) => boolean 
 import { allTextDuas } from '../src/data/duas';
 import { altitudeText, directionText, moonLitPath, moonPhaseName, skyDay, skyNow, skyPhase } from '../src/services/sky';
 import { newer } from '../src/services/version';
-import { guessKind, shareLink } from '../src/services/myPlaces';
+import { guessKind } from '../src/services/myPlaces';
+import { clockText, count, dateText, distance, distanceWords, duration, inDays, num, percent } from '../src/i18n/format';
 import { HHR_STATIONS } from '../src/data/train';
 import { nextPrayer, shownDay, times as prayerTimes } from '../src/services/prayer';
 import { bodyPos, horizonGlow, sceneKind, scenePalette, textZone } from '../src/services/skyScene';
 import istanbulRail from '../src/data/istanbulRail.json';
 import makkahBus from '../src/data/makkahBus.json';
 import { covers, inIstanbul, planRail, railNetwork, textOn, type RailData } from '../src/services/railRouter';
-import { alightText, boardText, stopsText, tidyName, walkText } from '../src/services/transitText';
+import { alightText, boardText, tidyName, walkText } from '../src/services/transitText';
 import { nextSpecial } from '../src/services/hijri';
 import { SKIP, parseBackup } from '../src/services/backupFormat';
 import { AREAS, GLYPH_RANGES, fontStacks, lat2tile, lon2tile, resolveMataf, rewriteStyle, spriteRoot, tilesFor } from '../src/services/offlineMath';
 import { daysToFinish, initialKaza, lastDays, markKaza, prayersLeft, remaining, setOwedDays, toDays } from '../src/services/kaza';
-import { decodePolyline, legKind, mapsUrl, osrmUrl, parseMotis, parseOsrm, parsePhoton, planTransit, roughRoute, transitUserAgent, uberUrl, meters } from '../src/services/transport';
+import { decodePolyline, legKind, mapLink, osrmUrl, parseMotis, parseOsrm, parsePhoton, photonReverseUrl, planTransit, roughRoute, transitUserAgent, uberUrl, meters } from '../src/services/transport';
 
 const now = Date.now();
 const r = (gateId: string, status: GateStatus, user: string, minsAgo: number, official = false): Report =>
@@ -266,6 +268,9 @@ function simulate(o: Sim, st0: LapState = initialLap()) {
   ok(daysToFinish(setOwedDays(initialKaza(), 365, 0, false)) === 365 && daysToFinish({ ...setOwedDays(initialKaza(), 365, 0, false), dailyGoal: 2 }) === 183, 'kaza: bitiş süresi günlük hedefe göre');
   const add = setOwedDays(setOwedDays(initialKaza(), 10, 5, false), 5, 2, true);
   ok(add.owed.ogle === 15 && add.owed.oruc === 7, 'kaza: mevcut borca ekleme');
+  const one = setOwedDays(add, 0, 0, true, { sabah: 2 });
+  ok(one.owed.sabah === add.owed.sabah + 2 && one.owed.ogle === add.owed.ogle, 'kaza: tek tek kaçan vakit yalnız o vakte eklenir');
+  ok(setOwedDays(initialKaza(), 99999, Number.NaN, false).owed.ogle === 36500 && setOwedDays(initialKaza(), 1, Number.NaN, false).owed.oruc === 0, 'kaza: yazım yanlışı sayılar sınırlanır');
 }
 
 // ── Zikir istatistikleri ──
@@ -562,6 +567,8 @@ for (const dark of [false, true]) for (const p of Object.keys(PALETTES) as Palet
     ['accent/surface', contrast(c.accent, c.surface)], ['ink2/surface', contrast(c.ink2, c.surface)],
     ['onInk/ink', contrast(c.onInk, c.ink)], ['closed/closedTint', contrast(c.closed, c.closedTint)], ['open/openTint', contrast(c.open, c.openTint)],
     ['limited/limitedTint', contrast(c.limited, c.limitedTint)], ['user/userTint', contrast(c.user, c.userTint)],
+    ['onStatus/closed', contrast(c.onStatus, c.closed)], ['onStatus/open', contrast(c.onStatus, c.open)],
+    ['onStatus/limited', contrast(c.onStatus, c.limited)], ['onStatus/user', contrast(c.onStatus, c.user)],
     ['white/green', contrast('#FFFFFF', c.green)], ['ink/limitedFill', contrast('#17181C', c.limitedFill)],
     ...(dark ? [] : [['green/bg', contrast(c.green, c.bg)] as [string, number]]),
   ];
@@ -731,9 +738,8 @@ for (const dark of [false, true]) for (const p of Object.keys(PALETTES) as Palet
   ok(bus.kind === 'bus' && bus.line === '28' && bus.color === undefined && bus.coords.length === 2, 'MOTIS: geçersiz renk yok sayılır, geometri yoksa iki uç');
   ok(parseMotis({}).length === 0, 'MOTIS: boş yanıt');
   ok(transitUserAgent('0.4.0', 'mail@example.org') === 'MATAF/0.4.0 (mail@example.org)', 'Transitous User-Agent biçimi');
-  const g = mapsUrl({ lat: 21.4, lng: 39.8 }, 'transit', 'android', { lat: 21.5, lng: 39.9 });
-  ok(g.includes('travelmode=transit') && g.includes('origin=21.5,39.9') && g.includes('destination=21.4,39.8'), 'Google Haritalar toplu taşıma bağlantısı');
-  ok(mapsUrl({ lat: 21.4, lng: 39.8 }, 'walk', 'ios').includes('dirflg=w'), 'Apple Haritalar yürüme bağlantısı');
+  ok(mapLink({ lat: 21.4225, lng: 39.8262 }) === 'https://www.google.com/maps/search/?api=1&query=21.422500,39.826200', 'paylaşılan konum bağlantısı');
+  ok(photonReverseUrl({ lat: 21.4, lng: 39.8 }, 'en').endsWith('&lang=en') && !photonReverseUrl({ lat: 21.4, lng: 39.8 }, 'ar').includes('lang='), 'adres: İngilizcede İngilizce ad, Türkçe ve Arapçada yerel ad (Photon bu dilleri bilmez)');
   ok(uberUrl({ lat: 21.4, lng: 39.8 }, 'Mescid-i Haram').includes('dropoff[nickname]=Mescid-i%20Haram'), 'Uber bağlantısı');
 }
 
@@ -799,7 +805,6 @@ ok(newer('0.10.0', '0.9.0') && !newer('0.9.0', '0.9.0') && !newer('0.9.1', '0.10
 
 // ── Yerlerim ──
 ok(guessKind('Çadırım') === 'tent' && guessKind('Mina çadırı 34/B') === 'tent' && guessKind('Buluşma noktası') === 'meet' && guessKind('Kafile otobüsü') === 'car' && guessKind('Otopark') === 'car' && guessKind('Zemzem musluğu') === 'pin', 'yerlerim: türü addan tahmin (çadır, buluşma, araç, diğer)');
-ok(shareLink({ lat: 21.4225, lng: 39.8262 }) === 'https://maps.google.com/?q=21.422500,39.826200', 'yerlerim: paylaşım bağlantısı');
 
 // ── Haremeyn treni ──
 {
@@ -832,7 +837,7 @@ ok(shareLink({ lat: 21.4225, lng: 39.8262 }) === 'https://maps.google.com/?q=21.
   const reg = ex.find((x) => x.title === 'Bu gece Regaib Kandili');
   ok(!!reg && reg.at.getDate() === 10 && reg.at.getMonth() === 11, 'Regaib: 10 Aralık 2026 perşembe akşamı (Diyanet ile aynı)');
   const nx = nextSpecial(new Date(2027, 0, 1, 9));
-  ok(!!nx && nx.s.name.tr === 'Mîrac Kandili' && nx.date.getDate() === 5, 'Miraç: 27 Recep = 5 Ocak 2027 (kandil gecesi 4 Ocak akşamı)');
+  ok(!!nx && nx.s.name.tr === 'Mîrac Kandili' && nx.date.getDate() === 4 && nx.date.getMonth() === 0, 'Miraç Kandili: 4 Ocak 2027 pazartesi akşamı (Diyanet ile aynı; 27 Recep’in gecesi)');
   const hx = planExtras({ now: new Date(2027, 4, 13, 9), days: 7, lang: 'tr', special: false, hajj: true, timesFor: tf, timesAt: at });
   const ids = hx.map((x) => x.id.split('-').slice(0, 2).join('-'));
   ok(['hac-8', 'hac-9a', 'hac-9b', 'hac-10', 'hac-11', 'hac-12', 'hac-12b', 'hac-13'].every((k) => ids.includes(k)) && hx.length === 8, `hac hatırlatmaları: 8 an (${ids.join(',')})`);
@@ -901,7 +906,7 @@ ok(shareLink({ lat: 21.4225, lng: 39.8262 }) === 'https://maps.google.com/?q=21.
   }
   const bus = { ...m1b!, kind: 'bus' as const, line: '129T', headsign: 'BOSTANCI PERONLAR', to: { name: 'KISIKLI', time: '' } };
   ok(boardText(bus, 'tr').head === '129T otobüsüne binin' && boardText(bus, 'tr').dir === 'Bostancı Peronlar yönü' && alightText(bus, 'tr') === 'Kısıklı durağında inin', 'dil: otobüs (büyük harfli İETT adları düzeltilir)');
-  ok(stopsText(1, 'en') === '1 stop' && stopsText(4, 'en') === '4 stops' && stopsText(1, 'tr') === '1 durak' && stopsText(2, 'ar') === 'محطتان' && stopsText(5, 'ar') === '5 محطات' && stopsText(12, 'ar') === '12 محطة', 'dil: durak sayısı (İngilizce tekil, Arapça sayı kuralı)');
+  ok(count(1, 'stop', 'en') === '1 stop' && count(4, 'stop', 'en') === '4 stops' && count(1, 'stop', 'tr') === '1 durak' && count(2, 'stop', 'ar') === 'محطتان' && count(5, 'stop', 'ar') === '5 محطات' && count(12, 'stop', 'ar') === '12 محطة', 'dil: durak sayısı (İngilizce tekil, Arapça sayı kuralı)');
   ok(tidyName('GÜMÜŞSUYU PERON', 'tr') === 'Gümüşsuyu Peron' && tidyName('Bağcılar Meydan', 'tr') === 'Bağcılar Meydan', 'dil: büyük harfli durak adı');
   const marm = { ...m1b!, kind: 'train' as const, line: 'B1' };
   ok(boardText(marm, 'tr').head === 'Marmaray trenine binin', 'dil: Marmaray');
@@ -1005,7 +1010,23 @@ ok(shareLink({ lat: 21.4225, lng: 39.8262 }) === 'https://maps.google.com/?q=21.
 {
   const now = new Date(2026, 10, 27, 15);
   const items = [{ at: new Date(2026, 10, 27, 8).getTime(), name: 'a', count: 33 }, { at: new Date(2026, 10, 26, 22).getTime(), name: 'b', count: 99 }];
-  ok(zikirToday(items, { a: 10, b: 0 }, now) === 43, 'zikir: bugünkü toplam = bugün kaydedilen + sayaçta bekleyen (33 + 10)');
+  ok(zikirToday(items, { counts: { a: 10, b: 0 } }, now) === 43, 'zikir: bugünkü toplam = bugün kaydedilen + sayaçta bekleyen (33 + 10)');
+  {
+    const eve = new Date(2026, 10, 26, 21).getTime();
+    const nm = (id: string) => id;
+    const st = { counts: { a: 40, tesbihat: 20 }, at: eve };
+    ok(zikirToday(items, st, now) === 33, 'zikir: dünden sayaçta kalan bugünün toplamına girmez');
+    const s = settleZikir(st, now, nm, 'tesbihat')!;
+    ok(s.items.length === 2 && s.items.every((i) => i.at === eve) && s.items[0].count === 40 && s.state.counts.a === 40 && s.state.counts.tesbihat === 0, 'zikir: gün değişince dünkü sayı dünün tarihiyle deftere geçer, sayaç sürer, yarım tesbihat sıfırlanır');
+    ok(settleZikir(s.state, now, nm, 'tesbihat') === null, 'zikir: deftere geçen sayı ikinci kez yazılmaz');
+    const more = { counts: { ...s.state.counts, a: 45 }, logged: s.state.logged, at: now.getTime() };
+    ok(zikirToday(items, more, now) === 33 + 5 && pendingZikir(more).length === 1 && pendingZikir(more)[0][1] === 5, 'zikir: dünden süren sayaçta yalnız bugün eklenen sayılır');
+    ok(settleZikir({ counts: { a: 5 } }, now, nm, 'tesbihat') === null && zikirToday([], { counts: { a: 5 } }, now) === 5, 'zikir: tarihsiz eski kayıt bugünün sayılır');
+    ok(zikirStats(withPending(items, more, now, nm), now).today === 38, 'zikir: istatistikte bekleyenler de var');
+    const seq = Array.from({ length: TESBIHAT_TOTAL }, (_, i) => tesbihatAt(i).step);
+    ok(seq.filter((x) => x === 0).length === 33 && seq.filter((x) => x === 1).length === 33 && seq.filter((x) => x === 2).length === 33 && seq.filter((x) => x === 3).length === 1 && tesbihatAt(99).dhikr === null && tesbihatAt(40).count === 7, 'tesbihat: 33-33-33 ve yüzüncüde kelime-i tevhid');
+    ok(DHIKRS.every((d) => d.ar && d.name.tr && d.name.en && d.name.ar && !/[A-Za-z]/.test(d.name.ar) && d.mean.tr && d.mean.en), 'zikir: hazır zikirler üç dilde');
+  }
   const ids = CHECKLIST.flatMap((g) => g.items.map((i) => `${g.id}.${i.id}`));
   ok(new Set(ids).size === ids.length && CHECKLIST.every((g) => g.items.every((i) => i.text.tr && i.text.en && i.text.ar)), `hazırlık listesi: ${ids.length} madde, kimlikler tekil, üç dilde`);
   const ph = PHRASES.flatMap((g) => g.items);
@@ -1223,7 +1244,6 @@ mosqueChecks().then(transitChecks).then(() => process.exit(fails ? 1 : 0));
   const dn = shotFor(ay, -10), dd = shotFor(ay, 20), kn = shotFor(kb, -10);
   ok(dn.key === 'ayasofya-n' && !dn.dim && dd.key === 'ayasofya-d' && !dd.night && kn.key === 'kuba-d' && kn.dim && kn.night, 'İslam eserleri: güneş batınca gece fotoğrafı, yoksa gündüz fotoğrafı karartılır');
   ok(creditText(ay.day, 'tr') === `Foto: ${ay.day.artist} · ${ay.day.license}` && creditText({ ...ay.day, artist: '', license: 'Public domain' }, 'tr') === 'Foto: Wikimedia Commons · kamu malı', 'İslam eserleri: fotoğraf atfı');
-  ok(kmText(0.33, 'tr') === '350 m' && kmText(3.44, 'tr') === '3,4 km' && kmText(1240.4, 'tr') === '1.240 km' && kmText(1240.4, 'en') === '1,240 km', 'İslam eserleri: uzaklık yazısı');
   const gr = groupByCountry(fatih);
   ok(gr[0].country === 'TR' && gr.reduce((n, g) => n + g.items.length, 0) === LANDMARKS.length && new Set(gr.map((g) => g.country)).size === gr.length, 'İslam eserleri: ülke ülke liste, en yakın ülke önce');
 }
@@ -1247,8 +1267,13 @@ mosqueChecks().then(transitChecks).then(() => process.exit(fails ? 1 : 0));
   ok(progress(rt, Cc).arrived && progress(rt, { lat: 21.4209, lng: 39.8215 }).off > 90, 'navigasyon: varış ve rotadan uzaklık');
   ok(offRoute(60, 'walk', 8) && !offRoute(30, 'walk', 8) && !offRoute(60, 'car', 8), 'navigasyon: rotadan çıkma eşiği (yürüme 40 m, araç 70 m)');
   ok(stepText(rt.steps![1], 'tr') === 'Sola dönün · İbrahim Halil' && stepText(rt.steps![2], 'en') === 'You have arrived' && spokenText(rt.steps![1], 150, 'tr') === '150 metre sonra sola dönün', 'navigasyon: talimat ve sesli cümle');
-  ok(distText(42, 'tr') === '40 m' && distText(1260, 'tr') === '1,3 km' && distText(1260, 'en') === '1.3 km', 'navigasyon: kısa uzaklık');
+  ok(Math.round(bearing(A, B)) === 90 && Math.round(bearing(B, Cc)) === 0 && Math.round(bearing(B, A)) === 270, 'navigasyon: hedefin yönü (doğu 90°, kuzey 0°, batı 270°)');
   const leg = { kind: 'bus' as const, mode: 'BUS', line: '7A', headsign: 'Harem', from: { name: 'Ecyad', time: '2026-11-28T10:05:00+03:00' }, to: { name: 'Harem', time: '2026-11-28T10:20:00+03:00' }, minutes: 15, stops: 4, coords: [A, B] };
-  const lt = legText(leg, 'tr', () => '10:20');
+  const walkLeg = { ...leg, kind: 'walk' as const, mode: 'WALK', line: '', from: { name: 'START', time: '' }, to: { name: 'Ecyad', time: '' }, minutes: 4, meters: 310 };
+  const lt = legText([walkLeg, leg], 1, 'tr', () => '10:20');
+  const lw = legText([walkLeg, leg], 0, 'tr', () => '');
+  ok(lw.head === 'Ecyad durağına yürüyün' && lw.sub === '310 m · ≈ 4 dk', `navigasyon: durağa yürüme (${lw.head}, ${lw.sub})`);
+  const le = legText([leg, { ...walkLeg, to: { name: 'END', time: '' } }], 1, 'tr', () => '');
+  ok(le.head === 'Varış noktasına yürüyün', `navigasyon: son yürüme, MOTIS'in END adı yazılmaz (${le.head})`);
   ok(lt.head === 'Ecyad: 7A otobüsüne binin (Harem yönü)' && lt.sub === '5 durak · Harem durağında inin (10:20)', 'navigasyon: toplu taşıma talimatı');
 }

@@ -21,6 +21,8 @@ const LABELS: { id: string; text: ML; tone?: 'green' | 'gold' }[] = [
   { id: 'maqam', text: { tr: 'Makam-ı İbrâhîm', en: 'Maqam Ibrahim', ar: 'مقام إبراهيم' }, tone: 'gold' },
 ];
 
+const VIEW: ML = { tr: 'Tavafın üç boyutlu görünümü', en: '3D view of the tawaf', ar: 'مشهد الطواف ثلاثي الأبعاد' };
+
 export function TawafScene({
   width, height, viewerBearing, user, acc, radius, progress, zone, demo,
 }: {
@@ -46,7 +48,8 @@ export function TawafScene({
   );
 
   return (
-    <View style={{ width, height, overflow: 'hidden', backgroundColor: C.mapGround }} accessibilityLabel="3D tavaf görünümü">
+    // direction: Android sağdan sola düzende `left`i çevirir; etiketler ve konum noktası çizimin ters tarafına düşüyordu
+    <View style={{ width, height, overflow: 'hidden', backgroundColor: C.mapGround, direction: 'ltr' }} accessibilityLabel={pick(VIEW, lang)}>
       <Svg width={width} height={height}>
         <Prims prims={view.prims} />
         {u && acc ? (

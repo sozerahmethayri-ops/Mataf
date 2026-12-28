@@ -1,60 +1,75 @@
 // Namaz vakti yeri: "Konumum" (varsayılan; konum yoksa Mekke), Mekke ya da Medine.
 // Konumun adı (ilçe, şehir) cihazın adres çözücüsünden, olmazsa Photon'dan alınır ve saklanır.
-// Hesaplama yöntemi seçilmemişse saat dilimine göre tahmin edilir (Türkiye → Diyanet).
+// Hesaplama yöntemi Ayarlar'dan (services/method); Mekke ve Medine çevresinde her zaman Ümmü'l-Kurâ (methodAt).
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Location from 'expo-location';
 import { useEffect, useState } from 'react';
 
-import { uaHeaders } from './cache';
 import { useCoarseLocation, type Fix } from './location';
-import { PLACES, guessMethod, type MethodId } from './prayer';
+import { useMethod } from './method';
+import { PLACES, methodAt, type MethodId } from './prayer';
+import { saveItem } from './storage';
+import { uaHeaders } from './ua';
 import { usePersisted } from './usePersisted';
 
 export type PlaceId = 'auto' | 'makkah' | 'madinah';
 export type PrayerLoc = { lat: number; lng: number; tz?: string; here: boolean };
 
-async function placeName(f: Fix, lang: string): Promise<string> {
-  const key = `place:name:${f.lat.toFixed(2)},${f.lng.toFixed(2)}:${lang}`;
-  const hit = await AsyncStorage.getItem(key);
+const nameKey = (f: Fix, lang: string) => `place:name:${f.lat.toFixed(2)},${f.lng.toFixed(2)}:${lang}`;
+const join = (...parts: (string | null | undefined)[]) => parts.filter(Boolean).filter((v, i, arr) => arr.indexOf(v) === i).join(', ');
+
+async function findName(f: Fix, lang: string): Promise<string> {
+  const key = nameKey(f, lang);
+  const hit = await AsyncStorage.getItem(key).catch(() => null);
   if (hit) return hit;
   let name = '';
   try {
     const [a] = await Location.reverseGeocodeAsync({ latitude: f.lat, longitude: f.lng });
-    if (a) name = [a.district || a.subregion, a.city || a.region].filter(Boolean).filter((v, i, arr) => arr.indexOf(v) === i).join(', ');
+    if (a) name = join(a.district || a.subregion, a.city || a.region);
   } catch { /* web ya da servis yok */ }
   if (!name) {
     try {
-      const r = await fetch(`https://photon.komoot.io/reverse?lat=${f.lat}&lon=${f.lng}&lang=${lang === 'tr' ? 'default' : lang === 'ar' ? 'default' : 'en'}`, { headers: uaHeaders() });
+      // Ad için ~100 m yeter: tam konum sunucuya gönderilmez
+      const r = await fetch(`https://photon.komoot.io/reverse?lat=${f.lat.toFixed(3)}&lon=${f.lng.toFixed(3)}&lang=${lang === 'en' ? 'en' : 'default'}`, { headers: uaHeaders() });
       const j = (await r.json()) as { features?: { properties: Record<string, string | undefined> }[] };
       const p = j.features?.[0]?.properties;
-      if (p) name = [p.district || p.locality, p.city || p.county || p.state].filter(Boolean).filter((v, i, arr) => arr.indexOf(v) === i).join(', ');
+      if (p) name = join(p.district || p.locality, p.city || p.county || p.state);
     } catch { /* çevrimdışı */ }
   }
-  if (name) await AsyncStorage.setItem(key, name);
+  if (name) saveItem(key, name);
   return name;
 }
+// Ana sayfa, Vakitler ve kutu eşitlemesi aynı adı aynı anda ister: tek istek paylaşılır
+const asking = new Map<string, Promise<string>>();
+function placeName(f: Fix, lang: string) {
+  const key = nameKey(f, lang);
+  let p = asking.get(key);
+  if (!p) asking.set(key, (p = findName(f, lang).finally(() => { asking.delete(key); })));
+  return p;
+}
 
-export function usePrayerPlace(lang: string) {
-  const [st, setSt] = usePersisted<{ place: PlaceId }>('prayer:place', { place: 'auto' });
-  const { fix, denied } = useCoarseLocation(st.place === 'auto');
-  const [method, setMethodState] = useState<MethodId>(guessMethod());
-  const [name, setName] = useState('');
-  useEffect(() => {
-    AsyncStorage.getItem('mataf.method').then((m) => m && setMethodState(m as MethodId)).catch(() => undefined);
-  }, []);
-  const latKey = fix ? fix.lat.toFixed(2) : '';
-  const lngKey = fix ? fix.lng.toFixed(2) : '';
+/** `ask` false ise konum izni sorulmaz (kutu eşitlemesi; karşılama ekranı bitmeden Ana sayfa). */
+export function usePrayerPlace(lang: string, ask = true) {
+  const [st, setSt, ready] = usePersisted<{ place: PlaceId }>('prayer:place', { place: 'auto' });
+  const { fix, denied, off } = useCoarseLocation(ready && st.place === 'auto', ask);
+  const chosen = useMethod();
+  const [named, setNamed] = useState({ key: '', name: '' });
+  const key = fix ? nameKey(fix, lang) : '';
   useEffect(() => {
     if (!fix) return;
     let alive = true;
-    placeName(fix, lang).then((n) => alive && setName(n)).catch(() => undefined);
+    placeName(fix, lang).then((name) => { if (alive) setNamed({ key, name }); }).catch(() => undefined);
     return () => { alive = false; };
-  }, [latKey, lngKey, lang]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [key]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const here = st.place === 'auto' && !!fix;
   const loc: PrayerLoc = here ? { lat: fix!.lat, lng: fix!.lng, here: true }
     : st.place === 'madinah' ? { ...PLACES.madinah, here: false } : { ...PLACES.makkah, here: false };
-  const m: MethodId = here ? method : 'UmmAlQura';
-  const label = here ? name : st.place === 'madinah' ? 'madinah' : 'makkah';
-  return { place: st.place, setPlace: (p: PlaceId) => setSt({ place: p }), loc, method: m, label, denied, waiting: st.place === 'auto' && !fix && !denied };
+  const method: MethodId = here ? methodAt(loc.lat, loc.lng, chosen) : 'UmmAlQura';
+  // Ad yalnız bu yere aitse (çevrimdışı şehir değişince eski şehrin adı yeni vakitlerin üstünde kalmasın)
+  const label = here ? (named.key === key ? named.name : '') : st.place === 'madinah' ? 'madinah' : 'makkah';
+  return {
+    place: st.place, setPlace: (p: PlaceId) => setSt({ place: p }), loc, method, label,
+    denied: st.place === 'auto' && denied && !fix, off, waiting: !ready || (st.place === 'auto' && !fix && !denied),
+  };
 }

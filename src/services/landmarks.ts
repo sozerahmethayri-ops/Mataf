@@ -3,11 +3,10 @@
 // seçim her gün değişir (aynı gün hep aynı). Güneş ufkun 3° altına inince gece fotoğrafı olanlardan biri seçilir
 // (Mekke'de gece hep Mescid-i Haram); hiçbirinin gece fotoğrafı yoksa gündüz fotoğrafı karartılır.
 // React'sız; scripts/check-logic.ts'te test edilir.
-import { COUNTRIES, LANDMARKS, type CountryCode, type Landmark, type LandmarkPhoto } from '../data/landmarks';
+import { LANDMARKS, type CountryCode, type Landmark, type LandmarkPhoto } from '../data/landmarks';
 import { dailyIndex } from './daily';
+import type { Lang } from '../i18n/strings';
 import { meters, type LatLng } from './transport';
-
-type Lang = 'tr' | 'en' | 'ar';
 
 /** Bu uzaklığın içindeki yapılar "yakın" sayılır (km) */
 export const NEAR_KM = 60;
@@ -55,13 +54,6 @@ export function creditText(p: LandmarkPhoto, lang: Lang): string {
   return p.artist ? `${word}: ${p.artist} · ${lic}` : `${word}: Wikimedia Commons · ${lic}`;
 }
 
-/** Uzaklık yazısı: "3,4 km", "1.240 km" */
-export function kmText(km: number, lang: Lang): string {
-  if (km < 1) return `${Math.max(50, Math.round((km * 1000) / 50) * 50)} m`;
-  const n = km < 10 ? Math.round(km * 10) / 10 : Math.round(km);
-  return `${n.toLocaleString(lang === 'tr' ? 'tr-TR' : 'en-US')} km`;
-}
-
 /** Ülkelere göre gruplanmış liste: ülkeler en yakın yapılarına göre, yapılar ülke içinde uzaklığa göre */
 export function groupByCountry(p: LatLng): { country: CountryCode; items: { lm: Landmark; km: number }[] }[] {
   const out: { country: CountryCode; items: { lm: Landmark; km: number }[] }[] = [];
@@ -72,5 +64,3 @@ export function groupByCountry(p: LatLng): { country: CountryCode; items: { lm: 
   }
   return out;
 }
-
-export { COUNTRIES };

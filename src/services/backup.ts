@@ -7,7 +7,9 @@ import { File, Paths } from 'expo-file-system';
 import * as Sharing from 'expo-sharing';
 import { Platform, Share } from 'react-native';
 
-import { SKIP, parseBackup, type Backup } from './backupFormat';
+import { applyDirection } from '@/i18n';
+import type { Lang } from '@/i18n/strings';
+import { SKIP, forThisPhone, parseBackup, type Backup } from './backupFormat';
 
 export async function buildBackup(version: string): Promise<Backup> {
   const keys = (await AsyncStorage.getAllKeys()).filter((k) => !SKIP(k));
@@ -47,7 +49,8 @@ export async function importBackup(): Promise<{ count: number; at: string } | nu
   const uri = r.assets[0].uri;
   const text = Platform.OS === 'web' ? await (await fetch(uri)).text() : await new File(uri).text();
   const b = parseBackup(text);
-  const pairs = Object.entries(b.data).filter(([k]) => !SKIP(k));
+  const pairs = Object.entries(b.data).filter(([k]) => !SKIP(k)).map(([k, v]): [string, string] => [k, forThisPhone(k, v)]);
   await AsyncStorage.multiSet(pairs);
+  if (b.data['mataf.lang']) applyDirection(b.data['mataf.lang'] as Lang);
   return { count: pairs.length, at: b.at };
 }

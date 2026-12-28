@@ -2,9 +2,10 @@
 // Eski sürümlerin okuduğu anahtar (`mataf.hotel.<şehir>`, {lat,lng}) korunur; ek alanlar aynı nesnede durur.
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useFocusEffect } from 'expo-router';
-import { useCallback, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 
 import type { City } from '@/data/sites';
+import { saveItem } from './storage';
 
 export type Hotel = { lat: number; lng: number; name?: string; nameAr?: string; address?: string; room?: string; phone?: string };
 export const hotelKey = (c: City) => `mataf.hotel.${c}`;
@@ -20,19 +21,27 @@ export async function readHotel(c: City): Promise<Hotel | null> {
   }
 }
 
-/** Şehrin oteli; ekran her öne geldiğinde yeniden okunur (başka ekran değiştirmiş olabilir). */
+type Next = Hotel | null | ((cur: Hotel | null) => Hotel | null);
+/**
+ * Şehrin oteli; ekran her öne geldiğinde yeniden okunur (başka ekran değiştirmiş olabilir). `save` işlev de alır:
+ * sonradan gelen adres, o arada yazılan oda ve telefonu ezmesin.
+ */
 export function useHotel(city: City) {
-  const [hotel, setHotel] = useState<Hotel | null>(null);
-  const [loaded, setLoaded] = useState(false);
+  const [st, setSt] = useState<{ city: City; hotel: Hotel | null } | null>(null);
+  const cur = useRef<Hotel | null>(null);
   useFocusEffect(useCallback(() => {
     let alive = true;
-    readHotel(city).then((h) => { if (alive) { setHotel(h); setLoaded(true); } });
+    readHotel(city).then((h) => { if (alive) { cur.current = h; setSt({ city, hotel: h }); } });
     return () => { alive = false; };
   }, [city]));
-  const save = useCallback((h: Hotel | null) => {
-    setHotel(h);
-    if (h) AsyncStorage.setItem(hotelKey(city), JSON.stringify(h)).catch(() => undefined);
+  const save = useCallback((next: Next) => {
+    const h = typeof next === 'function' ? next(cur.current) : next;
+    cur.current = h;
+    setSt({ city, hotel: h });
+    if (h) saveItem(hotelKey(city), JSON.stringify(h));
     else AsyncStorage.removeItem(hotelKey(city)).catch(() => undefined);
   }, [city]);
-  return { hotel, loaded, save };
+  // Şehir değişirken öbür şehrin oteli bir an görünmesin
+  const mine = st?.city === city ? st : null;
+  return { hotel: mine?.hotel ?? null, loaded: !!mine, save };
 }

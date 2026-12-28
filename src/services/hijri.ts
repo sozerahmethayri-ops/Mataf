@@ -79,18 +79,34 @@ export const SPECIAL_DAYS: Special[] = [
  * Regaib: Recep'in ilk cuması (gecesi perşembe akşamı); aynı gün Üç Ayların Başlangıcı'na denk gelirse Regaib öne çıkar.
  */
 export function specialOn(date: Date): Special | undefined {
-  const h = toHijri(date);
-  if (h.m === 7 && h.d <= 7 && date.getDay() === 5) return REGAIB;
-  return SPECIAL_DAYS.find((x) => x.m === h.m && x.d === h.d);
+  return specialsOn(date)[0];
 }
 
-/** Bugün ve sonraki `days` gün içindeki ilk mübarek gün (bugünse inDays = 0). */
-export function nextSpecial(from: Date, days = 400): { s: Special; date: Date; inDays: number } | null {
-  const base = new Date(from.getFullYear(), from.getMonth(), from.getDate(), 12);
-  for (let i = 0; i <= days; i++) {
-    const d = new Date(base.getTime() + i * 864e5);
-    const s = specialOn(d);
-    if (s) return { s, date: d, inDays: i };
+/** O güne düşenlerin hepsi: Recep cuma günü başlarsa Regaib ile Üç Ayların Başlangıcı aynı güne gelir. */
+export function specialsOn(date: Date): Special[] {
+  const h = toHijri(date);
+  const out = SPECIAL_DAYS.filter((x) => x.m === h.m && x.d === h.d);
+  return h.m === 7 && h.d <= 7 && date.getDay() === 5 ? [REGAIB, ...out] : out;
+}
+
+export type Upcoming = { s: Special; date: Date; inDays: number };
+/**
+ * Bugünden sonraki mübarek günler, takvimde yazdığı günle: kandil, gecesinin başladığı akşamdır (27 Receb 5 Ocak ise
+ * Mîrac Kandili 4 Ocak; Diyanet takvimi de böyle yazar). `inDays` 0 ise bugün ya da bu gece.
+ */
+export function upcomingSpecials(from: Date, count = 4, days = 400): Upcoming[] {
+  const day = (i: number) => new Date(from.getFullYear(), from.getMonth(), from.getDate() + i, 12);
+  const out: Upcoming[] = [];
+  for (let i = 0; i <= days && out.length < count + 2; i++) {
+    for (const s of specialsOn(day(i))) {
+      const inDays = s.night ? i - 1 : i;
+      if (inDays >= 0) out.push({ s, date: day(inDays), inDays });
+    }
   }
-  return null;
+  return out.sort((a, b) => a.inDays - b.inDays).slice(0, count);
+}
+
+/** Bugün ve sonraki `days` gün içindeki ilk mübarek gün. */
+export function nextSpecial(from: Date, days = 400): Upcoming | null {
+  return upcomingSpecials(from, 1, days)[0] ?? null;
 }

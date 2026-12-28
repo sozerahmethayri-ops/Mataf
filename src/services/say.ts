@@ -32,6 +32,12 @@ export function nearMasa(p: Pt) {
   return lat < 80 && s > -120 && s < MASA_LENGTH + 120;
 }
 
+/** Noktanın Mes'a eksenine (Safâ–Merve doğru parçasına) uzaklığı (m) */
+export function masaDistance(p: Pt) {
+  const { s, lat } = project(p);
+  return Math.hypot(lat, Math.max(0, -s, s - MASA_LENGTH));
+}
+
 export type SayFix = { p: Pt; acc: number; t: number };
 export type SayQuality = 'good' | 'weak' | 'none';
 export type SayState = {

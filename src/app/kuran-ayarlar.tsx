@@ -11,6 +11,7 @@ import { QURAN_FONTS, lineFor, quranFont } from '@/data/quranFonts';
 import { LANG_NAMES, MEAL_AUDIO, RECITERS, TAFSIRS } from '@/data/quranEditions';
 import type { ML } from '@/data/sites';
 import { pick, useI18n } from '@/i18n';
+import { percent } from '@/i18n/format';
 import { listTranslations, type Edition } from '@/services/quran';
 import { useQuranPrefs } from '@/services/QuranPrefs';
 import { useAsync } from '@/services/useAsync';
@@ -79,7 +80,7 @@ export default function QuranSettings() {
           style={{ width: 48, height: 44, borderRadius: 12, backgroundColor: C.bg, alignItems: 'center', justifyContent: 'center' }}>
           <Text style={{ fontSize: fs(15), fontWeight: '700', color: C.ink }}>A−</Text>
         </Pressable>
-        <Text style={{ minWidth: 48, textAlign: 'center', fontSize: fs(14), fontWeight: '700', color: C.accent }}>{`${Math.round((prefs.zoom ?? 1) * 100)}%`}</Text>
+        <Text style={{ minWidth: 48, textAlign: 'center', fontSize: fs(14), fontWeight: '700', color: C.accent }}>{percent((prefs.zoom ?? 1) * 100, lang)}</Text>
         <Pressable onPress={() => setPrefs({ zoom: nextZoom(prefs.zoom ?? 1, 1) })} accessibilityRole="button" accessibilityLabel={`${pick(L.size, lang)} +`}
           style={{ width: 48, height: 44, borderRadius: 12, backgroundColor: C.bg, alignItems: 'center', justifyContent: 'center' }}>
           <Text style={{ fontSize: fs(18), fontWeight: '700', color: C.ink }}>A+</Text>
@@ -142,8 +143,8 @@ function LangChips({ langs, value, onChange }: { langs: string[]; value: string;
     <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingVertical: 2 }}>
       {langs.map((l) => (
         <Pressable key={l} onPress={() => onChange(l)} accessibilityRole="radio" accessibilityState={{ selected: value === l }}
-          style={{ height: 34, paddingHorizontal: 12, borderRadius: 17, justifyContent: 'center', backgroundColor: value === l ? C.ink : C.surface }}>
-          <Text style={{ fontSize: fs(13), fontWeight: '600', color: value === l ? C.onInk : C.ink }}>{LANG_NAMES[l] ?? l}</Text>
+          style={{ minHeight: 44, minWidth: 44, paddingHorizontal: 14, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: value === l ? C.ink : C.surface }}>
+          <Text style={{ fontSize: fs(14), fontWeight: '600', color: value === l ? C.onInk : C.ink }}>{LANG_NAMES[l] ?? l}</Text>
         </Pressable>
       ))}
     </ScrollView>

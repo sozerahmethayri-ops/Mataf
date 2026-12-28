@@ -5,7 +5,7 @@
 // Sade okuma (0.25.0, proje sahibinin isteği): sayfa çerçevesiz, ekranın zemininde tek katman; sayfa numarası ekranın en
 // altında. Üst çubuk 6 sn dokunulmayınca, uzun basınca ya da boş yere dokununca gizlenir (yalnız Kur'an kalır); bir
 // dokunuş geri getirir. Çubuk açıkken âyete dokunmak âyet penceresini (ayraç) açar. Tecvid ve diğer biçimler "Görünüm"de.
-import { router, useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import { setAudioModeAsync, useAudioPlayer } from 'expo-audio';
 import { useKeepAwake } from 'expo-keep-awake';
 import { StatusBar } from 'expo-status-bar';
@@ -23,9 +23,11 @@ import { ayahMark, lineFor } from '@/data/quranFonts';
 import { RECITERS } from '@/data/quranEditions';
 import { PAGE_COUNT, fromGlobalAyah, pageAyahs, pageGlobalRange, pageOf } from '@/data/quranPages';
 import { SAJDAH_SIGN, isSajdah, stripSajdahSign } from '@/data/sajdah';
+import { SURAH_AR } from '@/data/surahs';
 import { ruleColor } from '@/data/tajweed';
 import { pick, useI18n } from '@/i18n';
 import type { Lang } from '@/i18n/strings';
+import { goBack } from '@/services/goBack';
 import { juzOf } from '@/services/hatim';
 import { getPageText, stripBasmala, surahName, type PageAyah } from '@/services/quran';
 import { localAyahAudio } from '@/services/offline';
@@ -36,6 +38,7 @@ import { useTheme } from '@/services/ThemeContext';
 import { parseTajweed, stripTajweedBasmala } from '@/services/tajweed';
 import { useAsync } from '@/services/useAsync';
 import { useQuranFont } from '@/services/useQuranFont';
+import { stopVoice } from '@/services/voice';
 
 const L = {
   err: { tr: 'Sayfa yüklenemedi. İnternet bağlantınızı kontrol edin ya da Çevrimdışı paketi indirin.', en: 'The page could not be loaded. Check your connection or download the offline pack.', ar: 'تعذّر تحميل الصفحة. تحقّق من الاتصال أو نزّل الحزمة دون اتصال.' },
@@ -45,9 +48,8 @@ const L = {
   stop: { tr: 'Durdur', en: 'Stop', ar: 'إيقاف' },
   goto: { tr: 'Git: sûre, cüz, sayfa, ayraç', en: 'Go to: surah, juz, page, bookmark', ar: 'انتقل إلى: سورة، جزء، صفحة، علامة' },
   view: { tr: 'Görünüm ve yazı boyu', en: 'View and text size', ar: 'طريقة العرض وحجم الخط' },
-  back: { tr: 'Geri', en: 'Back', ar: 'رجوع' },
   page: { tr: 'Sayfa {p}', en: 'Page {p}', ar: 'صفحة {p}' },
-  audioErr: { tr: 'Ses yüklenemedi; bağlantınızı kontrol edin.', en: 'Audio could not be loaded; check your connection.', ar: 'تعذّر تحميل الصوت؛ تحقق من الاتصال.' },
+  audioErr: { tr: 'Ses yüklenemedi, internetinizi kontrol edin', en: 'Audio could not be loaded, check your internet', ar: 'تعذّر تحميل الصوت، تحقق من الإنترنت' },
 };
 const BASMALA = 'بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ';
 const IDLE_MS = 6000;
@@ -56,8 +58,7 @@ const clampPage = (p: number) => Math.max(1, Math.min(PAGE_COUNT, Math.round(p) 
 export default function MushafScreen() {
   useKeepAwake();
   const { p, s, a, b } = useLocalSearchParams<{ p?: string; s?: string; a?: string; b?: string }>();
-  const { lang } = useI18n();
-  const lg = lang as Lang;
+  const { t, lang: lg } = useI18n();
   const { prefs, setPrefs, bookmarks, saveBookmark } = useQuranPrefs();
   const { width } = useWindowDimensions();
   const [start] = useState(() => clampPage(p ? Number(p) : s ? pageOf(Number(s) || 1, Number(a) || 1) : 1));
@@ -129,6 +130,7 @@ export default function MushafScreen() {
   const stopAudio = () => { aq.current = null; setNow(null); try { player.pause(); } catch { /* yok say */ } };
   const startAudio = async () => {
     setAudioErr(false);
+    stopVoice();
     await setAudioModeAsync({ playsInSilentMode: true, shouldPlayInBackground: true, interruptionMode: 'doNotMix' }).catch(() => undefined);
     const [a0, a1] = pageGlobalRange(page);
     aq.current = { g: a0, end: a1, page };
@@ -137,7 +139,8 @@ export default function MushafScreen() {
   useEffect(() => {
     const sub = player.addListener('playbackStatusUpdate', (st) => {
       const cur = aq.current;
-      if (cur && st.didJustFinish) playG(cur.g + 1);
+      if (!cur) return;
+      if (st.error) { stopAudio(); setAudioErr(true); } else if (st.didJustFinish) playG(cur.g + 1);
     });
     return () => sub.remove();
   });
@@ -170,7 +173,7 @@ export default function MushafScreen() {
       {chrome && (
         <View style={{ paddingHorizontal: 12, paddingTop: 4, paddingBottom: 6, gap: 6 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-            <IconBtn name="back" size={44} label={pick(L.back, lg)} onPress={() => router.back()} />
+            <IconBtn name="back" size={44} label={t('common.back')} onPress={goBack} />
             <View style={{ flex: 1 }}>
               <Text style={{ fontSize: fs(17), fontWeight: '700', color: C.ink }} numberOfLines={1}>{surahName(fs0, lg)}</Text>
               <Text style={T.small} numberOfLines={1}>{pick(QL.pageMark, lg).replace('{p}', d(page)).replace('{j}', d(juzOf(fs0, fa0)))}</Text>
@@ -203,10 +206,11 @@ export default function MushafScreen() {
       {(now != null || audioErr) && (
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginHorizontal: 12, marginBottom: 4, padding: 10, borderRadius: 18, backgroundColor: C.ink }}>
           <Icon name="speaker" size={18} color={C.onInk} />
-          <Text style={{ flex: 1, color: C.onInk, fontSize: fs(13), fontWeight: '700' }} numberOfLines={1}>
+          <Text style={{ flex: 1, color: C.onInk, fontSize: fs(13), fontWeight: '700' }} numberOfLines={audioErr ? 2 : 1}>
             {audioErr ? pick(L.audioErr, lg) : nowAt ? `${surahName(nowAt[0], lg)} ${d(nowAt[1])} · ${reciterName}` : ''}
           </Text>
-          <Pressable onPress={() => { stopAudio(); setAudioErr(false); }} accessibilityRole="button" accessibilityLabel={pick(L.stop, lg)} hitSlop={8}>
+          <Pressable onPress={() => { stopAudio(); setAudioErr(false); }} accessibilityRole="button" accessibilityLabel={pick(L.stop, lg)}
+            style={{ width: 44, height: 44, margin: -10, alignItems: 'center', justifyContent: 'center' }}>
             <Icon name="close" size={18} color={C.onInk} />
           </Pressable>
         </View>
@@ -253,8 +257,10 @@ const MushafPage = memo(function MushafPage({ page, width, z, font, tajweed, dar
     }
     return out;
   }, [res.data]);
+  // Basılı mushaftaki gibi sayfa başında ve sûre başlığında sûrenin Arapça adı
   const names = res.data?.names ?? {};
-  const onPage = [...new Set(pageAyahs(page).map(([sn]) => sn))].map((sn) => names[sn] ?? surahName(sn, lang)).join(' · ');
+  const arName = (sn: number) => names[sn] ?? `سورة ${SURAH_AR[sn - 1]}`;
+  const onPage = [...new Set(pageAyahs(page).map(([sn]) => sn))].map(arName).join(' · ');
 
   return (
     <View style={{ width, flex: 1 }}>
@@ -262,7 +268,7 @@ const MushafPage = memo(function MushafPage({ page, width, z, font, tajweed, dar
         <Pressable onPress={() => onTap()} onLongPress={onLong} delayLongPress={450} style={{ flexGrow: 1, paddingHorizontal: 16, paddingTop: 6, paddingBottom: 12, gap: 6 }}>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8 }}>
             <Text style={{ fontSize: fs(11.5), fontWeight: '600', color: C.muted }}>{pick(L.juz, lang).replace('{j}', d(juzOf(s0, a0)))}</Text>
-            <Text style={{ flexShrink: 1, fontSize: fs(11.5), fontWeight: '600', color: C.muted, textAlign: 'right' }} numberOfLines={1}>{onPage}</Text>
+            <Text style={{ flexShrink: 1, fontSize: fs(11.5), fontWeight: '600', color: C.muted, textAlign: 'end' }} numberOfLines={1}>{onPage}</Text>
           </View>
           {res.error ? (
             <View style={{ gap: 10, paddingVertical: 24 }}>
@@ -278,8 +284,8 @@ const MushafPage = memo(function MushafPage({ page, width, z, font, tajweed, dar
                 <View key={g.s} style={{ gap: 4 }}>
                   {starts && (
                     <View style={{ marginTop: 6, paddingVertical: 4, alignItems: 'center' }}>
-                      <Text style={{ fontFamily: names[g.s] ? qff : undefined, fontSize: size * 0.9, lineHeight: lineFor(qf, size * 0.9, fsAr(40) * z), color: C.accent, fontWeight: '700', textAlign: 'center' }}>
-                        {names[g.s] ?? surahName(g.s, lang)}
+                      <Text style={{ fontFamily: qff, fontSize: size * 0.9, lineHeight: lineFor(qf, size * 0.9, fsAr(40) * z), color: C.accent, fontWeight: '700', textAlign: 'center' }}>
+                        {arName(g.s)}
                       </Text>
                     </View>
                   )}

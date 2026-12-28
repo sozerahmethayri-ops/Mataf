@@ -5,7 +5,7 @@
 // Geri sayım kendi bileşeninde saniyede bir güncellenir.
 import { router, useIsFocused } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Linking, Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -19,32 +19,35 @@ import { TesrikNote, tesrikActive } from '@/components/TesrikNote';
 import { ZikirCard } from '@/components/ZikirCard';
 import { C, fs, getTextScale, isDark, shadow } from '@/constants/theme';
 import { pick, useI18n } from '@/i18n';
-import { routeFor } from '@/services/tabs';
-import { useTheme } from '@/services/ThemeContext';
-import { hijriText, nextSpecial } from '@/services/hijri';
-import { PRAYERS, fmtTime, nextPrayer, shownDay, times, type PrayerKey } from '@/services/prayer';
-import { altitudeText, directionText, moonPhaseName, skyNow } from '@/services/sky';
+import { capital, count, dateText, inDays, percent } from '@/i18n/format';
+import type { Lang } from '@/i18n/strings';
+import { askLocation } from '@/services/askLocation';
 import { hajjSoon, type HajjPhase } from '@/services/hac';
-import { sceneKind } from '@/services/skyScene';
+import { hijriText, nextSpecial, type Upcoming } from '@/services/hijri';
 import { NIGHT_ALT, landmarkFor, shotFor } from '@/services/landmarks';
 import { kmTo } from '@/services/location';
+import { useOnboarded } from '@/services/onboarding';
+import { PRAYERS, fmtTime, nextPrayer, shownDay, times, type PrayerKey } from '@/services/prayer';
 import { usePrayerPlace, type PlaceId } from '@/services/prayerPlace';
+import { altitudeText, directionText, moonPhaseName, skyNow } from '@/services/sky';
+import { sceneKind } from '@/services/skyScene';
+import { routeFor } from '@/services/tabs';
+import { useTheme } from '@/services/ThemeContext';
 import { useUpdate } from '@/services/update';
-import { useLogWidgetSync } from '@/services/useLogWidgetSync';
-import { usePrayerWidgetSync } from '@/services/widgetSync';
+import { useAt, useNow } from '@/services/useNow';
 
-type Lang = 'tr' | 'en' | 'ar';
 const L = {
   until: { tr: '{p} vaktine kalan', en: 'Until {p}', ar: 'المتبقي حتى {p}' },
   here: { tr: 'Konumum', en: 'My location', ar: 'موقعي' },
   makkah: { tr: 'Mekke', en: 'Makkah', ar: 'مكة' },
   madinah: { tr: 'Medine', en: 'Madinah', ar: 'المدينة' },
   waiting: { tr: 'Konum alınıyor…', en: 'Getting location…', ar: 'جارٍ تحديد الموقع…' },
-  noPerm: { tr: 'Konum izni yok · Mekke vakitleri', en: 'No location permission · Makkah times', ar: 'لا إذن للموقع · مواقيت مكة' },
-  today: { tr: 'Bugün', en: 'Today', ar: 'اليوم' },
+  noPerm: { tr: 'Mekke vakitleri · Konuma izin ver', en: 'Makkah times · Allow location', ar: 'مواقيت مكة · اسمح بالموقع' },
+  off: { tr: 'Mekke vakitleri · Telefonun konumunu aç', en: 'Makkah times · Turn on location', ar: 'مواقيت مكة · شغّل الموقع' },
+  change: { tr: 'Yeri değiştir', en: 'Change place', ar: 'تغيير المكان' },
   tomorrowTimes: { tr: 'Yarının vakitleri', en: 'Tomorrow’s times', ar: 'مواقيت الغد' },
-  inDays: { tr: '{n} gün sonra', en: 'in {n} days', ar: 'بعد {n} يوم' },
   tonight: { tr: 'Bu gece', en: 'Tonight', ar: 'الليلة' },
+  tomorrowNight: { tr: 'Yarın gece', en: 'Tomorrow night', ar: 'ليلة الغد' },
   qibla: { tr: 'Kıble', en: 'Qibla', ar: 'القبلة' },
   zikr: { tr: 'Zikir', en: 'Dhikr', ar: 'الذكر' },
   quran: { tr: "Kur'an", en: 'Quran', ar: 'القرآن' },
@@ -66,19 +69,22 @@ const L = {
   hajj: { tr: 'Hac', en: 'Hajj', ar: 'الحج' },
   hajjGuide: { tr: 'Hac rehberi', en: 'Hajj guide', ar: 'دليل الحج' },
   hajjJamarat: { tr: 'Şeytan taşlama sayacı', en: 'Jamarat counter', ar: 'عداد الجمرات' },
-  hajjSoon: { tr: 'Hac günleri yaklaşıyor · Arefe’ye {n} gün', en: 'Hajj is near · {n} days to Arafah', ar: 'اقتربت أيام الحج · {n} يومًا إلى عرفة' },
-  hajj8: { tr: 'Bugün Terviye: hac ihramı', en: 'Today is Tarwiyah: Hajj ihram', ar: 'اليوم يوم التروية' },
-  hajj9: { tr: 'Bugün Arefe: Arafat vakfesi', en: 'Today is Arafah: standing at Arafat', ar: 'اليوم يوم عرفة' },
+  hajjSoon: { tr: 'Hac günleri yaklaşıyor · Arefe’ye {n}', en: 'Hajj is near · {n} to Arafah', ar: 'اقتربت أيام الحج · بقي {n} على يوم عرفة' },
+  hajj8: { tr: 'Bugün Terviye: hac ihramı', en: 'Today is Tarwiyah: Hajj ihram', ar: 'اليوم يوم التروية: الإحرام بالحج' },
+  hajj9: { tr: 'Bugün Arefe: Arafat vakfesi', en: 'Today is Arafah: standing at Arafat', ar: 'اليوم يوم عرفة: الوقوف بعرفة' },
   hajj10: { tr: 'Bayramın 1. günü: Akabe, kurban, tıraş', en: 'Eid day 1: al-Aqabah, sacrifice, haircut', ar: 'يوم النحر: العقبة والهدي والحلق' },
   hajj11: { tr: 'Bayramın {n}. günü: üç cemreye taş', en: 'Eid day {n}: all three Jamarat', ar: 'اليوم {n} من العيد: رمي الجمرات' },
-  hajj13: { tr: 'Bayramın 4. günü: Mina’da kaldıysanız üç cemre', en: 'Eid day 4: all three Jamarat if you stayed at Mina', ar: 'رابع أيام العيد' },
+  hajj13: { tr: 'Bayramın 4. günü: Mina’da kaldıysanız üç cemre', en: 'Eid day 4: all three Jamarat if you stayed at Mina', ar: 'رابع أيام العيد: الجمرات الثلاث لمن بقي في منى' },
 };
 
-/** Yüzde yazımı: Türkçede işaret önde (%78) */
-export const pct = (f: number, lg: Lang) => (lg === 'tr' ? `%${Math.round(f * 100)}` : `${Math.round(f * 100)}%`);
+/** Mübarek günün ne zaman olduğu; kandil o günün akşamı başlar ("Bu gece", "Yarın gece"). */
+function specialWhen(x: Upcoming, lg: Lang) {
+  if (x.s.night && x.inDays <= 1) return pick(x.inDays === 0 ? L.tonight : L.tomorrowNight, lg);
+  return capital(inDays(x.inDays, lg), lg);
+}
 
 function hajjTitle(p: HajjPhase, lg: Lang) {
-  if (p.kind === 'before') return pick(L.hajjSoon, lg).replace('{n}', String(p.days));
+  if (p.kind === 'before') return pick(L.hajjSoon, lg).replace('{n}', count(p.days, 'day', lg));
   if (p.kind !== 'during') return '';
   if (p.dh === 8) return pick(L.hajj8, lg);
   if (p.dh === 9) return pick(L.hajj9, lg);
@@ -89,23 +95,21 @@ function hajjTitle(p: HajjPhase, lg: Lang) {
 
 export default function HomePrayer() {
   const { prefs: theme } = useTheme();
-  const { t, lang } = useI18n();
-  const lg = lang as Lang;
+  const { t, lang: lg } = useI18n();
   const insets = useSafeAreaInsets();
-  const { place, setPlace, loc, method, label, denied, waiting } = usePrayerPlace(lang);
-  usePrayerWidgetSync({ loc, method, label, waiting });
-  useLogWidgetSync(lg);
-  const [now, setNow] = useState(new Date());
-  useEffect(() => { const id = setInterval(() => setNow(new Date()), 20000); return () => clearInterval(id); }, []);
+  // Konum izni karşılama ekranı bitince istenir; kutuları kökteki WidgetSyncHost eşitler
+  const { place, setPlace, loc, method, label, denied, off, waiting } = usePrayerPlace(lg, useOnboarded());
+  const [now, tick] = useNow(20000);
 
   const tt = useMemo(() => times(loc.lat, loc.lng, method, now), [loc.lat, loc.lng, method, now]);
   const nx = nextPrayer(loc.lat, loc.lng, method, now);
-  const day = useMemo(() => shownDay(loc.lat, loc.lng, method, now), [loc.lat, loc.lng, method, now]);
+  useAt(nx.at.getTime(), tick); // vakit girince kart sıradaki vakte hemen geçer
+  const day = useMemo(() => shownDay(loc.lat, loc.lng, method, now, loc.tz), [loc.lat, loc.lng, loc.tz, method, now]);
   const nearMakkah = kmTo('makkah', loc) < 80;
   const pilgrim = nearMakkah || kmTo('madinah', loc) < 80;
   const dayKey = now.toDateString();
   const special = useMemo(() => nextSpecial(new Date(dayKey), 120), [dayKey]);
-  const greg = new Intl.DateTimeFormat(lang, { weekday: 'long', day: 'numeric', month: 'long' }).format(now);
+  const greg = dateText(now, lg, { weekday: 'long', day: 'numeric', month: 'long' });
   const hajj = useMemo(() => (nearMakkah ? hajjSoon(new Date(dayKey)) : null), [nearMakkah, dayKey]);
   const placeLabel = label === 'makkah' ? pick(L.makkah, lg) : label === 'madinah' ? pick(L.madinah, lg) : label || pick(L.here, lg);
 
@@ -113,6 +117,8 @@ export default function HomePrayer() {
   const minuteKey = Math.floor(now.getTime() / 60e3);
   const sky = useMemo(() => skyNow(new Date(minuteKey * 60e3), loc.lat, loc.lng), [minuteKey, loc.lat, loc.lng]);
   const [pickOpen, setPickOpen] = useState(false);
+  const [asking, setAsking] = useState(false);
+  const allow = useCallback(() => { setAsking(true); askLocation(t, lg).finally(() => setAsking(false)); }, [t, lg]);
   const [upd, later] = useUpdate();
   const focused = useIsFocused();
   // Büyük yazıda altı vakit iki satıra (3 + 3) iner; tek satırda saatler kesiliyordu ("02:…")
@@ -122,7 +128,7 @@ export default function HomePrayer() {
   const night = sky.sun.alt < NIGHT_ALT;
   const lm = useMemo(() => (heroPhoto ? landmarkFor({ lat: loc.lat, lng: loc.lng }, new Date(dayKey), night) : null), [heroPhoto, loc.lat, loc.lng, dayKey, night]);
   const shot = lm ? shotFor(lm, sky.sun.alt) : null;
-  const skyLabel = `${pick(L.sunWord, lg)}: ${altitudeText(sky.sun.alt, lg)}, ${directionText(sky.sun.az, lg)}. ${pick(L.moonWord, lg)}: ${moonPhaseName(sky.moon.phase, lg)}, ${pct(sky.moon.fraction, lg)}${sky.moon.alt < 0 ? `, ${pick(L.moonDown, lg)}` : ''}.`;
+  const skyLabel = `${pick(L.sunWord, lg)}: ${altitudeText(sky.sun.alt, lg)}, ${directionText(sky.sun.az, lg)}. ${pick(L.moonWord, lg)}: ${moonPhaseName(sky.moon.phase, lg)}, ${percent(sky.moon.fraction * 100, lg)}${sky.moon.alt < 0 ? `, ${pick(L.moonDown, lg)}` : ''}.`;
   return (
     <ScrollView style={{ flex: 1, backgroundColor: C.bg }} contentContainerStyle={{ paddingBottom: 28 }}>
       {focused && <StatusBar style="light" />}
@@ -134,11 +140,11 @@ export default function HomePrayer() {
             {/* Yer ve tarih çipleri: sığmazsa tarih alt satıra iner (kesilmez) */}
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-start', justifyContent: 'space-between', gap: 8 }} pointerEvents="box-none">
               <Pressable onPress={() => setPickOpen((v) => !v)} accessibilityRole="button" accessibilityState={{ expanded: pickOpen }}
-                accessibilityLabel={`${placeLabel}. ${lg === 'en' ? 'Change place' : lg === 'ar' ? 'تغيير المكان' : 'Yeri değiştir'}`}
-                style={{ height: 36, maxWidth: '100%', paddingHorizontal: 12, borderRadius: 18, flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: sp.glass, borderWidth: 1, borderColor: sp.glassBorder }}>
+                accessibilityLabel={`${placeLabel}. ${pick(L.change, lg)}`}
+                style={{ minHeight: 44, maxWidth: '100%', paddingHorizontal: 14, borderRadius: 22, flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: sp.glass, borderWidth: 1, borderColor: sp.glassBorder }}>
                 <Icon name={place === 'auto' ? 'locate' : 'pin'} size={14} color={sp.text} />
-                <Text style={{ flexShrink: 1, fontSize: fs(13), fontWeight: '700', color: sp.text }} numberOfLines={1}>{placeLabel}</Text>
-                <View style={{ transform: [{ rotate: pickOpen ? '-90deg' : '90deg' }] }}><Icon name="chevron" size={12} color={sp.text} /></View>
+                <Text style={{ flexShrink: 1, fontSize: fs(14), fontWeight: '700', color: sp.text }} numberOfLines={1}>{placeLabel}</Text>
+                <Icon name={pickOpen ? 'chevUp' : 'chevDown'} size={14} color={sp.text} />
               </Pressable>
               <View style={{ maxWidth: '100%', paddingVertical: 6, paddingHorizontal: 12, borderRadius: 16, backgroundColor: sp.glass, borderWidth: 1, borderColor: sp.glassBorder }}>
                 <Text style={{ fontSize: fs(13.5), fontWeight: '800', color: sp.text }} numberOfLines={1}>{hijriText(now, lg)}</Text>
@@ -150,18 +156,24 @@ export default function HomePrayer() {
                 {(['auto', 'makkah', 'madinah'] as PlaceId[]).map((p) => {
                   const on = p === place;
                   return (
-                    <Pressable key={p} onPress={() => { setPlace(p); setPickOpen(false); }} accessibilityRole="radio" accessibilityState={{ selected: on }}
-                      style={{ height: 34, paddingHorizontal: 13, borderRadius: 17, flexDirection: 'row', alignItems: 'center', gap: 5, backgroundColor: on ? '#FFFFFF' : sp.glass, borderWidth: 1, borderColor: on ? '#FFFFFF' : sp.glassBorder }}>
+                    <Pressable key={p} onPress={() => { setPlace(p); setPickOpen(false); }} accessibilityRole="radio" accessibilityState={{ checked: on }}
+                      style={{ minHeight: 44, paddingHorizontal: 16, borderRadius: 22, flexDirection: 'row', alignItems: 'center', gap: 5, backgroundColor: on ? '#FFFFFF' : sp.glass, borderWidth: 1, borderColor: on ? '#FFFFFF' : sp.glassBorder }}>
                       {p === 'auto' && <Icon name="locate" size={13} color={on ? '#1D2735' : sp.text} />}
-                      <Text style={{ fontSize: fs(13), fontWeight: '700', color: on ? '#1D2735' : sp.text }} numberOfLines={1}>{pick(p === 'auto' ? L.here : L[p], lg)}</Text>
+                      <Text style={{ fontSize: fs(14), fontWeight: '700', color: on ? '#1D2735' : sp.text }} numberOfLines={1}>{pick(p === 'auto' ? L.here : L[p], lg)}</Text>
                     </Pressable>
                   );
                 })}
               </View>
             )}
-            {place === 'auto' && (waiting || denied) && (
-              <Text style={{ alignSelf: 'flex-start', fontSize: fs(12), fontWeight: '600', color: sp.text, paddingHorizontal: 10, paddingVertical: 4, borderRadius: 12, backgroundColor: sp.glass, overflow: 'hidden' }} numberOfLines={2}>{pick(denied ? L.noPerm : L.waiting, lg)}</Text>
-            )}
+            {place === 'auto' && denied ? (
+              <Pressable onPress={allow} disabled={asking} accessibilityRole="button"
+                style={{ alignSelf: 'flex-start', minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 14, paddingVertical: 6, borderRadius: 22, backgroundColor: '#FFFFFF' }}>
+                <Icon name="locate" size={15} color="#1D2735" />
+                <Text style={{ flexShrink: 1, fontSize: fs(14), fontWeight: '700', color: '#1D2735' }}>{pick(asking ? L.waiting : off ? L.off : L.noPerm, lg)}</Text>
+              </Pressable>
+            ) : place === 'auto' && waiting ? (
+              <Text style={{ alignSelf: 'flex-start', fontSize: fs(12), fontWeight: '600', color: sp.text, paddingHorizontal: 10, paddingVertical: 4, borderRadius: 12, backgroundColor: sp.glass, overflow: 'hidden' }} numberOfLines={2}>{pick(L.waiting, lg)}</Text>
+            ) : null}
           </View>
         )}
       </HomeHero>
@@ -199,13 +211,13 @@ export default function HomePrayer() {
         </Pressable>
 
       {upd && (
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 10, paddingLeft: 14, paddingRight: 8, borderRadius: 16, backgroundColor: C.userTint }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 8, paddingStart: 14, paddingEnd: 4, borderRadius: 16, backgroundColor: C.userTint }}>
           <Icon name="refresh" size={18} color={C.user} />
           <Text style={{ flex: 1, fontSize: fs(13.5), fontWeight: '600', color: C.ink }}>{pick(L.update, lg).replace('{v}', upd.version)}</Text>
-          <Pressable onPress={() => Linking.openURL(upd.apk)} accessibilityRole="button" style={{ height: 34, paddingHorizontal: 14, borderRadius: 17, backgroundColor: C.user, justifyContent: 'center' }}>
-            <Text style={{ fontSize: fs(13), fontWeight: '700', color: '#FFFFFF' }}>{pick(L.download, lg)}</Text>
+          <Pressable onPress={() => Linking.openURL(upd.apk)} accessibilityRole="button" style={{ minHeight: 44, paddingHorizontal: 18, borderRadius: 22, backgroundColor: C.user, justifyContent: 'center' }}>
+            <Text style={{ fontSize: fs(14), fontWeight: '700', color: C.onStatus }}>{pick(L.download, lg)}</Text>
           </Pressable>
-          <Pressable onPress={later} accessibilityRole="button" accessibilityLabel={pick(L.later, lg)} hitSlop={8} style={{ padding: 6 }}>
+          <Pressable onPress={later} accessibilityRole="button" accessibilityLabel={pick(L.later, lg)} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
             <Icon name="close" size={16} color={C.muted} />
           </Pressable>
         </View>
@@ -215,9 +227,7 @@ export default function HomePrayer() {
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 12, paddingHorizontal: 14, borderRadius: 16, backgroundColor: C.surface }}>
           <Icon name="moon" size={18} color={C.green} />
           <Text style={{ flex: 1, fontSize: fs(14), fontWeight: '700', color: C.ink }}>{pick(special.s.name, lg)}</Text>
-          <Text style={{ fontSize: fs(13), color: C.green, fontWeight: '700' }}>
-            {special.inDays === 0 ? pick(L.today, lg) : special.inDays === 1 && special.s.night ? pick(L.tonight, lg) : pick(L.inDays, lg).replace('{n}', String(special.inDays))}
-          </Text>
+          <Text style={{ fontSize: fs(13), color: C.green, fontWeight: '700' }}>{specialWhen(special, lg)}</Text>
         </View>
       )}
 
@@ -254,7 +264,7 @@ export default function HomePrayer() {
       <HatimCard now={now} lg={lg} />
       <ZikirCard lg={lg} />
       <DailyDuaCard now={now} lg={lg} />
-      <Pressable onPress={() => router.push('/vakitler')} style={{ alignSelf: 'center', paddingVertical: 6 }}>
+      <Pressable onPress={() => router.push('/vakitler')} accessibilityRole="link" style={{ alignSelf: 'center', minHeight: 44, paddingHorizontal: 16, justifyContent: 'center' }}>
         <Text style={{ fontSize: fs(13), color: C.accent, fontWeight: '700' }}>{pick(L.all, lg)} ›</Text>
       </Pressable>
       </View>

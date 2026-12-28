@@ -2,12 +2,13 @@
 import { Text, View } from 'react-native';
 
 import { Icon } from '@/components/Icon';
-import { C, fs } from '@/constants/theme';
+import { textDir } from '@/components/ui';
+import { C, fsAr, fs } from '@/constants/theme';
 import { pick } from '@/i18n';
+import type { Lang } from '@/i18n/strings';
 import { isTesrik } from '@/services/adhanPlan';
 import { PRAYERS, type PrayerKey } from '@/services/prayer';
 
-type Lang = 'tr' | 'en' | 'ar';
 const TXT = {
   title: { tr: 'Teşrik tekbiri', en: 'Takbir al-tashriq', ar: 'تكبير التشريق' },
   sub: { tr: 'Her farz namazın selamından sonra bir kez:', en: 'Once after the salam of every obligatory prayer:', ar: 'مرة بعد السلام من كل فريضة:' },
@@ -29,7 +30,7 @@ export function TesrikNote({ lang }: { lang: Lang }) {
         <Text style={{ flex: 1, fontSize: fs(14.5), fontWeight: '700', color: C.ink }}>{pick(TXT.title, lang)}</Text>
       </View>
       <Text style={{ fontSize: fs(12.5), color: C.muted }}>{pick(TXT.sub, lang)}</Text>
-      <Text style={{ fontSize: fs(18), color: C.ink, textAlign: 'right', writingDirection: 'rtl', lineHeight: fs(30) }}>{ARABIC}</Text>
+      <Text style={{ fontSize: fsAr(19), color: C.ink, lineHeight: fsAr(32), ...textDir(true) }}>{ARABIC}</Text>
       {lang !== 'ar' && <Text style={{ fontSize: fs(13.5), color: C.ink, lineHeight: fs(19) }}>{pick(TXT.latin, lang)}</Text>}
     </View>
   );

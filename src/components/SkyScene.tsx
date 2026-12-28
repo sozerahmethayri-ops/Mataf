@@ -166,6 +166,8 @@ export function SkyScene({ now, lat, lng, kind, height, style, label, children }
 
   return (
     <View onLayout={onLayout} style={[{ height, overflow: 'hidden', backgroundColor: p.skyMid }, style]}>
+      {/* Çizim katmanı her dilde soldan sağa: Android sağdan sola düzende `left`i çevirir, güneş ve ay ters tarafa düşüyordu */}
+      <View style={[fill, { direction: 'ltr' }]} pointerEvents="none">
       {/* Gökyüzü ve ufuk kızıllığı */}
       <Svg style={fill} width="100%" height="100%" viewBox={VIEWBOX} preserveAspectRatio={SLICE} accessible={!!label} accessibilityLabel={label}>
         <Defs>
@@ -294,6 +296,7 @@ export function SkyScene({ now, lat, lng, kind, height, style, label, children }
           </Svg>
         </>
       )}
+      </View>
 
       {children && <View style={fill} pointerEvents="box-none">{children(p)}</View>}
     </View>

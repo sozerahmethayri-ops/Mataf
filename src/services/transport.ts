@@ -6,8 +6,7 @@
 //  • Yürüme / araç: FOSSGIS OSRM (routing.openstreetmap.de) — OpenStreetMap, ODbL.
 //  • Toplu taşıma: Transitous (api.transitous.org, MOTIS 2; /api/v5). Koşullar: açık kaynak (MATAF: MIT) + ticari olmayan proje,
 //    her istekte uygulama adı/sürümü/iletişim içeren User-Agent, transitous.org/sources bağlantısı,
-//    günde ~720 /plan isteğini aşmamak. Bu yüzden yalnız EXPO_PUBLIC_TRANSITOUS_CONTACT tanımlıysa açılır;
-//    değilse metro/otobüs tarifi telefonun harita uygulamasında (Google/Apple) açılır.
+//    günde ~720 /plan isteğini aşmamak. Bu yüzden yalnız EXPO_PUBLIC_TRANSITOUS_CONTACT tanımlıysa açılır.
 
 export type LatLng = { lat: number; lng: number };
 export type Fetcher = (url: string, init?: { headers?: Record<string, string>; signal?: AbortSignal }) => Promise<{ ok: boolean; status: number; json: () => Promise<unknown> }>;
@@ -31,13 +30,14 @@ export function parsePhoton(json: { features?: PhotonFeature[] }): Place[] {
   }
   return out;
 }
+/** Photon dili: İngilizcede İngilizce ad; Türkçe ve Arapça desteklenmediği için yerel ad döner. */
+const photonLang = (lang: string) => (['en', 'de', 'fr', 'it'].includes(lang) ? `&lang=${lang}` : '');
 export function photonUrl(q: string, near: LatLng | null, lang: string) {
-  const l = ['en', 'de', 'fr', 'it'].includes(lang) ? `&lang=${lang}` : ''; // diğer dillerde yerel ad döner
   const bias = near ? `&lat=${near.lat.toFixed(4)}&lon=${near.lng.toFixed(4)}` : '';
-  return `https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&limit=8${bias}${l}`;
+  return `https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&limit=8${bias}${photonLang(lang)}`;
 }
 
-export const photonReverseUrl = (p: LatLng) => `https://photon.komoot.io/reverse?lat=${p.lat.toFixed(6)}&lon=${p.lng.toFixed(6)}&limit=1`;
+export const photonReverseUrl = (p: LatLng, lang: string) => `https://photon.komoot.io/reverse?lat=${p.lat.toFixed(6)}&lon=${p.lng.toFixed(6)}&limit=1${photonLang(lang)}`;
 export const placeLine = (p: Place) => [p.name, p.sub].filter(Boolean).join(', ');
 
 /** Kuş uçuşu mesafe (m). */
@@ -177,26 +177,11 @@ export async function planTransit(from: LatLng, to: LatLng, opts: { time?: Date;
   }
 }
 
-// ── Telefonun harita / taksi uygulamaları ──
+// ── Paylaşma ve taksi ──
 export type Travel = 'walk' | 'transit' | 'car';
-export function mapsUrl(to: LatLng, mode: Travel, platform: string, from?: LatLng) {
-  if (platform === 'ios') {
-    const flg = mode === 'walk' ? 'w' : mode === 'transit' ? 'r' : 'd';
-    return `http://maps.apple.com/?${from ? `saddr=${from.lat},${from.lng}&` : ''}daddr=${to.lat},${to.lng}&dirflg=${flg}`;
-  }
-  const tm = mode === 'walk' ? 'walking' : mode === 'transit' ? 'transit' : 'driving';
-  return `https://www.google.com/maps/dir/?api=1${from ? `&origin=${from.lat},${from.lng}` : ''}&destination=${to.lat},${to.lng}&travelmode=${tm}`;
-}
+/** Paylaşılan konum bağlantısı: karşıdakinin telefonunda uygulama olmasa da açılır. */
+export const mapLink = (p: LatLng) => `https://www.google.com/maps/search/?api=1&query=${p.lat.toFixed(6)},${p.lng.toFixed(6)}`;
 /** Uber evrensel bağlantısı (uygulama yoksa web'de açılır). */
 export function uberUrl(to: LatLng, name: string) {
   return `https://m.uber.com/ul/?action=setPickup&pickup=my_location&dropoff[latitude]=${to.lat}&dropoff[longitude]=${to.lng}&dropoff[nickname]=${encodeURIComponent(name)}`;
 }
-export const shareText = (here: LatLng, address: string) =>
-  `${address ? `${address}\n` : ''}https://www.google.com/maps/search/?api=1&query=${here.lat.toFixed(6)},${here.lng.toFixed(6)}`;
-
-export const fmtMinutes = (min: number, lang: string) => {
-  const h = Math.floor(min / 60);
-  const m = min % 60;
-  const u = lang === 'en' ? ['h', 'min'] : lang === 'ar' ? ['س', 'د'] : ['sa', 'dk'];
-  return h ? `${h} ${u[0]} ${m} ${u[1]}` : `${m} ${u[1]}`;
-};

@@ -1,10 +1,12 @@
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
+import { Platform } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { AdhanHost } from '@/components/AdhanHost';
-import { WidgetSyncHost } from '@/components/WidgetSyncHost';
+import { DialogHost } from '@/components/DialogHost';
 import { ErrorScreen } from '@/components/ErrorScreen';
+import { WidgetSyncHost } from '@/components/WidgetSyncHost';
 import { C } from '@/constants/theme';
 import { I18nProvider } from '@/i18n';
 import { AppProvider } from '@/services/AppContext';
@@ -32,6 +34,7 @@ export default function RootLayout() {
                 <WidgetSyncHost />
               </ThemeProvider>
               <AdhanHost />
+              {Platform.OS === 'web' && <DialogHost />}
             </QuranPrefsProvider>
           </AppProvider>
         </ReportsProvider>

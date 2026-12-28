@@ -1,41 +1,47 @@
 // Ulaşım: dünyanın her yerinde "neredeyim?" + hedefe yürüme, toplu taşıma (metro/otobüs/tren) ve araç/taksi.
 // Mekke-Medine dışında da çalışır; Haram, Nebevî, otel ve en yakın cami hızlı hedeflerdir.
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import Constants from 'expo-constants';
 import * as Location from 'expo-location';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Linking, Modal, Platform, Pressable, ScrollView, Share, Text, TextInput, View, useWindowDimensions, type TextStyle } from 'react-native';
+import { ActivityIndicator, Linking, Platform, Pressable, ScrollView, Text, View, useWindowDimensions } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { DriverCard } from '@/components/DriverCard';
 import { Icon, type IconName } from '@/components/Icon';
+import { NeedLocation } from '@/components/NeedLocation';
 import { TransportMap } from '@/components/TransportMap';
 import type { MapSeg } from '@/components/TransportMap.types';
-import { Btn, Card, IconBtn, Segmented, T } from '@/components/ui';
+import { Btn, Card, IconBtn, SearchBox, Segmented, T } from '@/components/ui';
 import { C, R, fs } from '@/constants/theme';
 import istanbulRail from '@/data/istanbulRail.json';
 import makkahBus from '@/data/makkahBus.json';
 import { ANCHORS } from '@/data/sites';
 import { pick, useI18n } from '@/i18n';
+import { clockText, count, distance, duration } from '@/i18n/format';
+import { getJson } from '@/services/cache';
+import { goToPrivate } from '@/services/directions';
+import { goBack } from '@/services/goBack';
+import { useHotel, type Hotel } from '@/services/hotel';
 import { kmTo, useLocation } from '@/services/location';
-import { setNavItinerary } from '@/services/navStore';
-import { uaHeaders } from '@/services/cache';
+import { getPendingSearch, setNavItinerary, setPendingSearch } from '@/services/navStore';
+import { shareText } from '@/services/share';
 import {
-  fmtMinutes, meters, osrmUrl, parseOsrm, parsePhoton, photonReverseUrl, photonUrl, placeLine, planTransit, roughRoute,
-  shareText, uberUrl, type Itinerary, type LatLng, type LegKind, type Place, type StreetRoute, type Travel,
+  mapLink, meters, osrmUrl, parseOsrm, parsePhoton, photonReverseUrl, photonUrl, placeLine, planTransit, roughRoute,
+  uberUrl, type Itinerary, type LatLng, type LegKind, type Place, type StreetRoute, type Travel,
 } from '@/services/transport';
 import { covers, planRail, railNetwork, type RailData, type RailNet } from '@/services/railRouter';
-import { alightText, boardText, lineName, minText, stopsText, tidyName, walkText } from '@/services/transitText';
+import { alightText, boardText, lineName, tidyName, walkText } from '@/services/transitText';
 import { usePersisted } from '@/services/usePersisted';
 
 type Lang = 'tr' | 'en' | 'ar';
 const L = {
   title: { tr: 'Ulaşım', en: 'Getting around', ar: 'التنقل' },
   here: { tr: 'Buradasınız', en: 'You are here', ar: 'أنت هنا' },
-  locating: { tr: 'Konumunuz alınıyor…', en: 'Getting your location…', ar: 'جارٍ تحديد موقعك…' },
-  denied: { tr: 'Konum izni yok. Hedef arayıp telefonun haritasında açabilirsiniz.', en: 'No location permission. You can still search a place and open it in your maps app.', ar: 'لا يوجد إذن للموقع. يمكنك البحث عن مكان وفتحه في تطبيق الخرائط.' },
+  why: { tr: 'İzin verince yolun uzunluğu ve süresi hesaplanır.', en: 'With it the distance and time are calculated.', ar: 'به تُحسب المسافة والمدة.' },
   share: { tr: 'Konumumu paylaş', en: 'Share my location', ar: 'شارك موقعي' },
   where: { tr: 'Nereye gitmek istiyorsunuz?', en: 'Where do you want to go?', ar: 'إلى أين تريد الذهاب؟' },
+  placeholder: { tr: 'Adres, otel, istasyon, yer…', en: 'Address, hotel, station, place…', ar: 'عنوان، فندق، محطة، مكان…' },
   hint: { tr: 'Haritada bir noktaya uzun basarak da hedef seçebilirsiniz.', en: 'You can also long-press the map to pick a destination.', ar: 'يمكنك أيضًا الضغط مطولًا على الخريطة لاختيار وجهة.' },
   haram: { tr: 'Mescid-i Haram', en: 'Masjid al-Haram', ar: 'المسجد الحرام' },
   nabawi: { tr: 'Mescid-i Nebevî', en: "Prophet's Mosque", ar: 'المسجد النبوي' },
@@ -54,8 +60,7 @@ const L = {
   transit: { tr: 'Toplu taşıma', en: 'Transit', ar: 'نقل عام' },
   car: { tr: 'Araç · Taksi', en: 'Car · Taxi', ar: 'سيارة · تاكسي' },
   routing: { tr: 'Rota hesaplanıyor…', en: 'Finding a route…', ar: 'جارٍ حساب المسار…' },
-  approx: { tr: 'Rota sunucusuna ulaşılamadı. Süre kaba tahmindir.', en: "Couldn't reach the routing server. The time is a rough estimate.", ar: 'تعذّر الوصول إلى خادم المسارات. المدة تقديرية.' },
-  noFrom: { tr: 'Konumunuz olmadan süre hesaplanamıyor; tarifi telefonun haritasında açabilirsiniz.', en: "Without your location the time can't be calculated; open directions in your maps app.", ar: 'بدون موقعك لا يمكن حساب المدة؛ افتح الاتجاهات في تطبيق الخرائط.' },
+  approx: { tr: 'Rota alınamadı; uzaklık ve süre kaba tahmin.', en: 'No route yet; the distance and time are rough estimates.', ar: 'تعذّر جلب المسار؛ المسافة والمدة تقديريتان.' },
   goTransit: { tr: 'Bu tarifle git', en: 'Go with this plan', ar: 'انطلق بهذه الخطة' },
   startWalk: { tr: 'Yürüyüş tarifini başlat', en: 'Start walking directions', ar: 'ابدأ اتجاهات المشي' },
   longWalk: { tr: 'Uzun bir yürüyüş. Sıcakta su alın; toplu taşıma ya da taksi daha uygun olabilir.', en: 'A long walk. Carry water in the heat; transit or a taxi may be better.', ar: 'مسافة مشي طويلة. احمل الماء في الحر؛ قد يكون النقل العام أو التاكسي أنسب.' },
@@ -64,20 +69,16 @@ const L = {
   driver: { tr: 'Şoföre göster', en: 'Show the driver', ar: 'اعرضه على السائق' },
   noTraffic: { tr: 'trafik hariç', en: 'without traffic', ar: 'بدون زحام' },
   taxiNote: { tr: 'Taksi uygulamaları (Uber, Careem vb.) ülkeye göre değişir. Resmî taksilerde taksimetre açılmasını isteyin. Hac ve Ramazan yoğunluğunda Harem çevresinde araç trafiği kapatılabilir.', en: 'Ride apps (Uber, Careem, etc.) vary by country. In official taxis, ask for the meter. During Hajj and Ramadan peaks, traffic around the Haram may be closed.', ar: 'تختلف تطبيقات النقل (أوبر، كريم وغيرها) حسب البلد. اطلب تشغيل العداد في سيارات الأجرة الرسمية. في مواسم الحج ورمضان قد تُغلق الطرق حول الحرم.' },
-  transitOff: { tr: 'Metro, otobüs ve tren tarifi (güncel sefer saatleriyle) telefonunuzun harita uygulamasında açılır.', en: 'Metro, bus and train directions (with live timetables) open in your maps app.', ar: 'تُفتح اتجاهات المترو والحافلات والقطارات (مع المواعيد) في تطبيق الخرائط.' },
-  transitNone: { tr: 'Bu güzergâh için toplu taşıma bulunamadı. Harita uygulamasında deneyin.', en: 'No transit found for this trip. Try your maps app.', ar: 'لم يُعثر على نقل عام لهذه الرحلة. جرّب تطبيق الخرائط.' },
-  transitErr: { tr: 'Toplu taşıma sunucusuna ulaşılamadı.', en: "Couldn't reach the transit server.", ar: 'تعذّر الوصول إلى خادم النقل العام.' },
-  transfers: { tr: 'aktarma', en: 'transfer(s)', ar: 'تبديل' },
+  transitOff: { tr: 'Bu bölge için toplu taşıma bilgisi yok. Yürüme ya da araç seçeneğine bakın.', en: 'There is no transit information for this area. Try the walk or car option.', ar: 'لا تتوفر معلومات نقل عام لهذه المنطقة. جرّب خيار المشي أو السيارة.' },
+  transitNone: { tr: 'Bu yolculuk için toplu taşıma bulunamadı. Araç seçeneğine bakın.', en: 'No transit found for this trip. Try the car option.', ar: 'لم يُعثر على نقل عام لهذه الرحلة. جرّب خيار السيارة.' },
+  transitErr: { tr: 'Toplu taşıma bilgisi alınamadı. İnternetinizi kontrol edin.', en: 'Could not get transit information. Check your internet.', ar: 'تعذّر جلب معلومات النقل العام. تحقّق من الإنترنت.' },
   direct: { tr: 'aktarmasız', en: 'direct', ar: 'مباشر' },
-  stops: { tr: 'durak', en: 'stops', ar: 'محطات' },
   sources: { tr: 'Toplu taşıma verisi: Transitous ve açık veri kaynakları', en: 'Transit data: Transitous and open data sources', ar: 'بيانات النقل: Transitous ومصادر البيانات المفتوحة' },
   busSrc: { tr: 'Mekke otobüs hatları (Makkah Bus): © OpenStreetMap katkıcıları. Süreler yaklaşıktır; canlı varış saatleri Makkah Bus uygulamasında. Bilet uygulamadan ya da duraktaki makineden alınır. Hac ve Ramazan’da güzergâhlar değişebilir.', en: 'Makkah Bus routes: © OpenStreetMap contributors. Times are estimates; live arrivals are in the Makkah Bus app. Buy tickets in the app or from the machine at the stop. Routes may change during Hajj and Ramadan.', ar: 'خطوط حافلات مكة: © مساهمو OpenStreetMap. المدد تقديرية، ومواعيد الوصول الحية في تطبيق حافلات مكة. التذاكر من التطبيق أو من الجهاز في الموقف. قد تتغير المسارات في الحج ورمضان.' },
   railSrc: { tr: 'Metro, tramvay ve Marmaray hatları: © OpenStreetMap katkıcıları. Süreler yaklaşıktır; sefer saati içermez.', en: 'Metro, tram and Marmaray lines: © OpenStreetMap contributors. Times are estimates, not timetables.', ar: 'خطوط المترو والترام ومرمراي: © مساهمو OpenStreetMap. المدد تقديرية دون جداول.' },
   approxTime: { tr: 'yaklaşık süre', en: 'estimated time', ar: 'مدة تقديرية' },
   busSearch: { tr: 'Otobüs seferleri aranıyor…', en: 'Looking for buses…', ar: 'جارٍ البحث عن الحافلات…' },
-  walkBetter: { tr: 'Yürüyerek yaklaşık {n} dk; toplu taşıma gerekmiyor.', en: 'About {n} min on foot; no transit needed.', ar: 'نحو {n} دقيقة مشيًا؛ لا حاجة للنقل العام.' },
-  takeMe: { tr: 'Lütfen beni buraya götürün', en: 'Please take me here', ar: 'من فضلك خذني إلى هنا' },
-  close: { tr: 'Kapat', en: 'Close', ar: 'إغلاق' },
+  walkBetter: { tr: 'Yürüyerek yaklaşık {n}; toplu taşıma gerekmiyor.', en: 'About {n} on foot; no transit needed.', ar: 'نحو {n} مشيًا؛ لا حاجة للنقل العام.' },
   osm: { tr: 'Harita ve rota verisi © OpenStreetMap katkıcıları', en: 'Map and routing data © OpenStreetMap contributors', ar: 'بيانات الخريطة والمسارات © مساهمو OpenStreetMap' },
 } satisfies Record<string, { tr: string; en: string; ar: string }>;
 
@@ -115,24 +116,10 @@ const TRANSIT_ON = !!CONTACT && (Platform.OS !== 'web' || process.env.EXPO_PUBLI
 const remoteFor = (a?: LatLng | null, b?: LatLng | null) =>
   TRANSIT_ON && !(a && b && (['makkah', 'madinah'] as const).some((c) => kmTo(c, a) < 90 && kmTo(c, b) < 90));
 const VERSION = Constants.expoConfig?.version ?? '0';
-const WEB_NO_OUTLINE = (Platform.OS === 'web' ? { outlineStyle: 'none' } : null) as TextStyle | null;
+type Photon = Parameters<typeof parsePhoton>[0];
+const hhmm = (iso: string, lang: Lang) => clockText(new Date(iso), lang);
 
-const fmtDist = (m: number, lang: Lang) => (m < 1000 ? `${Math.round(m / 10) * 10} m` : `${(m / 1000).toFixed(m < 10000 ? 1 : 0).replace('.', lang === 'en' ? '.' : ',')} km`);
-const hhmm = (iso: string, lang: Lang) => new Date(iso).toLocaleTimeString(lang === 'ar' ? 'ar-SA' : lang, { hour: '2-digit', minute: '2-digit' });
-
-async function getJson(url: string, ms = 12000) {
-  const ctrl = new AbortController();
-  const timer = setTimeout(() => ctrl.abort(), ms);
-  try {
-    const r = await fetch(url, { signal: ctrl.signal, headers: { Accept: 'application/json', ...uaHeaders() } });
-    if (!r.ok) throw new Error(`HTTP ${r.status}`);
-    return await r.json();
-  } finally {
-    clearTimeout(timer);
-  }
-}
-
-async function reverseAddress(p: LatLng): Promise<string> {
+async function reverseAddress(p: LatLng, lang: Lang): Promise<string> {
   if (Platform.OS !== 'web') {
     try {
       const [a] = await Location.reverseGeocodeAsync({ latitude: p.lat, longitude: p.lng });
@@ -143,16 +130,17 @@ async function reverseAddress(p: LatLng): Promise<string> {
       }
     } catch { /* cihaz coğrafi kodlaması yoksa Photon'a düş */ }
   }
-  const [pl] = parsePhoton(await getJson(photonReverseUrl(p)));
+  const [pl] = parsePhoton(await getJson<Photon>(photonReverseUrl(p, lang)));
   return pl ? placeLine(pl) : '';
 }
 
 type Recent = { items: Place[] };
+/** Kayıtlı otel hedef olarak; Arapça adı şoför kartında büyük yazılır. Son hedeflere eklenmez (düğmesi zaten var). */
+const hotelPlace = (id: string, label: string, h: Hotel): Place => ({ id, name: h.name || label, sub: h.address ?? '', lat: h.lat, lng: h.lng, ...(h.nameAr ? { local: h.nameAr } : null) });
 
 /** `back`: yığın ekranı olarak açıldıysa (/yol, yol tarifi) başlıkta geri düğmesi; sekmedeyken yok. */
 export default function TransportScreen({ back = false }: { back?: boolean } = {}) {
-  const { lang } = useI18n();
-  const lg = lang as Lang;
+  const { t, lang: lg } = useI18n();
   const l = (k: keyof typeof L) => pick(L[k], lg);
   const { height } = useWindowDimensions();
   const { fix, denied } = useLocation();
@@ -165,21 +153,19 @@ export default function TransportScreen({ back = false }: { back?: boolean } = {
     if (!here || (lastGeo.current && meters(lastGeo.current, here) < 50)) return;
     lastGeo.current = here;
     let alive = true;
-    reverseAddress(here).then((a) => alive && a && setAddress(a)).catch(() => undefined);
+    reverseAddress(here, lg).then((a) => alive && a && setAddress(a)).catch(() => undefined);
     return () => { alive = false; };
-  }, [here]);
+  }, [here, lg]);
 
-  // Hızlı hedefler: otel konumları (Şehir haritasında kaydedilen)
-  const [hotels, setHotels] = useState<{ makkah?: LatLng; madinah?: LatLng }>({});
-  useEffect(() => {
-    Promise.all([AsyncStorage.getItem('mataf.hotel.makkah'), AsyncStorage.getItem('mataf.hotel.madinah')])
-      .then(([m, d]) => setHotels({ makkah: m ? JSON.parse(m) : undefined, madinah: d ? JSON.parse(d) : undefined }))
-      .catch(() => undefined);
-  }, []);
+  // Hızlı hedefler: kayıtlı oteller
+  const { hotel: hotelM } = useHotel('makkah');
+  const { hotel: hotelD } = useHotel('madinah');
   const [recent, setRecent] = usePersisted<Recent>('transport:recent', { items: [] });
 
   // Arama
-  const [query, setQuery] = useState('');
+  const [query, setQuery] = useState(getPendingSearch); // mescit içi aramada bulunamayan yer burada aranır
+  useEffect(() => { setPendingSearch(''); }, []);
+  const [again, setAgain] = useState(0);
   const [results, setResults] = useState<Place[] | null>(null);
   const [searching, setSearching] = useState(false);
   const [searchErr, setSearchErr] = useState(false);
@@ -190,13 +176,13 @@ export default function TransportScreen({ back = false }: { back?: boolean } = {
     let alive = true;
     const timer = setTimeout(() => {
       setSearching(true);
-      getJson(photonUrl(q, here, lg))
+      getJson<Photon>(photonUrl(q, here, lg))
         .then((j) => { if (alive) { setResults(parsePhoton(j)); setSearchErr(false); } })
         .catch(() => { if (alive) { setResults([]); setSearchErr(true); } })
         .finally(() => alive && setSearching(false));
     }, 450);
     return () => { alive = false; clearTimeout(timer); };
-  }, [query]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [query, again]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Hedef ve rota
   const [dest, setDest] = useState<Place | null>(null);
@@ -219,7 +205,7 @@ export default function TransportScreen({ back = false }: { back?: boolean } = {
   };
   // Derin bağlantı: mataf://ulasim?to=21.4225,39.8262&name=Mescid-i Haram (haritadaki "Nasıl giderim" de bunu kullanır).
   // Konum henüz yoksa yol türü konum gelince kendiliğinden seçilir.
-  const params = useLocalSearchParams<{ to?: string; name?: string }>();
+  const params = useLocalSearchParams<{ to?: string; name?: string; local?: string }>();
   const linked = useRef('');
   useEffect(() => {
     const to = typeof params.to === 'string' ? params.to : '';
@@ -229,7 +215,8 @@ export default function TransportScreen({ back = false }: { back?: boolean } = {
     const name = (typeof params.name === 'string' && params.name) || l('picked');
     const id = setTimeout(() => {
       linked.current = to;
-      choose({ id: `pt:${la.toFixed(5)},${ln.toFixed(5)}`, name, sub: `${la.toFixed(5)}, ${ln.toFixed(5)}`, lat: la, lng: ln }, false);
+      const local = typeof params.local === 'string' && params.local !== name ? params.local : undefined;
+      choose({ id: `pt:${la.toFixed(5)},${ln.toFixed(5)}`, name, sub: '', lat: la, lng: ln, ...(local ? { local } : null) }, false);
     }, 0);
     return () => clearTimeout(id);
   }, [params.to]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -239,17 +226,22 @@ export default function TransportScreen({ back = false }: { back?: boolean } = {
   const from2 = useMemo(() => from ?? (here ? { lat: +here.lat.toFixed(3), lng: +here.lng.toFixed(3) } : null), [from, here]);
   const routeKey = dest && from2 ? `${dest.id}|${from2.lat.toFixed(4)},${from2.lng.toFixed(4)}` : '';
   const mode: Travel = modeSel ?? (dest ? autoMode(from2, dest) : 'walk');
+  // İnternet yokken alınamayan tarif "Tekrar dene" ile yeniden istenir (önceden hedef yeniden seçilmeden denenmiyordu)
+  const [tries, setTries] = useState(0);
+  const retry = () => {
+    if (mode === 'transit') setTransit((s) => ({ ...s, [routeKey]: undefined }));
+    else setStreet((s) => ({ ...s, [`${routeKey}|${mode === 'walk' ? 'foot' : 'car'}`]: undefined }));
+    setTries((n) => n + 1);
+  };
   useEffect(() => {
     if (!dest || !from2 || mode === 'transit') return;
     const profile = mode === 'walk' ? 'foot' : 'car';
     const k = `${routeKey}|${profile}`;
     if (street[k]) return;
     const fromP = from2;
-    getJson(osrmUrl(fromP, dest, profile))
-      .then((j) => parseOsrm(j) ?? roughRoute(fromP, dest, profile))
-      .catch(() => roughRoute(fromP, dest, profile))
-      .then((r) => setStreet((s) => ({ ...s, [k]: r })));
-  }, [routeKey, mode]); // eslint-disable-line react-hooks/exhaustive-deps
+    getJson<Parameters<typeof parseOsrm>[0]>(osrmUrl(fromP, dest, profile)).then(parseOsrm).catch(() => null)
+      .then((r) => setStreet((s) => ({ ...s, [k]: r ?? roughRoute(fromP, dest, profile) })));
+  }, [routeKey, mode, tries]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     if (!dest || !from2 || mode !== 'transit' || !remoteFor(from2, dest) || transit[routeKey]) return;
@@ -257,7 +249,7 @@ export default function TransportScreen({ back = false }: { back?: boolean } = {
     planTransit(from2, dest, { lang: lg, contact: CONTACT, version: VERSION })
       .then((r) => setTransit((s) => ({ ...s, [k]: r })))
       .catch(() => setTransit((s) => ({ ...s, [k]: 'error' })));
-  }, [routeKey, mode]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [routeKey, mode, tries]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const itins = transit[routeKey]; // undefined = yükleniyor
   const cur = mode === 'transit' ? undefined : street[`${routeKey}|${mode === 'walk' ? 'foot' : 'car'}`];
@@ -278,23 +270,23 @@ export default function TransportScreen({ back = false }: { back?: boolean } = {
   }, [mode, itin, cur]);
 
   const pickPoint = (p: LatLng) => {
-    const pl: Place = { id: `pt:${p.lat.toFixed(5)},${p.lng.toFixed(5)}`, name: l('picked'), sub: `${p.lat.toFixed(5)}, ${p.lng.toFixed(5)}`, lat: p.lat, lng: p.lng };
+    const pl: Place = { id: `pt:${p.lat.toFixed(5)},${p.lng.toFixed(5)}`, name: l('picked'), sub: '', lat: p.lat, lng: p.lng };
     choose(pl, false);
-    reverseAddress(p).then((a) => a && setDest((d) => (d?.id === pl.id ? { ...d, name: a.split(', ')[0], sub: a.split(', ').slice(1).join(', ') } : d))).catch(() => undefined);
+    reverseAddress(p, lg).then((a) => a && setDest((d) => (d?.id === pl.id ? { ...d, name: a.split(', ')[0], sub: a.split(', ').slice(1).join(', ') } : d))).catch(() => undefined);
   };
 
   const quick: { label: string; icon: IconName; onPress: () => void }[] = [
     { label: l('haram'), icon: 'kaaba', onPress: () => choose({ id: 'q:haram', name: l('haram'), local: 'المسجد الحرام', sub: pick({ tr: 'Mekke', en: 'Makkah', ar: 'مكة المكرمة' }, lg), lat: ANCHORS.makkah.lat, lng: ANCHORS.makkah.lng }) },
     { label: l('nabawi'), icon: 'moon', onPress: () => choose({ id: 'q:nabawi', name: l('nabawi'), local: 'المسجد النبوي', sub: pick({ tr: 'Medine', en: 'Madinah', ar: 'المدينة المنورة' }, lg), lat: ANCHORS.madinah.lat, lng: ANCHORS.madinah.lng }) },
-    ...(hotels.makkah ? [{ label: l('hotelM'), icon: 'hotel' as IconName, onPress: () => choose({ id: 'q:hotelM', name: l('hotelM'), sub: '', ...hotels.makkah! }) }] : []),
-    ...(hotels.madinah ? [{ label: l('hotelD'), icon: 'hotel' as IconName, onPress: () => choose({ id: 'q:hotelD', name: l('hotelD'), sub: '', ...hotels.madinah! }) }] : []),
+    ...(hotelM ? [{ label: l('hotelM'), icon: 'hotel' as IconName, onPress: () => choose(hotelPlace('q:hotelM', l('hotelM'), hotelM), false) }] : []),
+    ...(hotelD ? [{ label: l('hotelD'), icon: 'hotel' as IconName, onPress: () => choose(hotelPlace('q:hotelD', l('hotelD'), hotelD), false) }] : []),
     { label: l('mosque'), icon: 'pin', onPress: () => router.push('/cami') },
     { label: l('train'), icon: 'train', onPress: () => router.push('/tren') },
     { label: l('access'), icon: 'wheel', onPress: () => router.push('/erisim') },
   ];
 
   // "Buradasınız": hedef seçilmemişken üstte tam, seçilince altta kısa
-  const hereCard = (compact: boolean) => (
+  const hereCard = (compact: boolean) => (!here ? <NeedLocation denied={denied} why={l('why')} /> : (
     <Card style={{ gap: 8 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
         <View style={{ width: 34, height: 34, borderRadius: 17, backgroundColor: C.userTint, alignItems: 'center', justifyContent: 'center' }}>
@@ -302,30 +294,28 @@ export default function TransportScreen({ back = false }: { back?: boolean } = {
         </View>
         <View style={{ flex: 1 }}>
           <Text style={T.section}>{l('here')}</Text>
-          <Text style={T.body} numberOfLines={2}>
-            {here ? address || `${here.lat.toFixed(5)}, ${here.lng.toFixed(5)}` : denied ? l('denied') : l('locating')}
-          </Text>
-          {here && fix?.accuracy && !compact ? <Text style={T.small}>±{Math.round(fix.accuracy)} m · {here.lat.toFixed(5)}, {here.lng.toFixed(5)}</Text> : null}
+          <Text style={T.body}>{address || `${here.lat.toFixed(5)}, ${here.lng.toFixed(5)}`}</Text>
+          {fix?.accuracy && !compact ? <Text style={T.small}>±{distance(fix.accuracy, lg)}{address ? ` · ${here.lat.toFixed(5)}, ${here.lng.toFixed(5)}` : ''}</Text> : null}
         </View>
-        {!here && !denied && <ActivityIndicator color={C.muted} />}
       </View>
-      {here && <Btn title={l('share')} kind="secondary" icon="share" onPress={() => Share.share({ message: shareText(here, address) })} />}
+      <Btn title={l('share')} kind="secondary" icon="share" onPress={() => shareText(t, [address, mapLink(here)].filter(Boolean).join('\n'))} />
     </Card>
-  );
+  ));
 
   // Navigasyon uygulamanın içinde (0.25.0): telefonun harita uygulamasına yönlendirme yok
   const open = (m: Travel) => {
     if (!dest) return;
     if (m === 'transit') setNavItinerary(all[sel] ?? null);
-    router.push({ pathname: '/rota', params: { to: `${dest.lat.toFixed(6)},${dest.lng.toFixed(6)}`, name: dest.name, mode: m } });
+    if (dest.id.startsWith('q:hotel')) goToPrivate(dest, m); // otelin yeri adres satırına yazılmaz
+    else router.push({ pathname: '/rota', params: { to: `${dest.lat.toFixed(6)},${dest.lng.toFixed(6)}`, name: dest.name, mode: m } });
   };
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: C.bg }} edges={['top', 'left', 'right']}>
       <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingVertical: 8, gap: 12 }}>
-        {back ? <IconBtn name="back" label={pick({ tr: 'Geri', en: 'Back', ar: 'رجوع' }, lg)} size={44} onPress={() => router.back()} /> : null}
+        {back ? <IconBtn name="back" label={t('common.back')} onPress={goBack} /> : null}
         <Text style={[T.h1, { flex: 1 }]} accessibilityRole="header">{l('title')}</Text>
-        <IconBtn name="settings" label={pick({ tr: 'Ayarlar', en: 'Settings', ar: 'الإعدادات' }, lg)} size={44} color={C.accent} onPress={() => router.push('/ayarlar')} />
+        <IconBtn name="settings" label={t('settings.title')} color={C.accent} onPress={() => router.push('/ayarlar')} />
       </View>
       <View style={{ height: Math.round(height * 0.36), borderTopWidth: 1, borderBottomWidth: 1, borderColor: C.border }}>
         <TransportMap user={here} dest={dest} segments={segments} onLongPress={pickPoint}
@@ -339,25 +329,17 @@ export default function TransportScreen({ back = false }: { back?: boolean } = {
         {!dest ? (
           <View style={{ gap: 10 }}>
             <Text style={T.h3}>{l('where')}</Text>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, borderWidth: 1, borderColor: C.borderStrong, borderRadius: R.lg, paddingHorizontal: 12, backgroundColor: C.surface }}>
-              <Icon name="search" color={C.muted} />
-              <TextInput value={query} onChangeText={setQuery} placeholder={pick({ tr: 'Adres, otel, istasyon, yer…', en: 'Address, hotel, station, place…', ar: 'عنوان، فندق، محطة، مكان…' }, lg)}
-                placeholderTextColor={C.muted} returnKeyType="search" autoCorrect={false}
-                style={[{ flex: 1, height: 46, fontSize: fs(16), color: C.ink, textAlign: lg === 'ar' ? 'right' : 'left' }, WEB_NO_OUTLINE]} accessibilityLabel={l('where')} />
-              {searching ? <ActivityIndicator color={C.muted} /> : query ? (
-                <Pressable onPress={() => setQuery('')} hitSlop={8} accessibilityRole="button" accessibilityLabel={l('close')}><Icon name="close" color={C.muted} /></Pressable>
-              ) : null}
-            </View>
+            <SearchBox value={query} onChange={setQuery} placeholder={l('placeholder')} label={l('where')} busy={searching} onSubmit={() => setAgain((n) => n + 1)} />
             {q3 && results ? (
               results.length ? results.map((p) => (
                 <Pressable key={p.id} onPress={() => choose(p)} accessibilityRole="button"
-                  style={({ pressed }) => ({ flexDirection: 'row', gap: 10, alignItems: 'center', paddingVertical: 10, borderBottomWidth: 1, borderColor: C.border, opacity: pressed ? 0.7 : 1 })}>
+                  style={({ pressed }) => ({ flexDirection: 'row', gap: 10, alignItems: 'center', minHeight: 48, paddingVertical: 10, borderBottomWidth: 1, borderColor: C.border, opacity: pressed ? 0.7 : 1 })}>
                   <Icon name="pin" color={C.accent} />
                   <View style={{ flex: 1 }}>
                     <Text style={[T.body, { fontWeight: '600' }]} numberOfLines={1}>{p.name}</Text>
                     {p.sub ? <Text style={T.small} numberOfLines={1}>{p.sub}</Text> : null}
                   </View>
-                  {here && <Text style={T.small}>{fmtDist(meters(here, p), lg)}</Text>}
+                  {here && <Text style={T.small}>{distance(meters(here, p), lg)}</Text>}
                 </Pressable>
               )) : <Text style={T.muted}>{searchErr ? l('searchErr') : l('noResult')}</Text>
             ) : (
@@ -365,25 +347,30 @@ export default function TransportScreen({ back = false }: { back?: boolean } = {
                 <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
                   {quick.map((q) => (
                     <Pressable key={q.label} onPress={q.onPress} accessibilityRole="button"
-                      style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 14, height: 44, borderRadius: 22, backgroundColor: C.surface, opacity: pressed ? 0.7 : 1 })}>
+                      style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 14, paddingVertical: 6, minHeight: 44, borderRadius: 22, backgroundColor: C.surface, opacity: pressed ? 0.7 : 1 })}>
                       <Icon name={q.icon} color={C.accent} size={17} />
-                      <Text style={{ color: C.ink, fontWeight: '600', fontSize: fs(14.5) }}>{q.label}</Text>
+                      <Text style={{ flexShrink: 1, color: C.ink, fontWeight: '600', fontSize: fs(14.5) }}>{q.label}</Text>
                     </Pressable>
                   ))}
                 </View>
                 {recent.items.length > 0 && (
                   <View style={{ gap: 2 }}>
-                    <Text style={T.section}>{l('recent')}</Text>
+                    <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+                      <Text style={[T.section, { flex: 1 }]}>{l('recent')}</Text>
+                      <Pressable onPress={() => setRecent({ items: [] })} accessibilityRole="button" style={{ minHeight: 44, paddingHorizontal: 8, justifyContent: 'center' }}>
+                        <Text style={{ fontSize: fs(13), fontWeight: '700', color: C.accent }}>{t('common.clear')}</Text>
+                      </Pressable>
+                    </View>
                     {recent.items.map((p) => (
                       <Pressable key={p.id} onPress={() => choose(p)} accessibilityRole="button"
-                        style={({ pressed }) => ({ flexDirection: 'row', gap: 10, alignItems: 'center', paddingVertical: 9, opacity: pressed ? 0.7 : 1 })}>
+                        style={({ pressed }) => ({ flexDirection: 'row', gap: 10, alignItems: 'center', minHeight: 44, paddingVertical: 8, opacity: pressed ? 0.7 : 1 })}>
                         <Icon name="clock" color={C.muted} size={18} />
                         <Text style={[T.body, { flex: 1 }]} numberOfLines={1}>{placeLine(p)}</Text>
                       </Pressable>
                     ))}
                   </View>
                 )}
-                {Platform.OS !== 'web' && <Text style={T.small}>{l('hint')}</Text>}
+                <Text style={T.small}>{l('hint')}</Text>
               </>
             )}
           </View>
@@ -396,26 +383,26 @@ export default function TransportScreen({ back = false }: { back?: boolean } = {
                   <Text style={[T.h3]} numberOfLines={2}>{dest.name}</Text>
                   {dest.sub ? <Text style={T.small} numberOfLines={2}>{dest.sub}</Text> : null}
                 </View>
-                <IconBtn name="close" label={l('change')} size={36} onPress={() => { setDest(null); setFrom(null); }} />
+                <IconBtn name="close" label={l('change')} onPress={() => { setDest(null); setFrom(null); }} />
               </View>
-              {here && <Text style={T.small}>{fmtDist(meters(here, dest), lg)} {l('away')}</Text>}
+              {here && <Text style={T.small}>{distance(meters(here, dest), lg)} {l('away')}</Text>}
             </Card>
 
             <Segmented value={mode} onChange={(m) => { setMode(m); setSel(0); }}
               options={[{ value: 'walk', label: l('walk') }, { value: 'transit', label: l('transit') }, { value: 'car', label: l('car') }]} />
 
             {mode !== 'transit' && (
-              !from2 ? <Text style={T.muted}>{l('noFrom')}</Text>
+              !from2 ? null
                 : !cur ? (
                   <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}><ActivityIndicator color={C.muted} /><Text style={T.muted}>{l('routing')}</Text></View>
                 ) : (
-                  <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 8 }}>
-                    <Text style={{ fontSize: fs(30), fontWeight: '800', color: C.ink }}>{fmtMinutes(Math.max(1, Math.round(cur.seconds / 60)), lg)}</Text>
-                    <Text style={T.muted}>{fmtDist(cur.meters, lg)}{mode === 'car' ? ` · ${l('noTraffic')}` : ''}</Text>
+                  <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', gap: 8 }}>
+                    <Text style={{ fontSize: fs(30), fontWeight: '800', color: C.ink }}>{cur.approximate ? '≈ ' : ''}{duration(Math.max(1, cur.seconds / 60), lg)}</Text>
+                    <Text style={T.muted}>{distance(cur.meters, lg)}{mode === 'car' ? ` · ${l('noTraffic')}` : ''}</Text>
                   </View>
                 )
             )}
-            {mode !== 'transit' && cur?.approximate && <Text style={T.small}>{l('approx')}</Text>}
+            {mode !== 'transit' && cur?.approximate && <Retry text={l('approx')} onPress={retry} />}
 
             {mode === 'walk' && (
               <>
@@ -444,9 +431,9 @@ export default function TransportScreen({ back = false }: { back?: boolean } = {
                     </View>
                     <Text style={T.body}>{l('transitOff')}</Text>
                   </Card>
-                ) : !from2 ? <Text style={T.muted}>{l('noFrom')}</Text> : (
+                ) : !from2 ? null : (
                   <>
-                    {rail && !rail.itineraries.length && rail.walkOnly < 30 && <Text style={T.body}>{l('walkBetter').replace('{n}', String(Math.round(rail.walkOnly)))}</Text>}
+                    {rail && !rail.itineraries.length && rail.walkOnly < 30 && <Text style={T.body}>{l('walkBetter').replace('{n}', duration(rail.walkOnly, lg))}</Text>}
                     {all.map((it, i) => (
                       <ItinCard key={`${it.source}-${i}`} it={it} lang={lg} active={i === sel} onPress={() => setSel(i)} l={l}
                         names={{ START: l('here'), END: dest.name }} />
@@ -454,14 +441,14 @@ export default function TransportScreen({ back = false }: { back?: boolean } = {
                     {remote && itins === undefined && (
                       <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}><ActivityIndicator color={C.muted} /><Text style={T.muted}>{l(rail ? 'busSearch' : 'routing')}</Text></View>
                     )}
-                    {remote && itins === 'error' && !all.length && <Text style={T.muted}>{l('transitErr')}</Text>}
+                    {remote && itins === 'error' && <Retry text={l('transitErr')} onPress={retry} />}
                     {!all.length && (!remote || Array.isArray(itins)) && !(rail && rail.walkOnly < 30) && <Text style={T.muted}>{l('transitNone')}</Text>}
                   </>
                 )}
                 {all.length > 0 && <Btn title={l('goTransit')} icon="nav" onPress={() => open('transit')} />}
                 {rail && <Text style={T.small}>{l(railId === 'mkk' ? 'busSrc' : 'railSrc')}</Text>}
                 {remote && (
-                  <Pressable onPress={() => Linking.openURL('https://transitous.org/sources/')} accessibilityRole="link">
+                  <Pressable onPress={() => Linking.openURL('https://transitous.org/sources/')} accessibilityRole="link" style={{ minHeight: 44, justifyContent: 'center' }}>
                     <Text style={[T.small, { textDecorationLine: 'underline' }]}>{l('sources')} ↗</Text>
                   </Pressable>
                 )}
@@ -474,27 +461,28 @@ export default function TransportScreen({ back = false }: { back?: boolean } = {
         <Text style={[T.small, { textAlign: 'center' }]}>{l('osm')}</Text>
       </ScrollView>
 
-      {/* Şoföre / görevliye göster: büyük yazı, birkaç dilde */}
-      <Modal visible={driver && !!dest} animationType="slide" onRequestClose={() => setDriver(false)} supportedOrientations={['portrait', 'landscape']}>
-        <SafeAreaView style={{ flex: 1, backgroundColor: C.bg, padding: 24, gap: 18, justifyContent: 'center' }}>
-          <Text style={{ fontSize: fs(22), color: C.ink2, textAlign: 'center', writingDirection: 'rtl' }}>{L.takeMe.ar}</Text>
-          <Text style={{ fontSize: fs(20), color: C.ink2, textAlign: 'center', writingDirection: 'rtl' }}>براہ کرم مجھے یہاں لے چلیں</Text>
-          <Text style={{ fontSize: fs(18), color: C.ink2, textAlign: 'center' }}>{L.takeMe.en}</Text>
-          {dest?.local ? <Text style={{ fontSize: fs(40), fontWeight: '800', color: C.ink, textAlign: 'center', writingDirection: 'rtl' }}>{dest.local}</Text> : null}
-          <Text style={{ fontSize: dest?.local ? 26 : 34, fontWeight: '800', color: C.ink, textAlign: 'center' }}>{dest?.name}</Text>
-          {dest?.sub ? <Text style={{ fontSize: fs(20), color: C.ink, textAlign: 'center' }}>{dest.sub}</Text> : null}
-          {dest && <Text style={{ fontSize: fs(16), color: C.muted, textAlign: 'center' }}>{dest.lat.toFixed(5)}, {dest.lng.toFixed(5)}</Text>}
-          <Btn title={l('close')} kind="secondary" onPress={() => setDriver(false)} />
-        </SafeAreaView>
-      </Modal>
+      {dest && <DriverCard visible={driver} kind="place" name={dest.name} local={dest.local} lines={[dest.sub]} at={dest} onClose={() => setDriver(false)} />}
     </SafeAreaView>
+  );
+}
+
+/** Alınamayan tarif: nedeni ve yeniden deneme */
+function Retry({ text, onPress }: { text: string; onPress: () => void }) {
+  const { t } = useI18n();
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+      <Text style={[T.muted, { flex: 1 }]}>{text}</Text>
+      <Pressable onPress={onPress} accessibilityRole="button" style={{ minHeight: 44, paddingHorizontal: 8, justifyContent: 'center' }}>
+        <Text style={{ fontSize: fs(14), fontWeight: '700', color: C.accent }}>{t('common.retry')}</Text>
+      </Pressable>
+    </View>
   );
 }
 
 function Badge({ kind, label, color, textColor }: { kind: LegKind; label: string; color?: string; textColor?: string }) {
   const bg = color ?? KIND[kind].color;
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 8, height: 26, borderRadius: 8, backgroundColor: bg }}>
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 8, minHeight: 26, borderRadius: 8, backgroundColor: bg }}>
       <Icon name={KIND[kind].icon} color={textColor ?? '#FFFFFF'} size={14} />
       {label ? <Text style={{ color: textColor ?? '#FFFFFF', fontWeight: '700', fontSize: fs(13) }}>{label}</Text> : null}
     </View>
@@ -508,8 +496,8 @@ function ItinCard({ it, lang, active, onPress, l, names }: { it: Itinerary; lang
     <Pressable onPress={onPress} accessibilityRole="button" accessibilityState={{ selected: active }}
       style={{ borderWidth: active ? 2 : 1, borderColor: active ? C.accent : C.border, borderRadius: R.lg, padding: 12, gap: 10, backgroundColor: C.bg }}>
       <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 8 }}>
-        <Text style={{ fontSize: fs(20), fontWeight: '800', color: C.ink }}>{it.approx ? '≈ ' : ''}{fmtMinutes(it.minutes, lang)}</Text>
-        <Text style={[T.muted, { flexShrink: 1 }]}>{it.approx ? l('approxTime') : `${hhmm(it.start, lang)} → ${hhmm(it.end, lang)}`} · {it.transfers ? `${it.transfers} ${l('transfers')}` : l('direct')}</Text>
+        <Text style={{ fontSize: fs(20), fontWeight: '800', color: C.ink }}>{it.approx ? '≈ ' : ''}{duration(it.minutes, lang)}</Text>
+        <Text style={[T.muted, { flexShrink: 1 }]}>{it.approx ? l('approxTime') : `${hhmm(it.start, lang)} → ${hhmm(it.end, lang)}`} · {it.transfers ? count(it.transfers, 'transfer', lang) : l('direct')}</Text>
       </View>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 4 }}>
         {it.legs.map((g, i) => (
@@ -535,12 +523,12 @@ function ItinCard({ it, lang, active, onPress, l, names }: { it: Itinerary; lang
                   {g.kind === 'walk' ? (
                     <>
                       <Text style={[T.body, { fontWeight: '600' }]}>{walkText(isEnd ? undefined : next, nm(g.to.name), lang)}</Text>
-                      <Text style={T.small}>{minText(g.minutes, lang)}{g.meters ? ` · ${fmtDist(g.meters, lang)}` : ''}</Text>
+                      <Text style={T.small}>{duration(g.minutes, lang)}{g.meters ? ` · ${distance(g.meters, lang)}` : ''}</Text>
                     </>
                   ) : (
                     <>
                       <Text style={[T.body, { fontWeight: '700' }]}>{b?.head}{b?.dir ? <Text style={{ fontWeight: '500', color: C.muted }}> ({b.dir})</Text> : null}</Text>
-                      <Text style={T.small}>{tidyName(nm(g.from.name), lang)} → {tidyName(nm(g.to.name), lang)} · {stopsText(g.stops + 1, lang)} · {it.approx ? '≈ ' : ''}{minText(g.minutes, lang)}{g.agency ? ` · ${g.agency}` : ''}</Text>
+                      <Text style={T.small}>{tidyName(nm(g.from.name), lang)} → {tidyName(nm(g.to.name), lang)} · {count(g.stops + 1, 'stop', lang)} · {it.approx ? '≈ ' : ''}{duration(g.minutes, lang)}{g.agency ? ` · ${g.agency}` : ''}</Text>
                       <Text style={[T.small, { color: C.ink2, fontWeight: '600' }]}>{alightText(g, lang)}</Text>
                     </>
                   )}

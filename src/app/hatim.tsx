@@ -1,6 +1,5 @@
 // Hatim planı: kaç günde bitireceğinizi seçin; her günün bölümü Hatim ayracının yerinden hesaplanır.
 // Okurken ayraç kendiliğinden ilerler (kuran/[sure] ayraçla açılınca görünen ilk âyet kaydedilir).
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Platform, ScrollView, Text, View } from 'react-native';
@@ -9,13 +8,14 @@ import { HL, pageRange, place, portionText } from '@/components/HatimCard';
 import { Btn, Chip, Header, Screen, SectionTitle, Segmented, T, Toggle } from '@/components/ui';
 import { C, fs } from '@/constants/theme';
 import { pick, useI18n } from '@/i18n';
-import { NOTIF_KEY, applySchedule, loadNotifPrefs } from '@/services/adhanNotify';
+import { count, percent } from '@/i18n/format';
+import { changeNotif, loadNotifPrefs } from '@/services/adhanNotify';
+import { confirm } from '@/services/dialog';
 import { PLAN_DAYS, hatimToday, juzPos, readFromMark, readShare } from '@/services/hatim';
 import { dayKey } from '@/services/prayerLog';
 import { useQuranPrefs } from '@/services/QuranPrefs';
 import { useHatimPlan } from '@/services/useHatimPlan';
 
-type Lang = 'tr' | 'en' | 'ar';
 const L = {
   sub: { tr: 'Kur’an’ı belli bir sürede bitirin', en: 'Finish the Quran in a set time', ar: 'أتمّ القرآن في مدة محددة' },
   intro: {
@@ -23,9 +23,8 @@ const L = {
     en: 'Choose how many days you want to take. Each day’s portion is worked out from your Khatm bookmark, which moves forward as you read.',
     ar: 'اختر عدد الأيام. يُحسب ورد كل يوم من موضع علامة الختمة، وتتقدم العلامة تلقائيًا أثناء القراءة.',
   },
-  mark: { tr: 'Hatim ayracınız: {p} (%{n})', en: 'Your Khatm bookmark: {p} ({n}%)', ar: 'علامة الختمة: {p} ({n}٪)' },
+  mark: { tr: 'Hatim ayracınız: {p} ({n})', en: 'Your Khatm bookmark: {p} ({n})', ar: 'علامة الختمة: {p} ({n})' },
   length: { tr: 'Süre', en: 'Length', ar: 'المدة' },
-  daysN: { tr: '{n} gün', en: '{n} days', ar: '{n} يومًا' },
   perDay: { tr: 'Günde {x}', en: '{x} a day', ar: '{x} يوميًا' },
   fromHere: { tr: 'Kaldığım yerden', en: 'From my bookmark', ar: 'من موضعي' },
   fromStart: { tr: 'Baştan', en: 'From the start', ar: 'من البداية' },
@@ -33,18 +32,16 @@ const L = {
   overdue: { tr: 'Planın süresi doldu. Kalan bölüm için yeni bir süre seçebilirsiniz.', en: 'The plan’s time is up. You can choose a new length for the rest.', ar: 'انتهت مدة الخطة. يمكنك اختيار مدة جديدة لما تبقّى.' },
   replan: { tr: 'Yeni süreyle devam et', en: 'Continue with a new length', ar: 'تابع بمدة جديدة' },
   again: { tr: 'Yeni hatim başlat', en: 'Start a new khatm', ar: 'ابدأ ختمة جديدة' },
-  progress: { tr: '%{n} okundu', en: '{n}% read', ar: 'قُرئ {n}٪' },
+  progress: { tr: '{n} okundu', en: '{n} read', ar: 'قُرئ {n}' },
   remind: { tr: 'Her gün yatsıdan sonra hatırlat', en: 'Remind me daily after Isha', ar: 'ذكّرني يوميًا بعد العشاء' },
   remindSub: { tr: 'Bildirimle; dokununca bu ekran açılır.', en: 'As a notification; tap to open this screen.', ar: 'بإشعار؛ اضغط لفتح هذه الشاشة.' },
   stop: { tr: 'Planı kaldır', en: 'Remove the plan', ar: 'إزالة الخطة' },
-  sure: { tr: 'Plan kaldırılsın mı? Hatim ayracınız yerinde kalır.', en: 'Remove the plan? Your Khatm bookmark stays where it is.', ar: 'إزالة الخطة؟ تبقى علامة الختمة في مكانها.' },
+  sure: { tr: 'Hatim ayracınız yerinde kalır.', en: 'Your Khatm bookmark stays where it is.', ar: 'تبقى علامة الختمة في مكانها.' },
   yes: { tr: 'Kaldır', en: 'Remove', ar: 'إزالة' },
-  no: { tr: 'Vazgeç', en: 'Cancel', ar: 'إلغاء' },
 };
 
 export default function HatimScreen() {
-  const { lang } = useI18n();
-  const lg = lang as Lang;
+  const { t, lang: lg } = useI18n();
   const [plan, setPlan] = useHatimPlan();
   const { bookmarks, saveBookmark } = useQuranPrefs();
   const hb = bookmarks.find((b) => b.hatim);
@@ -53,7 +50,6 @@ export default function HatimScreen() {
   const [now] = useState(() => new Date());
   const [days, setDays] = useState<number>(30);
   const [fresh, setFresh] = useState<'here' | 'start'>('here');
-  const [confirm, setConfirm] = useState(false);
   const [remind, setRemind] = useState(false);
   useEffect(() => {
     if (Platform.OS === 'web') return;
@@ -61,13 +57,7 @@ export default function HatimScreen() {
   }, []);
   const setReminder = (v: boolean) => {
     setRemind(v);
-    loadNotifPrefs()
-      .then(async (p) => {
-        const next = { ...p, quran: v };
-        await AsyncStorage.setItem(NOTIF_KEY, JSON.stringify(next));
-        await applySchedule(next, lang, { ask: v });
-      })
-      .catch(() => undefined);
+    changeNotif({ quran: v }, lg, { ask: v }).catch(() => undefined);
   };
   const begin = (from: number) => setPlan({ start: dayKey(new Date()), days, from });
   const startNew = () => {
@@ -81,7 +71,6 @@ export default function HatimScreen() {
   };
   const stop = () => {
     setPlan(null);
-    setConfirm(false);
     if (remind) setReminder(false);
   };
   const openReader = () => hb && router.push({ pathname: '/kuran/[sure]', params: { sure: String(hb.surah), b: hb.id, a: String(hb.ayah) } });
@@ -94,7 +83,7 @@ export default function HatimScreen() {
     <>
       <SectionTitle>{pick(L.length, lg)}</SectionTitle>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
-        {PLAN_DAYS.map((d) => <Chip key={d} label={pick(L.daysN, lg).replace('{n}', String(d))} active={days === d} onPress={() => setDays(d)} />)}
+        {PLAN_DAYS.map((d) => <Chip key={d} label={count(d, 'day', lg)} active={days === d} onPress={() => setDays(d)} />)}
       </ScrollView>
       <Text style={{ fontSize: fs(15), fontWeight: '600', color: C.ink }}>{perDay(from)}</Text>
     </>
@@ -104,7 +93,7 @@ export default function HatimScreen() {
   return (
     <Screen>
       <Header back title={pick(HL.title, lg)} subtitle={pick(L.sub, lg)} />
-      {hb && <Text style={T.muted}>{pick(L.mark, lg).replace('{p}', place([hb.surah, hb.ayah], lg)).replace('{n}', String(pct))}</Text>}
+      {hb && <Text style={T.muted}>{pick(L.mark, lg).replace('{p}', place([hb.surah, hb.ayah], lg)).replace('{n}', percent(pct, lg))}</Text>}
 
       {!plan || !s ? (
         <>
@@ -135,7 +124,7 @@ export default function HatimScreen() {
             <View style={{ height: 8, borderRadius: 4, backgroundColor: C.surface, overflow: 'hidden' }}>
               <View style={{ width: `${Math.max(1, pct)}%`, height: 8, backgroundColor: C.accent }} />
             </View>
-            <Text style={T.small}>{pick(L.progress, lg).replace('{n}', String(pct))}</Text>
+            <Text style={T.small}>{pick(L.progress, lg).replace('{n}', percent(pct, lg))}</Text>
           </View>
           {s.finished ? (
             <Btn title={pick(L.again, lg)} icon="refresh" onPress={restart} />
@@ -158,17 +147,7 @@ export default function HatimScreen() {
               <Toggle value={remind} onChange={setReminder} label={pick(L.remind, lg)} />
             </View>
           )}
-          {confirm ? (
-            <View style={{ gap: 8 }}>
-              <Text style={T.body}>{pick(L.sure, lg)}</Text>
-              <View style={{ flexDirection: 'row', gap: 10 }}>
-                <Btn title={pick(L.yes, lg)} kind="secondary" onPress={stop} style={{ flex: 1 }} />
-                <Btn title={pick(L.no, lg)} kind="secondary" onPress={() => setConfirm(false)} style={{ flex: 1 }} />
-              </View>
-            </View>
-          ) : (
-            <Btn title={pick(L.stop, lg)} kind="secondary" onPress={() => setConfirm(true)} />
-          )}
+          <Btn title={pick(L.stop, lg)} kind="secondary" onPress={() => confirm(t, pick(L.stop, lg), { message: pick(L.sure, lg), yes: pick(L.yes, lg), danger: true, onYes: stop })} />
         </>
       )}
     </Screen>

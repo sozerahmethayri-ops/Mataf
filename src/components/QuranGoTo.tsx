@@ -1,6 +1,6 @@
 // Kur'an'da "Git" penceresi (0.25.0): sûreye, cüze, sayfaya ya da ayraca git. Sûre sekmesindeki kutu akıllı aramayı da
 // anlar ("2:255", "bakara 255", "s 300", "c 15"; services/quranNav). Mushafta ve sûre okuma ekranında ortak.
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import { FlatList, Modal, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 
 import { Icon } from '@/components/Icon';
@@ -10,10 +10,10 @@ import { C, fs } from '@/constants/theme';
 import { AYAH_COUNTS } from '@/data/quranEditions';
 import { PAGE_COUNT, pageOf } from '@/data/quranPages';
 import type { ML } from '@/data/sites';
+import { SURAH_AR, SURAH_EN, SURAH_TR, surahName } from '@/data/surahs';
 import { pick } from '@/i18n';
 import type { Lang } from '@/i18n/strings';
 import { JUZ_STARTS } from '@/services/hatim';
-import { surahName } from '@/services/quran';
 import { fold, juzStartPage, parseQuranQuery, type QuranTarget } from '@/services/quranNav';
 import type { Bookmark } from '@/services/QuranPrefs';
 
@@ -28,11 +28,13 @@ const L = {
   pageHint: { tr: 'Sayfa numarası (1–604)', en: 'Page number (1–604)', ar: 'رقم الصفحة (1–604)' },
   go: { tr: 'Git', en: 'Go', ar: 'اذهب' },
   noMarks: { tr: 'Henüz ayraç yok. Okurken bir âyete dokunup ayraç koyabilirsiniz.', en: 'No bookmarks yet. Tap a verse while reading to add one.', ar: 'لا توجد علامات بعد.' },
-  ayahs: { tr: '{n} âyet · s. {p}', en: '{n} verses · p. {p}', ar: '{n} آية · ص {p}' },
+  ayahs: { tr: '{n} âyet · s. {p}', en: '{n} verses · p. {p}', ar: 'آياتها {n} · ص {p}' },
+  pageNo: { tr: 's. {p}', en: 'p. {p}', ar: 'ص {p}' },
   close: { tr: 'Kapat', en: 'Close', ar: 'إغلاق' },
 } satisfies Record<string, ML>;
 
-const SURAHS = Array.from({ length: 114 }, (_, i) => i + 1);
+const SURAHS = SURAH_TR.map((_, i) => i + 1);
+const NAMES = [SURAH_TR, SURAH_EN, SURAH_AR];
 
 export function GoToSheet({ visible, lang, bookmarks, onGo, onClose }: {
   visible: boolean; lang: Lang; bookmarks: Bookmark[]; onGo: (t: QuranTarget, bookmarkId?: string) => void; onClose: () => void;
@@ -41,10 +43,10 @@ export function GoToSheet({ visible, lang, bookmarks, onGo, onClose }: {
   const [q, setQ] = useState('');
   const [pg, setPg] = useState('');
   const d = (x: number) => (lang === 'ar' ? AR_DIGITS(x) : String(x));
-  const names = useMemo(() => (['tr', 'en'] as Lang[]).map((l) => SURAHS.map((n) => surahName(n, l))), []);
-  const direct = q.trim() ? parseQuranQuery(q, names) : null;
+  const pageText = (p: number) => pick(L.pageNo, lang).replace('{p}', d(p));
+  const direct = q.trim() ? parseQuranQuery(q, NAMES) : null;
   const f = fold(q);
-  const list = f ? SURAHS.filter((n) => String(n) === f || names.some((ns) => fold(ns[n - 1]).includes(f))) : SURAHS;
+  const list = f ? SURAHS.filter((n) => String(n) === f || NAMES.some((ns) => fold(ns[n - 1]).includes(f))) : SURAHS;
   const go = (t: QuranTarget, b?: string) => { onGo(t, b); setQ(''); setPg(''); };
 
   return (
@@ -63,11 +65,11 @@ export function GoToSheet({ visible, lang, bookmarks, onGo, onClose }: {
 
           {tab === 'surah' && (
             <>
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, height: 48, paddingHorizontal: 12, borderRadius: 14, backgroundColor: C.surface }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 48, paddingHorizontal: 12, borderRadius: 14, backgroundColor: C.surface }}>
                 <Icon name="search" size={18} color={C.muted} />
                 <TextInput value={q} onChangeText={setQ} placeholder={pick(L.find, lang)} placeholderTextColor={C.muted} autoCorrect={false}
                   onSubmitEditing={() => { if (direct) go(direct); }} returnKeyType="go"
-                  style={{ flex: 1, fontSize: fs(15), color: C.ink }} />
+                  style={{ flex: 1, minWidth: 0, minHeight: 44, fontSize: fs(15), color: C.ink }} />
               </View>
               {direct && direct.kind !== 'ayah' ? (
                 <Btn title={`${pick(L.go, lang)} · ${direct.kind === 'page' ? `${pick(L.page, lang)} ${d(direct.p)}` : `${pick(L.juz, lang)} ${d(direct.j)}`}`} onPress={() => go(direct)} />
@@ -99,7 +101,7 @@ export function GoToSheet({ visible, lang, bookmarks, onGo, onClose }: {
                 <Pressable key={i} onPress={() => go({ kind: 'juz', j: i + 1 })} accessibilityRole="button"
                   style={({ pressed }) => ({ width: '31.5%', minHeight: 64, padding: 8, borderRadius: 14, backgroundColor: C.surface, justifyContent: 'center', opacity: pressed ? 0.7 : 1 })}>
                   <Text style={{ fontSize: fs(17), fontWeight: '800', color: C.accent }}>{d(i + 1)}</Text>
-                  <Text style={T.small} numberOfLines={1}>{surahName(s, lang)} {d(a)} · s. {d(juzStartPage(i + 1))}</Text>
+                  <Text style={T.small} numberOfLines={1}>{surahName(s, lang)} {d(a)} · {pageText(juzStartPage(i + 1))}</Text>
                 </Pressable>
               ))}
             </ScrollView>
@@ -124,7 +126,7 @@ export function GoToSheet({ visible, lang, bookmarks, onGo, onClose }: {
                     <Icon name="bookmark" size={18} color={bm.hatim ? C.green : C.accent} />
                     <View style={{ flex: 1 }}>
                       <Text style={{ fontSize: fs(15), fontWeight: '600', color: C.ink }}>{bm.name}</Text>
-                      <Text style={T.small}>{surahName(bm.surah, lang)} {d(bm.ayah)} · s. {d(pageOf(bm.surah, bm.ayah))}</Text>
+                      <Text style={T.small}>{surahName(bm.surah, lang)} {d(bm.ayah)} · {pageText(pageOf(bm.surah, bm.ayah))}</Text>
                     </View>
                     <Icon name="chevron" size={16} color={C.muted} />
                   </Pressable>

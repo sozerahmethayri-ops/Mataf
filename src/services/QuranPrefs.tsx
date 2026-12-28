@@ -20,16 +20,20 @@ const stamp = () => Date.now();
 /** Kur'an okuma tercihleri (meal, okunuş, kâri, sesli meal, tefsir, görünüm) ve ayraçlar — cihazda saklanır. */
 export function QuranPrefsProvider({ children }: { children: ReactNode }) {
   const { lang } = useI18n();
-  const [prefs, setPrefs] = usePersisted<QuranPrefs>('quran:prefs', defaultQuranPrefs(lang));
+  // Yalnız kullanıcının seçtikleri saklanır: dil değişince seçilmemiş meal ve tefsir yeni dilin varsayılanına geçer
+  const [stored, setPrefs] = usePersisted<Partial<QuranPrefs>>('quran:prefs', {});
+  const prefs: QuranPrefs = { ...defaultQuranPrefs(lang), ...stored };
+  const hatim = lang === 'en' ? 'Khatm' : lang === 'ar' ? 'الختمة' : 'Hatim';
   const [bm, setBm] = usePersisted<{ items: Bookmark[] }>('quran:bookmarks', {
-    items: [{ id: 'hatim', name: lang === 'en' ? 'Khatm' : lang === 'ar' ? 'الختمة' : 'Hatim', surah: 1, ayah: 1, at: 0, hatim: true }],
+    items: [{ id: 'hatim', name: hatim, surah: 1, ayah: 1, at: 0, hatim: true }],
   });
   const saveBookmark = (b: Bookmark) => {
     const others = bm.items.filter((x) => x.id !== b.id);
     setBm({ items: [...others, { ...b, at: stamp() }].sort((x, y) => (x.hatim ? -1 : y.hatim ? 1 : y.at - x.at)) });
   };
   const removeBookmark = (id: string) => setBm({ items: bm.items.filter((x) => x.id !== id || x.hatim) });
-  return <QuranPrefsContext.Provider value={{ prefs, setPrefs, bookmarks: bm.items, saveBookmark, removeBookmark }}>{children}</QuranPrefsContext.Provider>;
+  const bookmarks = bm.items.map((x) => (x.hatim ? { ...x, name: hatim } : x));
+  return <QuranPrefsContext.Provider value={{ prefs, setPrefs, bookmarks, saveBookmark, removeBookmark }}>{children}</QuranPrefsContext.Provider>;
 }
 
 export function useQuranPrefs() {

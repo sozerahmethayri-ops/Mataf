@@ -105,6 +105,16 @@ export function pointAt(progress: number, radius: number): Pt {
   return mul(dirOf(bearingOf(CORNERS.aswad) - progress), radius);
 }
 
+// ── Konum akışının durumu (tavaf ve sa'y) ───────────────
+/** gps: oradasınız ve ölçüm makul · weak: orada olabilirsiniz ama ölçüm kaba · wait: henüz konum yok · away: orada değilsiniz */
+export type FeedSource = 'gps' | 'weak' | 'wait' | 'away' | 'demo';
+/** `inside`: nokta alanın içinde mi; `metres`: alanın dışına uzaklığı (içerideyse 0) */
+export function feedSource(acc: number | null, inside: boolean, metres: number): FeedSource {
+  if (acc === null) return 'wait';
+  if (acc < 80) return inside ? 'gps' : 'away';
+  return metres < acc ? 'weak' : 'away'; // kapalı alanda ölçüm yüzlerce metre şaşar: "orada değilsiniz" denmez
+}
+
 // ── Şavt sayacı ─────────────────────────────────────────
 export type Fix = { p: Pt; acc: number; t: number };
 export type Quality = 'good' | 'weak' | 'none';

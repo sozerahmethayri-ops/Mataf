@@ -13,12 +13,13 @@ import { LANDMARK_ASSETS } from '@/data/landmarkAssets';
 import { COUNTRIES } from '@/data/landmarks';
 import type { ML } from '@/data/sites';
 import { pick, useI18n } from '@/i18n';
-import type { Lang } from '@/i18n/strings';
-import { uaHeaders } from '@/services/cache';
-import { NIGHT_ALT, commonsPage, creditText, kmText, landmarkById } from '@/services/landmarks';
+import { distance } from '@/i18n/format';
+import { goTo } from '@/services/directions';
+import { NIGHT_ALT, commonsPage, creditText, landmarkById } from '@/services/landmarks';
 import { meters } from '@/services/transport';
 import { usePrayerPlace } from '@/services/prayerPlace';
 import { skyNow } from '@/services/sky';
+import { uaHeaders } from '@/services/ua';
 
 const L = {
   missing: { tr: 'Yapı bulunamadı', en: 'Place not found', ar: 'لم يُعثر على المكان' },
@@ -38,15 +39,14 @@ const L = {
 
 export default function YapiScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { lang } = useI18n();
-  const lg = lang as Lang;
+  const { lang: lg } = useI18n();
   const lm = landmarkById(id);
-  const { loc } = usePrayerPlace(lang);
+  const { loc } = usePrayerPlace(lg);
   // Yapının bulunduğu yerde gece ise gece fotoğrafıyla açılır
   const [nightThere] = useState(() => (lm ? skyNow(new Date(), lm.lat, lm.lng).sun.alt < NIGHT_ALT : false));
   const [pickNight, setPickNight] = useState<boolean | null>(null);
   const night = !!lm?.night && (pickNight ?? nightThere);
-  const km = useMemo(() => (lm ? meters(loc, lm) / 1000 : 0), [lm, loc]);
+  const away = useMemo(() => (lm ? meters(loc, lm) : 0), [lm, loc]);
   const [failed, setFailed] = useState<string | null>(null);
 
   if (!lm) {
@@ -82,11 +82,11 @@ export default function YapiScreen() {
       <Card>
         {lm.built && <Fact label={pick(L.built, lg)} value={lm.built} />}
         {lm.by && <Fact label={pick(L.by, lg)} value={pick(lm.by, lg)} />}
-        <Fact label={pick(L.away, lg)} value={kmText(km, lg)} />
+        <Fact label={pick(L.away, lg)} value={distance(away, lg)} />
       </Card>
 
       <Btn title={pick(L.route, lg)} icon="nav"
-        onPress={() => router.push({ pathname: '/ulasim', params: { to: `${lm.lat.toFixed(6)},${lm.lng.toFixed(6)}`, name: pick(lm.name, lg) } })} />
+        onPress={() => goTo({ lat: lm.lat, lng: lm.lng, name: pick(lm.name, lg), local: lm.name.ar }, loc)} />
 
       <Card>
         <Text style={T.section}>{pick(L.photo, lg)}</Text>

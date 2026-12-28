@@ -30,6 +30,7 @@
         "ACCESS_FINE_LOCATION",
         "POST_NOTIFICATIONS",
         "SCHEDULE_EXACT_ALARM",
+        "USE_EXACT_ALARM",
         "RECEIVE_BOOT_COMPLETED",
         "VIBRATE"
       ],
@@ -172,7 +173,8 @@
           ]
         }
       ],
-      "./plugins/withGradleMemory"
+      "./plugins/withGradleMemory",
+      "./plugins/withAsyncStorageSize"
     ],
     "experiments": {
       "typedRoutes": true,

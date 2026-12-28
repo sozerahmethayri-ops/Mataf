@@ -1,12 +1,14 @@
 // Ana sayfa: günün duası. Kaynaklı dua kütüphanesinden (src/data/duas.ts) her gün sıradaki kısa dua; metin ve kaynak aynen.
 // Uzun dualar (Arapça metni 200 harften uzun) ana sayfaya alınmaz, Dualar ekranında durur.
 import { router } from 'expo-router';
-import { Pressable, Share, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 
 import { C, fs, fsAr } from '@/constants/theme';
 import { allTextDuas } from '@/data/duas';
-import { pick } from '@/i18n';
+import { refText } from '@/data/refs';
+import { pick, useI18n } from '@/i18n';
 import { dailyIndex } from '@/services/daily';
+import { shareText } from '@/services/share';
 import { IconBtn, T } from './ui';
 
 type Lang = 'tr' | 'en' | 'ar';
@@ -18,13 +20,15 @@ const L = {
 const SHORT = allTextDuas().filter((x) => x.d.ar.length <= 200);
 
 export function DailyDuaCard({ now, lg }: { now: Date; lg: Lang }) {
+  const { t } = useI18n();
   const item = SHORT[dailyIndex(now, SHORT.length)];
   if (!item) return null;
   const { d, cat } = item;
   // Arapça arayüzde anlam alanı boş olabilir: metnin kendisi yeterli
   const mean = pick(d.mean, lg);
   const when = d.when ? pick(d.when, lg) : '';
-  const share = () => Share.share({ message: [d.ar, lg === 'ar' ? '' : d.tr, mean, `(${d.ref})`].filter(Boolean).join('\n\n') });
+  const source = refText(d.ref, lg);
+  const share = () => shareText(t, [d.ar, lg === 'ar' ? '' : d.tr, mean, `(${source})`].filter(Boolean).join('\n\n'));
   return (
     <View style={{ borderWidth: 1, borderColor: C.border, borderRadius: 18, padding: 14, gap: 8 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
@@ -38,7 +42,7 @@ export function DailyDuaCard({ now, lg }: { now: Date; lg: Lang }) {
       {lg !== 'ar' && <Text style={{ fontSize: fs(13.5), fontStyle: 'italic', color: C.ink2, lineHeight: fs(19) }}>{d.tr}</Text>}
       {mean ? <Text style={T.body}>{mean}</Text> : null}
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-        <Text style={[T.small, { flexShrink: 1 }]}>{d.ref}</Text>
+        <Text style={[T.small, { flexShrink: 1 }]}>{source}</Text>
         <View style={{ flex: 1 }} />
         <Pressable onPress={() => router.push({ pathname: '/dua/[kategori]', params: { kategori: cat } })} accessibilityRole="button" hitSlop={8}
           style={({ pressed }) => ({ minHeight: 44, justifyContent: 'center', opacity: pressed ? 0.7 : 1 })}>

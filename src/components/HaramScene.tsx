@@ -4,9 +4,10 @@ import Svg, { G, Path } from 'react-native-svg';
 import { useIsFocused } from 'expo-router';
 
 import { C, fs } from '@/constants/theme';
-import { GATES, type City, type Pt } from '@/data/sites';
+import { GATES, gateLabel, type City, type ML, type Pt } from '@/data/sites';
 import { pick, useI18n } from '@/i18n';
-import type { GateSummary } from '@/services/reports';
+import { distance } from '@/i18n/format';
+import { shownStatus, type GateSummary, type ShownStatus } from '@/services/reports';
 import { useTheme } from '@/services/ThemeContext';
 import { fitCamera, NO_INSETS, niceScale, overlaps, placeLabels, textWidth, type Box, type Viewport } from '@/scene/layout';
 import { buildMadinah, MADINAH_LABELS } from '@/scene/madinah';
@@ -14,7 +15,12 @@ import { buildMakkah, MAKKAH_LABELS } from '@/scene/makkah';
 import { Cam, pathD } from '@/scene/oblique';
 import { Prims } from './SvgPrims';
 import { Icon } from './Icon';
+import { STATUS_TONE } from './ui';
 
+const VIEW: Record<City, ML> = {
+  makkah: { tr: 'Mescid-i Haram’ın üç boyutlu haritası', en: '3D map of Masjid al-Haram', ar: 'خريطة المسجد الحرام ثلاثية الأبعاد' },
+  madinah: { tr: 'Mescid-i Nebevî’nin üç boyutlu haritası', en: '3D map of the Prophet’s Mosque', ar: 'خريطة المسجد النبوي ثلاثية الأبعاد' },
+};
 const BASE_K: Record<City, number> = { makkah: 0.6, madinah: 0.56 };
 
 /** Son kurulan sahneler (şehir, ölçek adımı, açı): geri dönüşlerde anında. */
@@ -40,11 +46,13 @@ const STEM = 10;
 const MINOR = 18; // diğer kapıların dairesi
 const MINOR_S = 16; // uzakken
 const MINOR_K = 0.3; // diğer kapılar bu yakınlıktan (piksel/metre) sonra görünür; çakışanlar atlanır
-const LABEL_H = 18;
-const DEST_H = 24;
 const PIN_CLOSED = '#B42318';
 const PIN_OPEN = '#0F766E';
 const PIN_LIMITED = '#F5A524';
+const PIN_UNKNOWN = '#5B5148'; // bildirim yok: açık ya da kapalı denmez (0.28.0)
+/** İğne ve üstündeki numaranın rengi (temadan bağımsız: harita koyuda da açık tonlu) */
+const pinTone = (s: ShownStatus): [string, string] =>
+  s === 'closed' ? [PIN_CLOSED, '#FFFFFF'] : s === 'open' ? [PIN_OPEN, '#FFFFFF'] : s === 'unknown' ? [PIN_UNKNOWN, '#FFFFFF'] : [PIN_LIMITED, '#17181C'];
 
 export type SceneProps = {
   city: City;
@@ -90,7 +98,10 @@ export function HaramScene(props: SceneProps) {
     route, traveled, user, dest, destLabel, summaries, routeGateId, onGatePress, labels = true, pannable = true,
     rotDeg = -35, onTransform,
   } = props;
-  const { lang } = useI18n();
+  const { t, lang } = useI18n();
+  const labelH = Math.round(fs(10) * 1.8);
+  const destH = Math.round(fs(11) * 2.2);
+  const gateA11y = (g: (typeof GATES)[number], s: ShownStatus) => `${gateLabel(g, lang)}${s === 'unknown' ? '' : ` · ${t(STATUS_TONE[s].key)}`}`;
   const [fx, fy] = focus;
   const [ax, ay] = focusAt;
   const { top: vt, bottom: vb, left: vl, right: vr } = viewport;
@@ -187,7 +198,7 @@ export function HaramScene(props: SceneProps) {
     return { g, x, y };
   });
   const destXY = dest ? P(dest) : undefined;
-  const destW = destLabel ? textWidth(destLabel, 11) + 34 : 0;
+  const destW = destLabel ? textWidth(destLabel, fs(11)) + 34 : 0;
   const userXY = user ? P(user) : undefined;
   const fixed: Box[] = [
     ...avoid,
@@ -205,10 +216,10 @@ export function HaramScene(props: SceneProps) {
   // Hedef etiketi önce (asla gizlenmez), sonra yapı etiketleri.
   const placed = placeLabels(
     [
-      ...(destXY && destLabel ? [{ id: '__dest', ax: destXY[0], ay: destXY[1], w: destW, h: DEST_H, required: true, gap: 13 }] : []),
+      ...(destXY && destLabel ? [{ id: '__dest', ax: destXY[0], ay: destXY[1], w: destW, h: destH, required: true, gap: 13 }] : []),
       ...(labels ? labelDefs.map((l) => {
         const [x, y] = P(l.pos, l.h);
-        return { id: l.key, ax: x, ay: y, w: textWidth(pick(l.text, lang), 10) + 12, h: LABEL_H, slideDown: l.h > 200 };
+        return { id: l.key, ax: x, ay: y, w: textWidth(pick(l.text, lang), fs(10)) + 12, h: labelH, slideDown: l.h > 200 };
       }) : []),
     ],
     fixed, width, height, viewport,
@@ -234,8 +245,9 @@ export function HaramScene(props: SceneProps) {
   return (
     // Web önizlemesinde tarayıcının kendi sayfa yakınlaştırması iki parmak hareketini yutmasın
     <View style={[{ width, height, overflow: 'hidden', backgroundColor: C.mapGround }, WEB_NO_TOUCH]} {...responder.panHandlers}>
-      <Animated.View style={{ position: 'absolute', left: 0, top: 0, width, height, transform: [...pan.getTranslateTransform(), { scale: pinch }, { rotate: twistDeg }] }}>
-        <Svg width={width} height={height} accessibilityLabel="3D harita">
+      {/* direction: Android sağdan sola düzende `left`i çevirir; Arapçada kapı ve konum işaretleri çizimin ters tarafına düşüyordu */}
+      <Animated.View style={{ position: 'absolute', left: 0, top: 0, width, height, direction: 'ltr', transform: [...pan.getTranslateTransform(), { scale: pinch }, { rotate: twistDeg }] }}>
+        <Svg width={width} height={height} accessibilityLabel={pick(VIEW[city], lang)}>
           <G transform={sceneTf}>
             <Prims prims={scene.below} />
             <Prims prims={scene.above} />
@@ -260,34 +272,32 @@ export function HaramScene(props: SceneProps) {
           if (!b) return null;
           return (
             <View key={l.key} pointerEvents="none" style={{ position: 'absolute', left: b.x, top: b.y, width: b.w, height: b.h, borderRadius: 9, backgroundColor: C.overlay, alignItems: 'center', justifyContent: 'center' }}>
-              <Text numberOfLines={1} style={{ fontSize: fs(10), fontWeight: '700', color: C.ink2 }}>{pick(l.text, lang)}</Text>
+              <Text numberOfLines={1} allowFontScaling={false} style={{ fontSize: fs(10), fontWeight: '700', color: C.ink2 }}>{pick(l.text, lang)}</Text>
             </View>
           );
         })}
 
         {minor.map(({ g, x, y }) => {
-          const s = summaries[g.id]?.status ?? 'open';
-          const bg = s === 'closed' ? PIN_CLOSED : s === 'open' ? PIN_OPEN : PIN_LIMITED;
+          const s = shownStatus(summaries[g.id]);
+          const [bg, fg] = pinTone(s);
           return (
-            <Pressable key={g.id} accessibilityRole="button" accessibilityLabel={`${pick(g.name, lang)} · ${s}`} onPress={() => onGatePress?.(g.id)} hitSlop={8}
+            <Pressable key={g.id} accessibilityRole="button" accessibilityLabel={gateA11y(g, s)} onPress={() => onGatePress?.(g.id)} hitSlop={8}
               style={{ position: 'absolute', left: x - ms / 2, top: y - ms / 2, width: ms, height: ms, borderRadius: ms / 2, backgroundColor: bg, borderWidth: 1.5, borderColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' }}>
-              <Text allowFontScaling={false} style={{ color: s !== 'open' && s !== 'closed' ? '#17181C' : '#FFFFFF', fontSize: g.no.length > 2 ? 7 : ms > 16 ? 9 : 8, fontWeight: '700' }}>{g.no.split('–')[0]}</Text>
+              <Text allowFontScaling={false} style={{ color: fg, fontSize: g.no.length > 2 ? 7 : ms > 16 ? 9 : 8, fontWeight: '700' }}>{g.no.split('–')[0]}</Text>
             </Pressable>
           );
         })}
 
         {gates.map(({ g, x, y }) => {
           if (x < -20 || x > width + 20 || y < -10 || y > height + 50) return null;
-          const s = summaries[g.id]?.status ?? 'open';
-          const isRoute = g.id === routeGateId;
+          const s = shownStatus(summaries[g.id]);
           // İşaret renkleri temadan bağımsız (koyu haritada da doygun kalsın); rota kapısı palet rengini alır
-          const bg = isRoute ? C.accent : s === 'closed' ? PIN_CLOSED : s === 'open' ? PIN_OPEN : PIN_LIMITED;
-          const fg = isRoute ? C.onAccent : s !== 'open' && s !== 'closed' ? '#17181C' : '#FFFFFF';
+          const [bg, fg] = g.id === routeGateId ? [C.accent, C.onAccent] : pinTone(s);
           return (
-            <Pressable key={g.id} accessibilityRole="button" accessibilityLabel={`${pick(g.name, lang)} · ${s}`} onPress={() => onGatePress?.(g.id)} hitSlop={6}
+            <Pressable key={g.id} accessibilityRole="button" accessibilityLabel={gateA11y(g, s)} onPress={() => onGatePress?.(g.id)} hitSlop={6}
               style={{ position: 'absolute', left: x - PIN / 2, top: y - PIN - STEM, width: PIN, height: PIN + STEM, alignItems: 'center' }}>
               <View style={{ width: PIN, height: PIN, borderRadius: PIN / 2, backgroundColor: bg, borderWidth: 2, borderColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' }}>
-                <Text style={{ color: fg, fontSize: g.no.length > 2 ? 9 : 11, fontWeight: '700' }}>{g.no}</Text>
+                <Text allowFontScaling={false} style={{ color: fg, fontSize: g.no.length > 2 ? 9 : 11, fontWeight: '700' }}>{g.no}</Text>
                 {s === 'closed' && (
                   <View style={{ position: 'absolute', right: -6, top: -6, width: 14, height: 14, borderRadius: 7, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' }}>
                     <Icon name="close" size={9} color={PIN_CLOSED} width={4} />
@@ -304,9 +314,9 @@ export function HaramScene(props: SceneProps) {
             {destStem && <View pointerEvents="none" style={{ position: 'absolute', left: destXY[0] - 1, top: destBox!.y + destBox!.h, width: 2, height: destXY[1] - 6 - destBox!.y - destBox!.h, backgroundColor: C.accent }} />}
             <View pointerEvents="none" style={{ position: 'absolute', left: destXY[0] - 6, top: destXY[1] - 6, width: 12, height: 12, borderRadius: 6, backgroundColor: C.accent, borderWidth: 2, borderColor: '#FFFFFF' }} />
             {destBox && destLabel ? (
-              <View pointerEvents="none" style={{ position: 'absolute', left: destBox.x, top: destBox.y, width: destBox.w, height: DEST_H, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4, borderRadius: DEST_H / 2, backgroundColor: C.accent, borderWidth: 2, borderColor: '#FFFFFF' }}>
+              <View pointerEvents="none" style={{ position: 'absolute', left: destBox.x, top: destBox.y, width: destBox.w, height: destH, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4, borderRadius: destH / 2, backgroundColor: C.accent, borderWidth: 2, borderColor: '#FFFFFF' }}>
                 <Icon name="flag" size={12} color={C.onAccent} width={2.4} />
-                <Text numberOfLines={1} style={{ fontSize: fs(11), fontWeight: '700', color: C.onAccent }}>{destLabel}</Text>
+                <Text numberOfLines={1} allowFontScaling={false} style={{ fontSize: fs(11), fontWeight: '700', color: C.onAccent }}>{destLabel}</Text>
               </View>
             ) : null}
           </>
@@ -319,14 +329,14 @@ export function HaramScene(props: SceneProps) {
         )}
       </Animated.View>
 
-      <View pointerEvents="none" style={{ position: 'absolute', left: vl + 12, bottom: vb + 10, backgroundColor: C.overlay, borderRadius: 10, paddingHorizontal: 8, paddingVertical: 5 }}>
+      <View pointerEvents="none" style={{ position: 'absolute', start: vl + 12, bottom: vb + 10, backgroundColor: C.overlay, borderRadius: 10, paddingHorizontal: 8, paddingVertical: 5 }}>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', width: Math.max(44, scaleM * k) }}>
           <Text style={{ fontSize: fs(10), fontWeight: '700', color: C.ink2 }}>0</Text>
-          <Text style={{ fontSize: fs(10), fontWeight: '700', color: C.ink2 }}>{scaleM} m</Text>
+          <Text style={{ fontSize: fs(10), fontWeight: '700', color: C.ink2 }}>{distance(scaleM, lang)}</Text>
         </View>
         <View style={{ width: scaleM * k, height: 5, borderWidth: 1.5, borderTopWidth: 0, borderColor: C.ink }} />
         {/* 3D bina verisi OpenStreetMap'ten (ODbL): atıf haritada görünür olmalı */}
-        <Text style={{ fontSize: fs(8), color: C.ink2, marginTop: 3 }}>© OpenStreetMap</Text>
+        <Text style={{ fontSize: fs(9.5), color: C.ink2, marginTop: 3 }}>© OpenStreetMap</Text>
       </View>
     </View>
   );

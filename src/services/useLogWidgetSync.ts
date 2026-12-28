@@ -1,8 +1,10 @@
-// Ana sayfa açıkken namaz takibi küçük uygulamasının dilini, rengini ve hatim satırını kurar, işaretleri yazar.
+// Uygulama açıkken (kökte, components/WidgetSyncHost) namaz takibi küçük uygulamasının dilini, rengini ve hatim satırını kurar, işaretleri yazar.
 import { useEffect } from 'react';
 
 import { LOG_NAMES } from '@/components/PrayerLogCard';
 import { pick } from '@/i18n';
+import { percent } from '@/i18n/format';
+import type { Lang } from '@/i18n/strings';
 import { readFromMark, readShare } from './hatim';
 import { pushLogWidget, setLogWidgetContext } from './logWidget';
 import { LOG_PRAYERS } from './prayerLog';
@@ -11,7 +13,6 @@ import { useTheme } from './ThemeContext';
 import { useHatimPlan } from './useHatimPlan';
 import { usePrayerLog } from './usePrayerLog';
 
-type Lang = 'tr' | 'en' | 'ar';
 const L = {
   title: { tr: 'Bugünkü namazlarım', en: 'Today’s prayers', ar: 'صلواتي اليوم' },
   allDone: { tr: 'Beş vakit tamam', en: 'All five prayed', ar: 'أتممت الصلوات الخمس' },
@@ -25,7 +26,7 @@ export function useLogWidgetSync(lg: Lang) {
   const { bookmarks } = useQuranPrefs();
   const [plan] = useHatimPlan();
   const hb = bookmarks.find((b) => b.hatim);
-  const hatim = plan && hb ? `${pick(L.hatim, lg)} %${Math.round(readShare(readFromMark(hb.surah, hb.ayah)) * 100)}` : undefined;
+  const hatim = plan && hb ? `${pick(L.hatim, lg)} ${percent(readShare(readFromMark(hb.surah, hb.ayah)) * 100, lg)}` : undefined;
   useEffect(() => {
     setLogWidgetContext({
       title: pick(L.title, lg),

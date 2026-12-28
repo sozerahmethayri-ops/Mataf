@@ -1,9 +1,11 @@
 // Kapı bildirimleri ve yorumlar. İki arka uç:
-//  - Yerel demo (AsyncStorage + örnek bildirimler) — kurulum gerektirmez.
+//  - Yerel (AsyncStorage): bildirimler bu telefonda kalır, kurulum gerektirmez.
 //  - Supabase (gerçek zamanlı, çok kullanıcılı) — EXPO_PUBLIC_SUPABASE_URL ve anahtar tanımlıysa (services/supabase.ts).
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { supabase } from './supabase';
+
+import { saveItem } from './storage';
+import { ensureAnonUser, supabase } from './supabase';
 
 export type GateStatus = 'open' | 'closed' | 'crowded' | 'exitOnly' | 'entryOnly' | 'women' | 'noAccess';
 export type Floor = 'basement' | 'ground' | 'first' | 'roof';
@@ -32,37 +34,51 @@ export type GateSummary = {
   lastAt?: number;
 };
 
-// Kurallar (docs/OTOMATIK-GUNCELLEME.md): resmî bilgi önceliklidir; ziyaretçi bildirimi
-// 3 farklı kişi onaylayınca görünür; 2 saatte yeniden onaylanmayan bildirim düşer.
+/** Ekranda yazan durum: hiç bilgi yoksa "Bilgi yok" (önceden yeşil "Açık" görünüyordu, 0.28.0). Rota bilgi olmayan
+ * kapıyı açık sayar (`status`). */
+export type ShownStatus = GateStatus | 'unknown';
+export const shownStatus = (s?: GateSummary): ShownStatus => (!s || s.source === 'default' ? 'unknown' : s.status);
+
+// Kurallar (docs/MIMARI.md): resmî bilgi önceliklidir; ziyaretçi bildirimi 3 farklı kişi onaylayınca görünür;
+// 2 saatte yeniden onaylanmayan bildirim düşer; herkesin yalnız son bildirimi sayılır. Sunucu bağlı değilken
+// bildirimler yalnız bu telefonda durur ve kullanıcının kendi bildirimi yeter (`need` 1).
 export const MIN_CONFIRMATIONS = 3;
 export const REPORT_TTL_MS = 2 * 60 * 60 * 1000;
 export const OFFICIAL_TTL_MS = 12 * 60 * 60 * 1000;
 
-export function summarize(reports: Report[], gateId: string, now = Date.now()): GateSummary {
+export function summarize(reports: Report[], gateId: string, now = Date.now(), need = MIN_CONFIRMATIONS): GateSummary {
   const rs = reports.filter((r) => r.gateId === gateId && r.kind === 'report' && r.status);
   const official = rs.filter((r) => r.official && now - r.createdAt < OFFICIAL_TTL_MS).sort((a, b) => b.createdAt - a.createdAt)[0];
   const fresh = rs.filter((r) => !r.official && now - r.createdAt < REPORT_TTL_MS);
-  const byStatus = new Map<GateStatus, Set<string>>();
+  // "Kapalı" deyip sonra "açıldı" diyen kişi iki durumu birden desteklemesin: kişinin yalnız son bildirimi
+  const latest = new Map<string, Report>();
   for (const r of fresh) {
-    if (!byStatus.has(r.status!)) byStatus.set(r.status!, new Set());
-    byStatus.get(r.status!)!.add(r.userId);
+    const p = latest.get(r.userId);
+    if (!p || r.createdAt >= p.createdAt) latest.set(r.userId, r);
+  }
+  const votes = new Map<GateStatus, { n: number; at: number }>();
+  for (const r of latest.values()) {
+    const v = votes.get(r.status!) ?? { n: 0, at: 0 };
+    votes.set(r.status!, { n: v.n + 1, at: Math.max(v.at, r.createdAt) });
   }
   const lastAt = [...fresh, ...(official ? [official] : [])].reduce<number | undefined>((m, r) => Math.max(m ?? 0, r.createdAt), undefined);
   if (official) {
-    const agree = byStatus.get(official.status!)?.size ?? 0;
+    const agree = votes.get(official.status!)?.n ?? 0;
     // Resmî "kapalı" bilgisini, en az 3 kişi "açıldı" derse geçersiz say (resmî kaynak güncellenene kadar)
-    const openVotes = byStatus.get('open')?.size ?? 0;
-    if (!(official.status !== 'open' && openVotes >= MIN_CONFIRMATIONS && openVotes > agree))
+    const openVotes = votes.get('open')?.n ?? 0;
+    if (!(official.status !== 'open' && openVotes >= need && openVotes > agree))
       return { status: official.status!, source: 'official', confirmations: agree, lastAt };
   }
-  let best: { s: GateStatus; n: number } | null = null;
-  for (const [s, users] of byStatus) if (!best || users.size > best.n) best = { s, n: users.size };
-  if (best && best.n >= MIN_CONFIRMATIONS) return { status: best.s, source: 'crowd', confirmations: best.n, lastAt };
+  let best: { s: GateStatus; n: number; at: number } | null = null;
+  for (const [st, v] of votes) if (!best || v.n > best.n || (v.n === best.n && v.at > best.at)) best = { s: st, ...v };
+  if (best && best.n >= need) return { status: best.s, source: 'crowd', confirmations: best.n, lastAt };
   return { status: 'open', source: 'default', confirmations: 0, lastAt };
 }
 
 export interface Backend {
   name: 'local' | 'supabase';
+  /** Bu telefonun kimliği: kendi bildirimlerini ("Siz") tanımak için */
+  user(): Promise<string>;
   list(): Promise<Report[]>;
   add(r: Omit<Report, 'id' | 'createdAt'>): Promise<Report>;
   subscribe(cb: (r: Report) => void): () => void;
@@ -97,17 +113,19 @@ class LocalBackend implements Backend {
   name = 'local' as const;
   private key = 'mataf.reports.v1';
   private listeners = new Set<(r: Report) => void>();
-  async list() {
-    const raw = await AsyncStorage.getItem(this.key);
-    const mine: Report[] = raw ? JSON.parse(raw) : [];
-    return mine;
+  user = localUser;
+  async list(): Promise<Report[]> {
+    try {
+      const v: unknown = JSON.parse((await AsyncStorage.getItem(this.key)) ?? '[]');
+      return Array.isArray(v) ? (v as Report[]) : [];
+    } catch {
+      return []; // kayıt bozuk
+    }
   }
   async add(r: Omit<Report, 'id' | 'createdAt'>) {
     const full: Report = { ...r, id: uid(), createdAt: Date.now() };
-    const raw = await AsyncStorage.getItem(this.key);
-    const mine: Report[] = raw ? JSON.parse(raw) : [];
-    const keep = mine.filter((x) => Date.now() - x.createdAt < 24 * 60 * MIN);
-    await AsyncStorage.setItem(this.key, JSON.stringify([...keep, full]));
+    const keep = (await this.list()).filter((x) => Date.now() - x.createdAt < 24 * 60 * MIN);
+    await saveItem(this.key, JSON.stringify([...keep, full]));
     this.listeners.forEach((l) => l(full));
     return full;
   }
@@ -132,9 +150,10 @@ const fromRow = (x: Row): Report => ({
 class SupabaseBackend implements Backend {
   name = 'supabase' as const;
   constructor(private sb: SupabaseClient) {}
-  private async ensureUser() {
+  // Yalnız okumak için oturum açılmaz; oturum ilk bildirimde açılır ve kimlik dönen satırdan öğrenilir
+  async user() {
     const { data } = await this.sb.auth.getSession();
-    if (!data.session) await this.sb.auth.signInAnonymously();
+    return data.session?.user.id ?? '';
   }
   async list() {
     const since = new Date(Date.now() - 24 * 60 * MIN).toISOString();
@@ -143,11 +162,9 @@ class SupabaseBackend implements Backend {
     return (data as Row[]).map(fromRow);
   }
   async add(r: Omit<Report, 'id' | 'createdAt'>) {
-    await this.ensureUser();
-    const { data: u } = await this.sb.auth.getUser();
     const row = {
       gate_id: r.gateId, kind: r.kind, status: r.status ?? null, floor: r.floor ?? null, comment: r.comment ?? null,
-      photo_url: null, user_id: u.user?.id ?? r.userId, user_name: r.userName, country: r.country ?? null, lang: r.lang ?? null,
+      photo_url: null, user_id: await ensureAnonUser(this.sb), user_name: r.userName, country: r.country ?? null, lang: r.lang ?? null,
       official: false, verified: !!r.verified,
     };
     const { data, error } = await this.sb.from('reports').insert(row).select().single();
@@ -168,8 +185,8 @@ export function createBackend(): Backend {
   return sb ? new SupabaseBackend(sb) : new LocalBackend();
 }
 
-export async function localUser() {
-  let id = await AsyncStorage.getItem('mataf.user');
-  if (!id) { id = 'u-' + uid(); await AsyncStorage.setItem('mataf.user', id); }
+async function localUser() {
+  let id = await AsyncStorage.getItem('mataf.user').catch(() => null);
+  if (!id) { id = 'u-' + uid(); saveItem('mataf.user', id); }
   return id;
 }

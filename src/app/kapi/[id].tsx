@@ -1,130 +1,136 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import { KeyboardAvoidingView, Linking, Platform, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { Header, IconBtn, STATUS_TONE, T, ago } from '@/components/ui';
+import { Icon } from '@/components/Icon';
+import { Btn, Header, IconBtn, STATUS_TONE, Screen, T, ago, textDir } from '@/components/ui';
 import { C, fs } from '@/constants/theme';
-import { GATES, dist } from '@/data/sites';
+import { GATES, dist, gateLabel, toLatLng, type ML } from '@/data/sites';
 import { pick, useI18n } from '@/i18n';
-import { useApp } from '@/services/AppContext';
-import { useReports } from '@/services/ReportsContext';
+import { count } from '@/i18n/format';
+import { inform } from '@/services/dialog';
+import { shownStatus, type GateStatus, type Report } from '@/services/reports';
+import { VISITOR, useReports } from '@/services/ReportsContext';
+import { MINOR_GATE_PENALTY_M } from '@/services/routing';
 
-const PALETTE = ['#C2410C', '#0F766E', '#1D4ED8', '#7C3AED']; // beyaz harfli avatarlar: her temada okunur
+const L = {
+  notFound: { tr: 'Kapı bulunamadı', en: 'Gate not found', ar: 'لم يُعثر على الباب' },
+  all: { tr: 'Tüm kapılar', en: 'All gates', ar: 'كل الأبواب' },
+  directions: { tr: 'Yol tarifi', en: 'Directions', ar: 'الاتجاهات' },
+  visitor: { tr: 'Ziyaretçi', en: 'Visitor', ar: 'زائر' },
+  you: { tr: 'Siz', en: 'You', ar: 'أنت' },
+  send: { tr: 'Gönder', en: 'Send', ar: 'إرسال' },
+  failed: {
+    tr: 'Gönderilemedi. İnternetinizi denetleyip biraz sonra yeniden deneyin.',
+    en: 'Could not send. Check your internet and try again shortly.',
+    ar: 'تعذّر الإرسال. تحقّق من الإنترنت وحاول بعد قليل.',
+  },
+} satisfies Record<string, ML>;
 
 export default function GateDetail() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { t, lang } = useI18n();
-  const { setCity } = useApp();
-  const { summaries, reports, add, userId } = useReports();
+  const { t, lang, rtl } = useI18n();
+  const { summaries, reports, add, userId, statusOf, backend } = useReports();
   const [draft, setDraft] = useState('');
-  const [follow, setFollow] = useState(true);
   const gate = GATES.find((g) => g.id === id);
-
-  const comments = useMemo(
-    () => reports.filter((r) => r.gateId === id && r.comment).sort((a, b) => b.createdAt - a.createdAt),
-    [reports, id],
-  );
-  if (!gate) return <SafeAreaView style={{ flex: 1, padding: 16 }}><Header title="?" back /></SafeAreaView>;
+  if (!gate) {
+    return (
+      <Screen>
+        <Header back title={pick(L.notFound, lang)} />
+        <Btn title={pick(L.all, lang)} icon="gate" onPress={() => router.replace('/kapilar')} />
+      </Screen>
+    );
+  }
 
   const s = summaries[gate.id];
-  const status = s?.status ?? 'open';
+  const status = shownStatus(s);
   const tone = STATUS_TONE[status];
-  const myVote = reports.filter((r) => r.gateId === gate.id && r.userId === userId && r.kind === 'report').sort((a, b) => b.createdAt - a.createdAt)[0]?.status;
-  const alt = GATES.filter((g) => g.city === gate.city && g.id !== gate.id && summaries[g.id]?.status === 'open')
-    .sort((a, b) => dist(a.pos, gate.pos) - dist(b.pos, gate.pos))[0];
-  const official = reports.find((r) => r.gateId === gate.id && r.official);
+  const here = reports.filter((r) => r.gateId === gate.id);
+  const comments = here.filter((r) => r.comment).sort((a, b) => b.createdAt - a.createdAt);
+  const official = here.filter((r) => r.official).sort((a, b) => b.createdAt - a.createdAt)[0];
+  // Ana kapılar tabelalı ve bulunması kolay: rota seçimindeki gibi öne geçer
+  const cost = (g: (typeof GATES)[number]) => dist(g.pos, gate.pos) + (g.main ? 0 : MINOR_GATE_PENALTY_M);
+  const alt = GATES.filter((g) => g.city === gate.city && g.id !== gate.id && statusOf(g.id) === 'open').sort((a, b) => cost(a) - cost(b))[0];
+  const by = s?.source === 'official' ? t('detail.official') : backend === 'local' ? t('gates.mine') : count(s?.confirmations ?? 0, 'confirm', lang);
+  const nameOf = (r: Report) => (r.userId && r.userId === userId ? pick(L.you, lang) : r.userName === VISITOR ? pick(L.visitor, lang) : r.userName);
 
+  const report = (v: GateStatus) => router.push({ pathname: '/bildir', params: { gate: gate.id, status: v } });
+  const directions = () => {
+    const p = toLatLng(gate.city, gate.out);
+    router.push({ pathname: '/ulasim', params: { to: `${p.latitude.toFixed(6)},${p.longitude.toFixed(6)}`, name: gateLabel(gate, lang) } });
+  };
   const send = async () => {
     const text = draft.trim();
     if (!text) return;
     setDraft('');
-    await add({ gateId: gate.id, kind: 'comment', comment: text, lang });
+    try {
+      await add({ gateId: gate.id, kind: 'comment', comment: text, lang });
+    } catch {
+      setDraft(text); // yazdığı kaybolmasın
+      inform(t, pick(L.failed, lang));
+    }
   };
-  const vote = (v: 'closed' | 'open') => add({ gateId: gate.id, kind: 'report', status: v, lang });
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: C.bg }} edges={['top', 'left', 'right', 'bottom']}>
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-        <View style={{ paddingHorizontal: 16 }}>
-          <Header back title={pick(gate.name, lang)} subtitle={`${gate.no} · ${pick(gate.side, lang)}`}
-            right={<IconBtn name="bell" label={t('detail.follow')} tint={follow ? C.accentTint : C.surface} color={follow ? C.accent : C.muted} onPress={() => setFollow((f) => !f)} />} />
-        </View>
-        <ScrollView contentContainerStyle={{ padding: 16, gap: 12 }} keyboardShouldPersistTaps="handled">
-          <View style={{ padding: 14, borderRadius: 18, backgroundColor: tone.bg, gap: 8 }}>
+        <ScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 24, gap: 14 }} keyboardShouldPersistTaps="handled">
+          <Header back title={gateLabel(gate, lang)} subtitle={pick(gate.side, lang)} />
+          <View style={{ padding: 16, borderRadius: 18, backgroundColor: tone.bg, gap: 4 }}>
             <Text style={{ fontSize: fs(20), fontWeight: '700', color: tone.fg }}>{t(tone.key)}</Text>
-            {official?.comment ? <Text style={T.muted}>{official.comment}</Text> : null}
-            <View style={{ flexDirection: 'row', gap: 6, flexWrap: 'wrap' }}>
-              {s?.source === 'official' && <Tag text={t('detail.official')} />}
-              <Tag text={s?.confirmations ? t('gates.confirmations', { n: s.confirmations }) : t('gates.noReports')} />
-              {s?.lastAt ? <Tag text={ago(s.lastAt, t)} /> : null}
-            </View>
+            {status === 'unknown'
+              ? <Text style={T.body}>{t(s?.lastAt ? 'gates.pending' : 'gates.noReports')}</Text>
+              : <Text style={T.body}>{[by, ago(s?.lastAt, t, lang)].filter(Boolean).join(' · ')}</Text>}
+            {s?.source === 'official' && official?.comment ? <Text style={T.body}>{official.comment}</Text> : null}
           </View>
 
-          {status !== 'open' && alt && (
-            <Pressable onPress={() => { setCity(alt.city); router.push('/navigasyon'); }}
-              style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, borderRadius: 18, borderWidth: 1.5, borderColor: C.accentTint, backgroundColor: C.accentSoft }}>
-              <View style={{ width: 40, height: 40, borderRadius: 12, backgroundColor: C.accent, alignItems: 'center', justifyContent: 'center' }}>
-                <Text style={{ color: C.onAccent, fontWeight: '700' }}>{alt.no}</Text>
+          {status !== 'open' && status !== 'unknown' && alt && (
+            <Pressable onPress={() => router.push({ pathname: '/kapi/[id]', params: { id: alt.id } })} accessibilityRole="button"
+              style={({ pressed }) => ({ minHeight: 64, flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, borderRadius: 18, borderWidth: 1.5, borderColor: C.accentTint, backgroundColor: C.accentSoft, opacity: pressed ? 0.8 : 1 })}>
+              <View style={{ flex: 1, gap: 2 }}>
+                <Text style={{ fontSize: fs(13), fontWeight: '700', color: C.accent }}>{t('detail.nearestOpen')}</Text>
+                <Text style={{ fontSize: fs(16), fontWeight: '700', color: C.ink }}>{gateLabel(alt, lang)}</Text>
               </View>
-              <View style={{ flex: 1 }}>
-                <Text style={{ fontSize: fs(12), fontWeight: '700', color: C.accent }}>{t('detail.nearestOpen')}</Text>
-                <Text style={{ fontSize: fs(15), fontWeight: '700', color: C.ink }}>{pick(alt.name, lang)}</Text>
-              </View>
-              <Text style={{ color: C.accent, fontWeight: '700' }}>{t('detail.reroute')}</Text>
+              <Icon name="chevron" color={C.accent} size={18} />
             </Pressable>
           )}
 
-          <Text style={{ fontSize: fs(13), fontWeight: '700', color: C.ink }}>{myVote ? t('detail.thanks') : t('detail.question')}</Text>
-          <View style={{ flexDirection: 'row', gap: 8 }}>
-            {(['closed', 'open'] as const).map((v) => {
-              const on = myVote === v;
-              const col = v === 'closed' ? C.closed : C.open;
-              return (
-                <Pressable key={v} onPress={() => vote(v)} accessibilityRole="button" accessibilityState={{ selected: on }}
-                  style={{ flex: 1, height: 46, borderRadius: 14, alignItems: 'center', justifyContent: 'center', borderWidth: on ? 2 : 1, borderColor: on ? col : C.borderStrong, backgroundColor: on ? (v === 'closed' ? C.closedTint : C.openTint) : C.bg }}>
-                  <Text style={{ fontWeight: '700', color: on ? col : C.ink }}>{t(v === 'closed' ? 'detail.stillClosed' : 'detail.nowOpen')}</Text>
-                </Pressable>
-              );
-            })}
-          </View>
+          <Btn title={pick(L.directions, lang)} icon="nav" onPress={directions} />
 
-          <Text style={[T.h2, { marginTop: 4 }]}>{t('detail.comments')} <Text style={T.muted}>· {comments.length}</Text></Text>
-          {comments.map((c, i) => (
-            <View key={c.id} style={{ flexDirection: 'row', gap: 10, paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: C.border }}>
-              <View style={{ width: 36, height: 36, borderRadius: 18, backgroundColor: PALETTE[i % PALETTE.length], alignItems: 'center', justifyContent: 'center' }}>
-                <Text style={{ color: '#FFFFFF', fontWeight: '700' }}>{c.userName.charAt(0)}</Text>
-              </View>
-              <View style={{ flex: 1, gap: 4 }}>
-                <Text style={T.small}>
-                  <Text style={{ color: C.ink, fontWeight: '700' }}>{c.userId === userId ? 'Siz' : c.userName}</Text>
-                  {c.country ? ` · ${c.country}` : ''} · {ago(c.createdAt, t)}{c.official ? ` · ${t('detail.official')}` : ''}
-                </Text>
-                <Text style={T.body}>{c.comment}</Text>
-                <View style={{ flexDirection: 'row', gap: 16 }}>
-                  {c.lang && c.lang !== lang && (
-                    <Pressable onPress={() => Linking.openURL(`https://translate.google.com/?sl=auto&tl=${lang}&text=${encodeURIComponent(c.comment ?? '')}`)}>
-                      <Text style={{ fontSize: fs(12), fontWeight: '700', color: C.user }}>{t('detail.translate')} ↗</Text>
-                    </Pressable>
-                  )}
-                  <Text style={{ fontSize: fs(12), fontWeight: '600', color: C.muted }}>{t('detail.flag')}</Text>
-                </View>
-              </View>
+          <Text style={[T.h3, { marginTop: 4 }]}>{t('detail.question')}</Text>
+          <View style={{ flexDirection: 'row', gap: 10 }}>
+            <Btn kind="secondary" title={t('status.open')} onPress={() => report('open')} style={{ flex: 1 }} />
+            <Btn kind="secondary" title={t('status.closed')} onPress={() => report('closed')} style={{ flex: 1 }} />
+          </View>
+          {backend === 'local' && <Text style={T.small}>{t('gates.local')}</Text>}
+
+          {comments.length > 0 && <Text style={[T.h2, { marginTop: 4 }]}>{t('detail.comments')}</Text>}
+          {comments.map((c) => (
+            <View key={c.id} style={{ gap: 4, paddingBottom: 12, borderBottomWidth: 1, borderBottomColor: C.border }}>
+              <Text style={T.muted}>
+                <Text style={{ color: C.ink, fontWeight: '700' }}>{nameOf(c)}</Text>
+                {c.country ? ` · ${c.country}` : ''} · {ago(c.createdAt, t, lang)}{c.official ? ` · ${t('detail.official')}` : ''}
+              </Text>
+              <Text style={T.body}>{c.comment}</Text>
+              {c.lang && c.lang !== lang ? (
+                <Pressable onPress={() => Linking.openURL(`https://translate.google.com/?sl=auto&tl=${lang}&text=${encodeURIComponent(c.comment ?? '')}`)} accessibilityRole="link"
+                  style={{ minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start' }}>
+                  <Text style={{ fontSize: fs(13), fontWeight: '700', color: C.accent }}>{t('detail.translate')} ↗</Text>
+                </Pressable>
+              ) : null}
             </View>
           ))}
         </ScrollView>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, padding: 12, borderTopWidth: 1, borderTopColor: C.border }}>
-          <IconBtn name="camera" label={t('report.photo')} onPress={() => router.push({ pathname: '/bildir', params: { gate: gate.id } })} />
-          <TextInput value={draft} onChangeText={setDraft} placeholder={t('detail.write')} placeholderTextColor={C.muted} onSubmitEditing={send} returnKeyType="send"
-            style={{ flex: 1, height: 44, borderWidth: 1, borderColor: C.borderStrong, borderRadius: 22, paddingHorizontal: 16, fontSize: fs(14), color: C.ink }} />
-          <IconBtn name="send" label="Gönder" tint={C.accent} color="#FFFFFF" onPress={send} />
-        </View>
+        {/* Yorum başkaları içindir: sunucu bağlı değilken kutu gösterilmez */}
+        {backend === 'supabase' && (
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, padding: 12, borderTopWidth: 1, borderTopColor: C.border }}>
+            <TextInput value={draft} onChangeText={setDraft} placeholder={t('detail.write')} accessibilityLabel={t('detail.write')} placeholderTextColor={C.muted} maxLength={500} onSubmitEditing={send} returnKeyType="send"
+              style={{ flex: 1, minWidth: 0, minHeight: 48, borderWidth: 1, borderColor: C.borderStrong, borderRadius: 24, paddingHorizontal: 16, paddingVertical: 8, fontSize: fs(15), color: C.ink, textAlign: textDir(rtl).textAlign }} />
+            <IconBtn name="send" label={pick(L.send, lang)} size={48} tint={C.accent} color={C.onAccent} onPress={send} />
+          </View>
+        )}
       </KeyboardAvoidingView>
     </SafeAreaView>
   );
 }
-
-function Tag({ text }: { text: string }) {
-  return <View style={{ paddingHorizontal: 9, paddingVertical: 4, borderRadius: 10, backgroundColor: C.bg }}><Text style={{ fontSize: fs(11), fontWeight: '700', color: C.ink }}>{text}</Text></View>;
-}
-

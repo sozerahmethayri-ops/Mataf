@@ -1,94 +1,140 @@
+// Mescitte ara: mescit içi hedefler (Mataf, Safa, Ravza, Bakî), kapılar ve Harem çevresindeki tuvalet, abdest yeri,
+// asansör, sağlık ve yardım noktaları (OpenStreetMap). Mescidin yakınındaysanız en yakından uzağa sıralanır; değilseniz
+// uzaklık yazılmaz (0.28.0; önceden örnek noktalar ve örnek konuma göre uydurma uzaklıklar vardı). Otel ve adresler
+// Ulaşım'ın aramasında aranır.
 import { router } from 'expo-router';
-import { useMemo, useState } from 'react';
-import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { useState } from 'react';
+import { Pressable, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Icon, type IconName } from '@/components/Icon';
-import { IconBtn, StatusPill, T } from '@/components/ui';
-import { C, tone, fs } from '@/constants/theme';
-import { PLACES, type PlaceCat } from '@/data/content';
-import { GATES, dist } from '@/data/sites';
+import { Btn, IconBtn, SearchBox, Segmented, StatusPill, T } from '@/components/ui';
+import { C, fs, tone } from '@/constants/theme';
+import { toLatLng, type ML } from '@/data/sites';
 import { pick, useI18n } from '@/i18n';
+import { distance } from '@/i18n/format';
 import type { Key } from '@/i18n/strings';
 import { useApp } from '@/services/AppContext';
+import { goTo } from '@/services/directions';
+import { goBack } from '@/services/goBack';
 import { localPosition, useLocation } from '@/services/location';
+import { setPendingSearch } from '@/services/navStore';
+import { catsOf, findPlaces, type FindCat, type Found } from '@/services/placeSearch';
+import { shownStatus } from '@/services/reports';
 import { useReports } from '@/services/ReportsContext';
 
+const L = {
+  go: { tr: 'Gidilecek yerler', en: 'Destinations', ar: 'الوجهات' },
+  online: { tr: '“{q}” için otel, adres ve başka yerlerde ara', en: 'Search hotels, addresses and other places for “{q}”', ar: 'ابحث عن «{q}» في الفنادق والعناوين والأماكن الأخرى' },
+  allGates: { tr: 'Tüm kapılar', en: 'All gates', ar: 'كل الأبواب' },
+  source: {
+    tr: 'Hizmet noktalarının yerleri © OpenStreetMap katkıcıları. Tadilat ve yoğunlukta değişebilir; bulamazsanız bir görevliye sorun.',
+    en: 'Service points © OpenStreetMap contributors. They can change during works and peak times; if you cannot find one, ask a member of staff.',
+    ar: 'مواقع نقاط الخدمة © مساهمو OpenStreetMap. قد تتغير أثناء الأعمال والازدحام؛ وإن لم تجدها فاسأل أحد الموظفين.',
+  },
+} satisfies Record<string, ML>;
+
 // Renkler çizim anında okunur (tema değişince güncel kalsın diye fonksiyon)
-const catList = (): { id: PlaceCat; key: Key; icon: IconName; fg: string; bg: string }[] => [
-  { id: 'gate', key: 'cat.gate', icon: 'gate', fg: C.open, bg: C.openTint },
-  { id: 'zamzam', key: 'cat.zamzam', icon: 'water', fg: C.user, bg: C.userTint },
-  { id: 'wc', key: 'cat.wc', icon: 'wc', ...tone('#334155', '#F1F5F9') },
-  { id: 'lift', key: 'cat.lift', icon: 'lift', ...tone('#7C3AED', '#F3EEFF') },
-  { id: 'access', key: 'cat.access', icon: 'wheel', ...tone('#0E7490', '#E6F6FA') },
-  { id: 'aid', key: 'cat.aid', icon: 'aid', fg: C.closed, bg: C.closedTint },
-  { id: 'lost', key: 'cat.lost', icon: 'lost', fg: C.limited, bg: C.limitedTint },
-  { id: 'meet', key: 'cat.meet', icon: 'pin', fg: C.accent, bg: C.accentTint },
-];
+const looks = (): Record<Found['cat'], { key?: Key; icon: IconName; fg: string; bg: string }> => ({
+  dest: { icon: 'flag', fg: C.accent, bg: C.accentTint },
+  gate: { key: 'cat.gate', icon: 'gate', ...tone('#7C2D12', '#FBEADD') },
+  wc: { key: 'cat.wc', icon: 'wc', ...tone('#334155', '#E9EEF4') },
+  zamzam: { key: 'cat.zamzam', icon: 'water', ...tone('#0E7490', '#E0F2F7') },
+  lift: { key: 'cat.lift', icon: 'lift', ...tone('#6D28D9', '#EFE9FD') },
+  aid: { key: 'cat.aid', icon: 'aid', fg: C.closed, bg: C.closedTint },
+  help: { key: 'cat.help', icon: 'lost', fg: C.limited, bg: C.limitedTint },
+});
+/** Listede en çok bu kadar satır çizilir (Mekke'de 143 kayıt var) */
+const MAX = 40;
+const NEAR = 15;
 
 export default function Search() {
   const { t, lang } = useI18n();
-  const CATS = useMemo(() => catList(), []);
-  const { city } = useApp();
+  const { city, setCity, setDestId } = useApp();
   const { summaries } = useReports();
   const { fix } = useLocation();
-  const { pos } = localPosition(city, fix);
+  const { pos, demo } = localPosition(city, fix);
   const [q, setQ] = useState('');
-  const [cat, setCat] = useState<PlaceCat | null>(null);
+  const [cat, setCat] = useState<FindCat | null>(null);
+  const look = looks();
+  const cats = catsOf(city);
+  const active = cat && cats.includes(cat) ? cat : null;
 
-  const items = useMemo(() => {
-    const gates = GATES.filter((g) => g.city === city).map((g) => ({
-      id: g.id, cat: 'gate' as PlaceCat, name: `${pick(g.name, lang)} · ${g.no}`, detail: pick(g.side, lang), pos: g.pos, gateId: g.id,
-    }));
-    const places = PLACES.filter((p) => p.city === city);
-    const needle = q.toLocaleLowerCase(lang).trim();
-    return [...gates, ...places]
-      .filter((p) => !cat || p.cat === cat)
-      .filter((p) => !needle || `${p.name} ${p.detail} ${t(CATS.find((c) => c.id === p.cat)!.key)}`.toLocaleLowerCase(lang).includes(needle))
-      .map((p) => ({ ...p, m: Math.round(dist(p.pos, pos)) }))
-      .sort((a, b) => a.m - b.m);
-  }, [city, lang, q, cat, pos[0], pos[1], t]); // eslint-disable-line react-hooks/exhaustive-deps
+  const all = findPlaces(city, lang, q, active, demo ? null : pos, (d) => {
+    const [name, detail = ''] = t(d.label).split(' · ');
+    return { name, detail };
+  });
+  const dests = all.filter((x) => x.dest);
+  const rest = all.filter((x) => !x.dest);
+  const idle = !q.trim() && !active;
+  // Boş aramada: yakındaysanız çevrenizdekiler, uzaktaysanız ana kapılar
+  const list = idle ? (demo ? rest.filter((x) => x.gate?.main) : rest.slice(0, NEAR)) : rest;
+  const title = active ? t(look[active].key!) : q.trim() ? t('search.results') : demo ? t('cat.gate') : t('search.nearby');
+
+  const open = (p: Found) => {
+    if (p.gate) { router.push({ pathname: '/kapi/[id]', params: { id: p.gate.id } }); return; }
+    if (p.dest && !demo) { setDestId(p.dest.id); router.push('/navigasyon'); return; }
+    const ll = toLatLng(city, p.pos);
+    goTo({ lat: ll.latitude, lng: ll.longitude, name: p.name, local: p.service?.name.ar }, demo ? null : fix);
+  };
+  const row = (p: Found) => {
+    const c = look[p.cat];
+    const st = p.gate ? shownStatus(summaries[p.gate.id]) : 'unknown';
+    return (
+      <Pressable key={p.id} onPress={() => open(p)} accessibilityRole="button"
+        style={({ pressed }) => ({ minHeight: 60, flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: C.border, opacity: pressed ? 0.7 : 1 })}>
+        <View style={{ width: 40, height: 40, borderRadius: 12, backgroundColor: c.bg, alignItems: 'center', justifyContent: 'center' }}><Icon name={c.icon} color={c.fg} size={18} /></View>
+        <View style={{ flex: 1, gap: 2 }}>
+          <Text style={{ fontSize: fs(15), fontWeight: '600', color: C.ink }}>{p.name}</Text>
+          {p.detail ? <Text style={T.small}>{p.detail}</Text> : null}
+        </View>
+        <View style={{ alignItems: 'flex-end', gap: 4 }}>
+          {st !== 'unknown' && <StatusPill status={st} />}
+          {!demo && <Text style={[T.small, { fontWeight: '700', color: C.ink2 }]}>{distance(p.m, lang)}</Text>}
+        </View>
+      </Pressable>
+    );
+  };
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: C.bg }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, padding: 16, paddingBottom: 8 }}>
-        <IconBtn name="back" label={t('common.back')} onPress={() => router.back()} />
-        <View style={{ flex: 1, height: 48, borderRadius: 24, borderWidth: 2, borderColor: C.accent, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 14, gap: 8 }}>
-          <Icon name="search" color={C.muted} size={18} />
-          <TextInput autoFocus value={q} onChangeText={setQ} placeholder={t('search.placeholder')} placeholderTextColor={C.muted} style={{ flex: 1, fontSize: fs(15), color: C.ink }} />
-          {q ? <Pressable onPress={() => setQ('')} accessibilityLabel="Temizle"><Icon name="close" size={16} color={C.muted} /></Pressable> : null}
-        </View>
+    <SafeAreaView style={{ flex: 1, backgroundColor: C.bg }} edges={['top', 'left', 'right']}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 16, paddingTop: 8, paddingBottom: 10 }}>
+        <IconBtn name="back" label={t('common.back')} onPress={goBack} />
+        <SearchBox value={q} onChange={setQ} placeholder={t('search.placeholder')} label={t('map.search')} autoFocus style={{ flex: 1 }} />
       </View>
       <ScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 32, gap: 14 }} keyboardShouldPersistTaps="handled">
+        <Segmented value={city} onChange={setCity} options={[{ value: 'makkah', label: t('city.makkah') }, { value: 'madinah', label: t('city.madinah') }]} />
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-          {CATS.map((c) => {
-            const on = cat === c.id;
+          {cats.map((id) => {
+            const c = look[id];
+            const on = active === id;
             return (
-              <Pressable key={c.id} onPress={() => setCat(on ? null : c.id)} accessibilityRole="button" accessibilityState={{ selected: on }}
-                style={{ width: '23%', minHeight: 78, borderRadius: 16, alignItems: 'center', justifyContent: 'center', gap: 6, padding: 6, borderWidth: on ? 2 : 1, borderColor: on ? c.fg : C.border, backgroundColor: on ? c.bg : C.bg }}>
+              <Pressable key={id} onPress={() => setCat(on ? null : id)} accessibilityRole="button" accessibilityState={{ selected: on }}
+                style={{ flexGrow: 1, flexBasis: '30%', minHeight: 76, borderRadius: 16, alignItems: 'center', justifyContent: 'center', gap: 6, padding: 6, borderWidth: on ? 2 : 1, borderColor: on ? c.fg : C.border, backgroundColor: on ? c.bg : C.bg }}>
                 <View style={{ width: 36, height: 36, borderRadius: 12, backgroundColor: c.bg, alignItems: 'center', justifyContent: 'center' }}><Icon name={c.icon} color={c.fg} /></View>
-                <Text style={{ fontSize: fs(11), fontWeight: '600', textAlign: 'center', color: C.ink }}>{t(c.key)}</Text>
+                <Text style={{ fontSize: fs(12.5), fontWeight: '600', textAlign: 'center', color: C.ink }}>{t(c.key!)}</Text>
               </Pressable>
             );
           })}
         </View>
-        <Text style={T.section}>{cat ? t(CATS.find((c) => c.id === cat)!.key) : q ? t('search.results') : t('search.nearby')}</Text>
-        {items.length === 0 && <Text style={T.body}>{t('search.empty')}</Text>}
-        {items.map((p) => {
-          const c = CATS.find((x) => x.id === p.cat)!;
-          return (
-            <Pressable key={p.id} onPress={() => (p.gateId ? router.push({ pathname: '/kapi/[id]', params: { id: p.gateId } }) : router.push('/navigasyon'))}
-              style={{ minHeight: 60, flexDirection: 'row', alignItems: 'center', gap: 12, borderBottomWidth: 1, borderBottomColor: C.border }}>
-              <View style={{ width: 40, height: 40, borderRadius: 12, backgroundColor: c.bg, alignItems: 'center', justifyContent: 'center' }}><Icon name={c.icon} color={c.fg} size={18} /></View>
-              <View style={{ flex: 1 }}>
-                <Text style={{ fontSize: fs(14), fontWeight: '600', color: C.ink }}>{p.name}</Text>
-                <Text style={T.small}>{p.detail} · {p.m} m</Text>
-              </View>
-              {p.gateId ? <StatusPill status={summaries[p.gateId]?.status ?? 'open'} /> : null}
-            </Pressable>
-          );
-        })}
-        <Text style={T.small}>Hizmet noktaları örnek veridir; resmî kurum verisi gelince güncellenecek.</Text>
+        {dests.length > 0 && (
+          <View>
+            <Text style={T.section}>{pick(L.go, lang)}</Text>
+            {dests.map(row)}
+          </View>
+        )}
+        {list.length > 0 && (
+          <View>
+            <Text style={T.section}>{title}</Text>
+            {list.slice(0, MAX).map(row)}
+          </View>
+        )}
+        {all.length === 0 && <Text style={T.body}>{t('search.empty')}</Text>}
+        {((idle && demo) || list.length > MAX) && <Btn title={pick(L.allGates, lang)} icon="gate" kind="secondary" onPress={() => router.push('/kapilar')} />}
+        {q.trim().length > 2 && (
+          <Btn title={pick(L.online, lang).replace('{q}', q.trim())} icon="search" kind="secondary" onPress={() => { setPendingSearch(q.trim()); router.push('/ulasim'); }} />
+        )}
+        <Text style={T.small}>{pick(L.source, lang)}</Text>
       </ScrollView>
     </SafeAreaView>
   );

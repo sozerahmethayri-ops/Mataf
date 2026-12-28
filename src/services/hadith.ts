@@ -1,28 +1,19 @@
-// Sahîh-i Buhârî: fawazahmed0/hadith-api (açık veri, jsDelivr CDN) üzerinden indirilir ve saklanır.
+// Sahîh-i Buhârî: fawazahmed0/hadith-api (açık veri; jsDelivr, olmazsa GitHub) üzerinden indirilir ve saklanır.
+// Bölüm adları gömülü (src/data/bukhari.ts).
 import type { Lang } from '@/i18n/strings';
-import { cachedJson } from './cache';
+import { cachedJson, githubFile } from './cache';
 
-const CDN = 'https://cdn.jsdelivr.net/gh/fawazahmed0/hadith-api@1';
 const DAY = 24 * 3600 * 1000;
 const EDITION: Record<Lang, string> = { tr: 'tur-bukhari', en: 'eng-bukhari', ar: 'ara-bukhari' };
 
 export type Hadith = { number: number | string; text: string };
 
-export async function bukhariBooks(): Promise<{ no: number; name: string }[]> {
-  const r = await cachedJson<Record<string, { metadata: { sections: Record<string, string> } }>>('hadith:info', `${CDN}/info.min.json`, 30 * DAY);
-  const sections = r.data.bukhari?.metadata?.sections ?? {};
-  return Object.entries(sections)
-    .map(([k, v]) => ({ no: Number(k), name: v }))
-    .filter((s) => s.no > 0 && s.name);
-}
-
-export async function bukhariSection(no: number, lang: Lang): Promise<{ title: string; hadiths: Hadith[] }> {
+export async function bukhariSection(no: number, lang: Lang): Promise<Hadith[]> {
   const ed = EDITION[lang];
-  const r = await cachedJson<{ metadata?: { section?: Record<string, string> }; hadiths: { hadithnumber: number | string; text: string }[] }>(
-    `hadith:${ed}:${no}`, `${CDN}/editions/${ed}/sections/${no}.min.json`, 90 * DAY,
-  );
-  const title = Object.values(r.data.metadata?.section ?? {})[0] ?? '';
-  return { title, hadiths: r.data.hadiths.filter((h) => h.text?.trim()).map((h) => ({ number: h.hadithnumber, text: h.text })) };
+  type Section = { hadiths: { hadithnumber: number | string; text: string }[] };
+  const r = await cachedJson<Section>(`hadith:${ed}:${no}`, githubFile('fawazahmed0/hadith-api', '1', `editions/${ed}/sections/${no}.min.json`), 90 * DAY,
+    (d): Section => ({ hadiths: d.hadiths.map((h) => ({ hadithnumber: h.hadithnumber, text: h.text })) }));
+  return r.data.hadiths.filter((h) => h.text?.trim()).map((h) => ({ number: h.hadithnumber, text: h.text }));
 }
 
 // Günün hadisi için çevrimdışı seçki (Arapça kısa metin + Türkçe anlam). Kaynak numaraları Fethu'l-Bârî numaralamasıdır.
@@ -35,7 +26,8 @@ export const DAILY: { ar: string; tr: string; en: string; ref: string }[] = [
   { ar: 'أَحَبُّ الأَعْمَالِ إِلَى اللَّهِ أَدْوَمُهَا وَإِنْ قَلَّ', tr: 'Allah katında amellerin en sevimlisi, az da olsa devamlı olanıdır.', en: 'The most beloved deeds to Allah are the most constant, even if small.', ref: 'Buhârî, 6464' },
 ];
 
+/** Günün hadisi; telefonun saatiyle gece yarısı değişir (önceden Türkiye'de 03.00'te değişiyordu). */
 export function dailyHadith(d = new Date()) {
-  const day = Math.floor(d.getTime() / DAY);
+  const day = Math.floor((d.getTime() - d.getTimezoneOffset() * 60e3) / DAY);
   return DAILY[day % DAILY.length];
 }

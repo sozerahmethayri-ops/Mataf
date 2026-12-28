@@ -1,62 +1,67 @@
-// Otelime dön: oteli bir kez kaydet, tek dokunuşla yürüyüş rotası; uzaksa taksi ve şoföre gösterilecek Arapça kart.
-import { router } from 'expo-router';
+// Otelime dön: oteli bir kez kaydet, tek dokunuşla yürüyüş tarifi; uzaksa taksi ve şoföre gösterilecek Arapça kart.
 import { useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, Linking, Modal, Pressable, ScrollView, Share, Text, TextInput, View } from 'react-native';
-import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Linking, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { DriverCard } from '@/components/DriverCard';
 import { Icon } from '@/components/Icon';
+import { NeedLocation } from '@/components/NeedLocation';
 import { OnlineMap } from '@/components/OnlineMap';
-import { Btn, Card, IconBtn, Segmented, SectionTitle, T } from '@/components/ui';
+import { Btn, Card, Header, SearchBox, SectionTitle, Segmented, T, textDir } from '@/components/ui';
 import { C, fs } from '@/constants/theme';
 import { ANCHORS, type City } from '@/data/sites';
 import type { T3 } from '@/data/umre';
 import { pick, useI18n } from '@/i18n';
+import { distance, duration } from '@/i18n/format';
 import { useApp } from '@/services/AppContext';
 import { getJson } from '@/services/cache';
+import { confirm } from '@/services/dialog';
+import { goToPrivate } from '@/services/directions';
 import { useHotel, type Hotel } from '@/services/hotel';
 import { kmTo, useLocation } from '@/services/location';
-import {
-  fmtMinutes, meters, osrmUrl, parseOsrm, parsePhoton, photonReverseUrl, photonUrl, roughRoute, uberUrl, type Place, type StreetRoute,
-} from '@/services/transport';
+import { shareText } from '@/services/share';
+import { mapLink, meters, parsePhoton, photonReverseUrl, photonUrl, uberUrl, type Place } from '@/services/transport';
+import { useWalkRoute } from '@/services/useWalkRoute';
 
-type Lang = 'tr' | 'en' | 'ar';
 const L = {
   title: { tr: 'Otelime dön', en: 'Back to my hotel', ar: 'العودة إلى فندقي' },
-  makkah: { tr: 'Mekke', en: 'Makkah', ar: 'مكة' },
-  madinah: { tr: 'Medine', en: 'Madinah', ar: 'المدينة' },
   setup: { tr: 'Otelinizi kaydedin', en: 'Save your hotel', ar: 'احفظ فندقك' },
-  setupText: { tr: 'Bir kez kaydedin; kalabalıkta tek dokunuşla eve dönüş rotası alırsınız. Bilgiler yalnız bu telefonda saklanır.', en: 'Save it once and get a route back with one tap, even in the crowds. Stored only on this phone.', ar: 'احفظه مرة واحدة لتحصل على طريق العودة بلمسة واحدة. يُحفظ على هاتفك فقط.' },
+  setupText: { tr: 'Bir kez kaydedin; kalabalıkta tek dokunuşla dönüş yolunu görürsünüz. Bilgiler yalnız bu telefonda saklanır.', en: 'Save it once and get the way back with one tap, even in the crowds. It is stored only on this phone.', ar: 'احفظه مرة واحدة لترى طريق العودة بلمسة واحدة في الزحام. تُحفظ البيانات على هاتفك فقط.' },
   hereNow: { tr: 'Şu an otelimdeyim', en: 'I’m at my hotel now', ar: 'أنا في فندقي الآن' },
-  search: { tr: 'Otel adıyla ara…', en: 'Search by hotel name…', ar: 'ابحث باسم الفندق…' },
-  orMap: { tr: 'ya da haritada otelinizin üstüne uzun basın', en: 'or long-press your hotel on the map', ar: 'أو اضغط مطولًا على فندقك في الخريطة' },
-  waitLoc: { tr: 'Konum bekleniyor…', en: 'Waiting for location…', ar: 'في انتظار الموقع…' },
+  why: { tr: 'İzin verirseniz oteldeyken tek dokunuşla kaydedebilirsiniz.', en: 'Allow it to save the hotel with one tap while you are there.', ar: 'اسمح به لتحفظ الفندق بلمسة واحدة وأنت فيه.' },
+  whyRoute: { tr: 'Dönüş yolunu gösterebilmek için gerekir.', en: 'It is needed to show the way back.', ar: 'يلزم لعرض طريق العودة.' },
+  search: { tr: 'Otel adıyla arayın', en: 'Search by hotel name', ar: 'ابحث باسم الفندق' },
+  orMap: { tr: 'Ya da haritada otelinizin üstüne uzun basın.', en: 'Or long-press your hotel on the map.', ar: 'أو اضغط مطولًا على فندقك في الخريطة.' },
   walk: { tr: 'yürüyerek', en: 'on foot', ar: 'مشيًا' },
-  approx: { tr: 'yaklaşık (rota sunucusuna ulaşılamadı)', en: 'approximate (route server unreachable)', ar: 'تقريبي' },
-  far: { tr: 'Otel uzakta: taksi daha rahat olabilir. Şoföre aşağıdaki kartı gösterin.', en: 'The hotel is far: a taxi may be easier. Show the driver the card below.', ar: 'الفندق بعيد؛ قد تكون سيارة الأجرة أسهل. اعرض البطاقة على السائق.' },
+  approx: { tr: 'Yaklaşık uzaklık: rota sunucusuna ulaşılamadı.', en: 'Approximate distance: the route server could not be reached.', ar: 'المسافة تقريبية: تعذّر الوصول إلى خادم المسارات.' },
+  far: { tr: 'Oteliniz uzakta. Taksi daha rahat olabilir; şoföre kartı gösterin.', en: 'Your hotel is far. A taxi may be easier; show the driver the card.', ar: 'فندقك بعيد. قد تكون سيارة الأجرة أسهل؛ اعرض البطاقة على السائق.' },
+  go: { tr: 'Yol tarifini başlat', en: 'Start directions', ar: 'ابدأ الاتجاهات' },
+  drive: { tr: 'Araçla yol tarifi', en: 'Driving directions', ar: 'اتجاهات القيادة' },
   driver: { tr: 'Şoföre göster', en: 'Show the driver', ar: 'اعرضه على السائق' },
   call: { tr: 'Oteli ara', en: 'Call the hotel', ar: 'اتصل بالفندق' },
   share: { tr: 'Otel konumunu paylaş', en: 'Share hotel location', ar: 'شارك موقع الفندق' },
-  taxi: { tr: 'Uber ile taksi', en: 'Taxi with Uber', ar: 'تاكسي عبر أوبر' },
+  taxi: { tr: 'Uber çağır', en: 'Request Uber', ar: 'اطلب أوبر' },
   details: { tr: 'Otel bilgileri', en: 'Hotel details', ar: 'بيانات الفندق' },
   name: { tr: 'Otel adı', en: 'Hotel name', ar: 'اسم الفندق' },
   nameAr: { tr: 'Arapça adı (resepsiyondan isteyin)', en: 'Arabic name (ask reception)', ar: 'الاسم بالعربية' },
-  address: { tr: 'Adres / yakın nokta', en: 'Address / landmark', ar: 'العنوان / معلم قريب' },
+  address: { tr: 'Adres ya da yakın nokta', en: 'Address or landmark', ar: 'العنوان أو معلم قريب' },
   room: { tr: 'Oda numarası', en: 'Room number', ar: 'رقم الغرفة' },
   phone: { tr: 'Otel telefonu', en: 'Hotel phone', ar: 'هاتف الفندق' },
-  change: { tr: 'Oteli değiştir', en: 'Change hotel', ar: 'تغيير الفندق' },
+  remove: { tr: 'Oteli sil', en: 'Delete hotel', ar: 'احذف الفندق' },
+  removeQ: { tr: 'Otel kaydı silinsin mi?', en: 'Delete the saved hotel?', ar: 'هل تحذف الفندق المحفوظ؟' },
+  removeText: { tr: 'Yeri, odası ve telefonu silinir. Sonra yeni otelinizi kaydedebilirsiniz.', en: 'Its place, room and phone are deleted. You can then save your new hotel.', ar: 'يُحذف موقعه ورقم الغرفة والهاتف، ثم يمكنك حفظ فندقك الجديد.' },
+  move: { tr: 'Otelinizin yeri burası olarak değişsin mi?', en: 'Move your hotel to this place?', ar: 'هل تغيّر موقع فندقك إلى هنا؟' },
+  keeps: { tr: 'Adı, oda numarası ve telefonu aynı kalır.', en: 'Its name, room number and phone stay the same.', ar: 'يبقى الاسم ورقم الغرفة والهاتف كما هي.' },
+  save: { tr: 'Değiştir', en: 'Move', ar: 'غيّر' },
   myHotel: { tr: 'Otelim', en: 'My hotel', ar: 'فندقي' },
   atHotel: { tr: 'Oteldesiniz', en: 'You are at your hotel', ar: 'أنت في فندقك' },
-  takeMe: { tr: 'Lütfen beni bu otele götürün', en: 'Please take me to this hotel', ar: 'من فضلك، أوصلني إلى هذا الفندق' },
   roomL: { tr: 'Oda', en: 'Room', ar: 'الغرفة' },
-  close: { tr: 'Kapat', en: 'Close', ar: 'إغلاق' },
-  noResults: { tr: 'Sonuç yok; haritada uzun basmayı deneyin.', en: 'No results; try long-pressing on the map.', ar: 'لا نتائج؛ جرّب الضغط المطوّل على الخريطة.' },
+  noResults: { tr: 'Sonuç yok. Haritada otelinizin üstüne uzun basabilirsiniz.', en: 'No results. You can long-press your hotel on the map.', ar: 'لا نتائج. يمكنك الضغط مطولًا على فندقك في الخريطة.' },
+  offline: { tr: 'Arama yapılamadı. İnternetinizi kontrol edin.', en: 'Search failed. Check your internet.', ar: 'تعذّر البحث. تحقّق من الإنترنت.' },
 } satisfies Record<string, T3>;
 
-const fmtDist = (m: number) => (m < 1000 ? `${Math.round(m / 10) * 10} m` : `${(m / 1000).toFixed(1).replace('.', ',')} km`);
-
 export default function HotelScreen() {
-  const { lang } = useI18n();
-  const lg = lang as Lang;
+  const { t, lang } = useI18n();
   const insets = useSafeAreaInsets();
   const app = useApp();
   const { fix, denied } = useLocation();
@@ -70,7 +75,7 @@ export default function HotelScreen() {
 
   // Otel arama (Photon, şehir merkezine yakın)
   const [q, setQ] = useState('');
-  const [results, setResults] = useState<Place[] | null>(null);
+  const [results, setResults] = useState<Place[] | 'error' | null>(null);
   const [searching, setSearching] = useState(false);
   useEffect(() => {
     const s = q.trim();
@@ -78,93 +83,74 @@ export default function HotelScreen() {
     let alive = true;
     const timer = setTimeout(() => {
       setSearching(true);
-      getJson<{ features?: [] }>(photonUrl(s, ANCHORS[city], lg))
+      getJson<Parameters<typeof parsePhoton>[0]>(photonUrl(s, ANCHORS[city], lang))
         .then((j) => alive && setResults(parsePhoton(j)))
-        .catch(() => alive && setResults([]))
+        .catch(() => alive && setResults('error'))
         .finally(() => alive && setSearching(false));
     }, 450);
     return () => { alive = false; clearTimeout(timer); };
-  }, [q, city, lg]);
+  }, [q, city, lang]);
+  const typing = (v: string) => { setQ(v); if (v.trim().length < 3) { setResults(null); setSearching(false); } };
 
-  const setFrom = (p: { lat: number; lng: number }, name?: string, address?: string) => {
-    const h: Hotel = { lat: p.lat, lng: p.lng, name, address };
-    save(h);
-    setQ('');
-    setResults(null);
-    if (!name) {
-      // Ad yoksa konumdan bul (Photon ters arama)
-      getJson<{ features?: [] }>(photonReverseUrl(p))
-        .then((j) => {
-          const r = parsePhoton(j)[0];
-          if (r) save({ ...h, name: r.name, address: r.sub });
-        })
-        .catch(() => undefined);
-    }
+  const setNew = (p: { lat: number; lng: number }, name?: string, address?: string) => {
+    save({ lat: p.lat, lng: p.lng, name, address });
+    typing('');
+    if (name) return;
+    // Ad yoksa konumdan bul (Photon ters arama); o arada elle yazılan ad ve oda korunur
+    getJson<Parameters<typeof parsePhoton>[0]>(photonReverseUrl(p, lang))
+      .then((j) => {
+        const r = parsePhoton(j)[0];
+        if (r) save((cur) => (cur && cur.lat === p.lat && cur.lng === p.lng ? { ...cur, name: cur.name || r.name, address: cur.address || r.sub } : cur));
+      })
+      .catch(() => undefined);
   };
-  const update = (patch: Partial<Hotel>) => hotel && save({ ...hotel, ...patch });
+  const longPress = (p: { lat: number; lng: number }) => {
+    if (!hotel) setNew(p);
+    else confirm(t, pick(L.move, lang), { message: pick(L.keeps, lang), yes: pick(L.save, lang), onYes: () => save((cur) => (cur ? { ...cur, lat: p.lat, lng: p.lng } : cur)) });
+  };
+  const update = (patch: Partial<Hotel>) => save((cur) => (cur ? { ...cur, ...patch } : cur));
 
-  // Yürüyüş rotası: konum ~50 m değişince yeniden hesaplanır
-  const fromKey = here ? `${here.lat.toFixed(3)},${here.lng.toFixed(3)}` : '';
+  const r = useWalkRoute(here, hotel);
   const toKey = hotel ? `${hotel.lat.toFixed(5)},${hotel.lng.toFixed(5)}` : '';
-  const [route, setRoute] = useState<{ key: string; r: StreetRoute } | null>(null);
-  useEffect(() => {
-    if (!here || !hotel) return;
-    const key = `${fromKey}>${toKey}`;
-    let alive = true;
-    const from = { lat: here.lat, lng: here.lng };
-    const to = { lat: hotel.lat, lng: hotel.lng };
-    getJson<Parameters<typeof parseOsrm>[0]>(osrmUrl(from, to, 'foot'))
-      .then((j) => parseOsrm(j) ?? roughRoute(from, to, 'foot'))
-      .catch(() => roughRoute(from, to, 'foot'))
-      .then((r) => alive && setRoute({ key, r }));
-    return () => { alive = false; };
-  }, [fromKey, toKey]); // eslint-disable-line react-hooks/exhaustive-deps
-  const r = route && route.key === `${fromKey}>${toKey}` ? route.r : null;
   const straight = here && hotel ? meters(here, hotel) : null;
+  const at = straight != null && straight < 40;
   const far = (r?.meters ?? straight ?? 0) > 3000;
-
-  const pins = useMemo(() => (hotel ? [{ id: 'hotel', lat: hotel.lat, lng: hotel.lng, color: C.accent, label: hotel.name || pick(L.myHotel, lg), big: true }] : []), [hotel, lg]);
-  const lines = r ? [{ coords: r.coords, color: C.route, width: 6, dashed: r.approximate }] : [];
-  const hotelName = hotel?.name || pick(L.myHotel, lg);
+  const hotelName = hotel?.name || pick(L.myHotel, lang);
+  const pins = useMemo(() => (hotel ? [{ id: 'hotel', lat: hotel.lat, lng: hotel.lng, color: C.accent, label: hotelName, big: true }] : []), [hotel, hotelName]);
+  const lines = r && !far ? [{ coords: r.coords, color: C.route, width: 6, dashed: r.approximate }] : [];
 
   return (
     <View style={{ flex: 1, backgroundColor: C.bg }}>
-      <View style={{ paddingTop: insets.top + 6, paddingHorizontal: 12, paddingBottom: 8, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-        <IconBtn name="back" label="Geri" onPress={() => router.back()} />
-        <Text style={[T.h2, { flex: 1 }]} numberOfLines={1}>{pick(L.title, lg)}</Text>
+      <View style={{ paddingTop: insets.top, paddingHorizontal: 16, paddingBottom: 8 }}>
+        <Header back title={pick(L.title, lang)} />
       </View>
       <ScrollView contentContainerStyle={{ paddingBottom: insets.bottom + 24, gap: 12 }} keyboardShouldPersistTaps="handled">
         <View style={{ paddingHorizontal: 16 }}>
-          <Segmented value={city} onChange={(v) => setCityPick(v)} options={[{ value: 'makkah', label: pick(L.makkah, lg) }, { value: 'madinah', label: pick(L.madinah, lg) }]} />
+          <Segmented value={city} onChange={(v) => setCityPick(v)} options={[{ value: 'makkah', label: t('city.makkah') }, { value: 'madinah', label: t('city.madinah') }]} />
         </View>
 
         <View style={{ height: 300, marginHorizontal: 16, borderRadius: 18, overflow: 'hidden', backgroundColor: C.mapGround }}>
           <OnlineMap pins={pins} lines={lines} user={here} center={hotel ?? ANCHORS[city]} fitUser={!far}
-            fitKey={`${toKey}:${r ? 1 : 0}`} onLongPress={(p) => setFrom(p)} padding={{ top: 30, bottom: 30, left: 30, right: 60 }} />
+            fitKey={`${city}:${toKey}:${r ? 1 : 0}`} onLongPress={longPress} padding={{ top: 30, bottom: 30, left: 30, right: 60 }} />
         </View>
 
         {loaded && !hotel && (
           <View style={{ paddingHorizontal: 16, gap: 10 }}>
-            <Text style={T.h2}>{pick(L.setup, lg)}</Text>
-            <Text style={T.body}>{pick(L.setupText, lg)}</Text>
-            <Btn title={here ? pick(L.hereNow, lg) : pick(L.waitLoc, lg)} icon="locate" disabled={!here} onPress={() => here && setFrom(here)} />
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, height: 46, borderRadius: 14, backgroundColor: C.surface, paddingHorizontal: 12 }}>
-              <Icon name="search" size={18} color={C.muted} />
-              <TextInput value={q} onChangeText={(v) => { setQ(v); if (v.trim().length < 3) setResults(null); }} placeholder={pick(L.search, lg)} placeholderTextColor={C.muted}
-                style={{ flex: 1, fontSize: fs(15), color: C.ink }} returnKeyType="search" />
-              {searching && <ActivityIndicator color={C.muted} />}
-            </View>
-            {results && results.length === 0 && !searching && <Text style={T.small}>{pick(L.noResults, lg)}</Text>}
-            {results?.map((p) => (
-              <Pressable key={p.id} onPress={() => setFrom(p, p.name, p.sub)} style={({ pressed }) => ({ flexDirection: 'row', gap: 10, alignItems: 'center', paddingVertical: 8, opacity: pressed ? 0.7 : 1 })}>
+            <Text style={T.h2}>{pick(L.setup, lang)}</Text>
+            <Text style={T.body}>{pick(L.setupText, lang)}</Text>
+            {here ? <Btn title={pick(L.hereNow, lang)} icon="locate" onPress={() => setNew(here)} /> : <NeedLocation denied={denied} why={pick(L.why, lang)} />}
+            <SearchBox value={q} onChange={typing} placeholder={pick(L.search, lang)} busy={searching} />
+            {results && !searching && (results === 'error' || !results.length) && <Text style={T.muted}>{pick(results === 'error' ? L.offline : L.noResults, lang)}</Text>}
+            {Array.isArray(results) && results.map((p) => (
+              <Pressable key={p.id} onPress={() => setNew(p, p.name, p.sub)} accessibilityRole="button" style={({ pressed }) => ({ flexDirection: 'row', gap: 10, alignItems: 'center', minHeight: 48, paddingVertical: 8, opacity: pressed ? 0.7 : 1 })}>
                 <Icon name="hotel" size={18} color={C.accent} />
                 <View style={{ flex: 1 }}>
-                  <Text style={[T.body, { fontWeight: '600' }]} numberOfLines={1}>{p.name}</Text>
-                  <Text style={T.small} numberOfLines={1}>{p.sub}</Text>
+                  <Text style={[T.body, { fontWeight: '600' }]} numberOfLines={2}>{p.name}</Text>
+                  {p.sub ? <Text style={T.small} numberOfLines={2}>{p.sub}</Text> : null}
                 </View>
               </Pressable>
             ))}
-            <Text style={T.small}>{pick(L.orMap, lg)}</Text>
+            <Text style={T.muted}>{pick(L.orMap, lang)}</Text>
           </View>
         )}
 
@@ -172,74 +158,65 @@ export default function HotelScreen() {
           <View style={{ paddingHorizontal: 16, gap: 10 }}>
             <Card tint={C.accentSoft} style={{ gap: 6 }}>
               <Text style={{ fontSize: fs(18), fontWeight: '800', color: C.ink }}>{hotelName}</Text>
-              {hotel.address ? <Text style={T.small}>{hotel.address}</Text> : null}
-              {here && straight != null && straight < 40 ? (
-                <Text style={{ fontSize: fs(16), fontWeight: '700', color: C.open }}>{pick(L.atHotel, lg)}</Text>
-              ) : here ? (
-                <Text style={{ fontSize: fs(16), fontWeight: '700', color: C.accent }}>
-                  {r ? `${fmtDist(r.meters)} · ${fmtMinutes(Math.max(1, Math.round(r.seconds / 60)), lg)} ${pick(L.walk, lg)}` : straight != null ? fmtDist(straight) : '…'}
+              {hotel.address ? <Text style={T.muted}>{hotel.address}</Text> : null}
+              {here && (
+                <Text style={{ fontSize: fs(16), fontWeight: '700', color: at ? C.open : C.accent }}>
+                  {at ? pick(L.atHotel, lang) : r && !far ? `${distance(r.meters, lang)} · ${duration(Math.max(1, r.seconds / 60), lang)} ${pick(L.walk, lang)}` : distance(r?.meters ?? straight ?? 0, lang)}
                 </Text>
-              ) : (
-                <Text style={T.small}>{denied ? '—' : pick(L.waitLoc, lg)}</Text>
               )}
-              {r?.approximate && (straight ?? 0) >= 40 && <Text style={T.small}>{pick(L.approx, lg)}</Text>}
+              {r?.approximate && !at && <Text style={T.small}>{pick(L.approx, lang)}</Text>}
             </Card>
-            {far && <Text style={T.body}>{pick(L.far, lg)}</Text>}
+            {!here && <NeedLocation denied={denied} why={pick(L.whyRoute, lang)} />}
+            {far && <Text style={T.body}>{pick(L.far, lang)}</Text>}
+            {far
+              ? <Btn title={pick(L.driver, lang)} icon="taxi" onPress={() => setDriver(true)} />
+              : <Btn title={pick(L.go, lang)} icon="walk" onPress={() => goToPrivate({ lat: hotel.lat, lng: hotel.lng, name: hotelName })} />}
             <View style={{ flexDirection: 'row', gap: 10 }}>
-              <Btn title={pick(L.driver, lg)} icon="taxi" style={{ flex: 1 }} onPress={() => setDriver(true)} />
-              {hotel.phone ? <Btn title={pick(L.call, lg)} kind="secondary" icon="phone" style={{ flex: 1 }} onPress={() => Linking.openURL(`tel:${hotel.phone!.replace(/[^\d+]/g, '')}`)} /> : null}
+              {far
+                ? <Btn title={pick(L.drive, lang)} kind="secondary" icon="car" style={{ flex: 1 }} onPress={() => goToPrivate({ lat: hotel.lat, lng: hotel.lng, name: hotelName }, 'car')} />
+                : <Btn title={pick(L.driver, lang)} kind="secondary" icon="taxi" style={{ flex: 1 }} onPress={() => setDriver(true)} />}
+              {hotel.phone ? <Btn title={pick(L.call, lang)} kind="secondary" icon="phone" style={{ flex: 1 }} onPress={() => Linking.openURL(`tel:${hotel.phone!.replace(/[^\d+]/g, '')}`)} /> : null}
             </View>
-            {far && <Btn title={pick(L.taxi, lg)} kind="secondary" icon="car" onPress={() => Linking.openURL(uberUrl(hotel, hotelName))} />}
-            <Btn title={pick(L.share, lg)} kind="secondary" icon="share"
-              onPress={() => Share.share({ message: `${hotelName}${hotel.address ? `\n${hotel.address}` : ''}\nhttps://www.google.com/maps/search/?api=1&query=${hotel.lat.toFixed(6)},${hotel.lng.toFixed(6)}` })} />
+            {far && <Btn title={pick(L.taxi, lang)} kind="secondary" icon="external" onPress={() => Linking.openURL(uberUrl(hotel, hotelName))} />}
+            <Btn title={pick(L.share, lang)} kind="secondary" icon="share" onPress={() => shareText(t, [hotelName, hotel.address, mapLink(hotel)].filter(Boolean).join('\n'))} />
 
-            <SectionTitle>{pick(L.details, lg)}</SectionTitle>
-            <Field label={pick(L.name, lg)} value={hotel.name} onSave={(v) => update({ name: v })} />
-            <Field label={pick(L.nameAr, lg)} value={hotel.nameAr} onSave={(v) => update({ nameAr: v })} rtl />
-            <Field label={pick(L.address, lg)} value={hotel.address} onSave={(v) => update({ address: v })} />
+            <SectionTitle>{pick(L.details, lang)}</SectionTitle>
+            <Field label={pick(L.name, lang)} value={hotel.name} onSave={(v) => update({ name: v })} />
+            <Field label={pick(L.nameAr, lang)} value={hotel.nameAr} onSave={(v) => update({ nameAr: v })} arabic />
+            <Field label={pick(L.address, lang)} value={hotel.address} onSave={(v) => update({ address: v })} />
             <View style={{ flexDirection: 'row', gap: 10 }}>
-              <View style={{ flex: 1 }}><Field label={pick(L.room, lg)} value={hotel.room} onSave={(v) => update({ room: v })} /></View>
-              <View style={{ flex: 1.4 }}><Field label={pick(L.phone, lg)} value={hotel.phone} onSave={(v) => update({ phone: v })} phone /></View>
+              <View style={{ flex: 1 }}><Field label={pick(L.room, lang)} value={hotel.room} onSave={(v) => update({ room: v })} /></View>
+              <View style={{ flex: 1.4 }}><Field label={pick(L.phone, lang)} value={hotel.phone} onSave={(v) => update({ phone: v })} phone /></View>
             </View>
-            <Pressable onPress={() => save(null)} accessibilityRole="button" style={{ alignSelf: 'flex-start', paddingVertical: 6 }}>
-              <Text style={{ fontSize: fs(14), fontWeight: '700', color: C.closed }}>{pick(L.change, lg)}</Text>
+            <Pressable onPress={() => confirm(t, pick(L.removeQ, lang), { message: pick(L.removeText, lang), yes: t('common.delete'), danger: true, onYes: () => save(null) })}
+              accessibilityRole="button" style={{ alignSelf: 'flex-start', minHeight: 44, justifyContent: 'center' }}>
+              <Text style={{ fontSize: fs(14), fontWeight: '700', color: C.closed }}>{pick(L.remove, lang)}</Text>
             </Pressable>
           </View>
         )}
       </ScrollView>
 
-      <Modal visible={driver && !!hotel} animationType="slide" onRequestClose={() => setDriver(false)} supportedOrientations={['portrait', 'landscape']}>
-        <SafeAreaView style={{ flex: 1, backgroundColor: C.bg }}>
-          <ScrollView contentContainerStyle={{ padding: 24, gap: 16, flexGrow: 1, justifyContent: 'center' }}>
-            <Text style={{ fontSize: fs(24), color: C.ink2, textAlign: 'center', writingDirection: 'rtl' }}>{L.takeMe.ar}</Text>
-            <Text style={{ fontSize: fs(20), color: C.ink2, textAlign: 'center', writingDirection: 'rtl' }}>براہ کرم مجھے اس ہوٹل لے چلیں</Text>
-            <Text style={{ fontSize: fs(18), color: C.ink2, textAlign: 'center' }}>{L.takeMe.en}</Text>
-            {hotel?.nameAr ? <Text style={{ fontSize: fs(40), fontWeight: '800', color: C.ink, textAlign: 'center', writingDirection: 'rtl' }}>{hotel.nameAr}</Text> : null}
-            <Text style={{ fontSize: fs(hotel?.nameAr ? 26 : 36), fontWeight: '800', color: C.ink, textAlign: 'center' }}>{hotelName}</Text>
-            {hotel?.address ? <Text style={{ fontSize: fs(20), color: C.ink, textAlign: 'center' }}>{hotel.address}</Text> : null}
-            <Text style={{ fontSize: fs(18), color: C.ink, textAlign: 'center' }}>{city === 'makkah' ? 'مكة المكرمة · Makkah' : 'المدينة المنورة · Madinah'}</Text>
-            {hotel?.room ? <Text style={{ fontSize: fs(18), color: C.ink2, textAlign: 'center' }}>{L.roomL.ar} / {pick(L.roomL, lg)}: {hotel.room}</Text> : null}
-            {hotel?.phone ? <Text style={{ fontSize: fs(22), fontWeight: '700', color: C.ink, textAlign: 'center' }}>☎ {hotel.phone}</Text> : null}
-            {hotel && <Text style={{ fontSize: fs(15), color: C.muted, textAlign: 'center' }}>{hotel.lat.toFixed(5)}, {hotel.lng.toFixed(5)}</Text>}
-            <Btn title={pick(L.close, lg)} kind="secondary" onPress={() => setDriver(false)} />
-          </ScrollView>
-        </SafeAreaView>
-      </Modal>
+      {hotel && (
+        <DriverCard visible={driver} kind="hotel" name={hotelName} local={hotel.nameAr} phone={hotel.phone} at={hotel} onClose={() => setDriver(false)}
+          lines={[hotel.address, city === 'makkah' ? 'مكة المكرمة · Makkah' : 'المدينة المنورة · Madinah',
+            hotel.room ? `${lang === 'ar' ? '' : `${L.roomL.ar} · `}${pick(L.roomL, lang)}: ${hotel.room}` : undefined]} />
+      )}
     </View>
   );
 }
 
 /** Düzenlenebilir alan: yazarken yerelde tutulur, klavye kapanınca kaydedilir. */
-function Field({ label, value, onSave, rtl, phone }: { label: string; value?: string; onSave: (v: string) => void; rtl?: boolean; phone?: boolean }) {
+function Field({ label, value, onSave, arabic, phone }: { label: string; value?: string; onSave: (v: string) => void; arabic?: boolean; phone?: boolean }) {
+  const { rtl } = useI18n();
   const [v, setV] = useState(value ?? '');
   const [prev, setPrev] = useState(value);
   if (value !== prev) { setPrev(value); setV(value ?? ''); }
+  const done = () => { if (v.trim() !== (value ?? '')) onSave(v.trim()); };
   return (
     <View style={{ gap: 4 }}>
       <Text style={T.small}>{label}</Text>
-      <TextInput value={v} onChangeText={setV} onEndEditing={() => v !== (value ?? '') && onSave(v.trim())} onBlur={() => v !== (value ?? '') && onSave(v.trim())}
-        keyboardType={phone ? 'phone-pad' : 'default'} textAlign={rtl ? 'right' : 'left'}
-        style={{ height: 44, borderRadius: 12, backgroundColor: C.surface, paddingHorizontal: 12, fontSize: fs(15), color: C.ink, writingDirection: rtl ? 'rtl' : 'ltr' }} />
+      <TextInput value={v} onChangeText={setV} onEndEditing={done} onBlur={done} keyboardType={phone ? 'phone-pad' : 'default'} accessibilityLabel={label}
+        style={[{ minHeight: 46, borderRadius: 12, borderWidth: 1, borderColor: C.borderStrong, backgroundColor: C.bg, paddingHorizontal: 12, paddingVertical: 8, fontSize: fs(15), color: C.ink }, textDir(!!arabic || (rtl && !phone))]} />
     </View>
   );
 }

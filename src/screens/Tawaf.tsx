@@ -1,3 +1,5 @@
+// Tavaf asistanı: Kâbe çevresinde GPS ile şavt sayar, her köşede ne yapılacağını söyler. Mescid-i Haram'da değilseniz
+// elle sayılır ya da önizlemeyle denenir. Yarım kalan tavaf 3 saat içinde geri yüklenir.
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Haptics from 'expo-haptics';
 import { useKeepAwake } from 'expo-keep-awake';
@@ -6,20 +8,25 @@ import { useEffect, useRef, useState } from 'react';
 import { Platform, Pressable, ScrollView, Text, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { AutoCount, CheckLine, CounterHeader, FeedPill, LockScreen, MinusBtn, PreviewBtn, VoiceGuide } from '@/components/CounterParts';
 import { DuaBlock } from '@/components/DuaBlock';
 import { Icon } from '@/components/Icon';
+import { NeedLocation } from '@/components/NeedLocation';
 import { TawafScene } from '@/components/TawafScene';
-import { Btn, Card, IconBtn, SectionTitle, Segmented, T } from '@/components/ui';
+import { Btn, Card, Chip, SectionTitle, T } from '@/components/ui';
 import { C, shadow, fs } from '@/constants/theme';
+import { refText } from '@/data/refs';
 import type { ML } from '@/data/sites';
 import {
   AFTER, COUNT_NOTE, FREE_NOTE, ISTILAM, NIYET_NOTE, PREP, TAWAF_DHIKR, TAWAF_TYPES, ZONES, niyet, type TawafType,
 } from '@/data/tawaf';
 import { pick, useI18n } from '@/i18n';
+import { distance } from '@/i18n/format';
 import {
   CORNERS, LAPS_TOTAL, adjustLap, bearingOf, initialLap, lapLength, pointAt, startManual, stepLap, zoneOf,
   type Fix, type LapEvent, type LapState, type ZoneId,
 } from '@/services/tawaf';
+import { saveItem } from '@/services/storage';
 import { DEMO_RADIUS, useTawafFeed } from '@/services/tawafFeed';
 import { markUmreStep } from '@/services/umreProgress';
 import { usePersisted } from '@/services/usePersisted';
@@ -38,7 +45,6 @@ const L = {
   begin: { tr: 'Tavafa başla', en: 'Start tawaf', ar: 'ابدأ الطواف' },
   waiting: { tr: 'Hacerü’l-Esved hizasını geçince sayım kendiliğinden başlar.', en: 'Counting starts automatically when you pass the Black Stone line.', ar: 'يبدأ العدّ تلقائيًا عند تجاوز خط الحجر الأسود.' },
   atLine: { tr: 'Hizadayım, başlat', en: 'I’m at the line, start', ar: 'أنا عند الخط، ابدأ' },
-  round: { tr: '. şavt', en: '', ar: '' },
   of: { tr: 'tamamlandı', en: 'completed', ar: 'مكتملة' },
   plusOne: { tr: 'Şavtı tamamladım', en: 'Round completed', ar: 'أتممت الشوط' },
   suggestion: { tr: 'Bu şavt için öneri', en: 'Suggested for this round', ar: 'مقترح لهذا الشوط' },
@@ -47,29 +53,15 @@ const L = {
   accept: { tr: 'Allah kabul etsin.', en: 'May Allah accept it.', ar: 'تقبّل الله منك.' },
   next: { tr: 'Sıradaki adımlar', en: 'What to do next', ar: 'الخطوات التالية' },
   again: { tr: 'Yeni tavaf', en: 'New tawaf', ar: 'طواف جديد' },
-  demo: { tr: 'Önizleme · örnek yürüyüş', en: 'Preview · simulated walk', ar: 'معاينة · مشي تجريبي' },
   away: { tr: 'Mescid-i Haram’da değilsiniz', en: 'You are not at the Haram', ar: 'لست في المسجد الحرام' },
-  awayHelp: { tr: 'Konumunuz Kâbe çevresinde olmadığı için şavtlar kendiliğinden sayılmaz. Tavafta konumunuz 3D sahnede gösterilir ve görünüm sizinle döner. Şimdi denemek için önizlemeyi açabilir ya da şavtları elle sayabilirsiniz.', en: 'You are not near the Kaaba, so rounds are not counted automatically. During tawaf your position is shown in 3D and the view turns with you. You can try the preview or count rounds manually.', ar: 'لست قرب الكعبة، لذلك لا تُعدّ الأشواط تلقائيًا. يمكنك تجربة المعاينة أو العدّ يدويًا.' },
-  preview: { tr: 'Önizleme', en: 'Preview', ar: 'معاينة' },
-  previewOff: { tr: 'Önizlemeyi kapat', en: 'Stop preview', ar: 'إيقاف المعاينة' },
-  gpsGood: { tr: 'GPS iyi', en: 'GPS good', ar: 'GPS جيد' },
-  gpsWeak: { tr: 'GPS zayıf · elle sayın', en: 'Weak GPS · count manually', ar: 'GPS ضعيف · عُدّ يدويًا' },
-  gpsNone: { tr: 'Konum bekleniyor', en: 'Waiting for location', ar: 'في انتظار الموقع' },
-  denied: { tr: 'Konum izni yok · elle sayın', en: 'No location permission · count manually', ar: 'لا إذن للموقع · عُدّ يدويًا' },
-  voiceOn: { tr: 'Sesli asistan açık', en: 'Voice on', ar: 'الصوت مفعّل' },
-  voiceOff: { tr: 'Sesli asistan kapalı', en: 'Voice off', ar: 'الصوت متوقف' },
-  auto: { tr: 'Otomatik sayım', en: 'Auto count', ar: 'العدّ التلقائي' },
-  manual: { tr: 'Elle sayım', en: 'Manual count', ar: 'العدّ اليدوي' },
+  awayHelp: { tr: 'Kâbe’nin çevresinde değilsiniz; şavtlar kendiliğinden sayılmaz. Nasıl çalıştığını görmek için önizlemeyi açın ya da şavtları elle sayın.', en: 'You are not near the Kaaba, so rounds are not counted automatically. Open the preview to see how it works, or count by hand.', ar: 'لست قرب الكعبة، فلا تُعدّ الأشواط تلقائيًا. افتح المعاينة لترى كيف يعمل المساعد، أو عُدّ يدويًا.' },
+  why: { tr: 'İzin verirseniz şavtlar kendiliğinden sayılır; vermezseniz elle sayabilirsiniz.', en: 'With permission rounds are counted automatically; without it you can count by hand.', ar: 'بالإذن تُعدّ الأشواط تلقائيًا، وبدونه يمكنك العدّ يدويًا.' },
+  gShortSub: { tr: 'Şavt başlarında sayı ve istilam; Hatîm ve Rükn-i Yemânî uyarısı.', en: 'Round number and istilam; Hatim and Yemeni Corner cues.', ar: 'رقم الشوط والاستلام، وتنبيه عند الحِجر والركن اليماني.' },
+  gFullSub: { tr: 'Her köşede yönlendirme, her şavtta bir dua, remel hatırlatması, GPS zayıfsa uyarı ve tavaftan sonra ne yapacağınız. Kulaklıkla kullanın; ekranı kilitleyip telefonu cebinize koyabilirsiniz.', en: 'Cues at every corner, one du‘a per round, ramal reminders, a weak-GPS warning and what to do afterwards. Use earphones; lock the screen and pocket the phone.', ar: 'توجيه عند كل ركن، ودعاء في كل شوط، وتذكير بالرمل، وتنبيه عند ضعف GPS، وما تفعله بعد الطواف. استخدم السماعات؛ ويمكنك قفل الشاشة ووضع الهاتف في جيبك.' },
+  demoDone: { tr: 'Önizleme bitti', en: 'Preview finished', ar: 'انتهت المعاينة' },
+  toHajj: { tr: 'Hac rehberi', en: 'Hajj guide', ar: 'دليل الحج' },
   follow: { tr: 'Beni takip et', en: 'Follow me', ar: 'تتبّعني' },
-  lock: { tr: 'Ekranı kilitle', en: 'Lock screen', ar: 'قفل الشاشة' },
-  locked: { tr: 'Ekran kilitli: açmak için basılı tutun', en: 'Screen locked: press and hold to unlock', ar: 'الشاشة مقفلة: اضغط مطولًا لفتحها' },
   lapLen: { tr: 'Bu halkada bir şavt ≈', en: 'One round on this ring ≈', ar: 'الشوط في هذه الحلقة ≈' },
-  guide: { tr: 'Sesli rehber', en: 'Voice guide', ar: 'الدليل الصوتي' },
-  gOff: { tr: 'Kapalı', en: 'Off', ar: 'مغلق' },
-  gShort: { tr: 'Kısa', en: 'Short', ar: 'مختصر' },
-  gFull: { tr: 'Ayrıntılı', en: 'Detailed', ar: 'مفصّل' },
-  gShortSub: { tr: 'Şavt başlarında sayı ve istilam; Hatîm ve Rükn-i Yemânî uyarısı.', en: 'Round number and istilam; Hatim and Yemeni Corner cues.', ar: 'رقم الشوط والاستلام وتنبيهات الحِجر والركن اليماني.' },
-  gFullSub: { tr: 'Her köşede yönlendirme, her şavtta bir dua, remel hatırlatması, GPS zayıfsa uyarı ve tavaftan sonra ne yapacağınız. Kulaklıkla kullanın; ekranı kilitleyip telefonu cebinize koyabilirsiniz.', en: 'Cues at every corner, one du‘a per round, ramal reminders, a weak-GPS warning and what to do afterwards. Use earphones; lock the screen and pocket the phone.', ar: 'تنبيهات عند كل ركن ودعاء لكل شوط وتذكير بالرمل. استخدم السماعات.' },
   toSay: { tr: 'Sa’y sayacını aç', en: 'Open the sa‘y counter', ar: 'افتح عدّاد السعي' },
   toGuide: { tr: 'Umre rehberi', en: 'Umrah guide', ar: 'دليل العمرة' },
   resumed: { tr: 'Yarım kalan tavaf geri yüklendi', en: 'Unfinished tawaf restored', ar: 'تمت استعادة الطواف غير المكتمل' },
@@ -134,7 +126,8 @@ export default function TawafScreen() {
   const zoneRef = useRef<ZoneId | undefined>(undefined);
   const weakSince = useRef<number | undefined>(undefined);
   const weakSaid = useRef(false);
-  useEffect(() => { phaseRef.current = phase; prefsRef.current = prefs; langRef.current = lang as Lang; });
+  const demoRef = useRef(false);
+  useEffect(() => { phaseRef.current = phase; prefsRef.current = prefs; langRef.current = lang as Lang; demoRef.current = forceDemo; });
 
   const speak = (items: SpeechItem[]) => { if (prefsRef.current.voice) playSequence(items).catch(() => undefined); };
 
@@ -153,13 +146,14 @@ export default function TawafScreen() {
         const full = prefsRef.current.guide === 'full';
         speak([{ kind: 'speak', text: pick(DONE_VOICE, lg), lang: lg }, ...duaSpeech(ISTILAM), ...(full ? [{ kind: 'speak' as const, text: pick(AFTER_VOICE, lg), lang: lg }] : [])]);
         setPhase('done');
-        if (prefsRef.current.type === 'umre') markUmreStep('tavaf').catch(() => undefined);
+        // Önizleme gerçek tavaf değildir: Umre rehberinde adım işaretlemez
+        if (prefsRef.current.type === 'umre' && !demoRef.current) markUmreStep('tavaf').catch(() => undefined);
       }
     }
   };
 
   const onFix = (f: Fix) => {
-    setFix(f);
+    if (f.acc < 80) setFix(f); // kaba ölçüm sahnede gösterilmez, yalnız "zayıf" sayılır
     if (phaseRef.current !== 'active') return;
     const prev = lapRef.current;
     const res = stepLap(prev, f);
@@ -221,8 +215,9 @@ export default function TawafScreen() {
     return () => { stopVoice(); };
   }, []);
   useEffect(() => {
-    AsyncStorage.setItem(SAVE_KEY, JSON.stringify({ phase, laps: lap.laps, t: Date.now() })).catch(() => undefined);
-  }, [phase, lap.laps]);
+    // Önizlemenin şavtları kaydedilmez: sonra gerçek tavaf gibi geri yükleniyordu (0.28.0)
+    if (!forceDemo) saveItem(SAVE_KEY, JSON.stringify({ phase, laps: lap.laps, t: Date.now() }));
+  }, [phase, lap.laps, forceDemo]);
 
   const begin = () => { lapRef.current = initialLap(); setLap(lapRef.current); zoneRef.current = undefined; setPhase('active'); setResumed(false); };
   const manualStart = () => { const st = startManual(lapRef.current); lapRef.current = st; setLap(st); onEvents([{ type: 'start' }]); };
@@ -232,7 +227,15 @@ export default function TawafScreen() {
     setLap(st);
     if (d > 0) onEvents([st.laps >= LAPS_TOTAL ? { type: 'done' } : { type: 'lap', laps: st.laps }]);
   };
-  const reset = () => { stopVoice(); lapRef.current = initialLap(); setLap(lapRef.current); setPhase('prep'); };
+  const reset = () => { stopVoice(); lapRef.current = initialLap(); setLap(lapRef.current); zoneRef.current = undefined; setPhase('prep'); };
+  /** Önizleme sıfırdan başlar ve kapanınca sayacı temizler: örnek şavtlar gerçek sayıma karışmaz */
+  const preview = () => {
+    reset();
+    setFix(null);
+    setResumed(false);
+    setForceDemo(!demo);
+    if (!demo) setPhase('active');
+  };
 
   // Görünüm
   const sceneH = Math.round(Math.min(430, Math.max(300, winH * 0.44)));
@@ -245,46 +248,23 @@ export default function TawafScreen() {
   const ramal = typeDef.ramal !== 'no';
   const zoneInfo = zone ? ZONES[zone] : undefined;
   const suggestion = TAWAF_DHIKR[lap.laps % TAWAF_DHIKR.length];
-  const pill = demo ? { text: pick(L.demo, lang), bg: C.accentTint, fg: C.accent }
-    : away ? { text: pick(denied ? L.denied : L.away, lang), bg: C.surface, fg: C.muted }
-    : lap.quality === 'good' ? { text: `${pick(L.gpsGood, lang)} · ±${Math.round(fix?.acc ?? 0)} m`, bg: C.openTint, fg: C.open }
-      : lap.quality === 'weak' ? { text: pick(L.gpsWeak, lang), bg: C.limitedTint, fg: C.limited }
-        : { text: pick(L.gpsNone, lang), bg: C.surface, fg: C.muted };
 
   return (
     <View style={{ flex: 1, backgroundColor: C.bg }}>
-      <View style={{ paddingTop: insets.top + 6, paddingHorizontal: 12, paddingBottom: 8, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-        <IconBtn name="back" label="Geri" onPress={() => router.back()} />
-        <View style={{ flex: 1 }}>
-          <Text style={T.h2} numberOfLines={1}>{pick(L.title, lang)}</Text>
-          <Text style={T.small} numberOfLines={1}>{pick(typeDef.name, lang)}</Text>
-        </View>
-        <IconBtn name={prefs.voice ? 'speaker' : 'mute'} label={pick(prefs.voice ? L.voiceOn : L.voiceOff, lang)} tint={prefs.voice ? C.accentTint : C.surface} color={prefs.voice ? C.accent : C.muted}
-          onPress={() => { if (prefs.voice) stopVoice(); setPrefs({ voice: !prefs.voice }); }} />
-        <IconBtn name="lock" label={pick(L.lock, lang)} onPress={() => setLocked(true)} />
-      </View>
+      <CounterHeader title={pick(L.title, lang)} sub={pick(typeDef.name, lang)} voice={prefs.voice} onVoice={(voice) => setPrefs({ voice })} onLock={() => setLocked(true)} />
 
       <View onLayout={(e) => setWidth(Math.round(e.nativeEvent.layout.width))}>
         <TawafScene width={width} height={sceneH} viewerBearing={viewerBearing} user={away ? undefined : userPos} acc={demo ? undefined : fix?.acc}
           radius={ringR} progress={phase === 'active' && lap.started ? lap.last : undefined} zone={zone} demo={demo} />
-        <View style={{ position: 'absolute', left: 10, top: 10, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 10, height: 28, borderRadius: 14, backgroundColor: pill.bg }}>
-          <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: pill.fg }} />
-          <Text style={{ fontSize: fs(11.5), fontWeight: '700', color: pill.fg }}>{pill.text}</Text>
-        </View>
+        <FeedPill source={source} denied={denied} quality={lap.quality} acc={fix?.acc} away={pick(L.away, lang)} style={{ position: 'absolute', start: 10, top: 10, maxWidth: width - 80 }} />
         <Pressable onPress={() => setPrefs({ follow: !prefs.follow })} accessibilityRole="switch" accessibilityState={{ checked: prefs.follow }} accessibilityLabel={pick(L.follow, lang)}
-          style={[{ position: 'absolute', right: 10, top: 10, width: 40, height: 40, borderRadius: 20, backgroundColor: prefs.follow ? C.user : C.bg, alignItems: 'center', justifyContent: 'center' }, shadow]}>
+          style={[{ position: 'absolute', end: 10, top: 10, width: 44, height: 44, borderRadius: 22, backgroundColor: prefs.follow ? C.user : C.bg, alignItems: 'center', justifyContent: 'center' }, shadow]}>
           <Icon name="compass" size={20} color={prefs.follow ? C.onInk : C.ink} />
         </Pressable>
-        {(away || demo) && (
-          <Pressable onPress={() => setForceDemo((v) => !v)} accessibilityRole="button"
-            style={[{ position: 'absolute', left: 10, bottom: 10, height: 34, paddingHorizontal: 12, borderRadius: 17, flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: demo ? C.accent : C.bg }, shadow]}>
-            <Icon name={demo ? 'stop' : 'play'} size={14} color={demo ? C.onAccent : C.accent} fill={demo ? C.onAccent : C.accent} />
-            <Text style={{ fontSize: fs(12.5), fontWeight: '700', color: demo ? C.onAccent : C.accent }}>{pick(demo ? L.previewOff : L.preview, lang)}</Text>
-          </Pressable>
-        )}
+        {(demo || (phase === 'prep' && (away || denied))) && <PreviewBtn on={demo} onPress={preview} style={{ position: 'absolute', start: 10, bottom: 10 }} />}
         {phase === 'active' && (
-          <View style={[{ position: 'absolute', right: 10, bottom: 10, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 12, backgroundColor: C.overlay }]}>
-            <Text style={T.small}>{pick(L.lapLen, lang)} {Math.round(lapLength(ringR) / 10) * 10} m</Text>
+          <View style={[{ position: 'absolute', end: 10, bottom: 10, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 12, backgroundColor: C.overlay }]}>
+            <Text style={T.small}>{pick(L.lapLen, lang)} {distance(lapLength(ringR), lang)}</Text>
           </View>
         )}
       </View>
@@ -292,41 +272,26 @@ export default function TawafScreen() {
       <ScrollView contentContainerStyle={{ padding: 16, gap: 12, paddingBottom: insets.bottom + 24 }}>
         {phase === 'prep' && (
           <>
-            {away && <Card tint={C.surface}><Text style={T.body}>{pick(L.awayHelp, lang)}</Text></Card>}
+            {denied ? <NeedLocation denied why={pick(L.why, lang)} /> : away ? <Card tint={C.surface}><Text style={T.body}>{pick(L.awayHelp, lang)}</Text></Card> : null}
             <Text style={T.h2}>{pick(L.prep, lang)}</Text>
             <SectionTitle>{pick(L.type, lang)}</SectionTitle>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-              {TAWAF_TYPES.map((x) => (
-                <Pressable key={x.id} onPress={() => setPrefs({ type: x.id })} accessibilityRole="radio" accessibilityState={{ selected: prefs.type === x.id }}
-                  style={{ height: 36, paddingHorizontal: 14, borderRadius: 18, justifyContent: 'center', backgroundColor: prefs.type === x.id ? C.ink : C.surface }}>
-                  <Text style={{ fontSize: fs(13), fontWeight: '600', color: prefs.type === x.id ? C.onInk : C.ink }}>{pick(x.name, lang)}</Text>
-                </Pressable>
-              ))}
+              {TAWAF_TYPES.map((x) => <Chip key={x.id} label={pick(x.name, lang)} active={prefs.type === x.id} onPress={() => setPrefs({ type: x.id })} />)}
             </View>
             <Card tint={C.accentSoft} style={{ gap: 6 }}>
               <Text style={[T.small, { color: C.accent, fontWeight: '700' }]}>{pick(L.intention, lang)}</Text>
               <Text style={T.body}>{niyet(prefs.type, lang as Lang)}</Text>
-              <Text style={T.small}>{pick(NIYET_NOTE, lang)}</Text>
+              <Text style={T.muted}>{pick(NIYET_NOTE, lang)}</Text>
             </Card>
-            <SectionTitle>{pick(L.guide, lang)}</SectionTitle>
-            <Segmented value={prefs.voice ? prefs.guide : 'off'} onChange={(v) => (v === 'off' ? (stopVoice(), setPrefs({ voice: false })) : setPrefs({ voice: true, guide: v as Guide }))}
-              options={[{ value: 'off', label: pick(L.gOff, lang) }, { value: 'short', label: pick(L.gShort, lang) }, { value: 'full', label: pick(L.gFull, lang) }]} />
-            <Text style={T.small}>{pick(prefs.voice && prefs.guide === 'full' ? L.gFullSub : L.gShortSub, lang)}</Text>
-            {PREP.filter((p) => !p.ramalOnly || ramal).map((p) => (
-              <View key={p.id} style={{ flexDirection: 'row', gap: 10, alignItems: 'flex-start' }}>
-                <View style={{ width: 22, height: 22, borderRadius: 11, backgroundColor: C.openTint, alignItems: 'center', justifyContent: 'center', marginTop: 1 }}>
-                  <Icon name="check" size={13} color={C.open} width={3} />
-                </View>
-                <Text style={[T.body, { flex: 1 }]}>{pick(p.text, lang)}</Text>
-              </View>
-            ))}
+            <VoiceGuide prefs={prefs} onChange={setPrefs} shortSub={pick(L.gShortSub, lang)} fullSub={pick(L.gFullSub, lang)} />
+            {PREP.filter((p) => !p.ramalOnly || ramal).map((p) => <CheckLine key={p.id}>{pick(p.text, lang)}</CheckLine>)}
             <Btn title={pick(L.begin, lang)} icon="kaaba" onPress={begin} />
           </>
         )}
 
         {phase === 'active' && (
           <>
-            {resumed && <Text style={[T.small, { color: C.open }]}>{pick(L.resumed, lang)}</Text>}
+            {resumed && <Text style={[T.muted, { color: C.open }]}>{pick(L.resumed, lang)}</Text>}
             <LapCounter laps={lap.laps} started={lap.started} lang={lang as Lang} />
             {!lap.started ? (
               <Card tint={C.greenTint} style={{ gap: 10 }}>
@@ -335,15 +300,15 @@ export default function TawafScreen() {
               </Card>
             ) : null}
             {lap.started && ramal && lap.laps < 3 ? (
-              <View style={{ alignSelf: 'flex-start', paddingHorizontal: 10, paddingVertical: 5, borderRadius: 12, backgroundColor: C.userTint }}>
-                <Text style={{ fontSize: fs(12), fontWeight: '700', color: C.user }}>{pick(L.ramal, lang)}</Text>
+              <View style={{ alignSelf: 'flex-start', paddingHorizontal: 10, paddingVertical: 5, borderRadius: 12, backgroundColor: C.accentTint }}>
+                <Text style={{ fontSize: fs(12.5), fontWeight: '700', color: C.accent }}>{pick(L.ramal, lang)}</Text>
               </View>
             ) : null}
             {zoneInfo && (
               <Card style={{ gap: 8, borderWidth: 1, borderColor: C.border }}>
                 <Text style={T.h3}>{pick(zoneInfo.title, lang)}</Text>
                 <Text style={T.body}>{pick(zoneInfo.text, lang)}</Text>
-                {zoneInfo.ref ? <Text style={T.small}>{zoneInfo.ref}</Text> : null}
+                {zoneInfo.ref ? <Text style={T.small}>{refText(zoneInfo.ref, lang)}</Text> : null}
                 {zoneInfo.dua ? <DuaBlock d={zoneInfo.dua} compact /> : null}
               </Card>
             )}
@@ -351,23 +316,17 @@ export default function TawafScreen() {
               <View style={{ gap: 8 }}>
                 <SectionTitle>{pick(L.suggestion, lang)}</SectionTitle>
                 <DuaBlock d={suggestion} compact tint={C.surface} />
-                <Text style={T.small}>{pick(FREE_NOTE, lang)}</Text>
+                <Text style={T.muted}>{pick(FREE_NOTE, lang)}</Text>
               </View>
             )}
             {lap.started && (
               <View style={{ gap: 8 }}>
                 <View style={{ flexDirection: 'row', gap: 10, alignItems: 'center' }}>
-                  <IconBtn name="minus" label="−1" onPress={() => bump(-1)} />
+                  <MinusBtn onPress={() => bump(-1)} />
                   <Btn title={`+1 · ${pick(L.plusOne, lang)}`} kind={prefs.auto && lap.quality === 'good' && !demo ? 'secondary' : 'primary'} style={{ flex: 1 }} onPress={() => bump(1)} />
                 </View>
-                <Pressable onPress={() => setPrefs({ auto: !prefs.auto })} accessibilityRole="switch" accessibilityState={{ checked: prefs.auto }}
-                  style={{ flexDirection: 'row', alignItems: 'center', gap: 8, alignSelf: 'flex-start', paddingVertical: 4 }}>
-                  <View style={{ width: 34, height: 20, borderRadius: 10, backgroundColor: prefs.auto ? C.open : C.borderStrong, padding: 2, alignItems: prefs.auto ? 'flex-end' : 'flex-start' }}>
-                    <View style={{ width: 16, height: 16, borderRadius: 8, backgroundColor: '#FFFFFF' }} />
-                  </View>
-                  <Text style={T.small}>{pick(prefs.auto ? L.auto : L.manual, lang)}</Text>
-                </Pressable>
-                <Text style={T.small}>{pick(COUNT_NOTE, lang)}</Text>
+                <AutoCount value={prefs.auto} onChange={(auto) => setPrefs({ auto })} />
+                <Text style={T.muted}>{pick(COUNT_NOTE, lang)}</Text>
               </View>
             )}
           </>
@@ -377,10 +336,10 @@ export default function TawafScreen() {
           <>
             <Card tint={C.openTint} style={{ alignItems: 'center', gap: 6, paddingVertical: 18 }}>
               <View style={{ width: 48, height: 48, borderRadius: 24, backgroundColor: C.open, alignItems: 'center', justifyContent: 'center' }}>
-                <Icon name="check" size={26} color="#FFFFFF" width={3} />
+                <Icon name="check" size={26} color={C.onStatus} width={3} />
               </View>
-              <Text style={T.h2}>{pick(L.done, lang)}</Text>
-              <Text style={T.body}>{pick(L.accept, lang)}</Text>
+              <Text style={[T.h2, { textAlign: 'center' }]}>{pick(demo ? L.demoDone : L.done, lang)}</Text>
+              {!demo && <Text style={T.body}>{pick(L.accept, lang)}</Text>}
             </Card>
             <SectionTitle>{pick(L.next, lang)}</SectionTitle>
             {AFTER.filter((a) => !a.ramalOnly || ramal).map((a, i) => (
@@ -398,20 +357,14 @@ export default function TawafScreen() {
               </View>
             ))}
             {ramal && <Btn title={pick(L.toSay, lang)} icon="walk" onPress={() => router.push('/say')} />}
-            {prefs.type === 'umre' && <Btn title={pick(L.toGuide, lang)} kind="secondary" icon="list" onPress={() => router.push('/umre')} />}
-            <Btn title={pick(L.again, lang)} kind="secondary" onPress={reset} />
+            {prefs.type !== 'nafile' && <Btn title={pick(prefs.type === 'umre' ? L.toGuide : L.toHajj, lang)} kind="secondary" icon="list" onPress={() => router.push(prefs.type === 'umre' ? '/umre' : '/hac')} />}
+            {!demo && <Btn title={pick(L.again, lang)} kind="secondary" onPress={reset} />}
           </>
         )}
       </ScrollView>
 
       {locked && (
-        <Pressable onLongPress={() => setLocked(false)} delayLongPress={1200} accessibilityLabel={pick(L.locked, lang)}
-          style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, backgroundColor: 'rgba(23,24,28,0.92)', alignItems: 'center', justifyContent: 'center', gap: 14, padding: 24 }}>
-          <Text style={{ color: '#FFFFFF', fontSize: fs(64), fontWeight: '800' }}>{Math.min(LAPS_TOTAL, lap.laps + (lap.started ? 1 : 0))}</Text>
-          <Text style={{ color: '#FFFFFF', fontSize: fs(18), fontWeight: '700' }}>{zoneInfo ? pick(zoneInfo.title, lang) : pick(L.title, lang)}</Text>
-          <Icon name="lock" size={22} color="#FFFFFF" />
-          <Text style={{ color: '#C9CCD3', fontSize: fs(14), textAlign: 'center' }}>{pick(L.locked, lang)}</Text>
-        </Pressable>
+        <LockScreen big={phase === 'done' ? '✓' : lap.started ? String(Math.min(LAPS_TOTAL, lap.laps + 1)) : '—'} line={pick(phase === 'done' ? L.done : zoneInfo ? zoneInfo.title : L.title, lang)} onUnlock={() => setLocked(false)} />
       )}
     </View>
   );
@@ -422,7 +375,7 @@ function LapCounter({ laps, started, lang }: { laps: number; started: boolean; l
   const label = lang === 'tr' ? `${current}. şavt` : lang === 'ar' ? `الشوط ${ORD.ar[current - 1]}` : `Round ${current}`;
   return (
     <View style={{ gap: 10 }}>
-      <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 10 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'baseline', flexWrap: 'wrap', columnGap: 10 }}>
         <Text style={{ fontSize: fs(30), fontWeight: '800', color: C.ink }}>{started ? label : '—'}</Text>
         <Text style={T.muted}>{laps}/7 {pick(L.of, lang)}</Text>
       </View>
@@ -431,7 +384,7 @@ function LapCounter({ laps, started, lang }: { laps: number; started: boolean; l
           const done = i < laps;
           const now = started && i === laps;
           return (
-            <View key={i} style={{ flex: 1, height: 30, borderRadius: 8, alignItems: 'center', justifyContent: 'center', backgroundColor: done ? C.accent : now ? C.accentTint : C.surface, borderWidth: now ? 2 : 0, borderColor: C.route }}>
+            <View key={i} style={{ flex: 1, minHeight: 34, borderRadius: 8, alignItems: 'center', justifyContent: 'center', backgroundColor: done ? C.accent : now ? C.accentTint : C.surface, borderWidth: now ? 2 : 0, borderColor: C.route }}>
               <Text style={{ fontSize: fs(13), fontWeight: '700', color: done ? C.onAccent : now ? C.accent : C.muted }}>{i + 1}</Text>
             </View>
           );
