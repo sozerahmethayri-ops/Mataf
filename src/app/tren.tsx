@@ -37,8 +37,9 @@ export default function TrainScreen() {
   const { fix } = useCoarseLocation(true, false); // yalnız "size en yakın" için: izin sorulmaz
   const here = useMemo(() => (fix ? { lat: fix.lat, lng: fix.lng } : null), [fix]);
   const [sel, setSel] = useState<string | null>(null);
-  const pins: PlainPin[] = HHR_STATIONS.map((s) => ({ id: s.id, lat: s.lat, lng: s.lng, color: '#0F766E', label: pick(s.name, lg), big: s.id === sel }));
-  const line = { coords: HHR_STATIONS.map((s) => ({ lat: s.lat, lng: s.lng })), color: '#0F766E', dashed: true, width: 3 };
+  // Hattın iki ucu hep adıyla görünür (yalnız büyük iğnenin adı yazılır): haritada beş adsız nokta duruyordu
+  const pins: PlainPin[] = HHR_STATIONS.map((s) => ({ id: s.id, lat: s.lat, lng: s.lng, color: C.accent, label: pick(s.name, lg), big: s.id === sel || s.id === 'makkah' || s.id === 'madinah' }));
+  const line = { coords: HHR_STATIONS.map((s) => ({ lat: s.lat, lng: s.lng })), color: C.accent, dashed: true, width: 3 };
   const nearest = here ? [...HHR_STATIONS].sort((a, b) => meters(here, a) - meters(here, b))[0] : null;
 
   return (

@@ -12,7 +12,7 @@ import { NeedLocation } from '@/components/NeedLocation';
 import { OnlineMap } from '@/components/OnlineMap';
 import type { PlainArea, PlainPin } from '@/components/PlainMap';
 import { Btn, Card, Chip, ChipRow, Header, IconBtn, T } from '@/components/ui';
-import { C, hs } from '@/constants/theme';
+import { C, hs, pinInk } from '@/constants/theme';
 import { ARAFAT_AREA, HAC_PLACES, HARAM_BOUNDARY, JAMARAT_BRIDGE, MINA_AREA, NAMIRA_MOSQUE, type HacPlace, type HacPlaceKind, type LL2 } from '@/data/osm/hacSites';
 import type { T3 } from '@/data/umre';
 import { pick, useI18n } from '@/i18n';
@@ -143,7 +143,7 @@ export default function HacHaritaScreen() {
         {sel ? (
           <Card style={{ gap: 8 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-              <View style={{ width: 12, height: 12, borderRadius: 6, backgroundColor: KIND_COLOR[sel.kind] }} />
+              <View style={{ width: 12, height: 12, borderRadius: 6, backgroundColor: pinInk(KIND_COLOR[sel.kind]) }} />
               <Text style={{ ...hs(16.5), flex: 1, color: C.ink }}>{pick(sel.name, lg)}</Text>
               <IconBtn name="close" label={t('common.close')} onPress={() => setSel(null)} />
             </View>
