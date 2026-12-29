@@ -25,7 +25,6 @@ export type Mosque = {
 
 export const OVERPASS_ENDPOINTS = [
   'https://overpass-api.de/api/interpreter',
-  'https://maps.mail.ru/osm/tools/overpass/api/interpreter',
   'https://overpass.kumi.systems/api/interpreter',
   'https://overpass.private.coffee/api/interpreter',
 ];
@@ -185,12 +184,10 @@ async function queryOnce(o: LatLng, radius: number, fetcher: Fetcher, timeoutMs:
     const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : undefined;
     const timer = setTimeout(() => ctrl?.abort(), timeoutMs);
     try {
-      // Ayna sunucu yalnız GET kabul ediyor
-      const get = url.includes('mail.ru');
-      const q = encodeURIComponent(buildQuery(o, radius));
-      const res = await fetcher(get ? `${url}?data=${q}` : url, get
-        ? { method: 'GET', headers: uaHeaders(), signal: ctrl?.signal }
-        : { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded', ...uaHeaders() }, body: `data=${q}`, signal: ctrl?.signal });
+      const res = await fetcher(url, {
+        method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded', ...uaHeaders() },
+        body: `data=${encodeURIComponent(buildQuery(o, radius))}`, signal: ctrl?.signal,
+      });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       return (await res.json()) as { elements?: El[] };
     } catch (e) {

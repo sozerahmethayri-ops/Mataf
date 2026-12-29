@@ -560,7 +560,7 @@ async function mosqueChecks() {
   };
   const r = await findMosques(o, 'tr', { fetcher, minCount: 3 });
   ok(r.radius === 10000 && r.mosques.length === 3 && calls.join(' ') === '0:1500 1:1500 0:4000 1:4000 0:10000 1:10000',
-    `Photon yoksa Overpass: 1,5 → 4 → 10 km büyüdü, çöken sunucudan aynaya (GET) geçti (${calls.join(' ')})`);
+    `Photon yoksa Overpass: 1,5 → 4 → 10 km büyüdü, çöken sunucudan aynaya geçti (${calls.join(' ')})`);
 
   // Photon: kilise elenir; çoğunluğu cami olan bölgede adsız ibadet yerleri de alınır; uzaktaki adlı sonuç yarıçap dışında
   const pf = (name: string, dx: number, dy: number, id: number) => ({ geometry: { coordinates: [at(dx, dy).lon, at(dx, dy).lat] as [number, number] }, properties: { name, osm_type: 'N', osm_id: id, osm_key: 'amenity', osm_value: 'place_of_worship' } });

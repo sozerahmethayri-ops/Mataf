@@ -88,7 +88,7 @@ export default function Welcome() {
   return (
     <ScrollView style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1, paddingTop: insets.top + 36, paddingBottom: insets.bottom + 24, paddingHorizontal: 24, gap: 22 }}>
       <View style={{ gap: 10 }}>
-        <Text style={{ ...hs(28), color: C.ink }}>{pick(L.title, lg)}</Text>
+        <Text accessibilityRole="header" style={{ ...hs(28), color: C.ink }}>{pick(L.title, lg)}</Text>
         <Text style={{ fontSize: fs(15.5), color: C.ink2, lineHeight: fs(22) }}>{pick(L.sub, lg)}</Text>
       </View>
 

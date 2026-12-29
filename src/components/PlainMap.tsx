@@ -42,6 +42,7 @@ const STEP = 1.6;
 const clampZ = (z: number) => Math.min(60, Math.max(0.2, z));
 const WEB_NO_TOUCH = (Platform.OS === 'web' ? { touchAction: 'none', userSelect: 'none' } : null) as ViewStyle | null;
 const L = {
+  map: { tr: 'Harita', en: 'Map', ar: 'الخريطة' },
   zin: { tr: 'Yakınlaştır', en: 'Zoom in', ar: 'تكبير' },
   zout: { tr: 'Uzaklaştır', en: 'Zoom out', ar: 'تصغير' },
 };
@@ -145,7 +146,7 @@ export function PlainMap({ pins, lines = [], areas = [], user, selectedId, onPin
     <View style={[{ flex: 1, backgroundColor: C.mapGround, overflow: 'hidden' }, WEB_NO_TOUCH]} onLayout={onLayout} {...responder.panHandlers}>
       {k > 0 && (
         <Animated.View style={{ flex: 1, transform: [...anim.t.getTranslateTransform(), { scale: anim.s }] }}>
-          <Pressable style={{ flex: 1 }} onLongPress={onLongPress ? onLong : undefined} delayLongPress={450}>
+          <Pressable accessibilityRole="image" accessibilityLabel={pick(L.map, lang)} style={{ flex: 1 }} onLongPress={onLongPress ? onLong : undefined} delayLongPress={450}>
             <Svg width={box.w} height={box.h}>
               <Path d={grid.join(' ')} stroke={C.border} strokeWidth={1} opacity={0.7} />
               {areas.map((a, i) => a.coords.length > 2 && (

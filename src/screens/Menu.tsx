@@ -86,7 +86,7 @@ const EXTRA: Item[] = [
   { icon: 'text', title: { tr: 'Kur’an okuma ayarları', en: 'Quran reading settings', ar: 'إعدادات القراءة' }, to: '/kuran-ayarlar' },
   { icon: 'text', title: { tr: 'Tecvid kuralları (renkli Kur’an)', en: 'Tajweed rules (coloured Quran)', ar: 'أحكام التجويد (المصحف الملوّن)' }, to: '/tecvid' },
   { icon: 'layers', title: { tr: 'İnternetsiz paket (çevrimdışı)', en: 'Offline pack (no internet)', ar: 'الحزمة دون اتصال' }, to: '/cevrimdisi' },
-  { icon: 'data', title: { tr: 'Veri kaynakları', en: 'Data sources', ar: 'مصادر البيانات' }, to: '/veriler' },
+  { icon: 'data', title: { tr: 'Veri kaynakları ve gizlilik', en: 'Data sources and privacy', ar: 'مصادر البيانات والخصوصية' }, to: '/veriler' },
   { icon: 'globe', title: { tr: 'İslam eserleri (ana sayfa fotoğrafları)', en: 'Islamic landmarks (home photos)', ar: 'معالم إسلامية (صور الرئيسية)' }, to: '/yapilar' },
   { icon: 'nav', title: { tr: 'Yol tarifi (mescit içi)', en: 'Directions (in the mosque)', ar: 'الاتجاهات (داخل المسجد)' }, to: '/navigasyon' },
   { icon: 'train', title: { tr: 'Haremeyn treni (Mekke–Cidde–Medine)', en: 'Haramain train (Makkah–Jeddah–Madinah)', ar: 'قطار الحرمين (مكة – جدة – المدينة)' }, to: '/tren' },
