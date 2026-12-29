@@ -1,15 +1,17 @@
 // İlk açılış: dil, konum izni ve ezan bildirimi tek sayfada. "Başla" ile kapanır, bir daha görünmez.
 // mataf://hosgeldin?bitti=1 ekranı hemen kapatır (emülatör denemesi için).
+import { Image } from 'expo-image';
 import * as Location from 'expo-location';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, AppState, Linking, Platform, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import Svg, { Path } from 'react-native-svg';
 
 import { Icon, type IconName } from '@/components/Icon';
-import { InkPressable, InkView } from '@/components/ink';
+import { InkPressable, InkView, blot } from '@/components/ink';
 import { Btn, Segmented } from '@/components/ui';
-import { C, fs, hs } from '@/constants/theme';
+import { C, fs, hs, isDark } from '@/constants/theme';
 import { pick, useI18n } from '@/i18n';
 import { LANGS } from '@/i18n/strings';
 import { askExactAlarm, changeNotif, exactAlarmGranted, notificationsSupported } from '@/services/adhanNotify';
@@ -109,9 +111,32 @@ export default function Welcome() {
         <Step icon="phone" title={pick(L.home, lg)} sub={pick(L.homeAndroid, lg)} st="idle" btn={pick(L.apk, lg)} doneLabel="" onPress={() => Linking.openURL(APK_URL)} />
       )}
 
-      <View style={{ flex: 1 }} />
+      <Drawing />
       <Btn title={pick(L.start, lg)} onPress={finish} />
     </ScrollView>
+  );
+}
+
+const KAABA = require('../../assets/images/kabe.webp') as number;
+const PARCHMENT = blot(200, 200, 11);
+/** Adımların altında kalan boşluğa açılış ekranındaki Kâbe çizimi. Yer yoksa çizilmez; öteki öğeleri yerinden oynatmaz */
+function Drawing() {
+  const [h, setH] = useState(0);
+  const size = Math.min(200, h);
+  return (
+    <View style={{ flex: 1 }} onLayout={(e) => setH(e.nativeEvent.layout.height)}>
+      {size >= 120 && (
+        <View style={{ position: 'absolute', left: 0, right: 0, top: (h - size) / 2, alignItems: 'center' }} pointerEvents="none" aria-hidden accessible={false} importantForAccessibility="no-hide-descendants">
+          {/* Koyu temada siyah örtü seçilsin diye altına parşömen lekesi */}
+          {isDark() && (
+            <Svg width={size} height={size} viewBox="0 0 200 200" style={{ position: 'absolute' }}>
+              <Path d={PARCHMENT} fill="#D9C08C" /><Path d={PARCHMENT} fill="#F0E0BC" transform="translate(8 8) scale(0.92)" />
+            </Svg>
+          )}
+          <Image source={KAABA} style={{ width: size, height: size, transform: [{ scale: isDark() ? 0.84 : 1 }] }} contentFit="contain" accessible={false} />
+        </View>
+      )}
+    </View>
   );
 }
 

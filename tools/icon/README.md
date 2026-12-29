@@ -14,4 +14,7 @@ cd ../.. && python3 -I tools/icon/compose.py tools/icon assets/images
 
 `shoot.js` sahnenin iki görüntüsünü alır: `out/full.png` (renkli, zeminli) ve `out/mono.png` (tek renk siluet).
 `compose.py` bunlardan `icon.png`, Android uyarlanabilir simge (ön, arka, tek renk), bildirim simgesi,
-açılış görseli, `favicon.png` ve web simgelerini (`public/icon-180.png`, `icon-512.png`) üretir. Uyarlanabilir simgede Kâbe güvenli alanın (%61 daire) içinde kalır.
+`favicon.png` ve web simgelerini (`public/icon-180.png`, `icon-512.png`) üretir. Uyarlanabilir simgede Kâbe güvenli alanın (%61 daire) içinde kalır.
+Açılış resmi buradan değil, `tools/pen/splash.mjs`'den gelir (kalem çizimi).
+
+Kâbe'nin yönü: kapıya bakınca Hacerülesved köşesi soldadır ve kapı ona yakındır (`src/services/tawaf.ts`, `DOOR`).

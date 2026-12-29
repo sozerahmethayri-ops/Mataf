@@ -21,7 +21,7 @@ def background(n):
         t = (y / (n - 1)) ** 0.9
         c = tuple(round(top[i] + (bot[i] - top[i]) * t) for i in range(3))
         ImageDraw.Draw(bg).line([(0, y), (n, y)], fill=c + (255,))
-    glow = Image.new('RGBA', (n, n), (0, 0, 0, 0))
+    glow = Image.new('RGBA', (n, n), (255, 246, 226, 0))  # saydam yeri de aynı renk: siyah olsa bulanıklaşınca çevresinde kirli bir halka kalır
     gd = ImageDraw.Draw(glow)
     r = int(n * 0.36)
     gd.ellipse([n / 2 - r, n * 0.42 - r, n / 2 + r, n * 0.42 + r], fill=(255, 246, 226, 170))
@@ -52,7 +52,6 @@ for y in range(h):
 white = Image.new('RGBA', m.size, (255, 255, 255, 255)); white.putalpha(alpha)
 place(N, 0.40, 0.52, white).save(f'{OUT}/android-icon-monochrome.png')
 nb = place(N, 0.6, 0.5, white).resize((96, 96), Image.LANCZOS); nb.save(f'{OUT}/notification-icon.png')
-place(N, 0.62, 0.5).resize((512, 512), Image.LANCZOS).save(f'{OUT}/splash-icon.png')
 icon.convert('RGB').resize((48, 48), Image.LANCZOS).save(f'{OUT}/favicon.png')
 # Web: iPhone ana ekran simgesi (180) ve manifest.json (512); 1024'lük dosya zayıf ağda geç iniyordu
 for k in (180, 512):

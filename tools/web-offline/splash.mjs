@@ -61,7 +61,7 @@ export function splash(font) {
   const inline = (type, name) => `data:${type};base64,${readFileSync(new URL(name, import.meta.url)).toString('base64')}`;
   return {
     head: `<style id="acilis-css">@font-face{font-family:MatafAcilis;src:url(${font});font-display:swap}${CSS.replace(/\n/g, '').replace('LEKE', () => inline('image/svg+xml', './leke.svg'))}</style>`,
-    root: `<div id="acilis" role="status"><i><img alt="" src="${inline('image/webp', './kabe.webp')}"></i><b>MATAF</b><span id="acilis-yazi"></span><button id="acilis-tekrar" type="button" hidden onclick="location.reload()"></button></div>`,
+    root: `<div id="acilis" role="status"><i><img alt="" src="${inline('image/webp', '../../assets/images/kabe.webp')}"></i><b>MATAF</b><span id="acilis-yazi"></span><button id="acilis-tekrar" type="button" hidden onclick="location.reload()"></button></div>`,
     script: `<script>(${boot.toString()})(${JSON.stringify(colors)},${JSON.stringify(TEXT)},${SLOW})</script>`,
   };
 }

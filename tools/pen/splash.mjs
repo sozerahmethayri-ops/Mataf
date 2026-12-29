@@ -9,7 +9,8 @@ import { inkStroke, rng, smooth } from '../../src/services/ink.ts';
 const { chromium } = createRequire(import.meta.url)('playwright');
 const SIZE = 800;
 
-// Köşeler (512'lik çizimde): ön yüz A B E D, yan yüz B C F E
+// Köşeler (512'lik çizimde): ön yüz A B E D, yan yüz B C F E. Çizim sonunda sağı sola çevrilir (aşağıda, `scale(-1 1)`):
+// kapıya bakınca Hacerülesved köşesi soldadır ve kapı ona yakındır; öne gelen köşe odur
 const A = [106, 112], B = [318, 104], C = [410, 114], D = [109, 366], E = [314, 397], F = [406, 348];
 const mix = (p, q, t) => [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t];
 const front = (u, v) => mix(mix(A, B, u), mix(D, E, u), v);
@@ -49,7 +50,7 @@ function strokes(face, n, color, op) {
   }).join('');
 }
 
-const BAND = [0.285, 0.37], DOOR = [0.585, 0.775, 0.55, 0.985];
+const BAND = [0.285, 0.37], DOOR = [0.63, 0.8, 0.55, 0.985];
 const quad = (f, u0, u1, v0, v1) => [f(u0, v0), f(u1, v0), f(u1, v1), f(u0, v1)];
 const band = (f, n) => {
   const [v0, v1] = BAND, m = (v0 + v1) / 2, h = (v1 - v0) * 0.3;
@@ -68,7 +69,7 @@ const door = () => {
 const low = (p, d) => [p[0], p[1] + d];
 const step = [[D[0] - 5, D[1] + 1], [E[0], E[1] + 2], [F[0] + 6, F[1] + 1], low([F[0] + 6, F[1]], 9), low(E, 12), low([D[0] - 5, D[1]], 9)];
 
-const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${SIZE}" height="${SIZE}" viewBox="0 0 512 512">
+const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${SIZE}" height="${SIZE}" viewBox="0 0 512 512"><g transform="translate(512 0) scale(-1 1)">
 ${wash([[54, 372], [150, 344], [420, 336], [470, 372], [430, 404], [330, 432], [180, 420], [84, 402]], '#D9BE8C', { op: 0.42, rough: 9 })}
 ${wash([[318, 412], [410, 362], [468, 372], [440, 396], [360, 424]], '#8C6B42', { op: 0.3, rough: 6 })}
 ${wash(step, '#FFF9EC', { rough: 0.8, inset: 0 })}
@@ -79,7 +80,7 @@ ${[[step[0], step[1]], [step[1], step[2]], [step[5], step[4]], [step[4], step[3]
 ${[[A, B], [B, C], [A, D], [C, F], [D, E], [E, F]].map(([p, q]) => pen(p, q, 3, { over: 9 }) + pen(p, q, 1.3, { over: 13, amp: 2.4, op: 0.75 })).join('')}
 ${pen(B, E, 1.6, { over: 0, color: '#6B5A48' })}
 ${[[62, 420, 150, 428], [196, 440, 300, 446], [356, 438, 452, 416], [44, 396, 84, 402]].map(([a, b, c, d]) => pen([a, b], [c, d], 1.4, { over: 0, amp: 1.6, color: '#8C6B42', op: 0.8 })).join('')}
-</svg>`.replace(/M(\d[\d.]*),(\d[\d.]*)/g, 'M$1 $2').replace(/L(\d[\d.]*),(\d[\d.]*)/g, 'L$1 $2');
+</g></svg>`.replace(/M(\d[\d.]*),(\d[\d.]*)/g, 'M$1 $2').replace(/L(\d[\d.]*),(\d[\d.]*)/g, 'L$1 $2');
 
 const browser = await chromium.launch();
 const page = await browser.newPage({ viewport: { width: SIZE, height: SIZE } });
@@ -104,6 +105,6 @@ const webp = await page.evaluate(async (src) => {
   g.drawImage(img, 0, 0, 320, 320);
   return c.toDataURL('image/webp', 0.82).split(',')[1];
 }, `data:image/png;base64,${png.toString('base64')}`);
-writeFileSync('tools/web-offline/kabe.webp', Buffer.from(webp, 'base64'));
+writeFileSync('assets/images/kabe.webp', Buffer.from(webp, 'base64'));
 writeFileSync('tools/web-offline/leke.svg', `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">${blot}</svg>\n`);
 await browser.close();

@@ -73,6 +73,7 @@ Renkleri `C` nesnesinden çizim anında oku. Tema değişince `applyTheme` aynı
 - **Ana sayfa:** Üstte yakındaki İslam eserinin kalem ve suluboya çizimi (0.29.0; `components/HomeHero.tsx`): her açılışta bir kez kalemle açılır (videodaki sırayla: önce `<anahtar>-cizgi.webp` çizgileri, sonra boyalı resim), güneş batınca gece çizimi; altında adı (dokununca hikâyesi) ve atıf ("Çizim · fotoğraf: çeken · lisans"). Atıf hiç kaldırılmaz (lisans şartı). Çizimi olmayan yapıda altın çerçeveli fotoğraf (`GoldFrame`). Ayarlar'dan fotoğraf ya da gökyüzü seçilir; fotoğraf gelmezse gökyüzü: Mekke'de Kâbe, Saat Kulesi ve tavaf eden kalabalık; Medine'de Yeşil Kubbe; başka yerde cami.
   - Gökyüzünün rengi güneşin yüksekliğine göre değişir; güneş ve ay gerçek yerinde durur.
   - Animasyon yerel sürücüyle çalışır; yalnız ekran öndeyken ve `still` değilken oynar.
+- **Kâbe çizimi (simge, açılış, gökyüzü):** Kapıya bakınca Hacerülesved köşesi soldadır ve kapı ona yakındır (`services/tawaf.ts`, `DOOR`); tavaf yukarıdan bakınca saat yönünün tersine akar. Gökyüzü sahnesi güneye bakar (Saat Kulesi arkada): orada Hatîm tarafı önde, kapı sol yüzdedir; şekil gerçek ölçülerden izdüşürülür (`sceneArt.tsx`). 0.29.0'a kadar simge ve sahne ayna görüntüsüydü.
 - **Harita:**
   - Karolar kâğıt tonuna `onlineMapHtml.ts`'te boyanır (`onPaper`); 3B sahnenin yolu ve yapısı `scene/context.ts`'te, mürekkep kenarı `Prims`'in `ink` seçeneğinde.
   - Etiketler çakışmaz; yer yoksa gizlenir, hedef etiketi hep görünür.

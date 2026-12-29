@@ -1,15 +1,19 @@
 // Resimli sahnenin kara katmanı (400 × 360 birimlik çizim; zemin çizgisi y = 283, altı meydan):
 // uzak dağlar, şehir silueti ve meydan. Renkler gün saatine göre ScenePalette'ten gelir; gece pencereler,
 // kemerler ve minare şerefeleri yanar. Şekillerin kenarı titrek mürekkep teliyle çizilir (0.29.0).
-import { Circle, Ellipse, G, Line, Path as SvgPath, type PathProps } from 'react-native-svg';
+import { Circle, Ellipse, G, Line, Path as SvgPath, Polygon as SvgPolygon, type PathProps } from 'react-native-svg';
 
 import { mix } from '@/constants/theme';
+import type { Pt } from '@/data/sites';
 import { roughPath } from '@/services/ink';
 import type { SceneKind, ScenePalette } from '@/services/skyScene';
+import { CORNERS, dirOf, hijrBand } from '@/services/tawaf';
 
 export const VBW = 400;
 export const VBH = 360;
 export const GROUND = 283;
+/** Mekke sahnesinde tavaf halkası: Kâbe ile Hatîm'in çevresi */
+export const MATAF = { x: 142, y: 310, rx: 66, ry: 15.5 };
 
 const GOLD = '#D4AF37';
 const LAMP = '#FFD98A';
@@ -92,8 +96,8 @@ const CROWD_DOTS = (() => {
   let k = 29;
   const rnd = () => ((k = (k * 9301 + 49297) % 233280) / 233280);
   for (let i = 0; i < 150; i++) {
-    const a = rnd() * Math.PI * 2, rr = 0.36 + Math.sqrt(rnd()) * 0.64;
-    out.push({ x: 142 + 66 * rr * Math.cos(a), y: 307 + 15.5 * rr * Math.sin(a), r: 0.75 + rnd() * 0.6, c: Math.floor(rnd() * 10) });
+    const a = rnd() * Math.PI * 2, rr = 0.4 + Math.sqrt(rnd()) * 0.6;
+    out.push({ x: MATAF.x + MATAF.rx * rr * Math.cos(a), y: MATAF.y + MATAF.ry * rr * Math.sin(a), r: 0.75 + rnd() * 0.6, c: Math.floor(rnd() * 10) });
   }
   return out;
 })();
@@ -154,26 +158,54 @@ function Makkah({ p }: { p: ScenePalette }) {
       <Minaret cx={372} top={184} base={252} balconies={[208, 230]} cap="cone" p={p} />
       {/* Meydan ve Matâf (beyaz mermer, gece aydınlık) */}
       <Rect x={-10} y={GROUND} width={420} height={VBH - GROUND + 10} fill={mix(p.ground, '#EDE7DA', p.lights * 0.45)} />
-      <Ellipse cx={142} cy={307} rx={96} ry={21} fill={mix(mix(p.ground, '#FFFFFF', 0.4), '#F4F0E8', p.lights * 0.6)} />
-      <Ellipse cx={142} cy={307} rx={70} ry={16.5} fill={mix(p.ground, '#D9CFBF', 0.5)} opacity={0.35} />
+      <Ellipse cx={MATAF.x} cy={MATAF.y} rx={96} ry={21} fill={mix(mix(p.ground, '#FFFFFF', 0.4), '#F4F0E8', p.lights * 0.6)} />
+      <Ellipse cx={MATAF.x} cy={MATAF.y} rx={70} ry={16.5} fill={mix(p.ground, '#D9CFBF', 0.5)} opacity={0.35} />
       {CROWD_DOTS.map((d, i) => <Circle key={i} cx={d.x} cy={d.y} r={d.r} fill={CROWD_COLORS[d.c]} />)}
     </G>
   );
 }
 
-/** Kâbe (sahnede ayrı katman: tavaf edenler önünden ve arkasından geçer). Merkez (142, 307). */
+// Kâbe, gerçek ölçüleriyle (services/tawaf) sahnenin baktığı yöne izdüşürülür. Sahne güneye bakar (doğu solda, Saat Kulesi
+// arkada): Hatîm tarafı önde, altın oluk ortada; kapı sol yüzde, Hacerülesved köşesine yakın. 0.29.0'a kadar elle çizilen
+// Kâbe ayna görüntüsüydü.
+const KAABA = (() => {
+  const back = dirOf(168), right = dirOf(258);
+  const at = ([e, s]: Pt, h = 0) => `${(142 + 2.24 * (e * right[0] + s * right[1])).toFixed(1)},${(307 - 0.53 * (e * back[0] + s * back[1]) - 2 * h).toFixed(1)}`;
+  const between = (a: Pt, b: Pt, t: number): Pt => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+  const wall = (a: Pt, b: Pt, h0: number, h1: number) => [at(a, h0), at(b, h0), at(b, h1), at(a, h1)].join(' ');
+  const { aswad, iraqi, shami, yamani } = CORNERS;
+  const top = 13.1, long = Math.hypot(iraqi[0] - aswad[0], iraqi[1] - aswad[1]);
+  const hijr = hijrBand();
+  return {
+    floor: hijr.outer.map((q) => at(q)).join(' '),
+    roof: [aswad, iraqi, shami, yamani].map((q) => at(q, top)).join(' '),
+    left: wall(aswad, iraqi, 0, top), front: wall(iraqi, shami, 0, top),
+    beltLeft: wall(aswad, iraqi, 8.4, 10), beltFront: wall(iraqi, shami, 8.4, 10),
+    skirt: wall(aswad, iraqi, 0, 0.6),
+    // Kapı ve üstündeki perde; bu boyda seçilsin diye biraz geniş
+    door: wall(between(aswad, iraqi, 2.1 / long), between(aswad, iraqi, 4.8 / long), 2.2, 6.4),
+    spout: wall(between(iraqi, shami, 0.44), between(iraqi, shami, 0.56), 11.9, 13.3),
+    hijrOut: [...hijr.outer.map((q) => at(q)), ...[...hijr.outer].reverse().map((q) => at(q, 1.3))].join(' '),
+    hijrTop: [...hijr.outer.map((q) => at(q, 1.3)), ...[...hijr.inner].reverse().map((q) => at(q, 1.3))].join(' '),
+  };
+})();
+/** Kâbe ve Hatîm duvarı (sahnede ayrı katman: tavaf edenler önünden ve arkasından geçer) */
 export function Kaaba({ p }: { p: ScenePalette }) {
   const gold = mix('#C9A227', '#F2D675', p.lights * 0.5);
+  const dim = mix(gold, '#000000', 0.25);
   return (
     <G>
-      <Polygon points="126,281 134,276.5 158,276.5 150,281" fill="#2C2C30" />
-      <Rect x={126} y={281} width={24} height={26} fill="#1B1B1E" />
-      <Polygon points="150,281 158,276.5 158,302 150,307" fill="#0E0E10" />
-      <Rect x={126} y={285.5} width={24} height={3.2} fill={gold} />
-      <Polygon points="150,285.5 158,281 158,284.2 150,288.7" fill={mix(gold, '#000000', 0.25)} />
-      <Rect x={141.5} y={293} width={5} height={10.5} fill={gold} opacity={0.9} />
-      <Rect x={125} y={305.5} width={26} height={2.6} fill="#D9D3C6" />
-      <Polygon points="150,305.5 159,300.5 159,303 151,308.1" fill="#BDB6A8" />
+      <SvgPolygon points={KAABA.floor} fill={mix(p.ground, '#F4F0E8', 0.6)} />
+      <Polygon points={KAABA.roof} fill="#2C2C30" />
+      <Polygon points={KAABA.left} fill="#0E0E10" />
+      <Polygon points={KAABA.front} fill="#1B1B1E" />
+      <SvgPolygon points={KAABA.beltLeft} fill={dim} />
+      <SvgPolygon points={KAABA.beltFront} fill={gold} />
+      <SvgPolygon points={KAABA.door} fill={gold} />
+      <SvgPolygon points={KAABA.spout} fill={gold} />
+      <SvgPolygon points={KAABA.skirt} fill="#D9D3C6" />
+      <SvgPolygon points={KAABA.hijrOut} fill="#CFC7B8" />
+      <SvgPolygon points={KAABA.hijrTop} fill="#F6F1E6" stroke={INK.stroke} strokeOpacity={0.45} strokeWidth={0.4} />
     </G>
   );
 }

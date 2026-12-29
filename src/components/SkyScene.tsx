@@ -8,7 +8,7 @@ import { Animated, AppState, Easing, StyleSheet, View, type LayoutChangeEvent, t
 import Svg, { Circle, Defs, Ellipse, LinearGradient, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
 
 import { Paper, blot } from './ink';
-import { Kaaba, Land, VBH, VBW, penned } from '@/components/sceneArt';
+import { Kaaba, Land, MATAF, VBH, VBW, penned } from '@/components/sceneArt';
 import { mix } from '@/constants/theme';
 import { useTheme } from '@/services/ThemeContext';
 import { moonLitPath, skyNow } from '@/services/sky';
@@ -51,15 +51,14 @@ const WASHES = ([[-30, -30, 230, 130, 1], [150, -10, 290, 110, 0], [-50, 80, 250
   .map(([x, y, w, h, dark], i) => ({ x, y, dark: dark === 1, d: blot(w, h, 31 + i * 7) }));
 const BIRD = 'M0 3Q3.5 0 7 3.2Q10.5 0 14 3Q10.5 1.4 7 4.6Q3.5 1.4 0 3Z';
 
-// Tavaf: Kâbe'nin çevresinde (merkez 142, 307) elips üzerinde dönen kalabalık
-const KAABA = { x: 142, y: 307, rx: 66, ry: 15.5 };
+// Tavaf: Kâbe'nin çevresinde elips üzerinde dönen kalabalık
 const CROWD = (() => {
   const out: { r: number; a: number; d: number; c: string; inner: boolean }[] = [];
   const colors = ['#FFFFFF', '#FFFFFF', '#FFFFFF', '#F1ECE3', '#8A847C', '#5E5A55', '#A39582'];
   let k = 5;
   const rnd = () => ((k = (k * 9301 + 49297) % 233280) / 233280);
   for (let i = 0; i < 44; i++) {
-    const r = 0.42 + rnd() * 0.58;
+    const r = 0.48 + rnd() * 0.52;
     out.push({ r, a: rnd() * Math.PI * 2, d: 1.7 + rnd() * 1.1, c: colors[Math.floor(rnd() * colors.length)], inner: r < 0.72 });
   }
   return out;
@@ -155,8 +154,8 @@ export function SkyScene({ now, lat, lng, kind, height, style, label }: Props) {
       const size = d.d * s;
       return {
         key: i, size, c: d.c,
-        tx: val.interpolate({ inputRange: input, outputRange: ang.map((a) => ox + (KAABA.x + KAABA.rx * d.r * Math.cos(a)) * s - size / 2) }),
-        ty: val.interpolate({ inputRange: input, outputRange: ang.map((a) => oy + (KAABA.y + KAABA.ry * d.r * Math.sin(a)) * s - size / 2) }),
+        tx: val.interpolate({ inputRange: input, outputRange: ang.map((a) => ox + (MATAF.x + MATAF.rx * d.r * Math.cos(a)) * s - size / 2) }),
+        ty: val.interpolate({ inputRange: input, outputRange: ang.map((a) => oy + (MATAF.y + MATAF.ry * d.r * Math.sin(a)) * s - size / 2) }),
         sc: val.interpolate({ inputRange: input, outputRange: ang.map((a) => 0.78 + 0.32 * (Math.sin(a) + 1) / 2) }),
       };
     });
