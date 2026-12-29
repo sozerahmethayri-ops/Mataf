@@ -7,14 +7,14 @@ import { useEffect, useRef, useState } from 'react';
 import { Platform, ScrollView, Text, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { AutoCount, CheckLine, CounterHeader, FeedPill, LockScreen, MinusBtn, PocketHint, PreviewBtn, VoiceGuide } from '@/components/CounterParts';
+import { AutoCount, CheckLine, CountRow, CounterHeader, FeedPill, LockScreen, PocketHint, PreviewBtn, READY, VoiceGuide } from '@/components/CounterParts';
 import { DuaBlock } from '@/components/DuaBlock';
 import { Icon } from '@/components/Icon';
 import { NeedLocation } from '@/components/NeedLocation';
 import { TawafScene } from '@/components/TawafScene';
 import { InkPressable, InkView } from '@/components/ink';
 import { Btn, Card, Chip, SectionTitle, T, a11y } from '@/components/ui';
-import { C, fs, hs, shadow } from '@/constants/theme';
+import { C, fs, getTextScale, hs, shadow } from '@/constants/theme';
 import { refText } from '@/data/refs';
 import type { ML } from '@/data/sites';
 import {
@@ -140,6 +140,7 @@ export default function TawafScreen() {
   const weakSince = useRef<number | undefined>(undefined);
   const weakSaid = useRef(false);
   const demoRef = useRef(false);
+  const autoAt = useRef(0);
   useEffect(() => { phaseRef.current = phase; prefsRef.current = prefs; langRef.current = lang as Lang; demoRef.current = forceDemo; });
 
   const speak = (items: SpeechItem[], say = sayNext) => { if (prefsRef.current.voice) say(items); };
@@ -181,6 +182,7 @@ export default function TawafScreen() {
       events = [];
     }
     lapRef.current = st;
+    if (!demoRef.current && events.some((e) => e.type === 'lap')) autoAt.current = Date.now();
     if (isSeen() || events.length) setLap(st);
     onEvents(events);
     // Bölge değişince kısa sesli yönlendirme
@@ -242,10 +244,11 @@ export default function TawafScreen() {
   const bump = (d: 1 | -1) => {
     const st = adjustLap(lapRef.current, d);
     lapRef.current = st;
+    autoAt.current = 0;
     setLap(st);
     if (d > 0) onEvents([st.laps >= LAPS_TOTAL ? { type: 'done' } : { type: 'lap', laps: st.laps }]);
   };
-  const reset = () => { stopVoice(); lapRef.current = initialLap(); setLap(lapRef.current); zoneRef.current = undefined; setPhase('prep'); };
+  const reset = () => { stopVoice(); autoAt.current = 0; lapRef.current = initialLap(); setLap(lapRef.current); zoneRef.current = undefined; setPhase('prep'); };
   /** Önizleme sıfırdan başlar ve kapanınca sayacı temizler: örnek şavtlar gerçek sayıma karışmaz */
   const preview = () => {
     reset();
@@ -257,7 +260,9 @@ export default function TawafScreen() {
   };
 
   // Görünüm
-  const sceneH = Math.round(Math.min(430, Math.max(300, winH * 0.44)));
+  // Büyük yazıda sahne kısalır (şavt sayısı ile +1 düğmesi birlikte görünsün) ve halka boyu yazılmaz ("siz" noktasını örtüyordu)
+  const big = getTextScale() > 1.2;
+  const sceneH = Math.round(Math.min(430, Math.max(big ? 230 : 300, winH * (big ? 0.36 : 0.44))));
   const ringR = lap.radius ?? (fix ? Math.hypot(fix.p[0], fix.p[1]) : DEMO_RADIUS);
   const userPos = lap.started && lap.last !== undefined && lap.quality === 'good' ? pointAt(lap.last, ringR) : fix?.p;
   // Takip: kamera kullanıcının arkasında, Kâbe'ye bakar; her yeni ölçümde görünüm sizinle birlikte döner
@@ -281,14 +286,15 @@ export default function TawafScreen() {
           <Icon name="compass" size={20} color={prefs.follow ? C.onInk : C.ink} />
         </InkPressable>
         {(demo || (phase === 'prep' && (away || denied))) && <PreviewBtn on={demo} onPress={preview} style={{ position: 'absolute', start: 10, bottom: 10 }} />}
-        {phase === 'active' && (
+        {phase === 'active' && !big && (
           <InkView style={[{ position: 'absolute', end: 10, bottom: 10, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 12, backgroundColor: C.overlay }]}>
             <Text style={T.small}>{`${pick(L.lapLen, lang)}\u00a0${distance(lapLength(ringR), lang)}`}</Text>
           </InkView>
         )}
       </View>
 
-      <ScrollView contentContainerStyle={{ padding: 16, gap: 12, paddingBottom: insets.bottom + 24 }}>
+      {/* Aşama değişince ve sayım başlayınca liste baştan kurulur: aşağıdaki düğmeye basınca sayaç, bitince tebrik kartı ekranın üstünde kalmasın */}
+      <ScrollView key={`${phase}-${lap.started}`} contentContainerStyle={{ padding: 16, gap: 12, paddingBottom: insets.bottom + 24 }}>
         {phase === 'prep' && (
           <>
             {denied ? <NeedLocation denied why={pick(L.why, lang)} /> : away ? <Card tint={C.surface}><Text style={T.body}>{pick(L.awayHelp, lang)}</Text></Card> : null}
@@ -312,6 +318,7 @@ export default function TawafScreen() {
           <>
             {resumed && <Text style={[T.muted, { color: C.open }]}>{pick(L.resumed, lang)}</Text>}
             <LapCounter laps={lap.laps} started={lap.started} lang={lang as Lang} />
+            {lap.started && <CountRow label={pick(L.plusOne, lang)} main={!prefs.auto || lap.quality !== 'good' || demo} laps={lap.laps} autoAt={autoAt} onBump={bump} />}
             {live && <PocketHint steady={steady} />}
             {!lap.started ? (
               <Card tint={C.accentTint} style={{ gap: 10 }}>
@@ -341,10 +348,6 @@ export default function TawafScreen() {
             )}
             {lap.started && (
               <View style={{ gap: 8 }}>
-                <View style={{ flexDirection: 'row', gap: 10, alignItems: 'center' }}>
-                  <MinusBtn onPress={() => bump(-1)} />
-                  <Btn title={`+1 · ${pick(L.plusOne, lang)}`} kind={prefs.auto && lap.quality === 'good' && !demo ? 'secondary' : 'primary'} style={{ flex: 1 }} onPress={() => bump(1)} />
-                </View>
                 <AutoCount value={prefs.auto} onChange={(auto) => setPrefs({ auto })} />
                 <Text style={T.muted}>{pick(COUNT_NOTE, lang)}</Text>
               </View>
@@ -396,7 +399,7 @@ function LapCounter({ laps, started, lang }: { laps: number; started: boolean; l
   return (
     <View style={{ gap: 10 }}>
       <View style={{ flexDirection: 'row', alignItems: 'baseline', flexWrap: 'wrap', columnGap: 10 }}>
-        <Text style={{ ...hs(28), color: C.ink }}>{started ? label : '—'}</Text>
+        <Text style={{ ...hs(28), color: C.ink }}>{started ? label : pick(READY, lang)}</Text>
         <Text style={T.muted}>{laps}/7 {pick(L.of, lang)}</Text>
       </View>
       <View accessible style={{ flexDirection: 'row', gap: 6 }} accessibilityLabel={`${laps}/7`}>

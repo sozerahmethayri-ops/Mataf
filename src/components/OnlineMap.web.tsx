@@ -5,9 +5,10 @@
 import { createElement, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, View } from 'react-native';
 
-import { C, mix } from '@/constants/theme';
+import { C, colorsFor, getTextScale } from '@/constants/theme';
 import { pick, useI18n, useLayoutRtl } from '@/i18n';
 import { loadMapLib, mapLibNow } from '@/services/mapLib';
+import { mapPaint } from '@/services/mapPaint';
 import { useTheme } from '@/services/ThemeContext';
 import { fitPadding, MapControls, MapNotice } from './MapControls';
 import { onlineMapHtml } from './onlineMapHtml';
@@ -45,8 +46,8 @@ export function OnlineMap(props: OnlineMapProps) {
     return () => { alive = false; };
   }, [lib]);
   const html = useMemo(
-    () => (lib === undefined ? '' : onlineMapHtml({ dark, bg: C.mapGround, ink: C.ink, user: C.user, building: mix(C.mapGround, C.lineSoft, 0.35), lib, frame: id })),
-    [dark, lib, id],
+    () => (lib === undefined ? '' : onlineMapHtml({ dark, user: C.user, paint: mapPaint(colorsFor(dark, prefs.palette), dark), lang, textScale: getTextScale(), lib, frame: id })),
+    [dark, prefs.palette, lang, lib, id],
   );
   const autoKey = `${pins.length}:${pins[0]?.id ?? ''}:${pins[pins.length - 1]?.id ?? ''}:${lines.map((l) => `${l.coords.length}`).join(',')}`;
   const state = JSON.stringify({

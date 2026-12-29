@@ -49,11 +49,11 @@ tapText() { # bulursa ortasına dokunur
   c=$(centerOf "$1") || return 1
   adb shell input tap $c
 }
-seekText() { # ekranda yoksa sayfayı önce aşağı, sonra yukarı kaydırarak arar; ortasını yazar
+seekText() { # ekranda yoksa sayfayı önce aşağı, sonra yukarı kaydırarak arar; ortasını yazar (parmak hep alt yarıda: üstte sabit harita olabilir)
   local k from=70 to=40
   for k in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16; do
     centerOf "$1" && return 0
-    [ "$k" = 7 ] && { from=40; to=70; }
+    [ "$k" = 7 ] && { from=70; to=92; }
     adb shell input swipe $(( W / 2 )) $(( H * from / 100 )) $(( W / 2 )) $(( H * to / 100 )) 300; sleep 1
   done
   return 1
@@ -274,7 +274,7 @@ open "/"; step "67-ana-koyu" 6
 open ayarlar; sleep 5
 tapText "Açık|Light" || tap 200 230; sleep 3
 
-# Tavaf sayacı ekran kapalıyken (0.30.0): altı şavt düğmeyle işaretlenir, ekran kapanır, konum Kâbe'nin çevresinde bir tur
+# Tavaf sayacı ekran kapalıyken (0.30.0): "Hizadayım" denir, altı şavt düğmeyle işaretlenir, ekran kapanır, konum Kâbe'nin çevresinde bir tur
 # yürütülür (40 m yarıçap, Hacerü'l-Esved hizası 0°, adım başına 8°). Yedinci şavt ekran kapalıyken sayılmalı, kilit
 # ekranının yazısı "tamamlandı" olmalı, uygulamaya dönünce konum hizmeti kapanmalı.
 walk() { # $1'den $2 dereceye
@@ -292,7 +292,9 @@ h0=yok; h1=yok; off=hayır; note=yok
 walk -60 -52
 open tavaf; sleep 8
 if at=$(seekText "Tavafa başla|Start tawaf|ابدأ الطواف"); then
-  adb shell input tap $at; sleep 4; h0=$(counting)
+  adb shell input tap $at; sleep 4; h0=$(counting); shot "78a-sayac-basladi"
+  # +1 düğmesi sayım başlayınca gelir
+  at=$(seekText "Hizadayım, başlat|I’m at the line, start|أنا عند الخط، ابدأ") && { adb shell input tap $at; sleep 3; }
   if at=$(seekText "$plusOne"); then
     for k in 1 2 3 4 5 6; do adb shell input tap $at; sleep 2; p=$(centerOf "$plusOne") && at=$p; done
   fi

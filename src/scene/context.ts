@@ -4,6 +4,7 @@
 import { C, mix } from '@/constants/theme';
 import { CONTEXT } from '@/data/osm/context';
 import type { City, Pt } from '@/data/sites';
+import { mapPaint } from '@/services/mapPaint';
 import type { Cam, Prim } from './oblique';
 
 type Layer = { b: Pt[][][]; r: Pt[][][] };
@@ -36,13 +37,11 @@ function isDark(hex: string) {
 export function contextPrims(cam: Cam, city: City): Prim[] {
   const l = contextLayer(city);
   const dark = isDark(C.mapGround);
-  // Tonlar paletten türer, sahne ışığından geçmez (`keep`): yol yaprak beyazı (koyuda çizgi rengine çalan), binalar
-  // zeminden çizgi rengine doğru koyulaşır
+  // Tonlar çevrimiçi haritayla aynı yerden, paletten (mapPaint); sahne ışığından geçmez (`keep`). Binalar zeminden çizgi
+  // rengine doğru koyulaşır
   const to = (t: number) => mix(C.mapGround, C.lineSoft, t);
-  const road = dark ? to(0.42) : C.card;
-  const roadEdge = dark ? mix(C.mapGround, '#000000', 0.3) : to(0.42);
+  const { road, roadLine: roadEdge, buildingLine: bldEdge } = mapPaint(C, dark);
   const bld = dark ? [to(0.16), to(0.24), to(0.33)] : [to(0.2), to(0.31), to(0.44)];
-  const bldEdge = dark ? to(0.7) : mix(C.lineSoft, C.line, 0.18);
   const f = (v: number) => v.toFixed(1);
   const line = (pts: Pt[]) => pts.map((p, i) => {
     const [x, y] = cam.P(p[0], p[1]);

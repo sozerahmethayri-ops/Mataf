@@ -1,6 +1,6 @@
 // Tavaf ve sa'y sayaçlarının ortak parçaları: başlık (ses ve kilit düğmeleri), konum durumu etiketi, önizleme düğmesi,
 // sesli rehber seçimi, otomatik/elle sayım anahtarı ve cepte taşırken kullanılan kilit ekranı.
-import type { ReactNode } from 'react';
+import { useEffect, useRef, type ReactNode, type RefObject } from 'react';
 import { Pressable, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -8,12 +8,13 @@ import { C, colorsFor, fs, hs, shadow } from '@/constants/theme';
 import type { ML } from '@/data/sites';
 import { pick, useI18n } from '@/i18n';
 import { distance } from '@/i18n/format';
+import { confirm } from '@/services/dialog';
 import type { FeedSource } from '@/services/tawaf';
 import { useTheme } from '@/services/ThemeContext';
 import { stopVoice } from '@/services/voice';
 import { InkPressable, InkView, Tick } from './ink';
 import { Icon } from './Icon';
-import { Header, IconBtn, SectionTitle, Segmented, T, ToggleRow } from './ui';
+import { Btn, Header, IconBtn, SectionTitle, Segmented, T, ToggleRow } from './ui';
 
 const L = {
   demo: { tr: 'Önizleme · örnek yürüyüş', en: 'Preview · simulated walk', ar: 'معاينة · مشي تجريبي' },
@@ -33,6 +34,9 @@ const L = {
   pocketLock: { tr: 'Telefonu cebinize koymadan önce üstteki kilide basın; ekran kapanırsa sayım durur.', en: 'Tap the lock at the top before you pocket the phone; counting stops if the screen turns off.', ar: 'اضغط القفل في الأعلى قبل وضع الهاتف في جيبك؛ يتوقف العدّ إذا انطفأت الشاشة.' },
   auto: { tr: 'Şavtları GPS ile kendiliğinden say', en: 'Count automatically with GPS', ar: 'عدّ الأشواط تلقائيًا بنظام GPS' },
   minus: { tr: 'Bir şavt azalt', en: 'One less', ar: 'إنقاص شوط' },
+  twice: { tr: '{n}. şavt zaten sayıldı', en: 'Already counted: {n} of 7', ar: 'الشوط {n} محسوب بالفعل' },
+  twiceHelp: { tr: 'Az önce konumunuza göre kendiliğinden sayıldı. Bir şavt daha eklensin mi?', en: 'It was counted from your location a moment ago. Add one more?', ar: 'حُسب تلقائيًا قبل قليل حسب موقعك. هل تضيف شوطًا آخر؟' },
+  twiceYes: { tr: 'Bir şavt daha ekle', en: 'Add one more', ar: 'أضف شوطًا آخر' },
   guide: { tr: 'Sesli rehber', en: 'Voice guide', ar: 'الدليل الصوتي' },
   gOff: { tr: 'Kapalı', en: 'Off', ar: 'مغلق' },
   gShort: { tr: 'Kısa', en: 'Short', ar: 'مختصر' },
@@ -101,10 +105,36 @@ export function VoiceGuide({ prefs, onChange, shortSub, fullSub }: { prefs: Guid
   );
 }
 
-/** "−1" ve "+1 · Şavtı tamamladım" düğmelerinin solundaki azaltma */
-export function MinusBtn({ onPress }: { onPress: () => void }) {
-  const { lang } = useI18n();
-  return <IconBtn name="minus" label={pick(L.minus, lang)} size={48} onPress={onPress} />;
+/** Sayım başlamadan şavt adının yerinde */
+export const READY: ML = { tr: 'Hazır', en: 'Ready', ar: 'جاهز' };
+
+/** Titreyen elle çift dokunuş iki şavt saymasın (bir şavt zaten dakikalar sürer), ms */
+const TAP_GAP = 1000;
+/** Konumla sayılan şavttan sonra bu süre içindeki +1 büyük olasılıkla aynı şavttır, ms */
+const SAME_LAP = 90000;
+
+/**
+ * "−1" ve "+1 · Şavtı tamamladım". Sayacın hemen altında durur: elle sayan (konum zayıf ya da izin yok) her şavtta duaların
+ * altına inmesin. `main`: ana eylem bu. `autoAt`: konumla sayılan son şavtın anı; hemen ardından basılırsa sorulur, çünkü
+ * şavtı bitiren kişi sayıldığını görmeden düğmeye basıyor ve aynı şavt iki kez sayılıyordu.
+ */
+export function CountRow({ label, main, laps, autoAt, onBump }: { label: string; main: boolean; laps: number; autoAt: RefObject<number>; onBump: (d: 1 | -1) => void }) {
+  const { lang, t } = useI18n();
+  const last = useRef(0);
+  // Satır "Hizadayım, başlat"a basınca gelir: ikinci dokunuş onun yerine çıkan +1'e denk gelmesin
+  useEffect(() => { last.current = Date.now(); }, []);
+  const plus = () => {
+    if (Date.now() - last.current < TAP_GAP) return;
+    last.current = Date.now();
+    if (Date.now() - autoAt.current > SAME_LAP) { onBump(1); return; }
+    confirm(t, pick(L.twice, lang).replace('{n}', `${laps}`), { message: pick(L.twiceHelp, lang), yes: pick(L.twiceYes, lang), onYes: () => onBump(1) });
+  };
+  return (
+    <View style={{ flexDirection: 'row', gap: 10, alignItems: 'center' }}>
+      <IconBtn name="minus" label={pick(L.minus, lang)} size={48} onPress={() => onBump(-1)} />
+      <Btn title={`+1 · ${label}`} kind={main ? 'primary' : 'secondary'} style={{ flex: 1 }} onPress={plus} />
+    </View>
+  );
 }
 
 export function AutoCount({ value, onChange }: { value: boolean; onChange: (v: boolean) => void }) {

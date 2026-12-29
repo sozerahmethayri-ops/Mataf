@@ -7,7 +7,7 @@ import { Platform, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle, G, Line, Path, Text as SvgText } from 'react-native-svg';
 
-import { AutoCount, CheckLine, CounterHeader, FeedPill, LockScreen, MinusBtn, PocketHint, PreviewBtn, VoiceGuide } from '@/components/CounterParts';
+import { AutoCount, CheckLine, CountRow, CounterHeader, FeedPill, LockScreen, PocketHint, PreviewBtn, READY, VoiceGuide } from '@/components/CounterParts';
 import { DuaBlock } from '@/components/DuaBlock';
 import { Icon } from '@/components/Icon';
 import { NeedLocation } from '@/components/NeedLocation';
@@ -136,9 +136,11 @@ export default function SayScreen() {
   const prefsRef = useRef(prefs);
   const lgRef = useRef(lg);
   const midSaid = useRef(false);
+  const autoAt = useRef(0);
   const umrah = useRef(false);
+  const demoRef = useRef(false);
   // Önizleme ve haccın sa'yi Umre rehberinde adım işaretlemez
-  useEffect(() => { phaseRef.current = phase; prefsRef.current = prefs; lgRef.current = lg; umrah.current = kind === 'umre' && !forceDemo; });
+  useEffect(() => { phaseRef.current = phase; prefsRef.current = prefs; lgRef.current = lg; umrah.current = kind === 'umre' && !forceDemo; demoRef.current = forceDemo; });
 
   const speak = (items: SpeechItem[], say = sayNext) => { if (prefsRef.current.voice) say(items); };
   const onEvents = (events: SayEvent[]) => {
@@ -167,6 +169,7 @@ export default function SayScreen() {
       events = [];
     }
     stRef.current = next;
+    if (!demoRef.current && events.some((e) => e.type === 'lap')) autoAt.current = now();
     if (isSeen() || events.length) setSt(next);
     onEvents(events);
     // Yolun ortasında bir kez "Rabbiğfir verham" (ayrıntılı rehber)
@@ -206,10 +209,11 @@ export default function SayScreen() {
   const bump = (d: 1 | -1) => {
     const x = adjustSay(stRef.current, d, fix?.t ?? 0);
     stRef.current = x;
+    autoAt.current = 0;
     setSt(x);
     if (d > 0) onEvents([x.laps >= SAY_TOTAL ? { type: 'done' } : { type: 'lap', laps: x.laps }]);
   };
-  const reset = () => { stopVoice(); stRef.current = initialSay(); setSt(stRef.current); setPhase('prep'); };
+  const reset = () => { stopVoice(); autoAt.current = 0; stRef.current = initialSay(); setSt(stRef.current); setPhase('prep'); };
   /** Önizleme sıfırdan başlar ve kapanınca sayacı temizler: örnek şavtlar gerçek sayıma karışmaz */
   const preview = () => {
     reset();
@@ -238,7 +242,7 @@ export default function SayScreen() {
         <MasaBar width={width - 24} s={phase === 'prep' ? undefined : sNow} toward={st.started ? st.toward : undefined} lg={lg} />
       </View>
 
-      <ScrollView contentContainerStyle={{ padding: 16, gap: 12, paddingBottom: insets.bottom + 24 }}>
+      <ScrollView key={`${phase}-${st.started}`} contentContainerStyle={{ padding: 16, gap: 12, paddingBottom: insets.bottom + 24 }}>
         {phase === 'prep' && (
           <>
             {denied ? <NeedLocation denied why={pick(L.why, lg)} /> : away ? <Card tint={C.surface}><Text style={T.body}>{pick(L.awayHelp, lg)}</Text></Card> : null}
@@ -259,7 +263,7 @@ export default function SayScreen() {
             <View style={{ gap: 10 }}>
               <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 10, flexWrap: 'wrap' }}>
                 <Text style={{ ...hs(27), color: C.ink }}>
-                  {st.started ? (lg === 'tr' ? `${current}. şavt` : lg === 'ar' ? `الشوط ${ORD.ar[current - 1]}` : `Trip ${current}`) : '—'}
+                  {st.started ? (lg === 'tr' ? `${current}. şavt` : lg === 'ar' ? `الشوط ${ORD.ar[current - 1]}` : `Trip ${current}`) : pick(READY, lg)}
                 </Text>
                 {st.started && (
                   <Text style={{ ...hs(15), color: C.accent }}>
@@ -281,6 +285,7 @@ export default function SayScreen() {
                 })}
               </View>
             </View>
+            {st.started && <CountRow label={pick(L.plusOne, lg)} main={!prefs.auto || st.quality !== 'good' || demo} laps={st.laps} autoAt={autoAt} onBump={bump} />}
             {live && <PocketHint steady={steady} />}
             {!st.started && (
               <Card tint={C.accentTint} style={{ gap: 10 }}>
@@ -296,10 +301,6 @@ export default function SayScreen() {
             <Text style={T.muted}>{pick(L.free, lg)}</Text>
             {st.started && (
               <View style={{ gap: 8 }}>
-                <View style={{ flexDirection: 'row', gap: 10, alignItems: 'center' }}>
-                  <MinusBtn onPress={() => bump(-1)} />
-                  <Btn title={`+1 · ${pick(L.plusOne, lg)}`} kind={prefs.auto && st.quality === 'good' && !demo ? 'secondary' : 'primary'} style={{ flex: 1 }} onPress={() => bump(1)} />
-                </View>
                 <AutoCount value={prefs.auto} onChange={(auto) => setPrefs({ auto })} />
                 <Text style={T.muted}>{pick(L.countNote, lg)}</Text>
               </View>

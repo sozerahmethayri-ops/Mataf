@@ -19,6 +19,7 @@ import { NEAR_KM, byDistance, creditText, drawingCredit, drawingLine, drawingSou
 import { DUA_LIB, isQuranRef } from '../src/data/duas';
 import { AFTER, COUNT_NOTE, FREE_NOTE, NIYET_NOTE, PREP, TAWAF_DHIKR, TAWAF_TYPES, ZONES, type DuaText } from '../src/data/tawaf';
 import { OVERPASS_ENDPOINTS, bearingDeg, distanceM, findMosques, parseOverpass, parsePhotonMosques, pickMosques, type El, type Fetcher } from '../src/services/mosques';
+import { mapPaint } from '../src/services/mapPaint';
 import { PALETTES, applyHeadFont, applyTheme, colorsFor, contrast, headFont, hs, type PaletteId } from '../src/constants/theme';
 import { CROSS, LINES, TICK, framePath, hash, inkStroke, markPath, parsePath, ringPath, roughPath, samplePath, washPath } from '../src/services/ink';
 import { cleanHadith, dailyHadith } from '../src/services/hadith';
@@ -1337,7 +1338,7 @@ mosqueChecks().then(transitChecks).then(addressChecks).then(storageChecks).then(
   const frag = fsMod.existsSync(asset) ? fsMod.readFileSync(asset, 'utf8') : '';
   ok(frag.length > 500000 && frag.split('</script>').length === 3 && frag.startsWith('<style>'), `gömülü kütüphane ${asset} (${Math.round(frag.length / 1024)} KB)`);
   ok(frag.includes('<script type="text/plain" id="rtl-text">') && frag.split('id="rtl-text">')[1].length > 100000, `gömülü kütüphanede Arapça yazı eklentisi (${RTL_VERSION})`);
-  const th = { dark: false, bg: '#FFFFFF', ink: '#000000', user: '#2563EB', building: '#DDDDDD' };
+  const th = { dark: false, user: '#2563EB', paint: mapPaint(colorsFor(false, 'kabe'), false) };
   const inl = onlineMapHtml({ ...th, lib: '<script>window.maplibregl={x:1}</script>' });
   ok(inl.includes('window.maplibregl={x:1}') && inl.includes('if(i===0&&window.maplibregl)'), 'harita sayfası: gömülü kütüphane satır içi, CDN atlanır');
   ok(onlineMapHtml(th).includes('unpkg.com/maplibre-gl@') && !onlineMapHtml(th).includes('window.maplibregl={'), 'harita sayfası: kütüphane yoksa CDN yedeği');
@@ -1394,11 +1395,12 @@ mosqueChecks().then(transitChecks).then(addressChecks).then(storageChecks).then(
     getSouthWest() { return { lng: this.lo[0], lat: this.lo[1] }; }
     getNorthEast() { return { lng: this.hi[0], lat: this.hi[1] }; }
   }
-  const doc = { createElement: () => ({ getContext: () => ({ font: '', measureText: (t: string) => ({ width: t.length * 7.2 }) }) }) };
   type St = { pins: { id: string; lat: number; lng: number; label?: string; big?: boolean }[]; user?: { lat: number; lng: number }; fitUser?: boolean; padding: Pad };
-  const over = (W: number, H: number, sts: St[], tilt: Cam | null) => {
+  // `pin`: iğne adının boyu (14 = normal, 19 = "Çok büyük" yazı)
+  const over = (W: number, H: number, sts: St[], tilt: Cam | null, pin = 14) => {
     const map = camera(W, H);
-    const page = new Function('map', 'maplibregl', 'document', `var ruler=null,fitSize=null;${code};return {fit:fit,room:room}`)(map, { LngLatBounds: Bounds }, doc) as
+    const doc = { createElement: () => ({ getContext: () => ({ font: '', measureText: (t: string) => ({ width: t.length * 0.56 * pin }) }) }) };
+    const page = new Function('map', 'maplibregl', 'document', `var CFG={pin:${pin}},ruler=null,fitSize=null;${code};return {fit:fit,room:room}`)(map, { LngLatBounds: Bounds }, doc) as
       { fit: (st: St, anim: boolean, tilt: Cam | null) => void; room: (p: St['pins'][0], st: St) => { x: number; up: number; dn: number } };
     sts.forEach((st, i) => page.fit(st, i > 0, i ? null : tilt));
     const st = sts[sts.length - 1];
@@ -1411,8 +1413,8 @@ mosqueChecks().then(transitChecks).then(addressChecks).then(storageChecks).then(
   const tilt3d = { pitch: 55, bearing: -20 };
   const near: St = { pins: [{ id: 'h', lat: 21.4185, lng: 39.8205, label: 'Hilton Suites Makkah', big: true }], user: { lat: 21.42295, lng: 39.82625 }, fitUser: true, padding: { top: 30, bottom: 30, left: 30, right: 64 } };
   const far: St = { pins: [{ id: 'd', lat: 21.4225, lng: 39.8262, label: 'Mescid-i Haram', big: true }], user: { lat: 21.4164, lng: 39.7896 }, fitUser: true, padding: { top: 126, bottom: 131, left: 16, right: 64 } };
-  ok(over(358, 300, [near], tilt3d) < 2 && over(358, 300, [near], null) < 2, 'harita çerçevesi: 3D eğik bakışta ve 2D’de iğne ve adı görünen alana sığar');
-  ok(over(390, 844, [far], tilt3d) < 2 && over(320, 640, [far], tilt3d) < 2, 'harita çerçevesi: üst çubuk ve alt pencere iğneleri örtmez');
+  ok([14, 19].every((pin) => over(358, 300, [near], tilt3d, pin) < 2 && over(358, 300, [near], null, pin) < 2), 'harita çerçevesi: 3D eğik bakışta ve 2D’de iğne ve adı görünen alana sığar');
+  ok([14, 19].every((pin) => over(390, 844, [far], tilt3d, pin) < 2 && over(320, 640, [far], tilt3d, pin) < 2), 'harita çerçevesi: üst çubuk ve alt pencere iğneleri örtmez');
   const one: St = { pins: [{ id: 'x', lat: 21.4225, lng: 39.8262 }], padding: far.padding };
   ok(over(390, 844, [one, far], tilt3d) < 2, 'harita çerçevesi: art arda çerçevelemede pay birikmez');
 }
@@ -1848,28 +1850,76 @@ function d0() { return new Date(2026, 11, 1, 12); }
   ok(cleanHadith('Ameller niyetlere göredir. İZAHI İÇİN BURAYA TIKLA') === 'Ameller niyetlere göredir.' && cleanHadith('Bu hadisin izahı için bk. 54') === 'Bu hadisin izahı için bk. 54', 'hadis: web sayfasından kalan "buraya tıkla" yazısı çıkarılır');
 }
 
-// ── 0.29.0: harita karoları kâğıt tonunda ──
-for (const dark of [false, true]) for (const pid of ['kabe', 'gece'] as const) {
-  const tones = colorsFor(dark, pid);
-  const src = onlineMapHtml({ dark, bg: tones.mapGround, ink: tones.ink, user: tones.user, building: '#DACAAA' });
-  const from = src.indexOf('var PAPER='), to = src.indexOf('function init(){');
-  const make = new Function('CFG', 'post', `${src.slice(from, to)};return onPaper;`) as (cfg: object, post: (m: unknown) => void) => (old: unknown, st: unknown) => { layers: { id: string; paint?: Record<string, unknown> }[] };
-  const logs: unknown[] = [];
+// ── 0.30.0: harita işine göre paletten boyanır ──
+{
+  // İki stilin gerçek katman adları (OpenFreeMap "liberty" ve "dark"): adı boyanın tanımadığı bir işe düşen katman kalmasın
+  const FILL = 'landuse_residential:landuse landcover_wood:landcover landcover_grass:landcover landcover_ice:landcover landcover_wetland:landcover landuse_pitch:landuse landuse_cemetery:landuse landuse_hospital:landuse water:water landcover_sand:landcover aeroway_fill:aeroway road_area_pattern:transportation building:building landcover_glacier:landcover landuse_park:landuse road_area_pier:transportation';
+  const LINE = 'waterway_river:waterway aeroway_runway:aeroway tunnel_motorway_casing:transportation tunnel_minor:transportation road_minor_casing:transportation road_trunk_primary_casing:transportation road_motorway:transportation road_secondary_tertiary:transportation road_path_pedestrian:transportation road_service_track:transportation road_major_rail:transportation bridge_street:transportation boundary_3:boundary road_pier:transportation highway_path:transportation highway_minor:transportation highway_major_casing:transportation highway_major_inner:transportation highway_motorway_subtle:transportation railway:transportation railway_dashline:transportation railway_transit:transportation';
+  const SYM = 'water_name:water_name poi_r1:poi highway-name-major:transportation_name label_other:place label_city:place place_suburb:place';
+  const split = (x: string, type: string) => x.split(' ').map((q) => { const [id, src] = q.split(':'); return { id, type, src }; });
+  type Lay = { id: string; type: string; paint: Record<string, unknown>; layout?: Record<string, unknown> };
   const st = { version: 8, layers: [
-    { id: 'bg', type: 'background', paint: { 'background-color': dark ? 'rgb(12,12,12)' : '#f8f4f0' } },
-    { id: 'su', type: 'fill', paint: { 'fill-color': ['interpolate', ['linear'], ['zoom'], 13, 'hsla(210,50%,80%,0.5)', 14, 'rgba(158, 189, 255, 1)'], 'fill-opacity': 0.4 } },
-    { id: 'yol', type: 'line', paint: { 'line-color': { stops: [[5, '#aabbcc'], [9, 'red']] }, 'line-width': 2 } },
-    { id: 'ad', type: 'symbol', paint: { 'text-color': '#333333' } },
-    { id: 'bos', type: 'fill' },
+    { id: 'background', type: 'background', paint: { 'background-color': '#f8f4f0' } },
+    { id: 'natural_earth', type: 'raster', source: 'ne2_shaded' },
+    { id: 'park', type: 'fill', 'source-layer': 'park', paint: { 'fill-color': '#d8e8c8', 'fill-outline-color': 'rgba(95,208,100,1)' } },
+    { id: 'park_outline', type: 'line', 'source-layer': 'park', paint: { 'line-color': 'rgba(228,241,215,1)' } },
+    ...split(FILL, 'fill').map((l) => ({ id: l.id, type: l.type, 'source-layer': l.src, paint: { 'fill-color': 'hsla(0,3%,85%,0.84)', 'fill-pattern': 'wood-pattern', 'fill-opacity': 0.4 } })),
+    ...split(LINE, 'line').map((l) => ({ id: l.id, type: l.type, 'source-layer': l.src, paint: { 'line-color': '#fc8', 'line-width': 2, 'line-opacity': ['interpolate', ['linear'], ['zoom'], 12, 0, 12.5, 1] } })),
+    { id: 'building-3d', type: 'fill-extrusion', 'source-layer': 'building', paint: { 'fill-extrusion-color': 'hsl(35,8%,85%)', 'fill-extrusion-height': ['get', 'render_height'] } },
+    ...split(SYM, 'symbol').map((l) => ({ id: l.id, type: l.type, 'source-layer': l.src, paint: { 'text-color': 'rgb(101,101,101)' },
+      layout: { 'text-field': ['case', ['has', 'name:nonlatin'], ['concat', ['get', 'name:latin'], '\n', ['get', 'name:nonlatin']], ['get', 'name']], 'text-transform': 'uppercase', 'text-letter-spacing': 0.2,
+        'text-size': l.id === 'label_city' ? ['interpolate', ['exponential', 1.2], ['zoom'], 4, 11, 7, 13, 11, 18] : 10, ...(l.src === 'transportation_name' ? { 'symbol-placement': 'line' } : {}) } })),
+    { id: 'highway-shield-non-us', type: 'symbol', 'source-layer': 'transportation_name', paint: { 'text-color': '#111' }, layout: { 'text-field': ['to-string', ['get', 'ref']], 'text-size': 10 } },
+    { id: 'road_oneway', type: 'symbol', 'source-layer': 'transportation', layout: { 'icon-image': 'oneway' } },
   ] };
   const keep = JSON.stringify(st);
-  const res = make({ dark, halo: tones.mapGround }, (m) => logs.push(m))(null, st).layers;
-  const rgb = (v: unknown) => (/^rgba\((\d+),(\d+),(\d+),([\d.]+)\)$/.exec(String(v)) ?? []).slice(1).map(Number);
-  const bg = rgb(res[0].paint?.['background-color']), su = res[1].paint?.['fill-color'] as unknown[], yol = res[2].paint?.['line-color'] as { stops: [number, string][] };
-  const ground = [1, 3, 5].map((k) => parseInt(tones.mapGround.slice(k, k + 2), 16));
-  ok(bg.length === 4 && ground.every((v, k) => Math.abs(v - bg[k]) <= 1) && rgb(su[4])[3] === 0.5 && su[0] === 'interpolate' && rgb(su[6]).length === 4 && res[1].paint?.['fill-opacity'] === 0.4
-    && rgb(yol.stops[0][1]).length === 4 && yol.stops[1][1] === 'red' && res[2].paint?.['line-width'] === 2 && res[3].paint?.['text-color'] === '#333333' && !res[4].paint && JSON.stringify(st) === keep && !logs.length,
-    `harita kâğıt tonu (${dark ? 'koyu' : 'açık'}, ${pid}): zemin paletin harita zeminine oturur, su ve yol da kayar; saydamlık, kalınlık ve yazı rengi aynı`);
+  const lum = (hex: string) => [1, 3, 5].map((k) => parseInt(hex.slice(k, k + 2), 16) / 255).map((v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+  // OKLab uzaklığı: 0,02 "yan yana fark edilir", 0,1 "başka renk"
+  const lab = (hex: string) => {
+    const [r, g, b] = lum(hex);
+    const [l, m, q] = [0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b, 0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b, 0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b].map(Math.cbrt);
+    return [0.2104542553 * l + 0.793617785 * m - 0.0040720468 * q, 1.9779984951 * l - 2.428592205 * m + 0.4505937099 * q, 0.0259040371 * l + 0.7827717662 * m - 0.808675766 * q];
+  };
+  const far = (a: string, b: string) => { const [x, y] = [lab(a), lab(b)]; return Math.hypot(x[0] - y[0], x[1] - y[1], x[2] - y[2]); };
+  const run = (dark: boolean, pid: PaletteId, lang: 'tr' | 'en' | 'ar', textScale: number, style: unknown) => {
+    const c = colorsFor(dark, pid), paint = mapPaint(c, dark), logs: unknown[] = [];
+    const src = onlineMapHtml({ dark, user: c.user, paint, lang, textScale });
+    const cfg = JSON.parse(/^var CFG=(.*);$/m.exec(src)![1]) as object;
+    const make = new Function('CFG', 'post', `${src.slice(src.indexOf('function role(l){'), src.indexOf('function init(){'))};return repaint;`) as (cfg: object, post: (m: unknown) => void) => (old: unknown, st: unknown) => { layers: Lay[]; light?: { color: string } };
+    const res = make(cfg, (m) => logs.push(m))(null, style);
+    return { c, paint, logs, res, at: (id: string) => res.layers.find((l) => l.id === id)! };
+  };
+  const looks = ([false, true] as const).flatMap((dark) => (Object.keys(PALETTES) as PaletteId[]).map((pid) => [dark, pid] as const));
+  ok(looks.length === 10 && looks.every(([dark, pid]) => {
+    const { paint, logs, res, at } = run(dark, pid, 'tr', 1, st);
+    const own = new Set(Object.values(paint));
+    const colors = res.layers.filter((l) => l.type !== 'symbol').map((l) => String(l.paint[`${l.type}-color`]));
+    return !logs.length && !at('park') && !at('park_outline') && !at('natural_earth') && colors.length === st.layers.length - 3 - 8 && colors.every((x) => own.has(x))
+      && res.layers.every((l) => !l.paint?.['fill-pattern'] && (l.type !== 'fill' || l.paint['fill-opacity'] === 1))
+      && at('background').paint['background-color'] === paint.ground && at('road_motorway').paint['line-color'] === paint.major && at('highway_minor').paint['line-color'] === paint.road
+      && at('railway').paint['line-color'] === paint.rail && at('railway_dashline').paint['line-color'] === paint.ground && at('landuse_cemetery').paint['fill-color'] === paint.green
+      && at('landcover_sand').paint['fill-color'] === paint.ground && JSON.stringify(at('road_minor_casing').paint['line-opacity']) === JSON.stringify(['interpolate', ['linear'], ['zoom'], 12, 0, 12.5, 1]) && at('road_motorway').paint['line-width'] === 2;
+  }) && JSON.stringify(st) === keep, 'harita boyası: iki stilin her katmanı on görünümde işine göre paletten boyanır; Harem sınırı yeşil park olmaz; kalınlık ve görünme sınırı aynı');
+  const weak = looks.flatMap(([dark, pid]) => {
+    const c = colorsFor(dark, pid), q = mapPaint(c, dark), n = `${dark ? 'koyu' : 'açık'} ${pid}`;
+    const all: [string, boolean][] = [
+      ['yer adı', contrast(q.text, q.ground) >= 4.5 && contrast(q.text, q.building) >= 4.5 && contrast(q.text, q.green) >= 4.5], ['sokak adı', contrast(q.text2, q.ground) >= 4.5 && contrast(q.text2, q.card) >= 4.5],
+      ['su adı', contrast(q.waterText, q.ground) >= 4.5 && contrast(q.waterText, q.water) >= 4.5],
+      ['rota ana yoldan', far(c.route, q.major) >= 0.12], ['siz sudan', far(c.user, q.water) >= 0.2], ['su zeminden', far(q.water, q.ground) >= 0.06], ['yeşil zeminden', far(q.green, q.ground) >= 0.03],
+      ['bina zeminden', far(q.building, q.ground) >= 0.02], ['yol zeminden', far(q.road, q.ground) >= 0.02], ['ana yol yoldan', far(q.major, q.road) >= 0.02],
+    ];
+    return all.filter(([, good]) => !good).map(([w]) => `${n}: ${w}`);
+  });
+  ok(!weak.length, `harita boyası: yazılar okunur (AA); rota, "siz", su, yeşil alan, bina ve yollar birbirinden ayrılır${weak.length ? ` — ${weak.join('; ')}` : ''}`);
+  const tr = run(false, 'kabe', 'tr', 1.35, st), ar = run(true, 'gece', 'ar', 1, st);
+  const text = (r: typeof tr, id: string) => JSON.stringify(r.at(id).layout?.['text-field']);
+  ok(text(tr, 'label_city').includes('["coalesce",["get","name:tr"],["get","name:latin"]') && text(tr, 'label_city').includes('"\\n",["get","name:nonlatin"]') && text(tr, 'highway-name-major').includes('," ",')
+    && text(ar, 'label_city') === '["coalesce",["get","name:ar"],["get","name:nonlatin"],["get","name"]]' && text(tr, 'highway-shield-non-us') === '["to-string",["get","ref"]]',
+  'harita adları: önce uygulamanın dilinde, yanında Arapçası; Arapçada yalnız Arapça; yol numarası olduğu gibi');
+  ok(tr.at('place_suburb').layout?.['text-size'] === 17.6 && ar.at('place_suburb').layout?.['text-size'] === 13 && JSON.stringify(ar.at('label_city').layout?.['text-size']) === JSON.stringify(['interpolate', ['exponential', 1.2], ['zoom'], 4, 15, 7, 15, 11, 18])
+    && tr.at('place_suburb').layout?.['text-transform'] === 'none', 'harita adları: en az 13 piksel, kullanıcının yazı boyuyla büyür, büyük harfe çevrilmez');
+  const broken = run(false, 'kabe', 'tr', 1, { layers: [null] });
+  ok(broken.logs.length === 1 && broken.res.layers.length === 1, 'harita boyası: beklenmeyen stilde harita kendi renkleriyle açılır');
 }
 
 // ── 0.28.0: sesli rehberde şavt duyurusu kesilmez ──

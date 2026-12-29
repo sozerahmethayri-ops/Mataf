@@ -80,7 +80,8 @@ Renkleri `C` nesnesinden çizim anında oku. Tema değişince `applyTheme` aynı
   - Animasyon yerel sürücüyle çalışır; yalnız ekran öndeyken ve `still` değilken oynar.
 - **Kâbe çizimi (simge, açılış, gökyüzü):** Kapıya bakınca Hacerülesved köşesi soldadır ve kapı ona yakındır (`services/tawaf.ts`, `DOOR`); tavaf yukarıdan bakınca saat yönünün tersine akar. Gökyüzü sahnesi güneye bakar (Saat Kulesi arkada): orada Hatîm tarafı önde, kapı sol yüzdedir; şekil gerçek ölçülerden izdüşürülür (`sceneArt.tsx`). 0.29.0'a kadar simge ve sahne ayna görüntüsüydü.
 - **Harita:**
-  - Karolar kâğıt tonuna `onlineMapHtml.ts`'te boyanır (`onPaper`); 3B sahnenin yolu ve yapısı `scene/context.ts`'te, mürekkep kenarı `Prims`'in `ink` seçeneğinde.
+  - Sokak haritasında her katman işine göre (zemin, yol, ana yol, bina, yeşil, su, yazı) paletten boyanır: tonlar `services/mapPaint.ts`'te, 3B sahnenin çevresi (`scene/context.ts`) aynı tonları okur; katman adından işe geçiş `onlineMapHtml.ts`'te (`role`). Stilin kendi rengi hiçbir yerde kalmaz: çarpma ya da filtreyle renk kaydırmak haki ve gri ara ton veriyordu. Ana yol turuncu olmaz (rota), su parlak mavi olmaz ("siz").
+  - Sahnenin mürekkep kenarı `Prims`'in `ink` seçeneğinde.
   - Etiketler çakışmaz; yer yoksa gizlenir, hedef etiketi hep görünür.
   - Saat Kulesi yarı saydam çizilir.
   - Ölçek çubuğu ve "© OpenStreetMap" atfı her zaman durur.

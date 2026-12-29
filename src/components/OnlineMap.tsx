@@ -6,10 +6,11 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ComponentType, 
 import { ActivityIndicator, View } from 'react-native';
 import { WebView as RNWebView, type WebViewMessageEvent, type WebViewProps } from 'react-native-webview';
 
-import { C, mix } from '@/constants/theme';
-import { useLayoutRtl } from '@/i18n';
+import { C, colorsFor, getTextScale } from '@/constants/theme';
+import { useI18n, useLayoutRtl } from '@/i18n';
 import { logError } from '@/services/errorLog';
 import { loadMapLib, mapLibNow } from '@/services/mapLib';
+import { mapPaint } from '@/services/mapPaint';
 import { offlineMapConfig, readMapFile } from '@/services/offline';
 import { resolveMataf } from '@/services/offlineMath';
 import { useTheme } from '@/services/ThemeContext';
@@ -30,6 +31,7 @@ export function OnlineMap(props: OnlineMapProps) {
   const [height, setHeight] = useState(0);
   const padding = fitPadding(props.padding, { controls, height, rtl });
   const { dark, prefs } = useTheme();
+  const { lang } = useI18n();
   const ref = useRef<WebViewHandle>(null);
   const [ready, setReady] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -49,8 +51,8 @@ export function OnlineMap(props: OnlineMapProps) {
     return () => { alive = false; };
   }, [lib]);
   const html = useMemo(
-    () => (lib === undefined ? '' : onlineMapHtml({ dark, bg: C.mapGround, ink: C.ink, user: C.user, building: mix(C.mapGround, C.lineSoft, 0.35), offline: off ? { style: off.style } : undefined, lib })),
-    [dark, off, lib],
+    () => (lib === undefined ? '' : onlineMapHtml({ dark, user: C.user, paint: mapPaint(colorsFor(dark, prefs.palette), dark), lang, textScale: getTextScale(), offline: off ? { style: off.style } : undefined, lib })),
+    [dark, prefs.palette, lang, off, lib],
   );
   const sendFile = async (id: number, url: string) => {
     const r = off ? resolveMataf(url, off.remote) : null;

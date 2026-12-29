@@ -1,11 +1,19 @@
 // Uygulama içi online harita: WebView içinde MapLibre GL JS + OpenFreeMap vektör karoları (OSM verisi, anahtarsız).
 // Sayfa, uygulamadan `window.matafSet(durum)` ile noktaları/çizgileri alır; dokunuşları postMessage ile geri yollar.
+import type { MapPaint } from '@/services/mapPaint';
+
 export const MAPLIBRE_VERSION = '5.24.1';
 /** Arapça yazıyı birleştirip sağdan sola dizen eklenti (gömülü dosyanın içinde, tools/maplibre/build.mjs) */
 export const RTL_VERSION = '0.3.0';
 
 export type OnlineMapTheme = {
-  dark: boolean; bg: string; ink: string; user: string; building: string;
+  dark: boolean;
+  /** "Siz" noktası */
+  user: string;
+  paint: MapPaint;
+  /** Haritadaki adların dili (yer adı önce bu dilde yazılır) ve büyütmesi (uygulamanın ve telefonun yazı boyu) */
+  lang?: 'tr' | 'en' | 'ar';
+  textScale?: number;
   /** Çevrimdışı paket: yerel stil (mataf:// adresli) */
   offline?: { style: object };
   /** Uygulamaya gömülü kütüphane (<style> + <script> parçası, services/mapLib); yoksa CDN'den yüklenir */
@@ -17,10 +25,11 @@ export type OnlineMapTheme = {
 export function onlineMapHtml(th: OnlineMapTheme) {
   const cfg = JSON.stringify({
     dark: th.dark,
-    ink: th.ink,
-    halo: th.bg,
+    paint: th.paint,
+    lang: th.lang ?? 'tr',
+    text: th.textScale ?? 1,
+    pin: Math.round(14 * (th.textScale ?? 1)),
     user: th.user,
-    building: th.building,
     style: th.offline ? th.offline.style : `https://tiles.openfreemap.org/styles/${th.dark ? 'dark' : 'liberty'}`,
     offline: !!th.offline,
     frame: th.frame ?? null,
@@ -32,8 +41,9 @@ export function onlineMapHtml(th: OnlineMapTheme) {
   });
   return `<!doctype html><html><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<style>html,body,#m{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:${th.bg}}
-.maplibregl-ctrl-attrib{font:10px sans-serif}.maplibregl-ctrl-bottom-left{display:none}</style>${th.lib ?? ''}</head>
+<style>html,body,#m{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:${th.paint.ground}}
+.maplibregl-ctrl-attrib{font:10px sans-serif}.maplibregl-ctrl.maplibregl-ctrl-attrib{background:${th.paint.card}!important;color:${th.paint.text2}!important}.maplibregl-ctrl-attrib a{color:${th.paint.text2}!important}
+.maplibregl-ctrl-attrib-button{background-color:transparent!important${th.dark ? ';filter:invert(1)' : ''}}.maplibregl-ctrl-bottom-left{display:none}</style>${th.lib ?? ''}</head>
 <body><div id="m"></div><script>
 var CFG=${cfg};
 var map=null,ready=false,state=null,lastFit=null,fitSize=null,lastRecenter=0,lastZoom=null,threeD=null,lastLong=0,ruler=null;
@@ -70,39 +80,64 @@ function arabic(){
     maplibregl.setRTLTextPlugin(url,!el).catch(function(e){post({t:'log',m:'arapça yazı: '+(e&&e.message)})});
   }catch(e){post({t:'log',m:'arapça yazı: '+e.message})}
 }
-// Kâğıt tonu: karo stilinin zemin, su, yol ve bina renkleri paletin harita zeminine (CFG.halo = C.mapGround) çekilir;
-// harita sayfanın devamı gibi durur. Yazılar, iğneler, rota ve konum noktası kendi renginde kalır.
-// Açık stilin zemini #F8F4F0'dır, çarpılır; koyu stilinki neredeyse siyahtır (12,12,12), toplanarak kaldırılır.
-var PAPER=(function(){
-  var g=[1,3,5].map(function(i){return parseInt(CFG.halo.slice(i,i+2),16)}),base=[248,244,240],mean=(g[0]+g[1]+g[2])/3;
-  if(!CFG.dark)return g.map(function(v,i){return Math.min(1.04,v/base[i])}).concat([0,0,0]);
-  var m=g.map(function(v){return 0.75+0.25*v/mean});
-  return m.concat(g.map(function(v,i){return v-12*m[i]}));
-})();
-function paperColor(s){
-  var m,r,g,b,a=1;
-  if((m=/^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(s))){var h=m[1].length===3?m[1].replace(/./g,'$&$&'):m[1];r=parseInt(h.slice(0,2),16);g=parseInt(h.slice(2,4),16);b=parseInt(h.slice(4,6),16)}
-  else if((m=/^rgba?\\(([^)]+)\\)$/i.exec(s))){var p=m[1].split(/[\\s,/]+/).map(parseFloat);r=p[0];g=p[1];b=p[2];if(p.length>3)a=p[3]}
-  else if((m=/^hsla?\\(([^)]+)\\)$/i.exec(s))){
-    var q=m[1].split(/[\\s,/]+/).map(parseFloat),H=((q[0]%360)+360)%360/30,S=q[1]/100,L=q[2]/100,A=S*Math.min(L,1-L);if(q.length>3)a=q[3];
-    var f=function(n){var k=(n+H)%12;return 255*(L-A*Math.max(-1,Math.min(k-3,9-k,1)))};r=f(0);g=f(8);b=f(4)}
-  else return s;
-  if(!isFinite(r+g+b+a))return s;
-  var c=function(v,i){return Math.round(Math.max(0,Math.min(255,v*PAPER[i]+PAPER[i+3])))};
-  return 'rgba('+c(r,0)+','+c(g,1)+','+c(b,2)+','+a+')';
+// Boya: karo stilinin her katmanı işine göre paletten boyanır (services/mapPaint). Stilin kendi renkleri paletle uyuşmuyor:
+// Harem sınırı "park" sayılıp Mekke'yi hakiye, binaların yüzü griye, ana yollar her palette turuncuya boyanıyordu; koyu
+// stilde yer ve sokak adları zeminden seçilmiyordu.
+function role(l){
+  var s=l['source-layer'],id=l.id;
+  if(l.type==='background')return 'ground';
+  if(s==='water'||s==='waterway'||s==='water_name')return 'water';
+  if(s==='building')return 'building';
+  if(s==='landcover')return /sand|ice|glacier|rock/.test(id)?'ground':'green';
+  if(s==='landuse')return /pitch|track|cemetery|park/.test(id)?'green':'area';
+  if(s==='aeroway')return l.type==='fill'?'area':'road';
+  if(s==='boundary')return 'border';
+  if(s!=='transportation')return null;
+  if(/rail|transit/.test(id))return /dashline/.test(id)?'ground':'rail';
+  var big=/motorway|trunk|primary|secondary|link|major/.test(id);
+  if(/casing/.test(id))return big?'majorLine':'roadLine';
+  return /^tunnel/.test(id)?'tunnel':big?'major':'road';
 }
-function paperDeep(v){
-  if(typeof v==='string')return paperColor(v);
-  if(Array.isArray(v))return v.map(paperDeep);
-  if(v&&typeof v==='object'){var o={};for(var k in v)o[k]=paperDeep(v[k]);return o}
+// Adların boyu: koyu stil her adı 10 pikselle yazar. En az "min" piksel, üstüne kullanıcının yazı boyu. MapLibre "zoom"
+// ifadesini çarpmaya izin vermez: ifadenin içindeki boylar değiştirilir.
+function sized(v,min){
+  if(typeof v==='number')return Math.round(Math.max(min,v)*CFG.text*10)/10;
+  if(Array.isArray(v)&&v[0]==='interpolate')return v.map(function(x,i){return i>3&&i%2===0?sized(x,min):x});
+  if(Array.isArray(v)&&v[0]==='step')return v.map(function(x,i){return i>1&&i%2===0?sized(x,min):x});
   return v;
 }
-function onPaper(old,st){
-  try{return Object.assign({},st,{layers:st.layers.map(function(l){
-    if(!l.paint||l.type==='symbol')return l;
-    var p={};for(var k in l.paint)p[k]=/-color$/.test(k)?paperDeep(l.paint[k]):l.paint[k];
-    return Object.assign({},l,{paint:p})})})}
-  catch(e){post({t:'log',m:'kâğıt tonu: '+e.message});return st}
+// Yer adı uygulamanın dilinde ("Mekke"; stil "Mecca" yazıyor). Arapça tabelayla karşılaştırılsın diye yerel yazısı yanında
+// kalır; Arapçada yalnız Arapçası.
+function named(sep){
+  var g=function(k){return['get',k]},own=g('name:nonlatin');
+  if(CFG.lang==='ar')return['coalesce',g('name:ar'),own,g('name')];
+  var n=['coalesce',g('name:'+CFG.lang),g('name:latin'),g('name_en'),g('name')];
+  return['case',['has','name:nonlatin'],['concat',n,sep,own],n];
+}
+function painted(l){
+  var P=CFG.paint,r=role(l),p=Object.assign({},l.paint),y=l.layout;
+  if(l.type==='symbol'){
+    // Yol numarası kendi tabelasının üstünde kendi rengiyle kalır
+    if(!y||!/"name/.test(JSON.stringify(y['text-field']||'')))return l;
+    p['text-color']=r==='water'?P.waterText:l['source-layer']==='place'?P.text:P.text2;
+    p['text-halo-color']=P.ground;p['text-halo-width']=1.4;p['text-halo-blur']=0;
+    return Object.assign({},l,{paint:p,layout:Object.assign({},y,{'text-field':named(y['symbol-placement']==='line'?' ':'\\n'),
+      'text-transform':'none','text-letter-spacing':0,'text-size':sized(y['text-size']||13,/city|town|state|country/.test(l.id)?15:13)})});
+  }
+  if(!r)return l;
+  if(l.type==='background')p['background-color']=P[r];
+  else if(l.type==='line')p['line-color']=P[r];
+  else if(l.type==='fill'){
+    delete p['fill-pattern'];p['fill-color']=P[r];p['fill-opacity']=1;
+    if(r==='building')p['fill-outline-color']=P.buildingLine;else delete p['fill-outline-color'];
+  }else if(l.type==='fill-extrusion'){p['fill-extrusion-color']=P.building;p['fill-extrusion-opacity']=0.9}
+  else return l;
+  return Object.assign({},l,{paint:p});
+}
+function repaint(old,st){
+  try{return Object.assign({},st,{light:{anchor:'viewport',color:CFG.paint.light,intensity:0.18},
+    layers:st.layers.filter(function(l){return l.type!=='raster'&&l['source-layer']!=='park'}).map(painted)})}
+  catch(e){post({t:'log',m:'harita boyası: '+e.message});return st}
 }
 function init(){
   arabic();
@@ -114,7 +149,7 @@ function init(){
   try{
     map=new maplibregl.Map({container:'m',center:[39.8262,21.4225],zoom:15,maxPitch:65,fadeDuration:0,
       attributionControl:{compact:true},dragRotate:true,pitchWithRotate:true,touchPitch:true});
-    map.setStyle(CFG.style,{transformStyle:onPaper});
+    map.setStyle(CFG.style,{transformStyle:repaint});
   }catch(e){post({t:'error',m:'webgl: '+e.message});return}
   // Karo/kaynak isteği başarısız olursa (ör. ilk bağlantıda SSL kopması) MapLibre kendisi yeniden denemez:
   // kaynağı birkaç kez artan aralıkla yeniden yükle, yoksa harita boş kalır
@@ -135,7 +170,7 @@ function init(){
     for(var k in src){if(src[k].type==='vector'){vec=k;break}}
     if(vec&&!map.getLayer('building-3d')){
       map.addLayer({id:'building-3d',type:'fill-extrusion',source:vec,'source-layer':'building',minzoom:14,
-        paint:{'fill-extrusion-color':CFG.building,'fill-extrusion-height':['coalesce',['get','render_height'],6],
+        paint:{'fill-extrusion-color':CFG.paint.building,'fill-extrusion-height':['coalesce',['get','render_height'],6],
           'fill-extrusion-base':['coalesce',['get','render_min_height'],0],'fill-extrusion-opacity':0.85}});
     }
     map.addSource('areas',{type:'geojson',data:fc([])});
@@ -153,10 +188,10 @@ function init(){
     // Küçük kapıların numarası yakınlaşınca (z17+)
     map.addLayer({id:'pins-num',type:'symbol',source:'pins',minzoom:17,filter:['has','n'],
       layout:{'text-field':['get','n'],'text-font':['Noto Sans Bold'],'text-size':11,'text-offset':[0,-1.1],'text-anchor':'bottom','text-allow-overlap':false},
-      paint:{'text-color':CFG.ink,'text-halo-color':CFG.halo,'text-halo-width':1.6}});
+      paint:{'text-color':CFG.paint.text,'text-halo-color':CFG.paint.ground,'text-halo-width':1.6}});
     map.addLayer({id:'pins-label',type:'symbol',source:'pins',filter:['all',['has','l'],['any',['get','s'],['get','b']]],
-      layout:{'text-field':['get','l'],'text-font':['Noto Sans Bold'],'text-size':13,'text-offset':[0,-1.4],'text-anchor':'bottom','text-max-width':12},
-      paint:{'text-color':CFG.ink,'text-halo-color':CFG.halo,'text-halo-width':1.8}});
+      layout:{'text-field':['get','l'],'text-font':['Noto Sans Bold'],'text-size':CFG.pin,'text-offset':[0,-1.4],'text-anchor':'bottom','text-max-width':12},
+      paint:{'text-color':CFG.paint.text,'text-halo-color':CFG.paint.ground,'text-halo-width':1.8}});
     map.addLayer({id:'user-halo',type:'circle',source:'user',paint:{'circle-radius':17,'circle-color':CFG.user,'circle-opacity':0.18}});
     map.addLayer({id:'user',type:'circle',source:'user',paint:{'circle-radius':7,'circle-color':CFG.user,'circle-stroke-color':'#ffffff','circle-stroke-width':2.5}});
     ready=true;post({t:'ready'});if(state)apply(state,true);
@@ -215,9 +250,9 @@ function padOf(st){
 // İğnenin ekranda kapladığı yer (px); adı yazılıyorsa adı da sığsın
 function room(p,st){
   if(!p.label||!(p.big||p.id===st.selectedId))return{x:12,up:12,dn:12};
-  if(!ruler){ruler=document.createElement('canvas').getContext('2d');ruler.font='bold 13px sans-serif'}
+  if(!ruler){ruler=document.createElement('canvas').getContext('2d');ruler.font='bold '+CFG.pin+'px sans-serif'}
   var n=ruler.measureText(p.label).width;
-  return{x:Math.min(80,n/2+4),up:n>150?52:36,dn:12};
+  return{x:Math.min(CFG.pin*6.2,n/2+4),up:Math.round(CFG.pin*(n>CFG.pin*11.5?4:2.8)),dn:12};
 }
 function camera(){return{center:map.getCenter(),zoom:map.getZoom(),pitch:map.getPitch(),bearing:map.getBearing(),padding:map.getPadding()}}
 // Bütün noktaları görünen alana sığdırır. Eğik (3D) bakışta yakındaki noktalar büyüyüp kenardan taştığı için düz hesap
