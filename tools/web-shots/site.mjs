@@ -14,22 +14,32 @@ export const appRoutes = () => fs.readdirSync(APP, { recursive: true }).map(Stri
   return `/${SAMPLE[r] ?? r}`;
 }).sort();
 
-export const serve = (web, port) => http.createServer((req, res) => {
+/** `head` verilirse index.html'in başına eklenir (WebKit'te sayfadan önce çalışacak betiğin tek yolu) */
+export const serve = (web, port, head = '') => http.createServer((req, res) => {
   let f = path.join(web, decodeURIComponent(req.url.split('?')[0]));
   if (!fs.existsSync(f) || fs.statSync(f).isDirectory()) f = path.join(web, 'index.html');
   res.writeHead(200, { 'Content-Type': MIME[path.extname(f)] ?? 'application/octet-stream' });
-  fs.createReadStream(f).pipe(res);
+  if (head && f.endsWith('index.html')) res.end(fs.readFileSync(f, 'utf8').replace('<head>', `<head><script>${head}</script>`));
+  else fs.createReadStream(f).pipe(res);
 }).listen(Number(port));
 
-/** Mekke'de duran telefon; tema: light ya da dark, istenirse paletle (dark:gece) */
-export async function phone(browser, { lang, width, text = 1, theme = 'light' }) {
-  const context = await browser.newContext({ viewport: { width: Number(width), height: 844 }, hasTouch: true, permissions: ['geolocation'], geolocation: { latitude: 21.42295, longitude: 39.82625, accuracy: 8 } });
+/** Mekke */
+export const PLACE = { latitude: 21.42295, longitude: 39.82625, accuracy: 8 };
+
+/** Sayfadan önce çalışan betik: dil ve görünüm ayarı; tema: light ya da dark, istenirse paletle (dark:gece) */
+export const setup = ({ lang, text = 1, theme = 'light' }) => {
   const [mode, palette = 'kabe'] = theme.split(':');
   const prefs = { mode, palette, text: Number(text), arabic: 1, home: 'vakit', map3d: true, reduceMotion: true, haptics: true, swipeTabs: true, widget: 'dark', widgetClear: 40 };
-  await context.addInitScript(`if (location.protocol === 'http:' && !sessionStorage.getItem('ready')) {
+  return `if (location.protocol === 'http:' && !sessionStorage.getItem('ready')) {
     sessionStorage.setItem('ready', '1');
     localStorage.setItem('mataf.lang', '${lang}');
     localStorage.setItem('theme:prefs', ${JSON.stringify(JSON.stringify(prefs))});
-  }`);
+  }`;
+};
+
+/** Mekke'de duran telefon */
+export async function phone(browser, { lang, width, text, theme }) {
+  const context = await browser.newContext({ viewport: { width: Number(width), height: 844 }, hasTouch: true, permissions: ['geolocation'], geolocation: PLACE });
+  await context.addInitScript(setup({ lang, text, theme }));
   return context;
 }

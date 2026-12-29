@@ -60,9 +60,12 @@ node tools/web-shots/crawl.mjs /tmp/web tr 320 1.35     # en dar ekran, en büy�
 node tools/web-shots/crawl.mjs /tmp/web ar 390 1 8781 "" dark:gece   # bağlantı noktası, yalnız, tema[:palet]
 node tools/web-shots/phone-font.mjs /tmp/web /tmp/web-buyuk 1.3        # telefonun kendi "büyük yazı" ayarının taklidi: kopyayı tara
 for i in 0 1 2 3; do node tools/web-shots/press.mjs /tmp/web tr $i/4 & done; wait   # her düğmeye basar, hata arar (~80 sn)
+for i in 0 1 2; do node tools/web-shots/webkit.mjs /tmp/web /tmp/wk tr 390 1 light $i/3 & done; wait   # iPhone'un motorunda aynı tarama + görüntüler (~30 sn)
 ```
 
-Her ekran için JS hatasını, boş ekranı, taşan, kesilen ve kelimesi ortadan bölünen yazıyı, küçük dokunma alanını, iPhone'da sayfayı yakınlaştıran küçük yazı alanını, ekran okuyucuya gitmeyen durumu, zemininde soluk kalan yazıyı (ekrandaki piksellerden) ve yanlış dildeki yazıyı yazar (anlamları dosyanın başında). Tarama ekranların açılıştaki hâlini görür; pencereleri ve sayaçların ilerlemiş hâlini `shoot.py` ile iki temada aç. Dört ayar aynı anda çalışabilir; her birine ayrı bağlantı noktası ver. Beklenen bulgular: Arapçada dil adları, "© OpenStreetMap", kaynak adları; 320 px ve en büyük yazıda `/namaz-takibi` tablosunun kutuları (yedi gün × beş vakit sığmıyor, 38 px).
+Her ekran için JS hatasını, boş ekranı, taşan, kesilen ve kelimesi ortadan bölünen yazıyı, küçük dokunma alanını, iPhone'da sayfayı yakınlaştıran küçük yazı alanını, ekran okuyucuya gitmeyen durumu, zemininde soluk kalan yazıyı (ekrandaki piksellerden) ve yanlış dildeki yazıyı yazar (anlamları dosyanın başında). Tarama ekranların açılıştaki hâlini görür; pencereleri ve sayaçların ilerlemiş hâlini `shoot.py` ile iki temada aç. Dört ayar aynı anda çalışabilir; her birine ayrı bağlantı noktası ver. Beklenen bulgular: Arapçada dil adları, "© OpenStreetMap", kaynak adları.
+
+`webkit.mjs` web sürümünü Safari'nin motorunda açar; kurulum komutu dosyanın başında. Yazı tipi, düzen, animasyon, internetsiz açılış ya da yeni bir tarayıcı işlevi değişince çalıştır ve görüntülerine bak.
 
 ## Taklitler ve sınırlar
 
