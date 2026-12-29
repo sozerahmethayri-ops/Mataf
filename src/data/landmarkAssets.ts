@@ -27,6 +27,21 @@ export const LANDMARK_DRAWINGS: Record<string, number> = {
   'sultanahmet-n': require('../../assets/cizim/sultanahmet-n.webp'),
   'suleymaniye-d': require('../../assets/cizim/suleymaniye-d.webp'),
 };
+/** Aynı çizimlerin yalnız mürekkep çizgileri: ana sayfa açılırken önce kalem bunları çeker, sonra boyalı resim belirir */
+export const LANDMARK_SKETCHES: Record<string, number> = {
+  'haram-d': require('../../assets/cizim/haram-d-cizgi.webp'),
+  'haram-n': require('../../assets/cizim/haram-n-cizgi.webp'),
+  'nur-d': require('../../assets/cizim/nur-d-cizgi.webp'),
+  'nebevi-d': require('../../assets/cizim/nebevi-d-cizgi.webp'),
+  'nebevi-n': require('../../assets/cizim/nebevi-n-cizgi.webp'),
+  'kuba-d': require('../../assets/cizim/kuba-d-cizgi.webp'),
+  'kibleteyn-d': require('../../assets/cizim/kibleteyn-d-cizgi.webp'),
+  'ayasofya-d': require('../../assets/cizim/ayasofya-d-cizgi.webp'),
+  'ayasofya-n': require('../../assets/cizim/ayasofya-n-cizgi.webp'),
+  'sultanahmet-d': require('../../assets/cizim/sultanahmet-d-cizgi.webp'),
+  'sultanahmet-n': require('../../assets/cizim/sultanahmet-n-cizgi.webp'),
+  'suleymaniye-d': require('../../assets/cizim/suleymaniye-d-cizgi.webp'),
+};
 /** Koyu temada çizimin altına gelen eski kâğıt lekesi; gece çizimi olmayan yapının üstüne gelen lacivert boya */
 export const DRAWING_GROUND = require('../../assets/cizim/zemin.webp') as number;
 export const DRAWING_NIGHT = require('../../assets/cizim/gece.webp') as number;

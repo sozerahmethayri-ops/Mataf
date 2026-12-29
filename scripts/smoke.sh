@@ -274,7 +274,7 @@ open "/"; step "67-ana-koyu" 6
 open ayarlar; sleep 5
 tapText "Açık|Light" || tap 200 230; sleep 3
 
-# Ana sayfadaki çizim açılışta bir kez kalemle çizilir (0.29.0, 1,7 sn): konum kayıtlıyken soğuk açılış; kareler
+# Ana sayfadaki çizim açılışta bir kez kalemle çizilir, sonra boyanır (0.29.0, 2,6 sn): konum kayıtlıyken soğuk açılış; kareler
 # telefonun içinde arka arkaya alınır. Zorla durdurmak vakit alarmlarını da siler: açılınca yeniden kurulmalı (aşağıda sayılır)
 adb shell am force-stop "$PKG"; sleep 1
 adb shell monkey -p "$PKG" -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1

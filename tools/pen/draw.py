@@ -4,6 +4,9 @@ Yapay zeka kullanılmaz; adımlar: kenar yönünü izleyen mürekkep çizgisi (a
 boyanın yoğunluk dalgası ve kenarda birikmesi, düzensiz suluboya kenarı. Çıktı saydam zeminlidir: açık yerlerde
 uygulamanın kendi kâğıdı görünür, her palete uyar. Koyu temada altına `zemin.webp` konur.
 
+Her çizim iki dosyadır: `<anahtar>.webp` (bitmiş resim) ve `<anahtar>-cizgi.webp` (yalnız mürekkep çizgileri). Uygulama
+açılırken önce kalem çizgileri çeker, sonra boya yayılır (components/PenDraw).
+
 Kaynak fotoğraflar src/data/landmarks.ts'teki serbest lisanslı fotoğraflardır; çizim uyarlamadır, aynı lisansı taşır ve
 ekranda çeken yazılır (docs/VERI-KAYNAKLARI.md).
 
@@ -20,6 +23,7 @@ import numpy as np
 from PIL import Image
 
 W, H = 960, 686
+LINE_W = 720  # çizgi dosyasının eni: ekranda bir iki saniye durur, küçük olsun
 PAPER = np.array([0.843, 0.929, 0.973], np.float32)  # BGR #F8EDD7
 INK = np.array([0.105, 0.145, 0.205], np.float32)    # koyu kahve mürekkep
 
@@ -164,12 +168,12 @@ def draw(path, night, crop=(0, 0, 1, 1), side=0.0, sky=0.0, line=1.0, sat=1.18, 
     a = np.clip(((PAPER - res) / PAPER).max(axis=2), 0, 1)
     a = np.where(a < 0.035, 0, a)
     c = np.where(a[..., None] > 0, (res - PAPER * (1 - a[..., None])) / np.maximum(a[..., None], 1e-3), 0)
-    return np.dstack([np.clip(c, 0, 1), a])
+    return np.dstack([np.clip(c, 0, 1), a]), lines * 0.92
 
 
-def save(rgba, out, quality):
+def save(rgba, out, quality, alpha_quality=62):
     im = (np.clip(rgba, 0, 1) * 255 + 0.5).astype(np.uint8)
-    Image.fromarray(cv2.cvtColor(im, cv2.COLOR_BGRA2RGBA)).save(out, 'WEBP', quality=quality, alpha_quality=62, method=6)
+    Image.fromarray(cv2.cvtColor(im, cv2.COLOR_BGRA2RGBA)).save(out, 'WEBP', quality=quality, alpha_quality=alpha_quality, method=6)
     print(out.name, out.stat().st_size // 1024, 'KB', flush=True)
 
 
@@ -184,9 +188,11 @@ def main():
                 bgr = [int(rgb[i:i + 2], 16) / 255 for i in (5, 3, 1)]
                 save(np.dstack([np.full((H, W, 3), bgr, np.float32), mask * op]), out / f'{name}.webp', 40)
             continue
-        img = draw(src / f'{k}.jpg', k.endswith('-n'), **OPT.get(k, {}))
+        img, lines = draw(src / f'{k}.jpg', k.endswith('-n'), **OPT.get(k, {}))
         img[..., 3] *= mask
         save(img, out / f'{k}.webp', 58)
+        a = cv2.resize(lines * mask, (LINE_W, round(LINE_W * H / W)), interpolation=cv2.INTER_AREA)
+        save(np.dstack([np.full(a.shape + (3,), INK, np.float32), np.where(a < 0.07, 0, a)]), out / f'{k}-cizgi.webp', 20, 40)
 
 
 main()

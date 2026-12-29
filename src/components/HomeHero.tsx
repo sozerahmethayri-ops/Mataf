@@ -13,7 +13,7 @@ import { Icon } from '@/components/Icon';
 import { GoldFrame, PenArt, PenDraw } from '@/components/PenDraw';
 import { SkyScene } from '@/components/SkyScene';
 import { C, fs, getTextScale, hs, isDark } from '@/constants/theme';
-import { DRAWING_GROUND, DRAWING_NIGHT, LANDMARK_ASSETS, LANDMARK_DRAWINGS } from '@/data/landmarkAssets';
+import { DRAWING_GROUND, DRAWING_NIGHT, LANDMARK_ASSETS, LANDMARK_DRAWINGS, LANDMARK_SKETCHES } from '@/data/landmarkAssets';
 import type { Landmark } from '@/data/landmarks';
 import { pick } from '@/i18n';
 import type { Lang } from '@/i18n/strings';
@@ -56,8 +56,7 @@ export function HomeHero({ mode, lm, shot, lang, now, lat, lng, kind, label }: P
   const h = Math.round(w / RATIO);
   const art = mode === 'pen' && shot ? LANDMARK_DRAWINGS[shot.key] : undefined;
   const [failed, setFailed] = useState(false);
-  const [done, setDone] = useState(() => !shot || drawn.has(shot.key));
-  const finish = () => { if (shot) drawn.add(shot.key); setDone(true); };
+  const [again] = useState(() => !shot || drawn.has(shot.key));
 
   if (mode !== 'art' && (!lm || !shot)) {
     return (
@@ -76,11 +75,13 @@ export function HomeHero({ mode, lm, shot, lang, now, lat, lng, kind, label }: P
 
   const name = pick(lm.name, lang), city = pick(lm.city, lang);
   const open = () => router.push({ pathname: '/yapi/[id]', params: { id: lm.id } });
-  const layers = art ? [...(isDark() ? [DRAWING_GROUND] : []), art, ...(shot.dim ? [DRAWING_NIGHT] : [])] : [];
+  const ground = isDark() ? DRAWING_GROUND : undefined;
+  const layers = art ? [art, ...(shot.dim ? [DRAWING_NIGHT] : [])] : [];
   return (
     <Pressable onPress={open} accessibilityRole="button" accessibilityLabel={`${name}, ${city}. ${pick(L.open, lang)}`} style={{ alignItems: 'center' }}>
       {art ? (
-        still || done ? <PenArt w={w} h={h} layers={layers} onError={() => setFailed(true)} /> : <PenDraw w={w} h={h} layers={layers} onDone={finish} onError={() => setFailed(true)} />
+        still || again ? <PenArt w={w} h={h} layers={ground === undefined ? layers : [ground, ...layers]} onError={() => setFailed(true)} />
+          : <PenDraw w={w} h={h} sketch={LANDMARK_SKETCHES[shot.key]} ground={ground} layers={layers} onDone={() => { drawn.add(shot.key); }} onError={() => setFailed(true)} />
       ) : (
         <GoldFrame w={w} h={h}>
           <Image source={LANDMARK_ASSETS[shot.key] ?? { uri: shot.photo.url, headers: uaHeaders() }} style={fill} contentFit="cover" cachePolicy="disk" transition={350}

@@ -78,7 +78,7 @@ Emülatör ekranı 320×640 dp; gerçek telefonlar daha geniş olduğu için yaz
 | 60–61 | "Kıldım" bildirimi ve dokunduktan sonra; aynı panelde kalıcı vakit bildirimi (dar ekranda üçerli iki satır) |
 | 34 | Ayarlar'da aç/kapat satırı |
 | 70–75 | telefonun yazı boyutu "en büyük" (1,3): ana sayfa, vakitler, namaz takibi, sûre, ayarlar, harita; hiçbir yazı kesilmemeli |
-| 76 | soğuk açılışta ana sayfa çiziminin kalemle açılması: arka arkaya 16 kare (birleşik `kalem.png`); birkaçında resim yarım ve kalem ucu görünmeli, son kareler tamam |
+| 76 | soğuk açılışta ana sayfa çiziminin kalemle açılması: arka arkaya 16 kare (birleşik `kalem.png`); önce kalemle çekilen mürekkep çizgileri, sonra yayılan boya görünmeli, son kareler tamam |
 | 62 | yeniden başlatmadan sonra bildirim paneli |
 | 63 | kalıcı bildirim 360 ve 411 dp genişlikte (ekran geçici büyütülür): kapalı görünümde "… vaktine kalan" ve tam sayaç |
 

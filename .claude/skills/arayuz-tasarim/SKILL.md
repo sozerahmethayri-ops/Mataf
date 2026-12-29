@@ -70,7 +70,7 @@ Renkleri `C` nesnesinden çizim anında oku. Tema değişince `applyTheme` aynı
   - kısa arayüz metninde uzun tire (—) yok;
   - veri canlı değilse "canlı" yazılmaz;
   - Menü gruplu liste, ana sayfa kısayolları iki sütun.
-- **Ana sayfa:** Üstte yakındaki İslam eserinin kalem ve suluboya çizimi (0.29.0; `components/HomeHero.tsx`): her açılışta bir kez kalemle açılır, güneş batınca gece çizimi; altında adı (dokununca hikâyesi) ve atıf ("Çizim · fotoğraf: çeken · lisans"). Atıf hiç kaldırılmaz (lisans şartı). Çizimi olmayan yapıda altın çerçeveli fotoğraf (`GoldFrame`). Ayarlar'dan fotoğraf ya da gökyüzü seçilir; fotoğraf gelmezse gökyüzü: Mekke'de Kâbe, Saat Kulesi ve tavaf eden kalabalık; Medine'de Yeşil Kubbe; başka yerde cami.
+- **Ana sayfa:** Üstte yakındaki İslam eserinin kalem ve suluboya çizimi (0.29.0; `components/HomeHero.tsx`): her açılışta bir kez kalemle açılır (videodaki sırayla: önce `<anahtar>-cizgi.webp` çizgileri, sonra boyalı resim), güneş batınca gece çizimi; altında adı (dokununca hikâyesi) ve atıf ("Çizim · fotoğraf: çeken · lisans"). Atıf hiç kaldırılmaz (lisans şartı). Çizimi olmayan yapıda altın çerçeveli fotoğraf (`GoldFrame`). Ayarlar'dan fotoğraf ya da gökyüzü seçilir; fotoğraf gelmezse gökyüzü: Mekke'de Kâbe, Saat Kulesi ve tavaf eden kalabalık; Medine'de Yeşil Kubbe; başka yerde cami.
   - Gökyüzünün rengi güneşin yüksekliğine göre değişir; güneş ve ay gerçek yerinde durur.
   - Animasyon yerel sürücüyle çalışır; yalnız ekran öndeyken ve `still` değilken oynar.
 - **Harita:**
