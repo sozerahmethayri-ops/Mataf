@@ -137,7 +137,7 @@ async function resolvePlace(p: NotifPrefs, ask: boolean): Promise<{ lat: number;
   return fix ? { lat: fix.lat, lng: fix.lng, method: methodAt(fix.lat, fix.lng, await getMethod()) } : null;
 }
 
-/** Android: bildirimin simgesi ve "Kıldım" yazısı seçilen palette. Palet değişince plan uygulamanın sonraki açılışında yenilenir */
+/** Android: bildirimin simgesi seçilen palette (düğme yazısını Android 12+ sistemin renginde yazar). Palet değişince plan uygulamanın sonraki açılışında yenilenir */
 export async function notifTint(): Promise<{ color?: string }> {
   if (!ANDROID) return {};
   try {
