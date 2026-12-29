@@ -16,7 +16,8 @@ start() { adb shell monkey -p "$PKG" -c android.intent.category.LAUNCHER 1 >/dev
 home() { adb shell input keyevent KEYCODE_HOME; }
 # Başlatıcı kutuyu ilk ya da sonraki sayfaya koyar: ana ekranın ilk iki sayfası
 pages() { home; sleep 3; home; sleep 3; shot "$1-1"; adb shell input swipe $(( W * 85 / 100 )) $(( H / 2 )) $(( W * 15 / 100 )) $(( H / 2 )) 250; sleep 3; shot "$1-2"; }
-widgets() { adb shell dumpsys appwidget | grep -c "provider=.*$PKG"; }
+# Kutu eklendi mi: sağlayıcı kaydının yanında kurulu kutunun satırı da var
+pinned() { [ "$(adb shell dumpsys appwidget | grep -c '\.PrayerWidgetProvider')" -ge 2 ]; }
 version() { adb shell dumpsys package "$PKG" | grep -oE 'version(Name=[0-9.]+|Code=[0-9]+)' | head -2 | tr '\n' ' '; }
 ui() { adb exec-out uiautomator dump /dev/tty 2>/dev/null > smoke/ui.xml; }
 nodes() { grep -oE "<node [^>]*(text|content-desc)=\"($1)\"[^>]*>" smoke/ui.xml; }
@@ -32,6 +33,22 @@ seek() { # $1 ad, $2 kaçıncı eşleşme: ekranda yoksa sayfayı aşağı kayd�
   return 1
 }
 tap() { local at; at=$(seek "$1" "${2:-1}") || { say "bulunamadı: $1"; return 1; }; adb shell input tap $at; }
+# Başlatıcının ekleme penceresi ara sıra öne gelmiyor, düğmesi de her zaman okunmuyor: en çok üç kez istenir, düğmenin
+# olası yerlerine de dokunulur (smoke.sh'teki gibi)
+pin() {
+  local at p
+  for _ in 1 2 3; do
+    home; sleep 2; open "vakitler?widget=1"; sleep 8
+    ui; at=$(nodes "Add to home screen|Add automatically|Add" | head -1 | center)
+    [ -n "$at" ] && { adb shell input tap $at; sleep 5; }
+    for p in "700 950" "850 930" "750 930"; do
+      pinned && return 0
+      adb shell input tap $(( W * ${p% *} / 1000 )) $(( H * ${p#* } / 1000 )); sleep 4
+    done
+    pinned && return 0
+  done
+  return 1
+}
 # Dünün sabah namazı: haftalık tablodaki ikinci satır (ilki bugün)
 FAJR='[^"]*, Sabah'
 fajr() { seek "$FAJR" 2 >/dev/null; nodes "$FAJR" | sed -n 2p | grep -oE ' checked="[a-z]+"'; }
@@ -47,26 +64,26 @@ adb emu geo fix 39.82625 21.42295 || true
 adb logcat -c
 start; sleep 20; shot "90-eski-acilis"
 open "hosgeldin?bitti=1"; sleep 5
-# Konum gelsin ki kutunun vakitleri yazılsın
-adb emu geo fix 39.82625 21.42295 || true
-open vakitler; sleep 25
+# Konum gelsin ki kutunun vakitleri yazılsın: harita GPS'i açar
+open harita; sleep 10; adb emu geo fix 39.82625 21.42295 || true; sleep 20
 open ayarlar; sleep 6
 tap "Türkçe"; sleep 5
 open ayarlar; sleep 6
 tap "Gül|Rose"; sleep 5; shot "91-eski-ayarlar"
-open "vakitler?widget=1"; sleep 8
-tap "Add to home screen|Add automatically|Add|Ana ekrana ekle"; sleep 8
+if pin; then say "kutu: eklendi"; else say "kutu: eklenemedi"; fi
+open vakitler; sleep 10
 open namaz-takibi; sleep 8
 seek "$FAJR" 2 >/dev/null; tap "$FAJR" 2; sleep 3
 say "eski sürüm: $(version)| dünün sabahı $(fajr)"
 shot "92-eski-takip"
-pages "93-eski-ana-ekran"; say "kutu kaydı (eski): $(widgets)"
+pages "93-eski-ana-ekran"
 adb logcat -d > smoke/logcat-eski.txt
 
 adb logcat -c
 say "güncelleme: $(adb install -r -g "$APK" 2>&1 | tail -1)"
 # Uygulama açılmadan önce ana ekrandaki kutu
-sleep 15; pages "94-yeni-ana-ekran"; say "kutu kaydı (yeni, açılmadan): $(widgets)"
+sleep 15; pages "94-yeni-ana-ekran"
+if pinned; then say "kutu: güncellemeden sonra duruyor"; else say "kutu: güncellemeden sonra yok"; fi
 start; sleep 12; shot "95-yeni-acilis"
 ui; if nodes "Hoş geldiniz|Welcome" >/dev/null; then say "karşılama ekranı: yeniden çıktı"; else say "karşılama ekranı: çıkmadı"; fi
 open namaz-takibi; sleep 8
