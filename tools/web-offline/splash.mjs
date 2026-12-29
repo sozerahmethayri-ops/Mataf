@@ -35,6 +35,10 @@ function boot(colors, text, slow) {
   root.lang = lang;
   root.dir = lang === 'ar' ? 'rtl' : 'ltr';
   ['bg', 'ink', 'accent', 'on'].forEach(function (k, i) { root.style.setProperty('--' + k, c[i]); });
+  var bar = document.createElement('meta'); // iPhone'un durum ve adres çubuğu; uygulama açılınca ThemeContext günceller
+  bar.name = 'theme-color';
+  bar.content = c[0];
+  document.head.appendChild(bar);
   if (dark) root.classList.add('koyu'); // koyu mürekkep görünsün diye çizimin altına parşömen lekesi
   var by = function (id) { return document.getElementById(id); };
   var line = by('acilis-yazi'), again = by('acilis-tekrar');

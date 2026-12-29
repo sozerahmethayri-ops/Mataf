@@ -66,6 +66,18 @@ function useSystemStill() {
   return on;
 }
 
+/** iPhone'da durum ve adres çubuğunun rengi. Verilmezse her palette ve koyu temada manifest'teki Kiremit kâğıdında kalır */
+function tintBrowserBar(color: string) {
+  if (Platform.OS !== 'web' || typeof document === 'undefined') return;
+  let meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
+  if (!meta) {
+    meta = document.createElement('meta');
+    meta.name = 'theme-color';
+    document.head.appendChild(meta);
+  }
+  meta.content = color;
+}
+
 export function ThemeProvider({ children }: { children: ReactNode }) {
   const system = useColorScheme();
   const [prefs, setPrefs, ready] = usePersisted<ThemePrefs>('theme:prefs', DEFAULTS);
@@ -83,7 +95,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     return `${dark ? 'dark' : 'light'}-${prefs.palette}-${prefs.text}-${prefs.arabic}-${phone}-${font?.family ?? 'sistem'}`;
   }, [dark, prefs.palette, prefs.text, prefs.arabic, phone, font]);
   applyMotion(still);
-  useEffect(() => { SystemUI.setBackgroundColorAsync(C.bg).catch(() => undefined); }, [key]);
+  useEffect(() => { SystemUI.setBackgroundColorAsync(C.bg).catch(() => undefined); tintBrowserBar(C.bg); }, [key]);
   // Telefonun kendi parçaları (uyarı penceresi, klavye, sistem düğmeleri) da uygulamada seçilen temada görünür
   useEffect(() => { if (ready && Platform.OS !== 'web') Appearance.setColorScheme(prefs.mode === 'system' ? 'unspecified' : prefs.mode); }, [ready, prefs.mode]);
 
