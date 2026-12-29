@@ -2,7 +2,7 @@
 // yer", ayraç, "2:255"): uzun sûrede yüzlerce satır ölçülmeden doğru yer görünür; öncekiler düğmeyle sayfa sayfa eklenir.
 import { router, useLocalSearchParams } from 'expo-router';
 import { memo, useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, FlatList, Platform, Pressable, Text, View } from 'react-native';
+import { ActivityIndicator, FlatList, Platform, Pressable, Text, View, useWindowDimensions } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Icon, type IconName } from '@/components/Icon';
@@ -75,6 +75,7 @@ function Reader({ n, startAyah, b }: { n: number; startAyah: number; b?: string 
   const active = bookmarks.find((x) => x.id === b);
   const [markFor, setMarkFor] = useState<number | null>(null);
   const [sheet, setSheet] = useState<'goto' | 'view' | null>(null);
+  const { fontScale } = useWindowDimensions();
   const [attempt, setAttempt] = useState(0);
   const translit = prefs.translit ? TRANSLIT[lang === 'en' ? 'en' : 'tr'] : null;
   const res = useAsync(() => getSurahText(n, prefs.translation, translit), [n, prefs.translation, translit, attempt]);
@@ -266,7 +267,7 @@ function Reader({ n, startAyah, b }: { n: number; startAyah: number; b?: string 
         <InkView style={[{ position: 'absolute', left: 8, right: 8, bottom: 16, borderRadius: 20, backgroundColor: C.ink, padding: 8, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center' }, shadow]}>
           {/* Dar ekranda ve büyük yazıda düğmeler alt satıra iner: okunan âyetin adı kesilmesin. `flexBasis` ile olmaz:
               telefonda (Yoga) satırın esneyen tek çocuğunda 0 sayılır, satır hiç bölünmez */}
-          <View style={{ flex: 1, minWidth: 44 + fs(108), flexDirection: 'row', alignItems: 'center' }}>
+          <View style={{ flex: 1, minWidth: 44 + fs(108) * fontScale, flexDirection: 'row', alignItems: 'center' }}>
             <InkPressable onPress={toggle} accessibilityRole="button" accessibilityLabel={pick(L.toggle, lang)} style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: C.route, alignItems: 'center', justifyContent: 'center' }}>
               <Icon name={audio.paused || audioErr ? 'play' : 'pause'} size={18} color="#FFFFFF" fill="#FFFFFF" />
             </InkPressable>
@@ -335,7 +336,7 @@ function BarChip({ label, text, on, onPress }: { label: string; text: string; on
 function Chipish({ icon, label, hint, onPress }: { icon: IconName; label?: string; hint?: string; onPress: () => void }) {
   return (
     <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={label ?? hint} style={{ minHeight: 44, minWidth: 44, justifyContent: 'center', alignItems: 'flex-start' }}>
-      <InkView style={{ flexDirection: 'row', alignItems: 'center', gap: 5, minHeight: 34, paddingHorizontal: 8, borderRadius: 17, backgroundColor: C.surface }}>
+      <InkView style={{ flexDirection: 'row', alignItems: 'center', gap: 5, minHeight: 34, paddingHorizontal: 7, borderRadius: 17, backgroundColor: C.surface }}>
         <Icon name={icon} size={15} color={C.accent} fill={icon === 'play' ? C.accent : 'none'} />
         {label ? <Text style={{ fontSize: fs(13), fontWeight: '600', color: C.ink }}>{label}</Text> : null}
       </InkView>
@@ -372,7 +373,7 @@ const AyahRow = memo(function AyahRow({ a, first, n, view, tafsirId, lang, activ
         {view === 'ar+meal' && a.translit ? <Text style={{ fontSize: fs(14) * z, fontStyle: 'italic', color: C.muted, lineHeight: fs(20) * z }}>{a.translit}</Text> : null}
         {(view === 'ar+meal' || view === 'tefsir') && a.meal ? <Text style={[T.body, { fontSize: fs(15) * z, lineHeight: fs(22) * z }]}>{a.meal}</Text> : null}
         {view === 'tefsir' ? <TafsirBlock id={tafsirId} s={n} a={a.n} lang={lang} z={z} /> : null}
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 5, marginBottom: -8 }}>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 4, marginBottom: -8 }}>
           <Chipish icon="play" label={pick(L.play, lang)} onPress={() => act.play(a.n - 1)} />
           <Chipish icon="tafsir" label={pick(L.tafsir, lang)} onPress={() => router.push({ pathname: '/tefsir', params: { s: String(n), a: String(a.n) } })} />
           <Chipish icon="bookmark" label={pick(L.mark, lang)} onPress={() => act.mark(a.n)} />

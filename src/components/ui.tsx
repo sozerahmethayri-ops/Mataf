@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react';
-import { ActivityIndicator, I18nManager, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View, type AccessibilityRole, type AccessibilityState, type StyleProp, type TextInputProps, type TextStyle, type ViewStyle } from 'react-native';
+import { ActivityIndicator, I18nManager, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View, useWindowDimensions, type AccessibilityRole, type AccessibilityState, type StyleProp, type TextInputProps, type TextStyle, type ViewStyle } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { C, R, S, fs, fsAr, getTextScale, hs, onThemeChange, shadow } from '@/constants/theme';
@@ -46,9 +46,10 @@ export function Header({ title, subtitle, back, right }: { title: string; subtit
   const { textAlign } = textDir(rtl);
   // En uzun kelime satıra sığmıyorsa (çok büyük yazı, dar ekran: "Mümtehine") başlık küçülür; kelime ortadan bölünmesin
   const [room, setRoom] = useState(0);
+  const { fontScale } = useWindowDimensions();
   const head = hs(back ? 20 : 25);
   const longest = Math.max(...title.split(/[\s-]+/).map((x) => x.length));
-  const k = room ? Math.min(1, room / (longest * head.fontSize * 0.56)) : 1;
+  const k = room ? Math.min(1, room / (longest * head.fontSize * fontScale * 0.56)) : 1;
   return (
     <View style={{ gap: S.sm, paddingTop: S.sm }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: S.md }}>

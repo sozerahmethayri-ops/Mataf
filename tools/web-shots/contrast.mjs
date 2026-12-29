@@ -5,6 +5,12 @@
 /** Tarayıcıda çalışır: görünen yazıların yeri, rengi ve üst öğelerden gelen saydamlığı */
 function collect() {
   const out = [], seen = new Set();
+  // Dokunmayı geçiren kutular da (haritanın ölçeği) altındakini örter: ölçüm süresince onlar da bulunsun
+  const force = document.head.appendChild(Object.assign(document.createElement('style'), { textContent: ':root:root:root * { pointer-events: auto !important; }' }));
+  const painted = (e) => {
+    const s = getComputedStyle(e);
+    return s.opacity !== '0' && (e instanceof SVGGeometryElement || e.tagName === 'IMG' || s.backgroundImage !== 'none' || !/^(transparent|rgba\(.*, 0\))$/.test(s.backgroundColor));
+  };
   const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
   while (walk.nextNode()) {
     const node = walk.currentNode, el = node.parentElement;
@@ -14,12 +20,15 @@ function collect() {
     range.selectNodeContents(node);
     const b = range.getClientRects()[0];
     if (css.visibility === 'hidden' || !b || b.width < 3 || b.height < 5 || b.left < 0 || b.top < 0 || b.right > innerWidth || b.bottom > innerHeight) continue;
-    const svg = el.closest('svg'), top = document.elementFromPoint((b.left + b.right) / 2, (b.top + b.bottom) / 2);
-    if (!top || !(el.contains(top) || top.contains(el) || (svg && svg === top.closest('svg')))) continue; // başka bir şeyin altında kalmış
+    const svg = el.closest('svg');
+    const own = (e) => el.contains(e) || e.contains(el) || (svg && svg === e.closest('svg'));
+    const top = document.elementsFromPoint((b.left + b.right) / 2, (b.top + b.bottom) / 2).find((e) => own(e) || painted(e));
+    if (!top || !own(top)) continue; // başka bir şeyin altında kalmış
     let alpha = 1;
     for (let p = el; p; p = p.parentElement) alpha *= Number(getComputedStyle(p).opacity);
     out.push({ text: node.textContent.trim().slice(0, 40), color: svg ? css.fill : css.color, alpha, size: parseFloat(css.fontSize), bold: Number(css.fontWeight) >= 700, box: [b.left, b.top, b.width, b.height] });
   }
+  force.remove();
   return out;
 }
 
