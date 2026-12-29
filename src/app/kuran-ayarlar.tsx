@@ -6,7 +6,7 @@ import { Icon } from '@/components/Icon';
 import { ModeList } from '@/components/QuranModes';
 import { nextZoom } from '@/components/QuranParts';
 import { InkCheck, InkPressable, InkView } from '@/components/ink';
-import { ChipRow, Header, SectionTitle, Segmented, T, a11y } from '@/components/ui';
+import { Chip, ChipRow, Header, SectionTitle, Segmented, T, a11y } from '@/components/ui';
 import { C, fs, fsAr, hs } from '@/constants/theme';
 import { QURAN_FONTS, lineFor, quranFont } from '@/data/quranFonts';
 import { LANG_NAMES, MEAL_AUDIO, RECITERS, TAFSIRS } from '@/data/quranEditions';
@@ -47,6 +47,12 @@ const FALLBACK: Edition[] = [
   { identifier: 'tr.yazir', language: 'tr', englishName: 'Elmalılı Hamdi Yazır', name: 'Elmalılı' },
   { identifier: 'en.sahih', language: 'en', englishName: 'Saheeh International', name: 'Saheeh International' },
 ];
+
+/** Liste Türkçe meallerin adını harf eksik ya da yanlış veriyor ("Suleyman Ates", "Alİ Bulaç"): burada yazıldığı gibi görünür */
+const TR_MEAL: Record<string, string> = {
+  'tr.ates': 'Süleyman Ateş', 'tr.bulac': 'Ali Bulaç', 'tr.diyanet': 'Diyanet İşleri', 'tr.golpinarli': 'Abdulbaki Gölpınarlı', 'tr.ozturk': 'Yaşar Nuri Öztürk',
+  'tr.vakfi': 'Diyanet Vakfı', 'tr.yazir': 'Elmalılı Hamdi Yazır', 'tr.yildirim': 'Suat Yıldırım', 'tr.yuksel': 'Edip Yüksel',
+};
 
 export default function QuranSettings() {
   const { lang } = useI18n();
@@ -114,7 +120,7 @@ export default function QuranSettings() {
       {eds.error ? <Text style={T.small}>{pick(L.offline, lang)}</Text> : null}
       <Option label={pick(L.none, lang)} selected={prefs.translation === null} onPress={() => setPrefs({ translation: null })} />
       {all.filter((e) => e.language === mealLang).map((e) => (
-        <Option key={e.identifier} label={e.englishName} sub={e.name !== e.englishName ? e.name : undefined} selected={prefs.translation === e.identifier} onPress={() => setPrefs({ translation: e.identifier })} />
+        <Option key={e.identifier} label={TR_MEAL[e.identifier] ?? e.englishName} sub={!TR_MEAL[e.identifier] && e.name !== e.englishName ? e.name : undefined} selected={prefs.translation === e.identifier} onPress={() => setPrefs({ translation: e.identifier })} />
       ))}
       <Option label={pick(L.translit, lang)} selected={prefs.translit} check onPress={() => setPrefs({ translit: !prefs.translit })} />
 
@@ -143,12 +149,7 @@ export default function QuranSettings() {
 function LangChips({ langs, value, onChange }: { langs: string[]; value: string; onChange: (v: string) => void }) {
   return (
     <ChipRow>
-      {langs.map((l) => (
-        <InkPressable key={l} onPress={() => onChange(l)} {...a11y('radio', { selected: value === l })}
-          style={{ minHeight: 44, minWidth: 44, paddingHorizontal: 14, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: value === l ? C.ink : C.surface }}>
-          <Text style={{ fontSize: fs(14), fontWeight: '600', color: value === l ? C.onInk : C.ink }}>{LANG_NAMES[l] ?? l}</Text>
-        </InkPressable>
-      ))}
+      {langs.map((l) => <Chip key={l} label={LANG_NAMES[l] ?? l} active={value === l} onPress={() => onChange(l)} />)}
     </ChipRow>
   );
 }

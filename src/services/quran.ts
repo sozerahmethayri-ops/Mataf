@@ -44,7 +44,8 @@ export type FullAyah = { n: number; global: number; ar: string; meal?: string; t
 /** Mevcut tüm mealler (dil koduna göre gruplanmak üzere). */
 export async function listTranslations(): Promise<Edition[]> {
   const r = await cachedJson<{ data: Edition[] }>('quran:editions:tr', `${API}/edition?format=text&type=translation`, 30 * DAY);
-  return r.data.data;
+  // "Buck" meal değil, Arapça metnin bilgisayar için Latin harfli yazımı; Arapça listede tek seçenek olarak duruyordu
+  return r.data.data.filter((e) => e.identifier !== 'quran-buck');
 }
 
 export { stripBasmala } from './basmala';

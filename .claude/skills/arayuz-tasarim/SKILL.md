@@ -13,7 +13,7 @@ Uygulama eski bir el yazması defter gibi durur: parşömen üstünde mürekkep,
 
 - **Kâğıt:** `ScreenRemount` her ekranın altına `Paper` ve kenar cetvelini (`EdgeRules`) koyar. Ekranın kök kabı zeminsiz kalır; `backgroundColor` kâğıdı örter. Gezginin dışında açılan tam ekran pencere `PaperView` ile sarılır. Haritanın üstünde duran düğme, alttan pencere ve onay kutusu `C.card` ya da `C.bg` ile dolu olur.
 - **Kutu ve düğme:** `View`/`Pressable` yerine `InkView`/`InkPressable`; zemin, kenar ve köşeyi stilden okur, `line={false}` çizgiyi kaldırır. Yazı alanı `InkInput`.
-- **Seçili öğe:** ilk çocuk olarak `InkMark` (fosforlu leke + yeşil halka), üstündeki yazı `C.ink`. Tik `Tick`, işaret kutusu `InkCheck`, anahtar `InkSwitch`, ilerleme `InkBar`.
+- **Seçili öğe:** ilk çocuk olarak `InkMark` (fosforlu leke + yeşil halka), üstündeki yazı `C.ink`; koyu (`C.ink`) dolgu seçim göstermez. Hazırları `Chip` ve `Segmented` (haritanın üstünde `floating`); açık duran simge düğmesinin zemini `C.mark`. Tik `Tick`, işaret kutusu `InkCheck`, anahtar `InkSwitch`, ilerleme `InkBar`.
 - **Ayırıcı ve süs:** satır arası `InkLine`, bölüm arası `InkRule` (altın cetvel), numara `Medal`, büyük yuvarlak `Rosette` (kıble, zikirmatik), haritanın üst ve alt kenarı `GoldEdges`, fotoğraf çerçevesi `GoldFrame`. Süslerde yazı yok: hat uydurulmaz.
 - **Hareket:** seçim lekesi ve ana sayfadaki kalem yerel sürücüyle oynar; Ayarlar'da "Hareketleri azalt" ya da telefonun kendi hareket ayarı açıksa (`useTheme().still`, bileşen dışında `isStill()`) hiç oynamaz.
 - **Android:** her `<Svg>` kendi boyunda bir bitmap tutar. Ekran boyu çerçeve `ink.tsx`'te dört ince şeritle çizilir; tam ekran `<Svg>` koyma.
@@ -38,6 +38,7 @@ Renkleri `C` nesnesinden çizim anında oku. Tema değişince `applyTheme` aynı
 
 - **Paletler OKLCH'de kuruldu (0.30.0, proje sahibi "renkler garip görünüyor" dedi):** her paletin kâğıdı, çizgisi ve yazısı aynı ton açısındadır; doygunluk basamaktan basamağa artar, gri ya da çamurlu ara ton yok. Yeni ton eklerken aynı açıda kal.
 - **Vurgu paleti:** Kullanıcı seçer: Kiremit (`kabe`, varsayılan; `LIGHT`/`DARK` onun tonlarıdır), Zümrüt (`zumrut`), Gece mavisi (`gece`), Altın (`altin`), Gül (`gul`). Kiremit dışındakiler kâğıdı, çizgiyi, yazıyı ve fosforlu lekeyi de kendi tonuna çeker (`PALETTES.*.light/dark`).
+- **Haritadaki sabit renkler:** İğneler ve kategoriler her palette aynı renkte (haritanın açıklaması gibi). Aynı renk listede simge ya da nokta olunca `pinInk(renk)`: koyu temada açılır. Haritayla ilgisi olmayan simge paletindir (`C.accent`).
 - **Yeşil:** yalnız anlam taşıdığı yerde: tamamlandı, secde âyeti, haritada cami iğnesi, tavafın başlangıç çizgisi ve WhatsApp. Süs, düğme ve kart paletindir (0.30.0: yeşil cami kartı Gül'de, yeşil düğme Gece'de sırıtıyordu). `green` dolgu ve simge içindir; yeşil yazıda `greenText` kullan (`green` koyu temada yazı olarak okunmuyordu).
 - **Koyu tema:** 3B sahnede yüzey rengi `sceneColor`'dan geçer: koyu temada paletin tonuna çekilip koyulaşır. Rengini kendisi hesaplayan yüzeye `keep: true` yaz (`scene/context.ts`, `scene/tawafScene.ts`); yoksa iki kez koyulaşır.
 - **Kontrast:** Her yeni renk çifti açık ve koyu temada WCAG AA'yı geçmeli. `scripts/check-logic.ts`'teki kontrast testleri bütün paletleri dener; yeni çifti oraya ekle.

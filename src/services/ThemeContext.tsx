@@ -7,7 +7,7 @@ import { createContext, useContext, useEffect, useMemo, useState, type ReactNode
 import { AccessibilityInfo, Appearance, Platform, useColorScheme, useWindowDimensions, View } from 'react-native';
 
 import { PaperView } from '@/components/ink';
-import { C, applyHeadFont, applyMotion, applyTextScale, applyTheme, type PaletteId, type ThemeMode } from '@/constants/theme';
+import { C, applyHeadFont, applyMotion, applyTextScale, applyTheme, colorsFor, type PaletteId, type ThemeMode } from '@/constants/theme';
 import { useI18n } from '@/i18n';
 import { useHeadFont } from './headFont';
 import { usePersisted } from './usePersisted';
@@ -102,10 +102,11 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   // Android'in açılış ekranı bir sonraki sefere bu paletle ve kiple açılır (modules/mataf-splash)
   useEffect(() => { if (ready) MatafSplash?.setSplash(prefs.palette, prefs.mode).catch(() => undefined); }, [ready, prefs.palette, prefs.mode]);
 
+  // `C`'den değil `colorsFor`'dan: derleyici `C.x`'i sabit saydığı için palet değişince kökün zemini Kiremit'te kalıyordu
   const nav = useMemo(() => {
-    const base = dark ? DarkTheme : DefaultTheme;
-    return { ...base, dark, colors: { ...base.colors, primary: C.accent, background: C.bg, card: C.bg, text: C.ink, border: C.border, notification: C.closed } };
-  }, [dark, key]); // eslint-disable-line react-hooks/exhaustive-deps
+    const base = dark ? DarkTheme : DefaultTheme, c = colorsFor(dark, prefs.palette);
+    return { ...base, dark, colors: { ...base.colors, primary: c.accent, background: c.bg, card: c.bg, text: c.ink, border: c.border, notification: c.closed } };
+  }, [dark, prefs.palette]);
 
   const value = useMemo<Ctx>(() => ({ prefs, dark, still, key, setTheme: setPrefs }), [prefs, dark, still, key, setPrefs]);
 

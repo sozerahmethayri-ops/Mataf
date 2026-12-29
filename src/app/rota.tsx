@@ -15,7 +15,7 @@ import { NeedLocation } from '@/components/NeedLocation';
 import { OnlineMap } from '@/components/OnlineMap';
 import { InkView } from '@/components/ink';
 import { Btn, Header, IconBtn, Screen, T } from '@/components/ui';
-import { C, fs, shadow } from '@/constants/theme';
+import { C, fs, mix, shadow } from '@/constants/theme';
 import { sideName, type ML } from '@/data/sites';
 import { pick, useI18n } from '@/i18n';
 import { clockText, distance, duration } from '@/i18n/format';
@@ -180,7 +180,7 @@ function Guide({ dest, destName, mode, itin, byCar, other }: {
     <SafeAreaView style={{ flex: 1 }} edges={['top', 'left', 'right', 'bottom']}>
       {/* Üstte sıradaki talimat */}
       <InkView accessibilityLiveRegion="polite" style={[{ margin: 12, marginBottom: 8, padding: 12, borderRadius: 20, backgroundColor: C.ink, flexDirection: 'row', alignItems: 'center', gap: 12 }, shadow]}>
-        <IconBtn name="back" label={pick(L.end, lang)} tint="rgba(127,127,127,0.25)" color={C.onInk} onPress={goBack} />
+        <IconBtn name="back" label={pick(L.end, lang)} tint={mix(C.ink, C.onInk, 0.2)} color={C.onInk} onPress={goBack} />
         {leg ? (
           <View style={{ flex: 1 }}>
             <Text style={{ color: C.onInk, fontSize: fs(18), fontWeight: '800' }}>{leg.head}</Text>
@@ -241,7 +241,7 @@ function Guide({ dest, destName, mode, itin, byCar, other }: {
             <IconBtn name={voice ? 'speaker' : 'mute'} label={pick(voice ? L.voiceOn : L.voiceOff, lang)} size={48} tint={voice ? C.accentTint : C.surface} color={voice ? C.accent : C.muted}
               onPress={() => { setVoice(!voice); if (voice) stopVoice().catch(() => undefined); }} />
           )}
-          {(itin || route?.steps) && <IconBtn name="list" label={pick(L.steps, lang)} size={48} tint={showSteps ? C.ink : C.surface} color={showSteps ? C.onInk : C.ink} onPress={() => setShowSteps((v) => !v)} />}
+          {(itin || route?.steps) && <IconBtn name="list" label={pick(L.steps, lang)} size={48} tint={showSteps ? C.mark : C.surface} onPress={() => setShowSteps((v) => !v)} />}
           <Btn title={pick(L.end, lang)} kind="secondary" onPress={goBack} />
         </View>
         {tooFar && (

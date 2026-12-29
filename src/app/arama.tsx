@@ -10,7 +10,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Icon, type IconName } from '@/components/Icon';
 import { InkLine, InkPressable } from '@/components/ink';
 import { Btn, IconBtn, SearchBox, Segmented, StatusPill, T, a11y } from '@/components/ui';
-import { C, hs, tone } from '@/constants/theme';
+import { C, hs } from '@/constants/theme';
 import { toLatLng, type ML } from '@/data/sites';
 import { pick, useI18n } from '@/i18n';
 import { distance } from '@/i18n/format';
@@ -35,16 +35,17 @@ const L = {
   },
 } satisfies Record<string, ML>;
 
-// Renkler çizim anında okunur (tema değişince güncel kalsın diye fonksiyon)
-const looks = (): Record<Found['cat'], { key?: Key; icon: IconName; fg: string; bg: string }> => ({
-  dest: { icon: 'flag', fg: C.accent, bg: C.accentTint },
-  gate: { key: 'cat.gate', icon: 'gate', ...tone('#7C2D12', '#FBEADD') },
-  wc: { key: 'cat.wc', icon: 'wc', ...tone('#334155', '#E9EEF4') },
-  zamzam: { key: 'cat.zamzam', icon: 'water', ...tone('#0E7490', '#E0F2F7') },
-  lift: { key: 'cat.lift', icon: 'lift', ...tone('#6D28D9', '#EFE9FD') },
-  aid: { key: 'cat.aid', icon: 'aid', fg: C.closed, bg: C.closedTint },
-  help: { key: 'cat.help', icon: 'lost', fg: C.limited, bg: C.limitedTint },
-});
+const LOOK: Record<Found['cat'], { key?: Key; icon: IconName }> = {
+  dest: { icon: 'flag' },
+  gate: { key: 'cat.gate', icon: 'gate' },
+  wc: { key: 'cat.wc', icon: 'wc' },
+  zamzam: { key: 'cat.zamzam', icon: 'water' },
+  lift: { key: 'cat.lift', icon: 'lift' },
+  aid: { key: 'cat.aid', icon: 'aid' },
+  help: { key: 'cat.help', icon: 'lost' },
+};
+/** Simgeler paletin renginde (0.30.0; kapılar her palette kahverengi, tuvaletler griydi); yalnız sağlık, bilinen işareti gibi kırmızı */
+const inkOf = (cat: Found['cat']) => (cat === 'aid' ? { fg: C.closed, bg: C.closedTint } : { fg: C.accent, bg: C.accentTint });
 /** Listede en çok bu kadar satır çizilir (Mekke'de 143 kayıt var) */
 const MAX = 40;
 const NEAR = 15;
@@ -57,7 +58,6 @@ export default function Search() {
   const { pos, demo } = localPosition(city, fix);
   const [q, setQ] = useState('');
   const [cat, setCat] = useState<FindCat | null>(null);
-  const look = looks();
   const cats = catsOf(city);
   const active = cat && cats.includes(cat) ? cat : null;
 
@@ -70,7 +70,7 @@ export default function Search() {
   const idle = !q.trim() && !active;
   // Boş aramada: yakındaysanız çevrenizdekiler, uzaktaysanız ana kapılar
   const list = idle ? (demo ? rest.filter((x) => x.gate?.main) : rest.slice(0, NEAR)) : rest;
-  const title = active ? t(look[active].key!) : q.trim() ? t('search.results') : demo ? t('cat.gate') : t('search.nearby');
+  const title = active ? t(LOOK[active].key!) : q.trim() ? t('search.results') : demo ? t('cat.gate') : t('search.nearby');
 
   const open = (p: Found) => {
     if (p.gate) { router.push({ pathname: '/kapi/[id]', params: { id: p.gate.id } }); return; }
@@ -79,12 +79,11 @@ export default function Search() {
     goTo({ lat: ll.latitude, lng: ll.longitude, name: p.name, local: p.service?.name.ar }, demo ? null : fix);
   };
   const row = (p: Found) => {
-    const c = look[p.cat];
     const st = p.gate ? shownStatus(summaries[p.gate.id]) : 'unknown';
     return (
       <Pressable key={p.id} onPress={() => open(p)} accessibilityRole="button"
         style={({ pressed }) => ({ minHeight: 60, flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 8, opacity: pressed ? 0.7 : 1 })}>
-        <Icon name={c.icon} color={c.fg} size={24} />
+        <Icon name={LOOK[p.cat].icon} color={inkOf(p.cat).fg} size={24} />
         <View style={{ flex: 1, gap: 2 }}>
           <Text style={{ ...hs(15), color: C.ink }}>{p.name}</Text>
           {p.detail ? <Text style={T.small}>{p.detail}</Text> : null}
@@ -108,7 +107,7 @@ export default function Search() {
         <Segmented value={city} onChange={setCity} options={[{ value: 'makkah', label: t('city.makkah') }, { value: 'madinah', label: t('city.madinah') }]} />
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
           {cats.map((id) => {
-            const c = look[id];
+            const c = { ...LOOK[id], ...inkOf(id) };
             const on = active === id;
             return (
               <InkPressable key={id} onPress={() => setCat(on ? null : id)} {...a11y('button', { selected: on })}

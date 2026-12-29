@@ -9,7 +9,7 @@ import { OnlineMap } from '@/components/OnlineMap';
 import { Icon } from '@/components/Icon';
 import { LayersPanel, useMapLayers } from '@/components/MapLayers';
 import { InkLine, InkPressable, InkView } from '@/components/ink';
-import { Btn, Chip, ChipRow, IconBtn, STATUS_TONE, T, a11y } from '@/components/ui';
+import { Btn, Chip, ChipRow, IconBtn, STATUS_TONE, Segmented, T } from '@/components/ui';
 import { C, shadow, fs, fsMax } from '@/constants/theme';
 import { ANCHORS, DESTINATIONS, GATES, dist, gateLabel, toLatLng, type City, type Pt } from '@/data/sites';
 import { pick, useI18n, useLayoutRtl } from '@/i18n';
@@ -185,14 +185,7 @@ export default function MapScreen({ back = false }: { back?: boolean } = {}) {
           <IconBtn name="settings" label={t('settings.title')} tint={C.accentTint} color={C.accent} onPress={() => router.push('/ayarlar')} />
         </InkView>
         <ChipRow bleed={12}>
-          <InkView style={[{ flexDirection: 'row', borderRadius: 22, backgroundColor: C.bg }, shadow]}>
-            {(['here', 'makkah', 'madinah'] as const).map((c) => (
-              <InkPressable key={c} onPress={() => pickView(c)} {...a11y('button', { selected: view === c })}
-                style={{ minHeight: 44, paddingHorizontal: 14, borderRadius: 22, justifyContent: 'center', backgroundColor: view === c ? C.ink : 'transparent' }}>
-                <Text style={{ fontSize: fs(13.5), fontWeight: view === c ? '700' : '500', color: view === c ? C.onInk : C.muted }}>{c === 'here' ? pick(L.here, lang) : t(c === 'makkah' ? 'city.makkah' : 'city.madinah')}</Text>
-              </InkPressable>
-            ))}
-          </InkView>
+          <Segmented floating value={view} onChange={pickView} options={[{ value: 'here', label: pick(L.here, lang) }, { value: 'makkah', label: t('city.makkah') }, { value: 'madinah', label: t('city.madinah') }]} />
           {!here && <>
           {DESTINATIONS.filter((d) => d.city === city).map((d) => (
             <Chip key={d.id} label={t(d.label).split(' · ')[0]} active={d.id === dest.id} onPress={() => { setSelLayer(undefined); setDestId(d.id); }} />
@@ -209,8 +202,8 @@ export default function MapScreen({ back = false }: { back?: boolean } = {}) {
 
       <View style={{ position: 'absolute', end: EDGE, bottom: ctrl.bottom, gap: 8, alignItems: 'center' }}>
         <InkPressable onPress={() => { setIs3d((v) => !v); setLayersOpen(false); }} accessibilityRole="button" accessibilityLabel={pick(is3d ? L.to2d : L.to3d, lang)}
-          style={[{ width: 44, height: 44, borderRadius: 22, backgroundColor: C.ink, alignItems: 'center', justifyContent: 'center' }, shadow]}>
-          <Text allowFontScaling={false} style={{ fontSize: fs(13), fontWeight: '800', color: C.onInk }}>{is3d ? '2D' : '3D'}</Text>
+          style={[{ width: 44, height: 44, borderRadius: 22, backgroundColor: C.bg, alignItems: 'center', justifyContent: 'center' }, shadow]}>
+          <Text allowFontScaling={false} style={{ fontSize: fs(13), fontWeight: '800', color: C.ink }}>{is3d ? '2D' : '3D'}</Text>
         </InkPressable>
         <InkView style={[{ width: ctrl.w, borderRadius: ctrl.w / 2, backgroundColor: C.bg, overflow: 'hidden' }, shadow]}>
           <IconBtn name="plus" label={t('map.zoomIn')} tint={C.bg} onPress={() => (is3d ? setZoom((z) => Math.min(8, z * 1.4)) : setZl((n) => n + 1))} />
@@ -218,7 +211,7 @@ export default function MapScreen({ back = false }: { back?: boolean } = {}) {
           <IconBtn name="minus" label={t('map.zoomOut')} tint={C.bg} onPress={() => (is3d ? setZoom((z) => Math.max(0.2, z / 1.4)) : setZl((n) => n - 1))} />
         </InkView>
         {!is3d && (
-          <IconBtn name="layers" label={pick(L.layers, lang)} tint={layersOpen ? C.ink : C.bg} color={layersOpen ? C.onInk : C.ink} elevated onPress={() => setLayersOpen((v) => !v)} />
+          <IconBtn name="layers" label={pick(L.layers, lang)} tint={layersOpen ? C.mark : C.bg} elevated onPress={() => setLayersOpen((v) => !v)} />
         )}
         <IconBtn name="locate" label={t('map.recenter')} tint={C.bg} color={C.user} elevated onPress={() => { setZoom(1); setRecenter((n) => n + 1); }} />
       </View>

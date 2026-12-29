@@ -11,7 +11,7 @@ import { OnlineMap } from '@/components/OnlineMap';
 import type { PlainPin } from '@/components/PlainMap';
 import { GoldEdges, InkLine, InkView } from '@/components/ink';
 import { Btn, Card, Chip, Header, IconBtn, InkInput, SectionTitle, T, inputFs, textDir } from '@/components/ui';
-import { C, fs, hs } from '@/constants/theme';
+import { C, fs, hs, pinInk } from '@/constants/theme';
 import type { T3 } from '@/data/umre';
 import { pick, useI18n } from '@/i18n';
 import { dateText, distance, duration } from '@/i18n/format';
@@ -50,7 +50,7 @@ const QUICK: { tr: string; en: string; ar: string }[] = [
 ];
 const KIND: Record<PlaceKind, { icon: IconName; color: string }> = {
   tent: { icon: 'home', color: '#C2410C' },
-  meet: { icon: 'users', color: '#16A34A' },
+  meet: { icon: 'users', color: '#15803D' },
   car: { icon: 'bus', color: '#9333EA' },
   pin: { icon: 'pin', color: '#0E7490' },
 };
@@ -117,7 +117,7 @@ export default function MyPlacesScreen() {
         {selP && (
           <Card style={{ gap: 10, borderWidth: 1, borderColor: C.accent }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-              <Icon name={KIND[selP.kind].icon} size={22} color={KIND[selP.kind].color} />
+              <Icon name={KIND[selP.kind].icon} size={22} color={pinInk(KIND[selP.kind].color)} />
               <View style={{ flex: 1 }}>
                 <Text style={{ ...hs(17), color: C.ink }}>{selP.name}</Text>
                 {!!selP.note && <Text style={T.small}>{selP.note}</Text>}
@@ -153,7 +153,7 @@ export default function MyPlacesScreen() {
           <Pressable key={p.id} onPress={() => setSel(p.id)} onLongPress={() => del(p)} accessibilityRole="button"
             style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10, opacity: pressed ? 0.7 : 1 })}>
             <InkView style={{ width: 34, height: 34, borderRadius: 17, backgroundColor: C.surface, alignItems: 'center', justifyContent: 'center' }}>
-              <Icon name={KIND[p.kind].icon} size={18} color={KIND[p.kind].color} />
+              <Icon name={KIND[p.kind].icon} size={18} color={pinInk(KIND[p.kind].color)} />
             </InkView>
             <View style={{ flex: 1 }}>
               <Text style={{ ...hs(15), color: C.ink }}>{p.name}</Text>

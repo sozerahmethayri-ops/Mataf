@@ -187,18 +187,21 @@ export function SectionTitle({ children }: { children: ReactNode }) {
   return <Text style={T.section}>{children}</Text>;
 }
 
-export function Segmented<V extends string>({ value, options, onChange }: { value: V; options: { value: V; label: string }[]; onChange: (v: V) => void }) {
+export function Segmented<V extends string>({ value, options, onChange, floating }: {
+  value: V; options: { value: V; label: string }[]; onChange: (v: V) => void; /** Haritanın üstündeki çip satırında: genişliği yazıları kadar, gölgeli */ floating?: boolean;
+}) {
   // Normal yazıda gözler eşittir. Büyük yazıda uzun ada daha çok yer verilir ve boy sınırlanır: ad halkanın dışına taşıyordu
   const big = getTextScale() > 1.1;
-  const size = fsMax(13.5, options.length > 3 ? 15 : 17);
+  const size = floating ? fs(13.5) : fsMax(13.5, options.length > 3 ? 15 : 17);
   return (
-    <InkView style={{ flexDirection: 'row', padding: 4, borderRadius: 18, backgroundColor: C.card }}>
+    <InkView style={floating ? [{ flexDirection: 'row', borderRadius: 22, backgroundColor: C.bg }, shadow] : { flexDirection: 'row', padding: 4, borderRadius: 18, backgroundColor: C.card }}>
       {options.map((o) => {
         const on = o.value === value;
         return (
           <Pressable key={o.value} {...a11y('button', { selected: on })} onPress={() => onChange(o.value)}
-            style={{ flexGrow: 1, flexShrink: 1, flexBasis: big ? 'auto' : 0, minWidth: 44, minHeight: 44, paddingHorizontal: big ? 6 : 4, paddingVertical: 6, alignItems: 'center', justifyContent: 'center' }}>
-            {on && <InkMark out={big && options.length > 3 ? 4 : 0} />}
+            style={[{ minWidth: 44, minHeight: 44, paddingVertical: 6, alignItems: 'center', justifyContent: 'center' },
+              floating ? { paddingHorizontal: 14 } : { flexGrow: 1, flexShrink: 1, flexBasis: big ? 'auto' : 0, paddingHorizontal: big ? 6 : 4 }]}>
+            {on && <InkMark out={big && options.length > 3 && !floating ? 4 : 0} />}
             <Text style={{ fontSize: size, fontWeight: on ? '700' : '600', color: on ? C.ink : C.muted, textAlign: 'center' }}>{o.label}</Text>
           </Pressable>
         );

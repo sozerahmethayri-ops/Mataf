@@ -7,9 +7,9 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { CityMap, POI_COLORS } from '@/components/CityMap';
 import { Icon } from '@/components/Icon';
-import { InkPressable, InkView } from '@/components/ink';
-import { Btn, Chip, ChipRow, IconBtn, T, a11y } from '@/components/ui';
-import { C, shadow, fs } from '@/constants/theme';
+import { InkView } from '@/components/ink';
+import { Btn, Chip, ChipRow, IconBtn, Segmented, T } from '@/components/ui';
+import { C, shadow, fs, pinInk } from '@/constants/theme';
 import { ANCHORS, GATES, gateLabel, toLatLng } from '@/data/sites';
 import { pick, useI18n } from '@/i18n';
 import { distance } from '@/i18n/format';
@@ -86,15 +86,8 @@ export default function CityScreen() {
           {loading && <ActivityIndicator color={C.accent} />}
         </InkView>
         <ChipRow bleed={12}>
-          <InkView style={[{ flexDirection: 'row', borderRadius: 22, backgroundColor: C.bg }, shadow]}>
-            {(['makkah', 'madinah'] as const).map((c) => (
-              <InkPressable key={c} onPress={() => { setSelId(null); setCity(c); }} {...a11y('button', { selected: city === c })}
-                style={{ minHeight: 44, paddingHorizontal: 14, borderRadius: 22, justifyContent: 'center', backgroundColor: city === c ? C.ink : 'transparent' }}>
-                <Text style={{ fontSize: fs(13.5), fontWeight: city === c ? '700' : '500', color: city === c ? C.onInk : C.muted }}>{t(c === 'makkah' ? 'city.makkah' : 'city.madinah')}</Text>
-              </InkPressable>
-            ))}
-          </InkView>
-          {CATS.map((c) => <Chip key={c.id} label={t(c.key)} dot={POI_COLORS[c.id]} active={cat === c.id} onPress={() => { setSelId(null); setCat(cat === c.id ? null : c.id); }} />)}
+          <Segmented floating value={city} onChange={(c) => { setSelId(null); setCity(c); }} options={[{ value: 'makkah', label: t('city.makkah') }, { value: 'madinah', label: t('city.madinah') }]} />
+          {CATS.map((c) => <Chip key={c.id} label={t(c.key)} dot={pinInk(POI_COLORS[c.id])} active={cat === c.id} onPress={() => { setSelId(null); setCat(cat === c.id ? null : c.id); }} />)}
         </ChipRow>
       </View>
 
@@ -122,7 +115,7 @@ export default function CityScreen() {
             <Text style={T.small}>{pick(!near.length ? L.none : me ? L.nearest : L.nearHaram, lang)}</Text>
             {near.map((p) => (
               <Pressable key={p.id} onPress={() => setSelId(p.id)} accessibilityRole="button" style={{ minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-                <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: POI_COLORS[p.cat] }} />
+                <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: pinInk(POI_COLORS[p.cat]) }} />
                 <Text style={[T.body, { flex: 1, fontWeight: '600' }]} numberOfLines={1}>{nameOf(p)}</Text>
                 <Text style={T.small}>{distance(meters(me ?? center, p), lang)}</Text>
                 <Icon name="chevron" size={16} color={C.muted} />

@@ -281,8 +281,8 @@ export function mix(a: string, b: string, t: number) {
   const [x, y] = [p(a), p(b)];
   return `#${x.map((v, i) => Math.round(v + (y[i] - v) * t).toString(16).padStart(2, '0')).join('')}`;
 }
-/** Kategori rozeti: açık temada verilen ton, koyuda aynı rengin açık ön planı + koyu zemini. */
-export const tone = (fg: string, bg: string) => (darkNow ? { fg: mix(fg, '#FFFFFF', 0.45), bg: mix(fg, C.bg, 0.8) } : { fg, bg });
+/** Haritadaki sabit renkli iğnenin listedeki simgesi ve noktası: aynı renk, koyu temada açılmış (koyu kâğıtta seçilmiyordu) */
+export const pinInk = (color: string) => (darkNow ? mix(color, '#FFFFFF', 0.4) : color);
 
 // ── WCAG kontrast (testlerde kullanılır) ──
 export function contrast(a: string, b: string) {

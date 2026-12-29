@@ -63,7 +63,7 @@ const tr = {
   'floor.ground': 'Zemin',
   'floor.first': '1. kat',
   'floor.roof': 'Çatı',
-  'search.placeholder': 'Kapı, tuvalet, asansör…',
+  'search.placeholder': 'Kapı, tuvalet…',
   'search.nearby': 'Yakınınızda',
   'search.results': 'Sonuçlar',
   'search.empty': 'Sonuç bulunamadı. Farklı bir kelime deneyin ya da bir görevliye sorun.',
