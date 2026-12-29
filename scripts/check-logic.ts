@@ -615,6 +615,19 @@ for (const dark of [false, true]) for (const p of Object.keys(PALETTES) as Palet
   ok(!bad.length, `kontrast ${dark ? 'koyu' : 'açık'}/${p}${bad.length ? ': ' + bad.map(([k, v]) => `${k}=${v.toFixed(2)}`).join(' ') : ''}`);
 }
 
+// ── Açılış ekranı: app.json'daki zeminler paletlerin kâğıdıyla aynı (yoksa açılışta başka renk parlar) ──
+{
+  type Paper = { light: string; dark: string };
+  const plugins = (JSON.parse(readFileSync('app.json', 'utf8')) as { expo: { plugins: (string | [string, unknown])[] } }).expo.plugins;
+  const options = <T,>(name: string) => (plugins.find((p) => Array.isArray(p) && p[0] === name)?.[1] ?? {}) as T;
+  const base = options<{ backgroundColor?: string; dark?: { backgroundColor?: string } }>('expo-splash-screen');
+  const papers = { ...options<Partial<Record<PaletteId, Paper>>>('./plugins/withPaletteSplash'), kabe: { light: base.backgroundColor, dark: base.dark?.backgroundColor } };
+  const wrong = (Object.keys(PALETTES) as PaletteId[]).filter((p) => papers[p]?.light !== colorsFor(false, p).bg || papers[p]?.dark !== colorsFor(true, p).bg);
+  ok(!wrong.length, `açılış ekranı: beş paletin kâğıdı app.json'da${wrong.length ? ' değil: ' + wrong.join(', ') : ''}`);
+  const kt = readFileSync('modules/mataf-splash/android/src/main/java/app/mataf/splash/MatafSplashModule.kt', 'utf8');
+  ok(/PREFIX = '(\w+)'/.exec(readFileSync('plugins/withPaletteSplash.js', 'utf8'))?.[1] === /"(\w+)\$palette"/.exec(kt)?.[1], 'açılış ekranı: eklentinin ürettiği tema adını yerel kod arıyor');
+}
+
 // ── Harita döndürme: derinlik sırası ekrandaki konumla aynı olmalı, sahne her açıda kurulmalı ──
 {
   const rnd = rng(7);

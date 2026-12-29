@@ -13,6 +13,7 @@ import { useHeadFont } from './headFont';
 import { usePersisted } from './usePersisted';
 import type { TabId } from './tabs';
 import type { WidgetStyle } from './widgetProps';
+import MatafSplash from '../../modules/mataf-splash';
 
 export type HomeId = 'vakit' | 'vakitler' | 'kuran' | 'harita' | 'tavaf' | 'zikir' | 'hadis';
 export type ThemePrefs = {
@@ -98,6 +99,8 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   useEffect(() => { SystemUI.setBackgroundColorAsync(C.bg).catch(() => undefined); tintBrowserBar(C.bg); }, [key]);
   // Telefonun kendi parçaları (uyarı penceresi, klavye, sistem düğmeleri) da uygulamada seçilen temada görünür
   useEffect(() => { if (ready && Platform.OS !== 'web') Appearance.setColorScheme(prefs.mode === 'system' ? 'unspecified' : prefs.mode); }, [ready, prefs.mode]);
+  // Android'in açılış ekranı bir sonraki sefere bu paletle ve kiple açılır (modules/mataf-splash)
+  useEffect(() => { if (ready) MatafSplash?.setSplash(prefs.palette, prefs.mode).catch(() => undefined); }, [ready, prefs.palette, prefs.mode]);
 
   const nav = useMemo(() => {
     const base = dark ? DarkTheme : DefaultTheme;

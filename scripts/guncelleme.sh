@@ -49,6 +49,32 @@ pin() {
   done
   return 1
 }
+# Açılış ekranı (0.30.0, Android 12+): soğuk açılışta art arda görüntü alınır, zemini düz olanların rengi yazılır.
+# Kâğıt dokulu uygulama ekranı ve ana ekranın duvar kâğıdı düz değildir, sayılmaz. İlk düz görüntü saklanır.
+splash() { # $1 görüntünün adı
+  adb shell am force-stop "$PKG"; home; sleep 4
+  start &
+  for i in $(seq 1 16); do adb exec-out screencap > "smoke/acilis-$i.bin" 2>/dev/null; done; wait
+  python3 - "$1" <<'PY'
+import struct, sys, zlib
+seen = []
+for i in range(1, 17):
+    b = open('smoke/acilis-%d.bin' % i, 'rb').read()
+    if len(b) < 16: continue
+    w, h = struct.unpack('<II', b[:8]); p = b[len(b) - w * h * 4:]
+    at = lambda x, y: tuple(p[(y * w + x) * 4:(y * w + x) * 4 + 3])
+    points = {at(w * x // 100, h * y // 100) for x in (4, 96) for y in (12, 30, 50, 70, 88)}
+    if len(points) != 1: continue
+    c = '#%02X%02X%02X' % points.pop()
+    if c in seen: continue
+    seen.append(c)
+    rows = b''.join(b'\0' + p[y * w * 4:(y + 1) * w * 4] for y in range(h))
+    part = lambda k, d: struct.pack('>I', len(d)) + k + d + struct.pack('>I', zlib.crc32(k + d))
+    open('smoke/screen-%s-%d.png' % (sys.argv[1], len(seen)), 'wb').write(b'\x89PNG\r\n\x1a\n' + part(b'IHDR', struct.pack('>IIBBBBB', w, h, 8, 6, 0, 0, 0)) + part(b'IDAT', zlib.compress(rows)) + part(b'IEND', b''))
+print(' '.join(seen) or 'görülmedi')
+PY
+  rm -f smoke/acilis-*.bin
+}
 # Dünün sabah namazı: haftalık tablodaki ikinci satır (ilki bugün)
 FAJR='[^"]*, Sabah'
 fajr() { seek "$FAJR" 2 >/dev/null; nodes "$FAJR" | sed -n 2p | grep -oE ' checked="[a-z]+"'; }
@@ -93,6 +119,12 @@ open ayarlar; sleep 6
 if seek "Gül" >/dev/null; then say "dil: Türkçe kaldı"; else say "dil: Türkçe değil"; fi
 shot "97-yeni-ayarlar"
 pages "98-acildiktan-sonra"
+say "açılış ekranı (Gül): $(splash 99a-acilis-gul)"
+sleep 10; open ayarlar; sleep 6; tap "Koyu"; sleep 4
+say "açılış ekranı (Gül, uygulamada Koyu, telefon açık): $(splash 99b-acilis-koyu)"
+sleep 10; open ayarlar; sleep 6; shot "99c-koyu"; tap "Sistem"; sleep 5; shot "99d-sistem"
+say "açılış ekranı (yeniden Sistem): $(splash 99e-acilis-sistem)"
+sleep 10
 if adb shell pidof "$PKG" >/dev/null; then say "uygulama: açık"; else say "uygulama: kapandı"; fi
 adb logcat -d > smoke/logcat.txt
 { cat smoke/status.txt; grep -h -n -A30 -E "Process: $PKG" smoke/logcat-eski.txt smoke/logcat.txt; } > smoke/crash.txt

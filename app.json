@@ -56,6 +56,15 @@
         }
       ],
       [
+        "./plugins/withPaletteSplash",
+        {
+          "zumrut": { "light": "#EDF6E4", "dark": "#041B12" },
+          "gece": { "light": "#EDF3FE", "dark": "#0D142F" },
+          "altin": { "light": "#FFF4CA", "dark": "#1E1405" },
+          "gul": { "light": "#FEEEEE", "dark": "#220F17" }
+        }
+      ],
+      [
         "expo-location",
         {
           "locationWhenInUsePermission": "MATAF, Mescid içinde ve çevresinde konumunuzu göstermek ve size yol tarif etmek için konumunuzu kullanır.",
