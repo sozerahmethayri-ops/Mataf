@@ -16,7 +16,7 @@ export function makeCode(rand: () => number = Math.random) {
 }
 
 // Mavi yok: haritada "siz" noktası mavidir, bir üye onunla karışmasın
-export const MEMBER_COLORS = ['#C2410C', '#92400E', '#16A34A', '#9333EA', '#DB2777', '#0E7490', '#CA8A04', '#4B5563'];
+export const MEMBER_COLORS = ['#C2410C', '#92400E', '#15803D', '#9333EA', '#DB2777', '#0E7490', '#A16207', '#4B5563'];
 /** Adın harflerinden kararlı bir renk */
 export function colorFor(name: string) {
   let h = 0;

@@ -230,8 +230,8 @@ export default function MushafScreen() {
       {(now != null || audioErr) && (
         <InkView style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginHorizontal: 12, marginBottom: 4, padding: 6, borderRadius: 28, backgroundColor: C.ink }}>
           <InkPressable onPress={togglePlay} accessibilityRole="button" accessibilityLabel={pick(playing ? L.pause : L.listen, lg)}
-            style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: C.route, alignItems: 'center', justifyContent: 'center' }}>
-            <Icon name={playing ? 'pause' : 'play'} size={18} color="#FFFFFF" fill="#FFFFFF" />
+            style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: C.bg, alignItems: 'center', justifyContent: 'center' }}>
+            <Icon name={playing ? 'pause' : 'play'} size={18} color={C.accent} fill={C.accent} />
           </InkPressable>
           <Text style={{ flex: 1, color: C.onInk, fontSize: fs(13), fontWeight: '700' }} numberOfLines={audioErr ? 3 : 2}>
             {audioErr ? pick(L.audioErr, lg) : nowAt ? `${surahName(nowAt[0], lg)} ${d(nowAt[1])}${reciter ? ` · ${pick(reciter.name, lg)}` : ''}` : ''}

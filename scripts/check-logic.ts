@@ -485,6 +485,7 @@ function simulate(o: Sim, st0: LapState = initialLap()) {
   const codes = Array.from({ length: 200 }, () => makeCode(rnd));
   ok(codes.every(isValidCode) && new Set(codes).size > 195, 'grup: üretilen kodlar geçerli ve çeşitli');
   ok(colorFor('Ahmet') === colorFor('Ahmet') && MEMBER_COLORS.includes(colorFor('Zeynep')), 'grup: ada göre kararlı renk');
+  ok(MEMBER_COLORS.every((c) => contrast('#FFFFFF', c) >= 4.5), 'grup: üye renklerinin üstünde beyaz baş harf okunur');
   const now = 1_800_000_000_000;
   ok(freshness(now - 30e3, now) === 'live' && freshness(now - 10 * 60e3, now) === 'recent' && freshness(now - 60 * 60e3, now) === 'stale' && freshness(null, now) === 'none', 'grup: konum tazeliği');
   const me = { lat: 21.4225, lng: 39.8262 };

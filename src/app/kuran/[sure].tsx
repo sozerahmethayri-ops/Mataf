@@ -267,8 +267,8 @@ function Reader({ n, startAyah, b }: { n: number; startAyah: number; b?: string 
           {/* Dar ekranda ve büyük yazıda düğmeler alt satıra iner: okunan âyetin adı kesilmesin. `flexBasis` ile olmaz:
               telefonda (Yoga) satırın esneyen tek çocuğunda 0 sayılır, satır hiç bölünmez */}
           <View style={{ flex: 1, minWidth: 44 + fsShown(108), flexDirection: 'row', alignItems: 'center' }}>
-            <InkPressable onPress={toggle} accessibilityRole="button" accessibilityLabel={pick(L.toggle, lang)} style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: C.route, alignItems: 'center', justifyContent: 'center' }}>
-              <Icon name={audio.paused || audioErr ? 'play' : 'pause'} size={18} color="#FFFFFF" fill="#FFFFFF" />
+            <InkPressable onPress={toggle} accessibilityRole="button" accessibilityLabel={pick(L.toggle, lang)} style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: C.bg, alignItems: 'center', justifyContent: 'center' }}>
+              <Icon name={audio.paused || audioErr ? 'play' : 'pause'} size={18} color={C.accent} fill={C.accent} />
             </InkPressable>
             <View style={{ flex: 1, paddingHorizontal: 8 }} accessibilityLiveRegion={audioErr ? 'polite' : 'none'}>
               {audioErr ? <Text style={{ color: C.onInk, fontSize: fs(13) }}>{pick(L.audioErr, lang)}</Text> : (
