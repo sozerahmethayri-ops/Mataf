@@ -1755,7 +1755,7 @@ function d0() { return new Date(2026, 11, 1, 12); }
   ok(!over({ endBy: T0 + 5 * min }, T0 + 4 * min) && over({ endBy: T0 + 5 * min }, T0 + 5 * min), 'ekran kapalı sayım: bitince son sözler için verilen süre dolunca kapanır');
   const kept = JSON.parse(forThisPhone('adhan:prefs', JSON.stringify({ enabled: true, lat: 41, lng: 29, adhanUri: 'file:///x.mp3', adhanName: 'x' }))) as Record<string, unknown>;
   ok(kept.enabled === true && kept.adhanUri === '' && !('lat' in kept) && forThisPhone('zikir:log', 'x') === 'x' && forThisPhone('adhan:prefs', '{bozuk') === '{bozuk', 'yedek: başka telefonda olmayan ezan dosyası ve eski konum geri yüklenmez');
-  ok(['place:last', 'errors:log', 'update:seen', 'widget:logCtx', 'offline:index', 'say:session'].every(SKIP) && !SKIP('prayer:place') && !SKIP('prayer:log') && !SKIP('mataf.hotel.makkah'), 'yedek: telefona özel kayıtlar yedeğe girmez, kişisel kayıtlar girer');
+  ok(['place:last', 'errors:log', 'update:seen', 'widget:logCtx', 'offline:index', 'say:session', 'adhan:blockedHint'].every(SKIP) && !SKIP('prayer:place') && !SKIP('prayer:log') && !SKIP('mataf.hotel.makkah'), 'yedek: telefona özel kayıtlar yedeğe girmez, kişisel kayıtlar girer');
 }
 
 // ── 0.28.0: İngilizce arayüzde dua okunuşu ──

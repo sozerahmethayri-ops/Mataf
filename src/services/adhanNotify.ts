@@ -8,8 +8,9 @@
 //    tamamı okunur. Uygulama öndeyken bildirim sessiz gelir, ezanı AdhanHost çalar (ekranda "Durdur" düğmesi olsun diye).
 //    iOS'ta bildirim sesi 30 saniyeyi geçemez: kayıt uygulama açıkken ya da bildirime dokununca çalar.
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import Constants from 'expo-constants';
 import * as Notifications from 'expo-notifications';
-import { Platform } from 'react-native';
+import { Linking, Platform } from 'react-native';
 
 import { PALETTES, colorsFor, type PaletteId } from '../constants/theme';
 import { DEFAULT_NOTIF, SOUNDS, channelId, notifText, planExtras, planNotifications, renewReminder, type NotifPrefs } from './adhanPlan';
@@ -112,6 +113,21 @@ export async function exactAlarmGranted(): Promise<boolean> {
 export async function askExactAlarm(): Promise<boolean> {
   if (Platform.OS !== 'android') return true;
   try { return (await Notifications.requestExactAlarmPermissionsAsync()).granted; } catch { return false; }
+}
+
+/** Bildirim açık seçilmiş ama telefonun izni yok: yeni telefon, yedekten dönüş, Android'in uzun süre açılmayan uygulamadan izni geri alması */
+export async function notifBlocked(): Promise<boolean> {
+  if (!notificationsSupported) return false;
+  const p = await loadNotifPrefs();
+  return (p.enabled || p.hajj || p.quran) && !(await notifPermission(false));
+}
+
+/** "İzin ver": sistem sorabiliyorsa sorar ve planı kurar; soramıyorsa (iki kez reddedilmiş) telefonun bildirim ayarını açar */
+export async function unblockNotif(lang: Lang): Promise<ApplyResult> {
+  if ((await Notifications.getPermissionsAsync()).canAskAgain) return changeNotif({}, lang);
+  const page = [{ key: 'android.provider.extra.APP_PACKAGE', value: Constants.expoConfig?.android?.package ?? '' }];
+  await (ANDROID ? Linking.sendIntent('android.settings.APP_NOTIFICATION_SETTINGS', page) : Linking.openSettings()).catch(() => Linking.openSettings());
+  return { ok: false, count: 0, reason: 'permission' };
 }
 
 /** Hangi konumun vakitleri? "Konumum" için eldeki yer; `ask` ise gerekirse izin istenir ve konum beklenir. */

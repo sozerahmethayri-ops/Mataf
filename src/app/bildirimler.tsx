@@ -14,7 +14,7 @@ import { C } from '@/constants/theme';
 import { pick, useI18n } from '@/i18n';
 import { count, dateText, duration } from '@/i18n/format';
 import { BEFORE_CHOICES, DEFAULT_NOTIF, SOUNDS, prayerName, type NotifPrefs, type SoundId } from '@/services/adhanPlan';
-import { NOTIF_KEY, PLAN_DAYS, applySchedule, askExactAlarm, exactAlarmGranted, mergeNotif, notificationsSupported, sendTest, type ApplyResult } from '@/services/adhanNotify';
+import { NOTIF_KEY, PLAN_DAYS, applySchedule, askExactAlarm, exactAlarmGranted, loadNotifPrefs, mergeNotif, notifBlocked, notificationsSupported, sendTest, unblockNotif, type ApplyResult } from '@/services/adhanNotify';
 import { fixLocation } from '@/services/location';
 import { takeSound } from '@/services/oneSound';
 import { ownAdhanSupported } from '@/services/ownAdhan';
@@ -64,12 +64,12 @@ const L = {
   fridaySub: { tr: 'Cuma sabahı; dokununca Kehf sûresi açılır.', en: 'Friday morning; tap to open Surah al-Kahf.', ar: 'صباح الجمعة؛ اضغط لفتح سورة الكهف.' },
   playAdhan: { tr: 'Vakit girince ezanı oku', en: 'Play adhan at prayer time', ar: 'ارفع الأذان عند دخول الوقت' },
   ok: { tr: 'Kuruldu. İlk bildirim: {t}.', en: 'All set. First notification: {t}.', ar: 'تم الضبط. أول إشعار: {t}.' },
-  noPerm: { tr: 'Bildirim izni kapalı. Telefon ayarlarından MATAF için bildirimlere izin verin.', en: 'Notifications are not allowed. Enable them for MATAF in phone settings.', ar: 'الإشعارات غير مسموحة. فعّلها لـ MATAF من إعدادات الهاتف.' },
+  noPerm: { tr: 'Telefon bildirimlere izin vermiyor, ezan haber verilemiyor. Aşağıya basın; telefonun ayarı açılırsa bildirimleri açın.', en: 'The phone is blocking notifications, so the adhan cannot be announced. Tap below; if the phone’s settings open, turn notifications on.', ar: 'الهاتف يمنع الإشعارات، فلا يمكن التنبيه إلى الأذان. اضغط الزر أدناه، وإن فُتحت إعدادات الهاتف ففعّل الإشعارات.' },
   noLoc: { tr: 'Konumunuz bilinmediği için kurulamadı. Konuma izin verin ya da aşağıdan Mekke veya Medine’yi seçin.', en: 'Could not be set because your location is unknown. Allow location, or choose Makkah or Madinah below.', ar: 'تعذّر الضبط لأن موقعك غير معروف. اسمح بالموقع أو اختر مكة أو المدينة أدناه.' },
   working: { tr: 'Bildirimler kuruluyor…', en: 'Setting up the notifications…', ar: 'جارٍ ضبط الإشعارات…' },
   failed: { tr: 'Bildirimler kurulamadı. Anahtarı kapatıp yeniden açın.', en: 'The notifications could not be set up. Turn the switch off and on again.', ar: 'تعذّر ضبط الإشعارات. أوقف المفتاح ثم شغّله من جديد.' },
   allowLoc: { tr: 'Konuma izin ver', en: 'Allow location', ar: 'السماح بالموقع' },
-  openSettings: { tr: 'Ayarları aç', en: 'Open settings', ar: 'افتح الإعدادات' },
+  allow: { tr: 'Bildirimlere izin ver', en: 'Allow notifications', ar: 'السماح بالإشعارات' },
   exactNote: { tr: 'Bildirimler birkaç dakika gecikebilir. Ezan bildirimi ve ana ekran kutusu tam vaktinde gelsin diye “Alarmlar ve hatırlatıcılar” iznini açın.', en: 'Alerts may arrive a few minutes late. Allow “Alarms & reminders” so the adhan alert and the home screen widget change exactly on time.', ar: 'قد تتأخر التنبيهات بضع دقائق. فعّل إذن «المنبهات والتذكيرات» ليصل تنبيه الأذان وتتغير أداة الشاشة الرئيسية في الوقت تمامًا.' },
   exactBtn: { tr: 'İzni aç', en: 'Allow', ar: 'السماح' },
   web: {
@@ -197,6 +197,18 @@ function NotificationSettings() {
     sendTest(mergeNotif(raw), lg).then(setTestMsg).catch(() => undefined);
   }, [deneme]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // Bildirim izni: açılışta ve telefonun ayarından dönünce bakılır. Yoksa söylenir, yeni verildiyse plan hemen kurulur
+  const blocked = status?.reason === 'permission';
+  useEffect(() => {
+    const check = async () => {
+      if (await notifBlocked()) setStatus({ ok: false, count: 0, reason: 'permission' });
+      else if (blocked) setStatus(await applySchedule(await loadNotifPrefs(), lg));
+    };
+    check().catch(() => undefined);
+    const sub = AppState.addEventListener('change', (s) => { if (s === 'active') check().catch(() => undefined); });
+    return () => sub.remove();
+  }, [blocked, lg]);
+
   // Tam zamanlı alarm izni (Android 12+): ayarlardan dönünce yeniden bakılır
   const [exact, setExact] = useState(true);
   useEffect(() => {
@@ -270,7 +282,7 @@ function NotificationSettings() {
         {!busy && status && !status.ok && status.reason === 'permission' && (
           <View style={{ gap: 8 }}>
             <Text style={[T.small, { color: C.closed }]}>{l('noPerm')}</Text>
-            <Btn title={l('openSettings')} kind="secondary" onPress={() => Linking.openSettings()} />
+            <Btn title={l('allow')} kind="secondary" icon="bell" onPress={() => { unblockNotif(lg).then(setStatus).catch(() => undefined); }} />
           </View>
         )}
         {!busy && status && !status.ok && status.reason === 'location' && (

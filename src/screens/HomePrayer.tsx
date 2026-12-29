@@ -13,6 +13,7 @@ import { HatimCard } from '@/components/HatimCard';
 import { Icon, type IconName } from '@/components/Icon';
 import { PrayerLogCard } from '@/components/PrayerLogCard';
 import { HomeHero } from '@/components/HomeHero';
+import { NotifBlocked } from '@/components/NotifBlocked';
 import { TesrikNote, tesrikActive } from '@/components/TesrikNote';
 import { InkMark, InkPressable, InkRule, InkView, Medal } from '@/components/ink';
 import { Chip, a11y } from '@/components/ui';
@@ -208,6 +209,8 @@ export default function HomePrayer() {
           })}
         </View>
       </InkPressable>
+
+      <NotifBlocked lang={lg} />
 
       {upd && (
         <InkView style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 8, paddingStart: 14, paddingEnd: 4, borderRadius: 16, backgroundColor: C.accentTint }}>

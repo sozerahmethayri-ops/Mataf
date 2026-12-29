@@ -1,8 +1,8 @@
 // Yedek dosyasının biçimi (saf; testlerde kullanılır).
 export type Backup = { app: 'MATAF'; version: string; at: string; data: Record<string, string> };
 
-/** Yedeğe girmeyen anahtarlar: ağ önbelleği, yarım oturumlar, çevrimdışı paket dizini, telefonun son yeri, hata ve güncelleme kaydı. */
-export const SKIP = (k: string) => ['cache:', 'offline:', 'place:', 'errors:', 'update:', 'widget:'].some((p) => k.startsWith(p)) || k === 'tawaf:session' || k === 'say:session';
+/** Yedeğe girmeyen anahtarlar: ağ önbelleği, yarım oturumlar, çevrimdışı paket dizini, telefonun son yeri, hata ve güncelleme kaydı, bu telefonun izin uyarısı. */
+export const SKIP = (k: string) => ['cache:', 'offline:', 'place:', 'errors:', 'update:', 'widget:'].some((p) => k.startsWith(p)) || ['tawaf:session', 'say:session', 'adhan:blockedHint'].includes(k);
 
 /** Ezan kaydı yedekte yalnız dosya yoluyla durur; başka telefonda o dosya olmadığından yol geri yüklenmez. */
 export function forThisPhone(key: string, value: string): string {

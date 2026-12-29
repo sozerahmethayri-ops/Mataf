@@ -129,6 +129,16 @@ sleep 10
 open "bildirimler?deneme=1"; sleep 12
 say "bildirim rengi (Gül): $(adb shell dumpsys notification --noredact | grep "pkg=$PKG" | grep -oE 'color=0x[0-9a-f]+' | sort -u | tr '\n' ' ')"
 adb shell cmd statusbar expand-notifications; sleep 3; shot "99f-bildirim"; adb shell cmd statusbar collapse
+# Bildirim izni sonradan kapanırsa (0.30.0; yeni telefon, uzun süre açılmayan uygulama): ana sayfa söylemeli, "İzin ver"
+# sormalı, izin gelince ezanlar yeniden kurulmalı ve satır kalkmalı
+ezanlar() { adb shell dumpsys alarm 2>/dev/null | awk '/Removal history:/{exit} /tag=.*expo.modules.notifications/{n++} END{print n+0}'; }
+satir() { ui; if nodes "Telefon bildirimlere izin vermiyor[^\"]*" >/dev/null; then echo var; else echo yok; fi; }
+sleep 3; open bildirimler; sleep 6; tap "Ezan yaklaşınca bildir"; sleep 15; e0=$(ezanlar)
+[ "$e0" -gt 0 ] || { tap "Mekke"; sleep 10; e0=$(ezanlar); }
+adb shell pm revoke "$PKG" android.permission.POST_NOTIFICATIONS; adb shell am force-stop "$PKG"; sleep 3
+start; sleep 14; s0=$(satir); e1=$(ezanlar); shot "99g-izin-kapali"
+tap "İzin ver ›"; sleep 4; shot "99h-izin-sorusu"; tap "Allow|İzin ver"; sleep 14; s1=$(satir); shot "99i-izin-verildi"
+say "bildirim izni: açıkken $e0 ezan; kapatılınca $e1 ezan, satır $s0; İzin ver'den sonra $(ezanlar) ezan, satır $s1"
 if adb shell pidof "$PKG" >/dev/null; then say "uygulama: açık"; else say "uygulama: kapandı"; fi
 adb logcat -d > smoke/logcat.txt
 { cat smoke/status.txt; grep -h -n -A30 -E "Process: $PKG" smoke/logcat-eski.txt smoke/logcat.txt; } > smoke/crash.txt
