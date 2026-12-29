@@ -36,7 +36,7 @@ export default function RootLayout() {
                 <WidgetSyncHost />
               </ThemeProvider>
               <AdhanHost />
-              {Platform.OS === 'web' && <DialogHost />}
+              {Platform.OS !== 'ios' && <DialogHost />}
             </QuranPrefsProvider>
           </AppProvider>
         </ReportsProvider>

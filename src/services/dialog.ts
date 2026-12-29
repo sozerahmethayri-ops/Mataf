@@ -1,6 +1,7 @@
-// Onay ve bilgi pencereleri. Telefonda yerel pencere (Alert) açılır. Web'de (iPhone sürümü) react-native-web'in
-// Alert.alert'i hiçbir şey yapmaz: silme, gruptan ayrılma ve yedek geri yükleme iPhone'da çalışmıyordu; orada
-// kökteki components/DialogHost penceresi açılır (0.28.0).
+// Onay ve bilgi pencereleri: kökteki components/DialogHost açar. Web'de (iPhone sürümü) react-native-web'in Alert'i
+// hiçbir şey yapmaz (silme, gruptan ayrılma ve geri yükleme çalışmıyordu; 0.28.0). Android'de Alert sistemin gri
+// kutusu ve turkuaz, küçük düğmeleriyle açılıyor, uygulamanın rengine ve yazı boyuna uymuyordu (0.30.0). Yerel
+// pencere yalnız DialogHost'un olmadığı yerde (iOS uygulaması) kalır.
 import { Alert, Platform } from 'react-native';
 
 import type { Key } from '@/i18n/strings';
@@ -10,14 +11,14 @@ export type DialogRequest = { title: string; message?: string; buttons: DialogBu
 type Translate = (key: Key) => string;
 
 let host: ((d: DialogRequest) => void) | null = null;
-/** Web penceresi kendini burada kaydeder. */
+/** DialogHost kendini burada kaydeder. */
 export function setDialogHost(fn: ((d: DialogRequest) => void) | null) {
   host = fn;
 }
 
 export function showDialog(title: string, message: string | undefined, buttons: DialogButton[]) {
-  if (Platform.OS === 'web') host?.({ title, message, buttons });
-  else Alert.alert(title, message, buttons, { cancelable: true });
+  if (host) host({ title, message, buttons });
+  else if (Platform.OS !== 'web') Alert.alert(title, message, buttons, { cancelable: true });
 }
 
 /** Bilgi: tek düğme ("Tamam") */

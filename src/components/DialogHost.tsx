@@ -1,8 +1,8 @@
-// Web'de onay ve bilgi penceresi (telefonda yerel Alert kullanılır; services/dialog). Kökte bir kez durur.
+// Onay ve bilgi penceresi (services/dialog): Android'de ve web'de kökte bir kez durur.
 import { useEffect, useState } from 'react';
-import { Modal, Pressable, Text, View } from 'react-native';
+import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
-import { InkPressable } from './ink';
+import { InkPressable, InkView } from './ink';
 import { C, fs, hs } from '@/constants/theme';
 import { setDialogHost, type DialogRequest } from '@/services/dialog';
 
@@ -19,11 +19,17 @@ export function DialogHost() {
 function DialogCard({ d, close }: { d: DialogRequest; close: () => void }) {
   return (
     <Modal visible transparent animationType="fade" onRequestClose={close}>
-      <Pressable onPress={close} style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.45)', alignItems: 'center', justifyContent: 'center', padding: 24 }}>
-        <InkPressable onPress={() => undefined} accessibilityRole="alert" line={C.line}
-          style={{ width: '100%', maxWidth: 380, borderRadius: 22, backgroundColor: C.card, padding: 20, gap: 12, cursor: 'auto' }}>
-          <Text style={[hs(18), { color: C.ink }]}>{d.title}</Text>
-          {d.message ? <Text style={{ fontSize: fs(15), lineHeight: fs(22), color: C.ink2 }}>{d.message}</Text> : null}
+      <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24 }}>
+        {/* Dışına dokununca kapanır; ekran okuyucu düğmeleri kullanır */}
+        <Pressable onPress={close} focusable={false} aria-hidden style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(0,0,0,0.45)' }]} />
+        <InkView accessibilityRole="alert" line={C.line}
+          style={{ width: '100%', maxWidth: 380, maxHeight: '100%', borderRadius: 22, backgroundColor: C.card, padding: 20, gap: 12 }}>
+          <Text accessibilityRole="header" style={[hs(18), { color: C.ink }]}>{d.title}</Text>
+          {d.message ? (
+            <ScrollView style={{ flexGrow: 0, flexShrink: 1 }}>
+              <Text style={{ fontSize: fs(15), lineHeight: fs(22), color: C.ink2 }}>{d.message}</Text>
+            </ScrollView>
+          ) : null}
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginTop: 6 }}>
             {d.buttons.map((b, i) => {
               const main = b.style !== 'cancel' || d.buttons.length === 1;
@@ -35,8 +41,8 @@ function DialogCard({ d, close }: { d: DialogRequest; close: () => void }) {
               );
             })}
           </View>
-        </InkPressable>
-      </Pressable>
+        </InkView>
+      </View>
     </Modal>
   );
 }

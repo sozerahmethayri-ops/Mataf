@@ -7,6 +7,7 @@
     "icon": "./assets/images/icon.png",
     "scheme": "mataf",
     "userInterfaceStyle": "automatic",
+    "primaryColor": "#2C2018",
     "ios": {
       "icon": "./assets/expo.icon",
       "bundleIdentifier": "app.mataf.navigator",

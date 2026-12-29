@@ -113,14 +113,16 @@ export function Chip({ label, active, onPress, dot }: { label: string; active?: 
   );
 }
 
-/** Tarayıcının dikdörtgen odak çerçevesi yuvarlak kutuların içine düşüyordu; odak kutunun kenar rengiyle gösterilir. */
 /**
  * Yazı alanının yazı boyu. iPhone'da Safari 16 pikselden küçük yazılı alana dokununca sayfayı yakınlaştırıp öyle
  * bırakıyor; ekran kayıyordu. Web'de en az 16.
  */
 export const inputFs = (n = 15) => (Platform.OS === 'web' ? Math.max(16, fs(n)) : fs(n));
 
-export const NO_OUTLINE = (Platform.OS === 'web' ? { outlineStyle: 'none' } : null) as TextStyle | null;
+/** Web: tarayıcının dikdörtgen odak çerçevesi yuvarlak kutunun içine düşüyor, odağı kutunun kenar rengi gösterir; imleç paletten */
+const webInput = () => (Platform.OS === 'web' ? { outlineStyle: 'none', caretColor: C.accent } : null) as TextStyle | null;
+/** Android: imleç, tutamak ve seçim paletten; verilmezse sistemin turkuazı kalır */
+const inputTint = () => (Platform.OS === 'android' ? { cursorColor: C.accent, selectionHandleColor: C.accent, selectionColor: C.accentTint } : null);
 
 const BOX = /^(margin|flex|width|minWidth|maxWidth|minHeight|height|alignSelf|border|backgroundColor)/;
 /** Yazı alanı (`TextInput` yerine): kutu ve yazı stili birlikte verilir; kutu kalemle çizilir, yazarken çizgisi vurgu renginde */
@@ -131,8 +133,8 @@ export function InkInput({ style, onFocus, onBlur, ...rest }: TextInputProps) {
   const text = Object.fromEntries(all.filter(([k]) => !BOX.test(k))) as TextStyle;
   return (
     <InkView style={[box, { backgroundColor: C.card, borderWidth: 1.5, borderColor: on ? C.accent : C.line }]}>
-      <TextInput {...rest} onFocus={(e) => { setOn(true); onFocus?.(e); }} onBlur={(e) => { setOn(false); onBlur?.(e); }}
-        style={[{ flexGrow: 1, minHeight: box.minHeight ?? box.height, paddingVertical: 8 }, text, NO_OUTLINE]} />
+      <TextInput {...inputTint()} {...rest} onFocus={(e) => { setOn(true); onFocus?.(e); }} onBlur={(e) => { setOn(false); onBlur?.(e); }}
+        style={[{ flexGrow: 1, minHeight: box.minHeight ?? box.height, paddingVertical: 8 }, text, webInput()]} />
     </InkView>
   );
 }
@@ -146,9 +148,9 @@ export function SearchBox({ value, onChange, placeholder, label, busy, autoFocus
   return (
     <InkView style={[{ minHeight: 48, borderRadius: 24, borderWidth: 1.5, borderColor: on ? C.accent : C.line, backgroundColor: C.card, flexDirection: 'row', alignItems: 'center', gap: 8, paddingStart: 14 }, style]}>
       <Icon name="search" size={18} color={C.muted} />
-      <TextInput value={value} onChangeText={onChange} placeholder={placeholder} placeholderTextColor={C.muted} accessibilityLabel={label ?? placeholder}
+      <TextInput {...inputTint()} value={value} onChangeText={onChange} placeholder={placeholder} placeholderTextColor={C.muted} accessibilityLabel={label ?? placeholder}
         autoFocus={autoFocus} autoCorrect={false} returnKeyType="search" onSubmitEditing={onSubmit} onFocus={() => setOn(true)} onBlur={() => setOn(false)}
-        style={[{ flex: 1, minWidth: 0, minHeight: 45, paddingVertical: 8, fontSize: inputFs(), color: C.ink, textAlign: textDir(rtl).textAlign }, NO_OUTLINE]} />
+        style={[{ flex: 1, minWidth: 0, minHeight: 45, paddingVertical: 8, fontSize: inputFs(), color: C.ink, textAlign: textDir(rtl).textAlign }, webInput()]} />
       {busy ? <ActivityIndicator color={C.muted} style={{ width: 44 }} /> : value ? (
         <Pressable onPress={() => onChange('')} accessibilityRole="button" accessibilityLabel={t('common.clear')} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
           <Icon name="close" size={16} color={C.muted} />

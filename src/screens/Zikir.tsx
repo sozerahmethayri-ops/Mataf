@@ -9,7 +9,7 @@ import Svg, { Circle, Path } from 'react-native-svg';
 import { BarChart } from '@/components/BarChart';
 import { Icon } from '@/components/Icon';
 import { Rosette, InkLine, InkView } from '@/components/ink';
-import { Btn, Chip, ChipRow, Header, IconBtn, InkInput, NO_OUTLINE, Screen, SectionTitle, Segmented, T, TextBtn, inputFs, textDir } from '@/components/ui';
+import { Btn, Chip, ChipRow, Header, IconBtn, InkInput, Screen, SectionTitle, Segmented, T, TextBtn, inputFs, textDir } from '@/components/ui';
 import { ZIKIR_GOALS, useZikirGoal } from '@/components/ZikirCard';
 import { C, fs, fsAr, fsMax, hs } from '@/constants/theme';
 import { TAHLIL, TAHLIL_MEAN, TAHLIL_TR } from '@/data/duas';
@@ -317,6 +317,6 @@ export default function Zikir({ back = true }: { back?: boolean } = {}) {
 function Field({ value, onChange, hint, rtl, onSubmit, autoFocus, style }: { value: string; onChange: (v: string) => void; hint: string; rtl: boolean; onSubmit?: () => void; autoFocus?: boolean; style?: object }) {
   return (
     <InkInput value={value} onChangeText={onChange} placeholder={hint} placeholderTextColor={C.muted} accessibilityLabel={hint} maxLength={120} onSubmitEditing={onSubmit} autoFocus={autoFocus}
-      style={[{ minHeight: 48, borderRadius: 14, backgroundColor: C.surface, paddingHorizontal: 14, fontSize: inputFs(), color: C.ink, textAlign: textDir(rtl).textAlign }, NO_OUTLINE, style]} />
+      style={[{ minHeight: 48, borderRadius: 14, backgroundColor: C.surface, paddingHorizontal: 14, fontSize: inputFs(), color: C.ink, textAlign: textDir(rtl).textAlign }, style]} />
   );
 }

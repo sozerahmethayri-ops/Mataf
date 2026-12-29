@@ -58,7 +58,7 @@ export default function TafsirScreen() {
           <Btn title={t('common.retry')} kind="secondary" onPress={() => setAttempt((x) => x + 1)} />
         </View>
       ) : (
-        <Text selectable style={[T.body, { fontSize: fs(16), lineHeight: fs(26) }, rtl && { fontSize: fs(19), lineHeight: fs(34) }, !!taf.data && textDir(rtl)]}>{taf.data || pick(L.empty, lang)}</Text>
+        <Text selectable selectionColor={C.accentTint} style={[T.body, { fontSize: fs(16), lineHeight: fs(26) }, rtl && { fontSize: fs(19), lineHeight: fs(34) }, !!taf.data && textDir(rtl)]}>{taf.data || pick(L.empty, lang)}</Text>
       )}
       <View style={{ flexDirection: 'row', gap: 10, marginTop: 8 }}>
         <Btn title={pick(L.prev, lang)} kind="secondary" style={{ flex: 1 }} disabled={a <= 1} onPress={() => setA((x) => Math.max(1, x - 1))} />

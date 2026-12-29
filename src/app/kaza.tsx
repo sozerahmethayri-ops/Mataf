@@ -6,7 +6,7 @@ import { InkBar, InkLine } from '@/components/ink';
 import { BarChart } from '@/components/BarChart';
 import { Icon } from '@/components/Icon';
 import { LOG_NAMES } from '@/components/PrayerLogCard';
-import { Btn, Card, Header, IconBtn, InkInput, NO_OUTLINE, Screen, SectionTitle, Segmented, T, ToggleRow } from '@/components/ui';
+import { Btn, Card, Header, IconBtn, InkInput, Screen, SectionTitle, Segmented, T, ToggleRow } from '@/components/ui';
 import { C, fs, hs } from '@/constants/theme';
 import type { T3 } from '@/data/umre';
 import { pick, useI18n } from '@/i18n';
@@ -184,7 +184,7 @@ function NumField({ label, value, onChange }: { label: string; value: string; on
   return (
     <View style={{ flex: 1, gap: 4 }}>
       <InkInput value={value} onChangeText={onChange} keyboardType="number-pad" inputMode="numeric" placeholder="0" placeholderTextColor={C.muted} accessibilityLabel={label}
-        style={[{ minWidth: 0, minHeight: 48, borderRadius: 12, backgroundColor: C.surface, paddingHorizontal: 8, fontSize: fs(18), fontWeight: '700', color: C.ink, textAlign: 'center' }, NO_OUTLINE]} />
+        style={{ minWidth: 0, minHeight: 48, borderRadius: 12, backgroundColor: C.surface, paddingHorizontal: 8, fontSize: fs(18), fontWeight: '700', color: C.ink, textAlign: 'center' }} />
       <Text style={[T.muted, { textAlign: 'center' }]}>{label}</Text>
     </View>
   );

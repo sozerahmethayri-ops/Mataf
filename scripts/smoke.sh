@@ -340,6 +340,22 @@ if at=$(seekText "$haptics"); then
 fi
 echo "aç/kapat satırı: önce ${c0:-yok}, dokununca ${c1:-yok}, yeniden ${c2:-yok}" >> smoke/status.txt
 
+# Onay penceresi (0.30.0): sistemin gri kutusu değil uygulamanınki. "Vazgeç" bir şeyi değiştirmemeli, "Temizle" işlemeli
+temizle="İşaretleri temizle|Clear all ticks"
+p1=hayır; p2=hayır; p3=hayır
+open hazirlik; sleep 5
+tapText "Pasaport[^\"]*|Passport[^\"]*"; sleep 1
+if at=$(seekText "$temizle"); then
+  adb shell input tap $at; sleep 2; shot "83-onay-penceresi"
+  centerOf "Vazgeç|Cancel" >/dev/null && p1=evet
+  tapText "Vazgeç|Cancel"; sleep 2; centerOf "$temizle" >/dev/null && p2=evet
+  adb shell input tap $at; sleep 2; tapText "Temizle|Clear"; sleep 2; centerOf "$temizle" >/dev/null || p3=evet
+fi
+echo "onay penceresi: açıldı $p1, vazgeçince duruyor $p2, onaylayınca işledi $p3" >> smoke/status.txt
+# Yazı alanı: imleç ve tutamak paletin renginde
+open arama; sleep 4; adb shell input text "kible"; sleep 3; shot "84-arama"
+adb shell input keyevent KEYCODE_BACK; sleep 1
+
 # Telefonun kendi yazı boyutu (0.29.0): uygulama açıkken "en büyük" (1,3) yapılır. Geri sayım, başlık ve satırlar
 # kesilmemeli (görüntüde bakılır); web'deki karşılığı tools/web-shots/phone-font.mjs
 open "/"; sleep 4

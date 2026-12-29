@@ -31,6 +31,7 @@ EXACT = 'tam zamanlı alarm: 24'
 KILDIM = 'kıldım: süreç kapatıldı evet, bildirim önce 1, düğme 1, sonra 0, görev 1'
 ARAPCA = 'arapça: uygulama açık evet, düzen sağdan-sola'
 SATIR = 'aç/kapat satırı: önce true, dokununca false, yeniden true'
+PENCERE = 'onay penceresi: açıldı evet, vazgeçince duruyor evet, onaylayınca işledi evet'
 MUSHAF = ['mushaf: 2 3 4 3', 'mushaf (Arapça): 2 3 4 3']
 EZAN = r'^ezan kaydı: plan (\d+), seçildi evet, arka planda (\d+) sn, panel açılınca sustu evet$'
 SAYAC = r'^sayaç: hizmet 1, ekran kapalı evet, yazı .*(tamamlandı|is complete|تمّ طوافك), dönünce hizmet 0$'
@@ -49,6 +50,7 @@ SHEETS = {
     'buyuk-yazi.png': ['screen-70-buyuk-yazi-ana', 'screen-71-buyuk-yazi-vakitler', 'screen-72-buyuk-yazi-takip', 'screen-73-buyuk-yazi-kuran', 'screen-74-buyuk-yazi-ayarlar', 'screen-75-buyuk-yazi-harita'],
     'bildirim.png': ['screen-63-bildirim-360', 'screen-63-bildirim-411'],
     'sayac.png': ['screen-78-sayac-alti', 'screen-79-sayac-bitti'],
+    'pencere.png': ['screen-83-onay-penceresi', 'screen-84-arama'],
     'ezan.png': ['screen-80-ezan-acik', 'screen-81-ezan-kaydi', 'screen-82-ezan-bildirimi'],
 }
 WAIT_LIMIT_S = 75 * 60
@@ -234,6 +236,8 @@ def main():
     ok(len(n) == 3 and n[1] < n[0] * 0.4 and n[2] > n[0] * 0.85, "Ayarlar'dan koyu ve açık seçilince zemin de değişiyor", ayar)
     satir = next((x for x in lines if x.startswith('aç/kapat satırı')), 'satır yok')
     ok(SATIR in lines, 'aç/kapat satırı yazıya dokununca değişiyor', satir)
+    pencere = next((x for x in lines if x.startswith('onay penceresi')), 'satır yok')
+    ok(PENCERE in lines, 'onay penceresi açılıyor, Vazgeç ve onay doğru işliyor', pencere)
     for m in MUSHAF:
         name = m.split(':')[0]
         ok(m in lines, name + ': sayfa çevirme (iki ileri, bir geri)', next((x for x in lines if x.startswith(name + ':')), 'satır yok'))

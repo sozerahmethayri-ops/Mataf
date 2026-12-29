@@ -45,6 +45,7 @@ curl -sSL -o status.txt https://github.com/sozerahmethayri-ops/Mataf/releases/do
 - `sayaç: hizmet 1, ekran kapalı evet, yazı … tamamlandı, dönünce hizmet 0`: yedinci şavt ekran kapalıyken sayıldı, kilit ekranı bittiğini yazdı, uygulamaya dönünce konum hizmeti kapandı (0.30.0). Emülatörde konumu `adb emu geo fix` yürütür. Şavt, çizgi ~40° geçilince tamamlanır (gürültü payı ve beş ölçümün medyanı): yazıyı çizgide okuyan betik bir şavt eksik görür.
 - `ezan kaydı: plan N, seçildi evet, arka planda S sn, panel açılınca sustu evet`: ezan bildirimleri açılınca plan telefona alarm olarak yazıldı (N ≥ 70: 14 gün, günde beş vakit), kullanıcının kaydı (45 sn'lik deneme sesi) uygulama arkadayken sonuna dek okundu (S ≥ 35) ve bildirim paneli açılınca kesildi (0.30.0).
 - `yeniden başlatınca ezan alarmı: N`: telefon yeniden başlayınca plan uygulama açılmadan geri geldi (0.30.0).
+- `onay penceresi: açıldı evet, vazgeçince duruyor evet, onaylayınca işledi evet`: silme ve sıfırlama soruları uygulamanın kendi penceresinde açılıyor, düğmeleri doğru işliyor (0.30.0).
 - `aç/kapat satırı: önce true, dokununca false, yeniden true`: Ayarlar'daki Titreşim satırının yazısına dokununca anahtar değişti (0.28.0).
 - `zorla durdurulup açılınca vakit alarmı: 24`: Android'in "Zorla durdur"u alarmları siler; uygulama açılınca hepsi yeniden kuruldu (0.29.0).
 - `yeniden başlatma: açıldı evet, kalıcı bildirim 1, vakit alarmı 24`: telefon yeniden başlayınca bildirim ve alarmlar uygulama açılmadan geri geldi (0.28.0). `açıldı hayır` emülatörün dönmediğini gösterir; testi yeniden çalıştır.
@@ -87,6 +88,7 @@ Emülatör ekranı 320×640 dp; gerçek telefonlar daha geniş olduğu için yaz
 | 62 | yeniden başlatmadan sonra bildirim paneli |
 | 63 | kalıcı bildirim 360 ve 411 dp genişlikte (ekran geçici büyütülür): kapalı görünümde "… vaktine kalan" ve tam sayaç |
 | 78–79 | tavaf sayacı: altı şavt işaretli; ekran kapalıyken bittikten sonra (birleşik `sayac.png`) |
+| 83–84 | Onay penceresi; yazı alanı ve imleci (birleşik `pencere.png`) |
 | 80–82 | Bildirimler: ezan açılınca, kayıt seçilince; ezan okunurken bildirim paneli (birleşik `ezan.png`) |
 | 77 | başlatıcının uygulama listesinde simge (01 ve 13 ile birlikte `ilk.png`) |
 

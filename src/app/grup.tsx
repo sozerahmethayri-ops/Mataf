@@ -192,7 +192,7 @@ function GroupView() {
           <Card style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 12 }}>
             <View style={{ flexGrow: 1 }}>
               <Text style={T.muted}>{pick(L.invite, lang)}</Text>
-              <Text style={{ fontSize: fs(24), fontWeight: '800', color: C.ink, letterSpacing: 4 }} selectable>{g.code}</Text>
+              <Text style={{ fontSize: fs(24), fontWeight: '800', color: C.ink, letterSpacing: 4 }} selectable selectionColor={C.accentTint}>{g.code}</Text>
             </View>
             <Btn title={pick(L.shareCode, lang)} icon="share" onPress={() => shareText(t, `${inviteText(g.code, g.name, lang)}\n\nAndroid: ${APK_URL}\niPhone: ${WEB_URL}`)} />
           </Card>
