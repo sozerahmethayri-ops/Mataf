@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       betik:
-        description: "scripts/ altındaki betik (tek bir davranışı denemek için kısa betik yazılabilir)"
+        description: "scripts/ altındaki betik: smoke.sh (tur), guncelleme.sh (yayındaki sürümün üstüne kurma)"
         default: smoke.sh
 
 permissions:
@@ -57,10 +57,13 @@ jobs:
         run: |
           grep -E "FATAL EXCEPTION|AndroidRuntime|ReactNativeJS|Error:|Exception|Caused by" smoke/logcat.txt | head -80 || true
           if [ -f smoke/crash.txt ]; then while IFS= read -r line; do echo "::error::$line"; done < <(head -12 smoke/crash.txt); fi
-      # Doksan küsur dosya tek tek yüklenince GitHub istek sınırına takılıyor ("secondary rate limit"): hepsi tek arşivde
+      # Doksan küsur dosya tek tek yüklenince GitHub istek sınırına takılıyor ("secondary rate limit"): hepsi tek arşivde.
+      # Arşiv betiğin adını taşır (smoke.zip, guncelleme.zip); aynı anda çalışan iki deneme birbirini ezmesin
       - name: Sonuçları topla
         if: always()
-        run: cd smoke && shopt -s nullglob && zip -q smoke.zip *.png *.txt *.xml && ls -la smoke.zip
+        env:
+          BETIK: ${{ inputs.betik || 'smoke.sh' }}
+        run: cd smoke && shopt -s nullglob && zip -q "${BETIK%.sh}.zip" *.png *.txt *.xml && ls -la *.zip
       - uses: softprops/action-gh-release@v2
         if: always()
         with:
@@ -68,6 +71,6 @@ jobs:
           name: Emülatör denemesi (son)
           prerelease: true
           files: |
-            smoke/smoke.zip
+            smoke/*.zip
             smoke/status.txt
             smoke/crash.txt

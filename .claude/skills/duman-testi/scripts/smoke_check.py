@@ -61,10 +61,10 @@ def when(s):
     return datetime.datetime.fromisoformat(s.replace('Z', '+00:00'))
 
 
-def start(ref):
+def start(ref, script='smoke.sh'):
     t0 = datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(seconds=10)
     # Yalnız REST (gh api): bulut oturumunda gh'nin GraphQL kullanan komutları reddedilir
-    gh('api', '-X', 'POST', 'repos/%s/actions/workflows/%s/dispatches' % (REPO, WORKFLOW), '-f', 'ref=' + ref)
+    gh('api', '-X', 'POST', 'repos/%s/actions/workflows/%s/dispatches' % (REPO, WORKFLOW), '-f', 'ref=' + ref, '-f', 'inputs[betik]=' + script)
     for _ in range(36):
         time.sleep(5)
         runs = json.loads(gh('api', 'repos/%s/actions/workflows/%s/runs?per_page=5&event=workflow_dispatch' % (REPO, WORKFLOW)))
@@ -109,9 +109,9 @@ def fetch(name, out):
     return path if r.returncode == 0 and os.path.exists(path) else None
 
 
-def unpack(out):
-    """smoke.zip'i `out` klasörüne açar; yalnız düz dosya adları (arşivdeki yol dışarı çıkamasın)"""
-    path = fetch('smoke.zip', out)
+def unpack(out, name='smoke.zip'):
+    """Arşivi `out` klasörüne açar; yalnız düz dosya adları (arşivdeki yol dışarı çıkamasın)"""
+    path = fetch(name, out)
     if not path:
         return []
     names = []
@@ -152,13 +152,14 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--start', metavar='REF')
     ap.add_argument('--run', type=int)
+    ap.add_argument('--betik', default='smoke.sh', help='scripts/ altındaki betik (guncelleme.sh: yayındaki sürümün üstüne kurma)')
     ap.add_argument('--out', default=os.path.join(tempfile.gettempdir(), 'duman-testi'))
     a = ap.parse_args()
     os.makedirs(a.out, exist_ok=True)
 
     run_id, since = a.run, None
     if a.start:
-        run_id = start(a.start)
+        run_id = start(a.start, a.betik)
         print('başlatıldı: https://github.com/%s/actions/runs/%d' % (REPO, run_id), flush=True)
     if run_id:
         d = wait(run_id)
@@ -168,17 +169,23 @@ def main():
             print('SONUÇ: İŞ AKIŞI BAŞARISIZ. İşler: gh api repos/%s/actions/runs/%d/jobs; günlük: gh api repos/%s/actions/jobs/<iş>/logs' % (REPO, run_id, REPO))
             return 2
 
-    stamp = assets().get('smoke.zip')
+    archive = re.sub(r'\.sh$', '', a.betik) + '.zip'
+    stamp = assets().get(archive)
     if not stamp:
-        print('SONUÇ: smoke-latest sayfasında smoke.zip yok')
+        print('SONUÇ: smoke-latest sayfasında %s yok' % archive)
         return 2
     if since and stamp < since:
-        print('SONUÇ: smoke.zip bu turdan eski (%s < %s); yükleme adımı başarısız olmuş olabilir'
-              % (stamp.isoformat(), since.isoformat()))
+        print('SONUÇ: %s bu turdan eski (%s < %s); yükleme adımı başarısız olmuş olabilir'
+              % (archive, stamp.isoformat(), since.isoformat()))
         return 2
-    print('sonuç dosyaları: %s (smoke.zip yüklenme anı)' % stamp.isoformat())
+    print('sonuç dosyaları: %s (%s yüklenme anı)' % (stamp.isoformat(), archive))
 
-    names = unpack(a.out)
+    names = unpack(a.out, archive)
+    if a.betik != 'smoke.sh':
+        # Kısa betiklerin ölçütü yok: yazdıkları özet ve görüntüler gözle değerlendirilir
+        print(read(os.path.join(a.out, 'status.txt')) if 'status.txt' in names else 'özet yok')
+        print('görüntüler: %s' % sheet(a.out, 'hepsi.png', [os.path.join(a.out, n) for n in sorted(names) if n.endswith('.png')]))
+        return 0
     if 'crash.txt' not in names or 'status.txt' not in names:
         print('SONUÇ: smoke.zip indirilemedi ya da içinde crash.txt ve status.txt yok')
         return 2
