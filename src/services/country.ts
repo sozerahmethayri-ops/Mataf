@@ -33,9 +33,10 @@ export function countryAt(p: LatLng | null, tz: string): Country {
 
 /**
  * Kayıtlı konum hâlâ geçerli mi: telefon, konum yazıldığından beri (`zone`) başka saat dilimine geçtiyse yolculuktadır.
- * Dilimi yazılmamış eski kayıtta ülkeye bakılır.
+ * Dilimi yazılmamış eski kayıtta ülkeye bakılır; telefonun dilimi okunamıyorsa kayıt geçerlidir.
  */
 export function placeStillHere(p: LatLng & { zone?: string }, phone: string) {
+  if (!phone) return true;
   return p.zone ? p.zone === phone : countryAt(p, phone) === countryAt(null, phone);
 }
 

@@ -1754,7 +1754,7 @@ function d0() { return new Date(2026, 11, 1, 12); }
   ok(!wrong.length, `acil: numaraların ülkesi konumdan (${Object.keys(spots).length} şehir)${wrong.length ? ` — yanlış: ${wrong.join(', ')}` : ''}`);
   const ist = { lat: 41.02, lng: 29.01 };
   ok(placeStillHere({ ...ist, zone: 'Europe/Istanbul' }, 'Europe/Istanbul') && !placeStillHere({ ...ist, zone: 'Europe/Istanbul' }, 'Asia/Riyadh') && placeStillHere(ist, 'Europe/Istanbul') && !placeStillHere(ist, 'Asia/Riyadh') &&
-    placeStillHere({ lat: 52.5, lng: 13.4 }, 'Europe/Berlin') && placeStillHere({ lat: 41.67, lng: 26.56 }, 'Europe/Athens'), 'kayıtlı konum: telefon başka saat dilimine geçince sayılmaz (konum izni kapalı umreci evindeki ezanı duymasın)');
+    placeStillHere({ lat: 52.5, lng: 13.4 }, 'Europe/Berlin') && placeStillHere({ lat: 41.67, lng: 26.56 }, 'Europe/Athens') && placeStillHere(ist, ''), 'kayıtlı konum: telefon başka saat dilimine geçince sayılmaz (konum izni kapalı umreci evindeki ezanı duymasın)');
   ok(countryAt(null, 'Europe/Istanbul') === 'tr' && countryAt(null, 'Asia/Riyadh') === 'sa' && countryAt(null, 'Europe/Berlin') === 'other' && countryAt({ lat: 36.2, lng: 37.16 }, 'Asia/Damascus') === 'other',
     'acil: konum yoksa telefonun saat dilimi; komşu ülkenin saatinde Türkiye denmez');
 }
