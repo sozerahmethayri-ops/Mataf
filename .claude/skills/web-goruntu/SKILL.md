@@ -68,7 +68,7 @@ Her ekran için JS hatasını, boş ekranı, taşan ve kesilen yazıyı, küçü
 - **Overpass:** Kapalıdır. Harita karoları ağa bağlıdır; bulut oturumunda gelmeyebilir.
 - **İlk açılış:** Hoş geldiniz ekranı çıkmaz; kayıtlı bir ayraçla başlanır.
 - **Arapça:** Web'de sayfa hemen sağdan sola döner. Telefonda uygulama kendini yeniden açınca döner; telefondaki ters düzen ayrıca emülatörde görülür (`duman-testi`, görüntü 53–56).
-- **İnternetsiz açılış:** `public/sw.js` yalnız yayında (`/Mataf/` altında) kurulur. Listesini `tools/web-offline/build.mjs` dışa aktarmadan sonra yazar (`web-pages.yml`); bu görüntülerde çalışmaz.
+- **Açılış sayfası ve internetsiz açılış:** `public/sw.js` ve kodlar inerken görünen sayfa (`tools/web-offline/splash.mjs`) yalnız yayında vardır (`/Mataf/` altında): dışa aktarmadan sonra `npx tsx tools/web-offline/build.mjs <klasör> /Mataf` yazar (`web-pages.yml`); bu görüntülerde çalışmaz.
 
 ## Hızlı tek ekran
 

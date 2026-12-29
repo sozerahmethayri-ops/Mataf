@@ -57,6 +57,25 @@ seekText() { # ekranda yoksa sayfayı önce aşağı, sonra yukarı kaydırarak 
   return 1
 }
 
+# "Sistem" teması telefonun koyu temasını izlemeli (0.29.0): ekranın ortalama parlaklığı (0–255). Koyu açılış ekranı da burada
+bright() {
+  adb exec-out screencap > smoke/ham.bin 2>/dev/null
+  python3 -c "
+import struct
+b = open('smoke/ham.bin', 'rb').read()
+w, h = struct.unpack('<II', b[:8])
+p = b[len(b) - w * h * 4:]
+s = [p[i] + p[i + 1] + p[i + 2] for i in range(0, len(p) - 4, 4 * 997)]
+print(round(sum(s) / len(s) / 3))" 2>/dev/null || echo yok
+  rm -f smoke/ham.bin
+}
+b0=$(bright)
+adb shell cmd uimode night yes >/dev/null; sleep 5; shot "68-sistem-koyu"; b1=$(bright)
+adb shell am force-stop "$PKG"
+adb shell monkey -p "$PKG" -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1; sleep 0.6; shot "69-acilis-koyu"; sleep 9
+adb shell cmd uimode night no >/dev/null; sleep 5; b2=$(bright)
+echo "sistem teması: parlaklık $b0, telefon koyuyken $b1, yeniden açıkken $b2" >> smoke/status.txt
+
 # Önce Ulaşım sekmesi: sekme sayfasındaki online harita ne kadar sürede açılıyor?
 adb shell input tap $(( W * 700 / 1000 )) $Y
 step "02a-ulasim-10" 10

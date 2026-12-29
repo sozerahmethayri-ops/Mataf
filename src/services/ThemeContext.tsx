@@ -4,7 +4,7 @@
 import { DarkTheme, DefaultTheme, ThemeProvider as NavThemeProvider } from 'expo-router';
 import * as SystemUI from 'expo-system-ui';
 import { createContext, useContext, useEffect, useMemo, type ReactNode } from 'react';
-import { Platform, useColorScheme, View } from 'react-native';
+import { Appearance, Platform, useColorScheme, View } from 'react-native';
 
 import { EdgeRules, Paper } from '@/components/ink';
 import { C, applyHeadFont, applyMotion, applyTextScale, applyTheme, type PaletteId, type ThemeMode } from '@/constants/theme';
@@ -62,6 +62,8 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   }, [dark, prefs.palette, prefs.text, prefs.arabic, font]);
   applyMotion(prefs.reduceMotion);
   useEffect(() => { SystemUI.setBackgroundColorAsync(C.bg).catch(() => undefined); }, [key]);
+  // Telefonun kendi parçaları (uyarı penceresi, klavye, sistem düğmeleri) da uygulamada seçilen temada görünür
+  useEffect(() => { if (ready && Platform.OS !== 'web') Appearance.setColorScheme(prefs.mode === 'system' ? 'unspecified' : prefs.mode); }, [ready, prefs.mode]);
 
   const nav = useMemo(() => {
     const base = dark ? DarkTheme : DefaultTheme;

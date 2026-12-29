@@ -1,13 +1,15 @@
-// Web sürümünü yayına hazırlar: uygulama gibi açılma (PWA) etiketleri, internetsiz açılma (sw.js) ve sayfa yenilemede
-// yönlendirme (404.html). `npx expo export -p web` çıktısında çalışır.
-// Kullanım: node tools/web-offline/build.mjs <dist klasörü> [alt klasör, ör. /Mataf]
+// Web sürümünü yayına hazırlar: açılış sayfası (splash.mjs), uygulama gibi açılma (PWA) etiketleri, internetsiz açılma
+// (sw.js) ve sayfa yenilemede yönlendirme (404.html). `npx expo export -p web` çıktısında çalışır.
+// Kullanım: npx tsx tools/web-offline/build.mjs <dist klasörü> [alt klasör, ör. /Mataf]
 import { createHash } from 'node:crypto';
 import { copyFileSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
 
+import { splash } from './splash.mjs';
+
 const [dist, base = ''] = process.argv.slice(2);
 if (!dist) {
-  console.error('kullanım: node tools/web-offline/build.mjs <dist klasörü> [alt klasör]');
+  console.error('kullanım: npx tsx tools/web-offline/build.mjs <dist klasörü> [alt klasör]');
   process.exit(1);
 }
 const root = `${base.replace(/\/$/, '')}/`;
@@ -16,8 +18,14 @@ const walk = (dir) => readdirSync(dir, { withFileTypes: true }).flatMap((e) => (
 copyFileSync('assets/images/icon.png', join(dist, 'icon.png'));
 const page = join(dist, 'index.html');
 const html = readFileSync(page, 'utf8');
-if (!html.includes('</head>') || html.includes('rel="manifest"')) throw new Error('index.html beklenen biçimde değil');
-writeFileSync(page, html.replace('</head>', [
+const ROOT = '<div id="root"></div>';
+if (!html.includes('</head>') || !html.includes(ROOT) || html.includes('rel="manifest"')) throw new Error('index.html beklenen biçimde değil');
+const font = walk(dist).map((f) => relative(dist, f).split(sep).join('/')).find((f) => /\/MatafKalem\.[^/]*ttf$/.test(f));
+if (!font) throw new Error('başlık hattı dist içinde yok');
+const start = splash(root + font);
+writeFileSync(page, html.replace(/<noscript>[^]*?<\/noscript>/, '<noscript>Tarayıcıda JavaScript kapalı. / JavaScript is turned off. / جافا سكريبت معطّل.</noscript>')
+  .replace(ROOT, () => `<div id="root">${start.root}</div>${start.script}`).replace('</head>', () => [
+  start.head,
   `<link rel="manifest" href="${root}manifest.json">`,
   '<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="MATAF">',
   `<link rel="apple-touch-icon" href="${root}icon.png">`,

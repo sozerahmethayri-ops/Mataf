@@ -1,11 +1,12 @@
 // Açılış ekranının resmi: Kâbe, uygulamadaki mürekkep çizgisiyle (src/services/ink.ts) ve suluboya lekesiyle.
 // Kuşakta yazı yoktur (uydurma hat yazılmaz), baklava dizisi vardır. Saydam zemin: arkadaki parşömen rengi app.json'da.
-// Kullanım: npx tsx tools/pen/splash.mjs [çıktı.png]   (Playwright'ın Chromium'u gerekir)
+// Koyu telefonda koyu mürekkep görünmesin diye çizim bir parşömen lekesinin üstünde durur (splash-icon-dark.png).
+// Kullanım: npx tsx tools/pen/splash.mjs   (Playwright'ın Chromium'u gerekir)
+import { writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { inkStroke, rng, smooth } from '../../src/services/ink.ts';
 
 const { chromium } = createRequire(import.meta.url)('playwright');
-const out = process.argv[2] ?? 'assets/images/splash-icon.png';
 const SIZE = 800;
 
 // Köşeler (512'lik çizimde): ön yüz A B E D, yan yüz B C F E
@@ -26,12 +27,12 @@ function pen(p, q, w, { over = 5, amp = 1.1, color = '#2C2118', op = 1 } = {}) {
   return `<path d="${inkStroke(pts, w, seed, 18)}" fill="${color}" opacity="${op}"/>`;
 }
 /** Suluboya lekesi: kenarı dalgalı, çizgiden biraz içeride kalan dolgu */
-function wash(corners, color, { op = 1, rough = 2.2, inset = 1.5 } = {}) {
+function wash(corners, color, { op = 1, rough = 2.2, inset = 1.5, gap = 14 } = {}) {
   const rnd = rng((seed += 13));
   const c = corners.reduce((s, p) => [s[0] + p[0] / corners.length, s[1] + p[1] / corners.length], [0, 0]);
   const pts = [];
   corners.forEach((p, i) => {
-    const q = corners[(i + 1) % corners.length], n = Math.max(2, Math.round(Math.hypot(q[0] - p[0], q[1] - p[1]) / 14));
+    const q = corners[(i + 1) % corners.length], n = Math.max(2, Math.round(Math.hypot(q[0] - p[0], q[1] - p[1]) / gap));
     for (let j = 0; j < n; j++) {
       const m = mix(p, q, j / n), d = Math.hypot(c[0] - m[0], c[1] - m[1]) || 1, k = inset + rnd() * rough;
       pts.push([m[0] + ((c[0] - m[0]) / d) * k, m[1] + ((c[1] - m[1]) / d) * k]);
@@ -82,7 +83,27 @@ ${[[62, 420, 150, 428], [196, 440, 300, 446], [356, 438, 452, 416], [44, 396, 84
 
 const browser = await chromium.launch();
 const page = await browser.newPage({ viewport: { width: SIZE, height: SIZE } });
-await page.setContent(`<body style="margin:0;background:transparent">${svg}</body>`);
-await page.screenshot({ path: out, omitBackground: true });
+const render = async (body, path) => {
+  await page.setContent(`<body style="margin:0;background:transparent">${body}</body>`);
+  return page.screenshot({ path, omitBackground: true });
+};
+// Android 12+ açılış simgesini daire biçiminde keser (512'de yarıçap ~245): leke bunun içinde kalır
+const round = (r, squash) => Array.from({ length: 9 }, (_, i) => [258 + r * Math.cos((i / 9) * Math.PI * 2), 262 + r * squash * Math.sin((i / 9) * Math.PI * 2)]);
+const blot = wash(round(240, 0.92), '#D9C08C', { rough: 20, inset: -6, gap: 90 }) + wash(round(232, 0.9), '#F0E0BC', { rough: 22, inset: 2, gap: 90 });
+await render(svg.replace(/(<svg[^>]*>)([^]*)(<\/svg>)/, `$1${blot}<g transform="translate(36 38) scale(0.86)">$2</g>$3`), 'assets/images/splash-icon-dark.png');
+const png = await render(svg, 'assets/images/splash-icon.png');
+// Web sürümünün açılış sayfasına gömülen küçük kopya ve koyu temadaki lekesi (tools/web-offline/splash.mjs)
+const webp = await page.evaluate(async (src) => {
+  const img = new Image();
+  img.src = src;
+  await img.decode();
+  const c = document.createElement('canvas');
+  c.width = c.height = 320;
+  const g = c.getContext('2d');
+  g.imageSmoothingQuality = 'high';
+  g.drawImage(img, 0, 0, 320, 320);
+  return c.toDataURL('image/webp', 0.82).split(',')[1];
+}, `data:image/png;base64,${png.toString('base64')}`);
+writeFileSync('tools/web-offline/kabe.webp', Buffer.from(webp, 'base64'));
+writeFileSync('tools/web-offline/leke.svg', `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">${blot}</svg>\n`);
 await browser.close();
-console.log(out);

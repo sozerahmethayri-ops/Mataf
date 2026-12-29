@@ -6,7 +6,7 @@
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "mataf",
-    "userInterfaceStyle": "light",
+    "userInterfaceStyle": "automatic",
     "ios": {
       "icon": "./assets/expo.icon",
       "bundleIdentifier": "app.mataf.navigator",
@@ -47,6 +47,10 @@
         {
           "backgroundColor": "#F8EDD7",
           "image": "./assets/images/splash-icon.png",
+          "dark": {
+            "backgroundColor": "#1B1510",
+            "image": "./assets/images/splash-icon-dark.png"
+          },
           "imageWidth": 200
         }
       ],

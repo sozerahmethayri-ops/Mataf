@@ -32,8 +32,8 @@ jobs:
       - run: npx expo export -p web --output-dir dist
         env:
           WEB_BASE_URL: /Mataf
-      - name: Uygulama gibi (PWA) ve internetsiz açılma, sayfa yenilemede yönlendirme
-        run: node tools/web-offline/build.mjs dist /Mataf
+      - name: Açılış sayfası, uygulama gibi (PWA) ve internetsiz açılma, sayfa yenilemede yönlendirme
+        run: npx tsx tools/web-offline/build.mjs dist /Mataf
       - uses: JamesIves/github-pages-deploy-action@v4
         with:
           branch: gh-pages

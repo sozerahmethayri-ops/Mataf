@@ -15,6 +15,7 @@ import argparse
 import datetime
 import json
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -33,7 +34,7 @@ MUSHAF = ['mushaf: 2 3 4 3', 'mushaf (Arapça): 2 3 4 3']
 DINLEME = 'dinleme: PLAYING, ekran kapalı evet, PLAYING, sıradaki âyete geçti evet, hizmet 1, duraklat PAUSED, sürdür PLAYING, durunca hizmet 0'
 BOOT = 'yeniden başlatma: açıldı evet, kalıcı bildirim 1, vakit alarmı 24'
 SHEETS = {
-    'gorunum.png': ['screen-01b-ana-kalem', 'screen-01c-ana', 'screen-67-ana-koyu', 'screen-66-tavaf-koyu', 'screen-31-palet-zumrut', 'screen-65-arapca-ana'],
+    'gorunum.png': ['screen-69-acilis-koyu', 'screen-01b-ana-kalem', 'screen-01c-ana', 'screen-67-ana-koyu', 'screen-66-tavaf-koyu', 'screen-31-palet-zumrut', 'screen-65-arapca-ana'],
     'kutular.png': ['screen-41-widget-ana-ekran'] + ['screen-48-ana-ekran-%d' % i for i in range(5)],
     'kuran.png': ['screen-11-kuran-18', 'screen-52-kuran-gorunum', 'screen-38-mushaf-2', 'screen-39-mushaf-cevir'],
     'dinle.png': ['screen-58-kuran-dinle', 'screen-59-kuran-bildirim', 'screen-49-arapca-dinlet'],
@@ -190,6 +191,9 @@ def main():
     ok(og == 'kalıcı bildirim: 1', 'kalıcı vakit bildirimi panelde', og)
     arab = next((x for x in lines if x.startswith('arapça')), 'satır yok')
     ok(ARAPCA in lines, 'Arapçaya geçince uygulama kendini yeniden başlatıyor, düzen sağdan sola', arab)
+    sistem = next((x for x in lines if x.startswith('sistem teması')), 'satır yok')
+    n = [int(x) for x in re.findall(r'\d+', sistem)]
+    ok(len(n) == 3 and min(n[0], n[2]) - n[1] > 60, 'telefon koyu temaya geçince uygulama da geçiyor', sistem)
     satir = next((x for x in lines if x.startswith('aç/kapat satırı')), 'satır yok')
     ok(SATIR in lines, 'aç/kapat satırı yazıya dokununca değişiyor', satir)
     for m in MUSHAF:
