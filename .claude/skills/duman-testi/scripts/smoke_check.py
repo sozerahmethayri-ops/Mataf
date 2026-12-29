@@ -37,6 +37,7 @@ BOOT = 'yeniden başlatma: açıldı evet, kalıcı bildirim 1, vakit alarmı 24
 ZORLA = 'zorla durdurulup açılınca vakit alarmı: 24'
 SHEETS = {
     'gorunum.png': ['screen-69-acilis-koyu', 'screen-01b-ana-kalem', 'screen-01c-ana', 'screen-67-ana-koyu', 'screen-66-tavaf-koyu', 'screen-31-palet-zumrut', 'screen-65-arapca-ana'],
+    'ilk.png': ['screen-01-acilis', 'screen-13-vakitler', 'screen-77-uygulamalar'],
     'kalem.png': ['screen-76-kalem-%02d' % i for i in range(1, 17)],
     'kutular.png': ['screen-41-widget-ana-ekran'] + ['screen-48-ana-ekran-%d' % i for i in range(5)],
     'kuran.png': ['screen-11-kuran-18', 'screen-52-kuran-gorunum', 'screen-38-mushaf-2', 'screen-39-mushaf-cevir'],

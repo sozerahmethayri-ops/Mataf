@@ -81,6 +81,7 @@ Emülatör ekranı 320×640 dp; gerçek telefonlar daha geniş olduğu için yaz
 | 76 | soğuk açılışta ana sayfa çiziminin kalemle açılması: arka arkaya 16 kare (birleşik `kalem.png`); önce kalemle çekilen mürekkep çizgileri, sonra yayılan boya görünmeli, son kareler tamam |
 | 62 | yeniden başlatmadan sonra bildirim paneli |
 | 63 | kalıcı bildirim 360 ve 411 dp genişlikte (ekran geçici büyütülür): kapalı görünümde "… vaktine kalan" ve tam sayaç |
+| 77 | başlatıcının uygulama listesinde simge (01 ve 13 ile birlikte `ilk.png`) |
 
 `logcat.txt`, `media.txt` (medya oturumu), `tts.txt` (cihaz sesi istekleri), `widget-log.txt` (Glance/kutu günlüğü), `alarm.txt`, `alarm-all.txt`, `alarm-sections.txt` (AlarmManager dökümü) ve `map-log.txt` de `smoke.zip`'te.
 

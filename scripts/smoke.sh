@@ -380,6 +380,10 @@ done
 adb shell wm size reset; sleep 2
 open "vakitler"; sleep 10; adb shell input keyevent KEYCODE_HOME; sleep 2
 
+# Uygulama simgesi başlatıcının uygulama listesinde
+adb shell input swipe $(( W / 2 )) $(( H * 85 / 100 )) $(( W / 2 )) $(( H * 25 / 100 )) 300; sleep 3; shot "77-uygulamalar"
+adb shell input keyevent KEYCODE_HOME; sleep 1
+
 adb logcat -d > smoke/logcat.txt
 
 # Telefon yeniden başlayınca (0.28.0): sistem vakit alarmlarını ve bildirimleri siler; uygulama açılmadan geri gelmeli.
