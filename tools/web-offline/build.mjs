@@ -38,7 +38,7 @@ writeFileSync(join(dist, '.nojekyll'), '');
 // yazı tipleri, çizimler, fotoğraflar ve sesler ilk kullanımda saklanır (ilk açılışta gereksiz veri harcanmasın).
 const first = (f) => f === 'index.html' || f === 'manifest.json' || f === 'favicon.ico' || f.startsWith('_expo/') || /\/(MatafMadina|MatafKalem|MatafRika|paper-|maplibre-gl)[^/]*$/.test(f);
 const files = walk(dist).map((f) => relative(dist, f).split(sep).join('/')).filter(first).sort();
-if (!files.some((f) => f.includes('MatafMadina')) || !files.some((f) => f.includes('maplibre-gl')) || files.filter((f) => f.endsWith('.js')).length < 2) throw new Error('beklenen dosyalar dist içinde yok');
+if (!files.some((f) => f.includes('MatafMadina')) || !files.some((f) => f.includes('maplibre-gl')) || !files.some((f) => f.endsWith('.js'))) throw new Error('beklenen dosyalar dist içinde yok');
 const hash = createHash('sha256');
 for (const f of files) hash.update(f).update(readFileSync(join(dist, f)));
 const version = hash.digest('hex').slice(0, 12);

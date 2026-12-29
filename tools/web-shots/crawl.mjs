@@ -4,7 +4,7 @@
 //   npx expo export -p web --output-dir /tmp/web
 //   node tools/web-shots/crawl.mjs /tmp/web [dil=tr] [genişlik=390] [yazı=1] [bağlantı noktası=8780] [yalnız=düzenli ifade] [tema=light]
 // Tema: light ya da dark; istenirse paletle (dark:gece).
-// Ekran listesi src/app'ten çıkar; yeni bir `[değişken]` yolu için SAMPLE'a örnek ekle.
+// Ekran listesi src/app'ten çıkar (site.mjs).
 //
 // Bulgular:
 //   HATA   yakalanmayan JS hatası ya da konsol hatası (önceki ekrandan çıkarken de olabilir)
@@ -17,32 +17,16 @@
 //   SESSİZ şık, onay kutusu ya da anahtarın durumu ekran okuyucuya gitmiyor (`accessibilityState` yerine `a11y`)
 //   SOLUK  yazının zeminiyle kontrastı WCAG AA'nın altında; ekrandaki piksellerden ölçülür (contrast.mjs), yanında oranı
 //   DİL    Arapça arayüzde Latin, İngilizce arayüzde Türkçe harfli yazı (özel adlar olabilir)
-import fs from 'node:fs';
-import http from 'node:http';
 import { createRequire } from 'node:module';
-import path from 'node:path';
+
 import { lowContrast } from './contrast.mjs';
+import { appRoutes, phone, serve } from './site.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
 const [WEB, LANG = 'tr', WIDTH = '390', TEXT = '1', PORT = '8780', ONLY = '', THEME = 'light'] = process.argv.slice(2);
-const APP = path.join(import.meta.dirname, '../../src/app');
-const SAMPLE = { 'kapi/[id]': 'kapi/mk-79', 'kuran/[sure]': 'kuran/2', 'dua/[kategori]': 'dua/tavaf', 'hadis/[kitap]': 'hadis/1', 'yapi/[id]': 'yapi/haram' };
-
-const files = fs.readdirSync(APP, { recursive: true }).map(String).filter((f) => f.endsWith('.tsx') && !/(^|\/)[_+]/.test(f));
-const routes = files.map((f) => {
-  const r = f.replace(/\.tsx$/, '').replace(/\([^)]*\)\//g, '').replace(/(^|\/)index$/, '');
-  if (r.includes('[') && !SAMPLE[r]) throw new Error(`SAMPLE'a örnek ekleyin: ${r}`);
-  return `/${SAMPLE[r] ?? r}`;
-}).filter((r) => new RegExp(ONLY).test(r)).sort();
-
-const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.css': 'text/css', '.png': 'image/png', '.jpg': 'image/jpeg', '.ttf': 'font/ttf' };
-const server = http.createServer((req, res) => {
-  let f = path.join(WEB, decodeURIComponent(req.url.split('?')[0]));
-  if (!fs.existsSync(f) || fs.statSync(f).isDirectory()) f = path.join(WEB, 'index.html');
-  res.writeHead(200, { 'Content-Type': MIME[path.extname(f)] ?? 'application/octet-stream' });
-  fs.createReadStream(f).pipe(res);
-}).listen(Number(PORT));
+const routes = appRoutes().filter((r) => new RegExp(ONLY).test(r));
+const server = serve(WEB, PORT);
 
 /** Tarayıcıda çalışır: görünen yazıları ve düğmeleri ölçer. */
 function inspect() {
@@ -84,14 +68,7 @@ function inspect() {
 }
 
 const browser = await chromium.launch({ args: ['--no-sandbox'], ...(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : null) });
-const context = await browser.newContext({ viewport: { width: Number(WIDTH), height: 844 }, hasTouch: true, permissions: ['geolocation'], geolocation: { latitude: 21.42295, longitude: 39.82625, accuracy: 8 } });
-const [mode, palette = 'kabe'] = THEME.split(':');
-const theme = { mode, palette, text: Number(TEXT), arabic: 1, home: 'vakit', map3d: true, reduceMotion: true, haptics: true, swipeTabs: true, widget: 'dark', widgetClear: 40 };
-await context.addInitScript(`if (!sessionStorage.getItem('ready')) {
-  sessionStorage.setItem('ready', '1');
-  localStorage.setItem('mataf.lang', '${LANG}');
-  localStorage.setItem('theme:prefs', ${JSON.stringify(JSON.stringify(theme))});
-}`);
+const context = await phone(browser, { lang: LANG, width: WIDTH, text: TEXT, theme: THEME });
 const page = await context.newPage(), lab = await browser.newPage();
 const found = new Map();
 let current = '/';
