@@ -23,7 +23,7 @@ import { uaHeaders } from '@/services/ua';
 const L = {
   title: { tr: 'İslam eserleri', en: 'Islamic landmarks', ar: 'معالم إسلامية' },
   sub: { tr: 'Ana sayfada size yakın olan görünür', en: 'The home screen shows the one nearest to you', ar: 'تعرض الصفحة الرئيسية أقربها إليك' },
-  credit: { tr: 'Çizimler ve fotoğraflar: Wikimedia Commons ve Flickr’daki serbest lisanslı fotoğraflardan (her yapının sayfasında çeken ve lisans). Bilgiler: Wikidata (CC0) ve genel kaynaklar.', en: 'Drawings and photos: from freely licensed photos on Wikimedia Commons and Flickr (photographer and licence on each page). Facts: Wikidata (CC0) and general sources.', ar: 'الرسوم والصور: من صور حرة الترخيص على ويكيميديا كومنز وفليكر (المصور والترخيص في صفحة كل معلم). المعلومات: ويكي بيانات (CC0) ومصادر عامة.' },
+  credit: { tr: 'Çizimler ve fotoğraflar: Wikimedia Commons ve Flickr’daki serbest lisanslı fotoğraflardan (her yapının sayfasında çeken ve lisans); Edirne Selimiye’nin çizimi kendi modelimizden. Bilgiler: Wikidata (CC0) ve genel kaynaklar.', en: 'Drawings and photos: from freely licensed photos on Wikimedia Commons and Flickr (photographer and licence on each page); the drawing of Selimiye in Edirne is from our own model. Facts: Wikidata (CC0) and general sources.', ar: 'الرسوم والصور: من صور حرة الترخيص على ويكيميديا كومنز وفليكر (المصور والترخيص في صفحة كل معلم)، ورسم جامع السليمية في أدرنة من نموذجنا الخاص. المعلومات: ويكي بيانات (CC0) ومصادر عامة.' },
 } satisfies Record<string, ML>;
 
 export default function Yapilar() {

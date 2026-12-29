@@ -11,7 +11,7 @@ Her yapının iki resmi vardır, ikisi de aynı gündüz fotoğrafından:
 (components/PenDraw).
 
 Kaynak fotoğraflar serbest lisanslıdır; çizim uyarlamadır, aynı lisansı taşır ve ekranda çeken yazılır
-(docs/VERI-KAYNAKLARI.md).
+(docs/VERI-KAYNAKLARI.md). Edirne Selimiye fotoğraftan değil, ölçülerinden kurulan 3B modelden çizilir (model.mjs).
 
 Kullanım (numpy, opencv-python-headless, pillow gerekir):
   python3 -I tools/pen/draw.py <fotoğraf klasörü> assets/cizim [yapı …]
@@ -58,6 +58,7 @@ OPT = {
     'mevlana': dict(crop=(0.10, 0.0, 1.0, 0.93), wipe=[(0.90, 0.02, 1.0, 0.17)]),
     'kocatepe': dict(mono=0.66, lift=0.4, lamp=1.4, solid=[(0.50, 0.615, 0.075, 0.05)]),
     'hacibayram': dict(crop=(0.0, 0.0, 1.0, 0.98), clouds=[(0, 0, 1, 0.70)]),
+    'selimiye': dict(sat=1.3, lamp=1.35),  # fotoğraf değil, 3B modelin görüntüsü (model.mjs)
     'divrigi': dict(crop=(0.0, 0.0, 1.0, 0.93), clouds=[(0, 0, 0.52, 0.45)]),
     'aksa': dict(crop=(0.17, 0.10, 1.0, 0.80), earth=0.35, lift=0.35, ground=0.72),
     'sahra': dict(crop=(0.0, 0.0, 1.0, 0.98), sat=1.45, light=0.36),

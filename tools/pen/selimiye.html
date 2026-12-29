@@ -1,0 +1,172 @@
+<!doctype html>
+<!-- Edirne Selimiye Camii (0.30.0): serbest lisanslı uygun fotoğrafı bulunamadığı için ölçülerinden kurulan sade 3B model.
+     Görüntüsünü model.mjs alır, draw.py çizime çevirir. Kaynaklar docs/VERI-KAYNAKLARI.md'de. Ölçüler (metre): kubbe 31,3 çap,
+     kilit taşı 43,3 yükseklik; sekiz paye; harim 60 × 44; üçer şerefeli dört minare, 70,9 yükseklik, 3,8 çap. Pencere sayısı ve süsler
+     yaklaşıktır. -->
+<html><head><meta charset="utf-8"><style>html,body{margin:0}</style>
+<script type="importmap">{"imports":{"three":"./three.module.js"}}</script></head><body>
+<script type="module">
+import * as THREE from 'three';
+const W = 1920, H = 1372;
+const R = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+R.setSize(W, H); R.outputColorSpace = THREE.SRGBColorSpace; R.toneMapping = THREE.NoToneMapping;
+R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap;
+document.body.appendChild(R.domElement);
+const scene = new THREE.Scene();
+let seed = 11; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+const tex = (w, h, f, rx = 1, ry = 1) => { const c = document.createElement('canvas'); c.width = w; c.height = h; f(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rx, ry); t.anisotropy = 8; return t; };
+// Kesme taş: 1 birim = 8 m
+const stoneT = tex(1024, 1024, (g, w, h) => {
+  g.fillStyle = '#e9d9b8'; g.fillRect(0, 0, w, h);
+  const rows = 16, rh = h / rows;
+  for (let r = 0; r < rows; r++) for (let x = -60 + (r % 2) * 50; x < w; x += 110) { const v = Math.floor(rnd() * 26) - 13; g.fillStyle = `rgb(${232 + v},${215 + v},${180 + v * 1.2})`; g.fillRect(x, r * rh, 108, rh - 2); }
+  g.strokeStyle = 'rgba(120,96,64,0.30)'; g.lineWidth = 2; for (let r = 0; r <= rows; r++) { g.beginPath(); g.moveTo(0, r * rh); g.lineTo(w, r * rh); g.stroke(); }
+  for (let i = 0; i < 70; i++) { const x = rnd() * w, y = rnd() * h, q = 30 + rnd() * 120, gr = g.createRadialGradient(x, y, 0, x, y, q), k = rnd() < 0.6 ? '92,78,64' : '255,246,220'; gr.addColorStop(0, `rgba(${k},${0.10 + rnd() * 0.16})`); gr.addColorStop(1, `rgba(${k},0)`); g.fillStyle = gr; g.fillRect(x - q, y - q, 2 * q, 2 * q); }
+});
+const leadT = tex(2048, 256, (g, w, h) => {
+  const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#a9b6bf'); gr.addColorStop(1, '#8c9ba6'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
+  g.strokeStyle = 'rgba(58,70,80,0.75)'; g.lineWidth = 5; for (let i = 0; i <= 48; i++) { g.beginPath(); g.moveTo(i * w / 48, 0); g.lineTo(i * w / 48, h); g.stroke(); }
+});
+const M = (o) => new THREE.MeshStandardMaterial({ roughness: 0.95, metalness: 0, ...o });
+const stone = M({ color: '#ffffff', map: stoneT }), plain = M({ color: '#e8d8b6' }), pale = M({ color: '#f3e8cd' }), shade = M({ color: '#c9b48c' });
+const lead = M({ color: '#ffffff', map: leadT, roughness: 0.7 }), leadP = M({ color: '#9aa8b2', roughness: 0.7 }), glass = M({ color: '#5b544e' }), red = M({ color: '#b8705a' }), gold = M({ color: '#d9a531', roughness: 0.45, metalness: 0.3 }), cone = M({ color: '#66717a', roughness: 0.7 });
+const add = (g, m, x = 0, y = 0, z = 0, p = scene) => { const o = new THREE.Mesh(g, m); o.position.set(x, y, z); o.castShadow = o.receiveShadow = true; p.add(o); return o; };
+const scaleUV = (g, su, sv) => { const u = g.attributes.uv; for (let i = 0; i < u.count; i++) u.setXY(i, u.getX(i) * su, u.getY(i) * sv); return g; };
+const box = (w, h, d, x, y, z, m = stone, p = scene) => { // y: taban
+  const g = new THREE.BoxGeometry(w, h, d), u = g.attributes.uv, s = [[d, h], [d, h], [w, d], [w, d], [w, h], [w, h]];
+  for (let i = 0; i < 24; i++) { const [a, b] = s[Math.floor(i / 4)]; u.setXY(i, u.getX(i) * a / 8, u.getY(i) * b / 8); }
+  return add(g, m, x, y + h / 2, z, p);
+};
+const cyl = (r0, r1, h, x, y, z, m = stone, n = 32, p = scene, rot = 0) => { const o = add(scaleUV(new THREE.CylinderGeometry(r1, r0, h, n), Math.max(1, Math.round(r0 * 6.3 / 8)), h / 8), m, x, y + h / 2, z, p); o.rotation.y = rot; return o; };
+const cap = (r, h, x, y, z, m = lead, p = scene, phi = Math.PI * 2, start = 0) => { // tabanı r, yüksekliği h olan küre başlığı
+  const q = (r * r + h * h) / (2 * h), th = Math.acos((q - h) / q);
+  return add(new THREE.SphereGeometry(q, 64, 24, start, phi, 0, th), m, x, y + h - q, z, p);
+};
+const archShape = (w, h, point = 0.12) => { const s = new THREE.Shape(), r = w / 2, k = h - r * (1 + point); s.moveTo(-r, 0); s.lineTo(-r, k); s.bezierCurveTo(-r, k + r * 0.62, -r * 0.45, h - r * 0.06, 0, h); s.bezierCurveTo(r * 0.45, h - r * 0.06, r, k + r * 0.62, r, k); s.lineTo(r, 0); s.closePath(); return s; };
+// Duvarda pencere: koyu cam, açık söve, iki renkli kemer taşı
+function win(p, x, y, w, h, { arch = true, frame = 0.32, striped = false } = {}) {
+  const outer = arch ? archShape(w + frame * 2, h + frame * 1.5) : (() => { const s = new THREE.Shape(); s.moveTo(-w / 2 - frame, 0); s.lineTo(-w / 2 - frame, h + frame); s.lineTo(w / 2 + frame, h + frame); s.lineTo(w / 2 + frame, 0); s.closePath(); return s; })();
+  const f = new THREE.Mesh(new THREE.ExtrudeGeometry(outer, { depth: 0.18, bevelEnabled: false }), striped ? red : pale); f.position.set(x, y - 0.1, 0); f.castShadow = f.receiveShadow = true; p.add(f);
+  const s = arch ? archShape(w, h) : (() => { const q = new THREE.Shape(); q.moveTo(-w / 2, 0); q.lineTo(-w / 2, h); q.lineTo(w / 2, h); q.lineTo(w / 2, 0); q.closePath(); return q; })();
+  const g = new THREE.Mesh(new THREE.ShapeGeometry(s, 12), glass); g.position.set(x, y, 0.2); p.add(g);
+}
+const face = (x, z, ry, p = scene) => { const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = ry; p.add(g); return g; };
+
+// ── Harim: 60 × 44, alt kat duvarları
+const TOP = 18.5;
+box(60, TOP, 44, 0, 0, 0);
+box(61, 0.7, 45, 0, TOP, 0, pale); box(60.6, 0.45, 44.6, 0, 6.8, 0, pale); box(60.6, 0.45, 44.6, 0, 12.7, 0, pale);
+box(57, 1.0, 41, 0, TOP + 0.7, 0, leadP);
+// Kıble cephesi (+z) ve yan cephe (+x), diğer yan (−x)
+const front = face(0, 22, 0), right = face(30, 0, Math.PI / 2), left = face(-30, 0, -Math.PI / 2);
+for (const x of [-24.5, -18.5, -12, 12, 18.5, 24.5]) { win(front, x, 1.8, 1.9, 3.2, { arch: false }); win(front, x, 7.9, 2.0, 3.9, { striped: true }); win(front, x, 13.6, 1.8, 3.5); }
+const blind = (g, x, w, h) => { const o = archShape(w + 0.9, h + 0.55), i = new THREE.Path(archShape(w, h).getPoints(16)); o.holes.push(i); const m = new THREE.Mesh(new THREE.ExtrudeGeometry(o, { depth: 0.75, bevelEnabled: false, curveSegments: 16 }), plain); m.position.set(x, 0, 0); m.castShadow = m.receiveShadow = true; g.add(m); };
+for (const x of [-24.5, -18.5, -12, 12, 18.5, 24.5]) blind(front, x, 4.3, 17.7);
+for (const x of [-27.6, -21.5, -15.3, -9, 9, 15.3, 21.5, 27.6]) box(1.3, TOP, 1.1, x, 0, 22.4);
+for (const g of [right, left]) {
+  for (const x of [-13.2, -6.6, 0, 6.6, 13.2]) { // yan revak: alt katta kemerli dehliz, üstte ikinci kat galeri
+    win(g, x, 0.4, 4.6, 5.7, { frame: 0.45, striped: true });
+    win(g, x - 1.35, 7.7, 1.7, 3.9); win(g, x + 1.35, 7.7, 1.7, 3.9); win(g, x, 13.6, 2.0, 3.5, { striped: true });
+  }
+}
+for (const s of [1, -1]) for (const z of [-16.6, -9.9, -3.3, 3.3, 9.9, 16.6]) box(1.0, TOP, 1.0, s * 30.4, 0, z);
+// Mihrap çıkıntısı ve yarım kubbesi
+box(13.5, 21, 7.5, 0, 0, 25); box(14.2, 0.6, 8.2, 0, 21, 25, pale); box(14, 0.4, 8, 0, 6.8, 25, pale); box(14, 0.4, 8, 0, 12.7, 25, pale);
+const aps = face(0, 28.75, 0); for (const x of [-3.9, 0, 3.9]) { win(aps, x, 1.8, 1.8, 3.2, { arch: false }); win(aps, x, 7.9, 1.9, 3.9, { striped: true }); win(aps, x, 14.2, 1.9, 4.6); }
+const apR = face(6.75, 25, Math.PI / 2); win(apR, 0, 7.9, 1.9, 3.9, { striped: true }); win(apR, 0, 14.2, 1.9, 4.6);
+cap(6.9, 5.2, 0, 21.6, 21.8, lead);
+
+// ── Orta kütle: sekizgen gövde
+const body = cyl(21.6, 21.4, 7.5, 0, TOP, 0, stone, 8, scene, Math.PI / 8);
+cyl(21.9, 21.6, 0.6, 0, TOP + 7.5, 0, pale, 8, scene, Math.PI / 8);
+cyl(21.4, 17.6, 1.8, 0, TOP + 8.1, 0, leadP, 8, scene, Math.PI / 8);
+// Dört ana yönde büyük kemerler, içlerinde üç sıra pencere
+for (let k = 0; k < 4; k++) {
+  const a = k * Math.PI / 2, g = face(Math.sin(a) * 19.4, Math.cos(a) * 19.4, a);
+  const sh = archShape(15.4, 12.4, 0.02), e = new THREE.Mesh(new THREE.ExtrudeGeometry(sh, { depth: 2.4, bevelEnabled: false, curveSegments: 24 }), plain); e.position.set(0, TOP, -1.2); e.castShadow = e.receiveShadow = true; g.add(e);
+  const rim = new THREE.Mesh(new THREE.ExtrudeGeometry(archShape(16.6, 13.1, 0.02), { depth: 1.9, bevelEnabled: false, curveSegments: 24 }), leadP); rim.position.set(0, TOP, -1.5); rim.castShadow = rim.receiveShadow = true; g.add(rim);
+  const f = new THREE.Group(); f.position.set(0, 0, 1.2); g.add(f);
+  for (const x of [-5.2, -2.6, 0, 2.6, 5.2]) win(f, x, TOP + 1.3, 1.4, 3.0);
+  for (const x of [-3.9, -1.3, 1.3, 3.9]) win(f, x, TOP + 5.0, 1.4, 2.8);
+  for (const x of [-1.5, 1.5]) win(f, x, TOP + 8.5, 1.3, 2.3);
+}
+// Dört köşede yarım kubbeler
+for (let k = 0; k < 4; k++) {
+  const a = Math.PI / 4 + k * Math.PI / 2, x = Math.sin(a) * 18.4, z = Math.cos(a) * 18.4;
+  cyl(7.0, 7.0, 4.2, x, TOP, z, stone, 32); cyl(7.3, 7.3, 0.5, x, TOP + 4.2, z, pale, 32); cap(7.0, 5.4, x, TOP + 4.7, z);
+  for (let j = -2; j <= 2; j++) { const b = a + j * 0.42, g = face(x + Math.sin(b) * 7.0, z + Math.cos(b) * 7.0, b); win(g, 0, TOP + 0.9, 1.3, 2.7, { frame: 0.25 }); }
+}
+// Sekiz ağırlık kulesi, dilimli külahları ve kasnağa uzanan payandalar
+for (let k = 0; k < 8; k++) {
+  const a = Math.PI / 8 + k * Math.PI / 4, x = Math.sin(a) * 19.6, z = Math.cos(a) * 19.6;
+  cyl(2.35, 2.2, 14.2, x, TOP, z, stone, 8, scene, a); cyl(2.6, 2.6, 0.5, x, TOP + 14.2, z, pale, 8, scene, a);
+  cap(2.35, 2.7, x, TOP + 14.7, z); cyl(0.12, 0.05, 1.5, x, TOP + 17.3, z, gold, 8);
+  const b = new THREE.Group(); b.rotation.y = a; scene.add(b); const o = box(1.3, 3.4, 4.2, 0, TOP + 9.2, 16.6, stone, b); o.rotation.x = 0.0; box(1.6, 0.4, 4.4, 0, TOP + 12.6, 16.6, leadP, b);
+  const g = face(x + Math.sin(a) * 2.15, z + Math.cos(a) * 2.15, a); win(g, 0, TOP + 9.6, 0.8, 2.6, { frame: 0.18 });
+}
+// Kasnak: 32 pencere, aralarında ince payeler; üstünde kubbe
+cyl(17.0, 16.8, 5.4, 0, 26.4, 0, stone, 64); cyl(17.4, 17.4, 0.55, 0, 31.6, 0, pale, 64); cyl(17.3, 16.2, 0.7, 0, 32.1, 0, leadP, 64);
+for (let k = 0; k < 32; k++) { const a = (k + 0.5) * Math.PI / 16; win(face(Math.sin(a) * 16.9, Math.cos(a) * 16.9, a), 0, 27.6, 1.45, 3.4, { frame: 0.22 }); const b = k * Math.PI / 16, g = new THREE.Group(); g.rotation.y = b; scene.add(g); box(0.7, 5.0, 0.8, 0, 26.6, 17.0, stone, g); }
+cap(16.0, 12.9, 0, 32.7, 0);
+// Âlem: üst üste toplar ve hilal
+const alem = (x, y, z, s) => { let h = y; for (const r of [0.85, 0.6, 0.42]) { add(new THREE.SphereGeometry(r * s, 16, 12), gold, x, h + r * s * 0.8, z); h += r * s * 1.7; } cyl(0.12 * s, 0.08 * s, 1.0 * s, x, h, z, gold, 8); const t = add(new THREE.TorusGeometry(0.75 * s, 0.17 * s, 8, 24, Math.PI * 1.55), gold, x, h + 1.7 * s, z); t.rotation.z = Math.PI * 0.725; };
+alem(0, 45.4, 0, 0.95);
+
+// ── Minareler: 70,9 m, üçer şerefe, yivli gövde
+const fluted = (r0, r1, h) => { const g = new THREE.CylinderGeometry(r1, r0, h, 96, 1); const p = g.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), z = p.getZ(i), a = Math.atan2(x, z), q = Math.hypot(x, z); if (q > 0.01) { const k = 1 + 0.045 * Math.cos(a * 16); p.setX(i, x * k); p.setZ(i, z * k); } } g.computeVertexNormals(); return g; };
+for (const [x, z] of [[31, 23], [-31, 23], [31, -23], [-31, -23]]) {
+  cyl(2.95, 2.85, 20.5, x, 0, z, stone, 12); cyl(3.15, 3.15, 0.5, x, 20.5, z, pale, 12); cyl(2.85, 1.90, 4.6, x, 21, z, stone, 12);
+  let y = 25.6, r = 1.90;
+  for (const [t, q] of [[37.2, 1.80], [47.2, 1.70], [57.2, 1.60]]) {
+    add(fluted(r, q, t - y), pale, x, (y + t) / 2, z);
+    for (let k = 0; k < 4; k++) cyl(q + 0.08 + k * 0.26, q + 0.34 + k * 0.26, 0.5, x, t + k * 0.5, z, k % 2 ? pale : plain, 24); // mukarnas
+    cyl(q + 1.2, q + 1.2, 0.35, x, t + 2.0, z, pale, 24); cyl(q + 1.08, q + 1.08, 1.15, x, t + 2.35, z, plain, 24); cyl(q + 1.18, q + 1.18, 0.18, x, t + 3.45, z, pale, 24);
+    y = t + 2.4; r = q;
+  }
+  add(fluted(1.52, 1.48, 3.4), pale, x, y + 1.7, z); y += 3.4;
+  cyl(1.80, 1.80, 0.4, x, y, z, pale, 24); y += 0.4; cyl(1.76, 0.1, 70.9 - y, x, y, z, cone, 24); alem(x, 70.7, z, 0.5);
+}
+
+// ── Revaklı avlu (arkada, −z)
+box(60, 9.6, 44, 0, 0, -44); box(60.8, 0.6, 44.8, 0, 9.6, -44, pale);
+const cr = face(30, -44, Math.PI / 2); for (let i = -3; i <= 3; i++) { win(cr, i * 6, 1.4, 1.7, 2.8, { arch: false }); win(cr, i * 6, 5.6, 1.6, 2.9, { striped: true }); }
+const cl = face(-30, -44, -Math.PI / 2); for (let i = -3; i <= 3; i++) { win(cl, i * 6, 1.4, 1.7, 2.8, { arch: false }); win(cl, i * 6, 5.6, 1.6, 2.9, { striped: true }); }
+for (let i = 0; i < 6; i++) for (const x of [-26.3, 26.3]) { cyl(3.3, 3.3, 0.9, x, 10.2, -26.5 - i * 7, pale, 24); cap(3.2, 2.7, x, 11.1, -26.5 - i * 7); }
+for (let i = -3; i <= 3; i++) { cyl(3.3, 3.3, 0.9, i * 7.4, 10.2, -61.6, pale, 24); cap(3.2, 2.7, i * 7.4, 11.1, -61.6); }
+
+// ── Zemin, dış avlu duvarı, ağaçlar
+add(new THREE.CircleGeometry(900, 48).rotateX(-Math.PI / 2), M({ color: '#cdbf95' }), 0, 0, 0);
+const lawn = M({ color: '#93ab62' });
+add(new THREE.PlaneGeometry(260, 44).rotateX(-Math.PI / 2), lawn, 0, 0.05, 66);
+add(new THREE.PlaneGeometry(60, 260).rotateX(-Math.PI / 2), lawn, 74, 0.04, -20);
+add(new THREE.PlaneGeometry(60, 260).rotateX(-Math.PI / 2), lawn, -74, 0.04, -20);
+add(new THREE.PlaneGeometry(9, 60).rotateX(-Math.PI / 2), M({ color: '#e6d8b4' }), 0, 0.09, 62);
+const trunk = M({ color: '#6b513a' });
+const leaves = (pts, base) => { // [x, y, z, boy]
+  const m = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 0), M({ color: '#ffffff' }), pts.length), q = new THREE.Object3D(), c = new THREE.Color();
+  pts.forEach(([x, y, z, r], i) => { q.position.set(x, y, z); q.rotation.set(rnd() * 6, rnd() * 6, rnd() * 6); q.scale.set(r, r * (0.5 + rnd() * 0.5), r); q.updateMatrix(); m.setMatrixAt(i, q.matrix); c.setHSL(base + (rnd() - 0.5) * 0.05, 0.34 + rnd() * 0.18, 0.18 + rnd() * 0.22); m.setColorAt(i, c); });
+  m.castShadow = m.receiveShadow = true; scene.add(m);
+};
+const crown = (x, y, z, rx, ry, n, r) => Array.from({ length: n }, () => { const u = rnd() * Math.PI * 2, v = Math.acos(2 * rnd() - 1), k = 0.62 + 0.42 * rnd(); return [x + Math.sin(v) * Math.cos(u) * rx * k, y + Math.cos(v) * ry * k, z + Math.sin(v) * Math.sin(u) * rx * k, r * (0.6 + rnd() * 0.8)]; });
+const tree = (x, z, s) => { cyl(0.30 * s, 0.2 * s, 3.4 * s, x, 0, z, trunk, 8); const p = []; for (let i = 0; i < 6; i++) { const a = i * 2.4 + rnd(), d = i ? 1.7 * s : 0; p.push(...crown(x + Math.cos(a) * d, (4.6 + rnd() * 2.2) * s, z + Math.sin(a) * d, 1.9 * s, 1.7 * s, 95, 0.30 * s)); } leaves(p, 0.25); };
+const core = M({ color: '#33502f' });
+const cypress = (x, z, s) => { add(new THREE.SphereGeometry(1.05 * s, 14, 14).scale(1, 4.4, 1), core, x, 5.2 * s, z); const p = []; for (let i = 0; i < 420; i++) { const t = rnd(), r = 1.25 * s * Math.sin(Math.PI * Math.min(1, 0.08 + t * 0.92)) ** 0.8, a = rnd() * 6.28; p.push([x + Math.cos(a) * r, 0.6 * s + t * 9.4 * s, z + Math.sin(a) * r, 0.30 * s]); } leaves(p, 0.31); };
+const bush = (x, z, w, s) => leaves(crown(x, 0.9 * s, z, w, 1.5 * s, Math.round(60 * w), 0.42 * s), 0.23);
+// Ufuk: uzakta sisli ağaç sırası (düz zeminin çizgisi görünmesin)
+{ const n = 7000, m = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 1), new THREE.MeshBasicMaterial({ color: '#ffffff' }), n), q = new THREE.Object3D(), c = new THREE.Color();
+  for (let i = 0; i < n; i++) { const x = (rnd() - 0.5) * 520, top = 11 + 4 * Math.sin(x / 23) + 2.5 * Math.sin(x / 9 + 2), r = 1.0 + rnd() * 1.3, y = rnd() * top; q.position.set(x, y, -150 + rnd() * 26); q.scale.set(r * 1.4, r, r); q.updateMatrix(); m.setMatrixAt(i, q.matrix); c.setHSL(0.27 + rnd() * 0.02, 0.24, 0.12 + 0.04 * y / top + rnd() * 0.02); m.setColorAt(i, c); }
+  scene.add(m); }
+// Bahçe ağaçları [x, z, boy], selviler ve çalılar [x, z, en, boy]: cephe açık, minare dipleri gölgede kalsın
+for (const t of [[-57, 34, 2.3], [-68, 20, 2.7], [-49, 46, 1.7], [-82, 0, 2.6], [56, 38, 2.2], [66, 22, 2.7], [47, 52, 1.7], [80, -6, 2.7], [92, -30, 2.6], [-96, -20, 2.6]]) tree(...t);
+for (const t of [[-40, 46, 1.35], [-36.5, 49, 1.05], [38, 52, 1.4]]) cypress(...t);
+for (const t of [[-26, 52, 6, 1.2], [-12, 56, 5, 1.0], [12, 56, 5, 1.0], [26, 55, 6, 1.2], [-44, 54, 6, 1.4], [44, 58, 7, 1.4]]) bush(...t);
+// Işık: öğleden sonra, soldan; gölge kubbeyi ve payeleri okutsun
+const sun = new THREE.DirectionalLight('#fff1d6', 3.0); sun.position.set(-210, 135, 120); sun.castShadow = true; sun.shadow.mapSize.set(4096, 4096);
+Object.assign(sun.shadow.camera, { left: -110, right: 110, top: 110, bottom: -70, near: 10, far: 500 }); sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.25; sun.shadow.radius = 4;
+scene.add(sun, new THREE.HemisphereLight('#aebfe8', '#cdb58c', 1.5));
+scene.background = tex(8, 512, (g, w, h) => { const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#6ea9dd'); gr.addColorStop(0.75, '#b9d6ee'); gr.addColorStop(1, '#dbe8f1'); g.fillStyle = gr; g.fillRect(0, 0, w, h); });
+const cam = new THREE.PerspectiveCamera(17.4, W / H, 1, 1500), az = 19 * Math.PI / 180;
+cam.position.set(Math.sin(az) * 330, 15, Math.cos(az) * 330); cam.lookAt(0, 34, 0); cam.updateProjectionMatrix();
+R.render(scene, cam);
+window.resim = R.domElement.toDataURL('image/jpeg', 0.95);
+</script></body></html>

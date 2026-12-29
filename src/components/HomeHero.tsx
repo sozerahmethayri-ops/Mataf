@@ -18,7 +18,7 @@ import { LANDMARK_ASSETS, LANDMARK_DRAWINGS } from '@/data/landmarkAssets';
 import type { Landmark } from '@/data/landmarks';
 import { pick } from '@/i18n';
 import type { Lang } from '@/i18n/strings';
-import { creditText, drawingCredit, drawingSource, type Shot } from '@/services/landmarks';
+import { creditText, drawingLine, type Shot } from '@/services/landmarks';
 import type { SceneKind } from '@/services/skyScene';
 import { useTheme } from '@/services/ThemeContext';
 import { uaHeaders } from '@/services/ua';
@@ -79,7 +79,6 @@ export function HomeHero({ mode, lm, shot, lang, now, lat, lng, kind, label }: P
 
   const name = pick(lm.name, lang), city = pick(lm.city, lang);
   const open = () => router.push({ pathname: '/yapi/[id]', params: { id: lm.id } });
-  const from = drawingSource(lm);
   const picture = art && (night ? art.night : art.day);
   return (
     <Pressable onPress={open} accessibilityRole="button" accessibilityLabel={`${name}, ${city}. ${pick(L.open, lang)}`} style={{ alignItems: 'center' }}>
@@ -97,7 +96,7 @@ export function HomeHero({ mode, lm, shot, lang, now, lat, lng, kind, label }: P
         <Text style={{ ...hs(18), flexShrink: 1, color: C.ink, textAlign: 'center' }}>{name} <Text style={{ color: C.accent }}>{`· ${city}`}</Text></Text>
         <Icon name="chevron" size={15} color={C.accent} />
       </View>
-      <Text style={{ fontSize: fs(11), color: C.muted, textAlign: 'center' }}>{art && from ? drawingCredit(from, lang) : creditText(shot.photo, lang)}</Text>
+      <Text style={{ fontSize: fs(11), color: C.muted, textAlign: 'center' }}>{(art && drawingLine(lm, lang)) || creditText(shot.photo, lang)}</Text>
     </Pressable>
   );
 }

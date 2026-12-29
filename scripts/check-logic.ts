@@ -15,7 +15,7 @@ import { bearing, legText, offRoute, progress, spokenText, stepText } from '../s
 import { COUNTRIES, LANDMARKS } from '../src/data/landmarks';
 import { EMPTY_CAPTION, LOCALE, MAX_LINES, captionText, errorAction, needsTranslation, onResult, setTranslation } from '../src/services/liveCaption';
 import { DRAWN_FROM } from '../src/data/landmarkDrawings';
-import { NEAR_KM, byDistance, creditText, drawingCredit, drawingSource, groupByCountry, landmarkFor, shotFor, sourcePage, thumbUrl } from '../src/services/landmarks';
+import { NEAR_KM, byDistance, creditText, drawingCredit, drawingLine, drawingSource, groupByCountry, landmarkFor, shotFor, sourcePage, thumbUrl } from '../src/services/landmarks';
 import { DUA_LIB, isQuranRef } from '../src/data/duas';
 import { AFTER, COUNT_NOTE, FREE_NOTE, NIYET_NOTE, PREP, TAWAF_DHIKR, TAWAF_TYPES, ZONES, type DuaText } from '../src/data/tawaf';
 import { OVERPASS_ENDPOINTS, bearingDeg, distanceM, findMosques, parseOverpass, parsePhotonMosques, pickMosques, type El, type Fetcher } from '../src/services/mosques';
@@ -1818,13 +1818,14 @@ function d0() { return new Date(2026, 11, 1, 12); }
   ok(Array.from({ length: 12 }, (_, i) => new Date(2026, 11, 1 + i)).every((d) => landmarkFor(fatih, d, true, (id) => id in DRAWN_FROM).id === landmarkFor(fatih, d, false, (id) => id in DRAWN_FROM).id),
     'ana sayfa çizimi: gece de aynı yapı (her çizimin gecesi var)');
   const drawnIds = Object.keys(DRAWN_FROM);
-  ok(drawnIds.length === 33 && drawnIds.every((id) => LANDMARKS.some((l) => l.id === id)) && LANDMARKS.filter((l) => !(l.id in DRAWN_FROM)).map((l) => l.id).join() === 'selimiye',
-    `ana sayfa çizimi: ${drawnIds.length} yapının çizimi var (Edirne Selimiye'nin fotoğrafı)`);
+  ok(drawnIds.length === LANDMARKS.length && LANDMARKS.every((l) => l.id in DRAWN_FROM), `ana sayfa çizimi: ${drawnIds.length} yapının hepsinin çizimi var`);
   const assets = readFileSync('src/data/landmarkAssets.ts', 'utf8');
   ok(drawnIds.every((id) => ['d', 'n', 'cizgi'].every((k) => existsSync(`assets/cizim/${id}-${k}.webp`) && assets.includes(`assets/cizim/${id}-${k}.webp'`))), 'ana sayfa çizimi: her çizimin gündüzü, gecesi ve çizgileri pakette');
   const sources = LANDMARKS.map(drawingSource).filter((x) => !!x);
   ok(sources.every((x) => /^(CC BY(-SA)? [234]\.0|CC0|Public domain)$/.test(x.license) && (x.licenseUrl.startsWith('http') || x.license === 'Public domain') && !!x.artist && /^https:\/\/(commons\.wikimedia\.org\/wiki\/File:.+|www\.flickr\.com\/photos\/.+)/.test(sourcePage(x))),
     'ana sayfa çizimi: her kaynağın çekeni, serbest lisansı ve sayfası yazılı');
+  ok(LANDMARKS.every((l) => (['tr', 'en', 'ar'] as const).every((g) => !!drawingLine(l, g))) && LANDMARKS.filter((l) => !drawingSource(l)).map((l) => l.id).join() === 'selimiye' && drawingLine(LANDMARKS.find((l) => l.id === 'selimiye')!, 'tr')!.includes('ölçülerinden'),
+    'ana sayfa çizimi: her çizimin altında kaynağı yazar; kendi modelimizden çizilen (Edirne Selimiye) bunu söyler');
   const kb = LANDMARKS.find((l) => l.id === 'kuba')!.day;
   ok((['tr', 'en', 'ar'] as const).every((l) => drawingCredit(kb, l).includes(kb.artist) && drawingCredit(kb, l).includes(kb.license)), 'ana sayfa çizimi: altında fotoğrafı çeken ve lisans yazar');
 

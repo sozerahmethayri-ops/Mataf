@@ -60,10 +60,10 @@ export function creditText(p: LandmarkPhoto, lang: Lang): string {
 }
 const licenseText = (p: { license: string }, lang: Lang) => (/^public domain/i.test(p.license) ? { tr: 'kamu malı', en: 'public domain', ar: 'ملكية عامة' }[lang] : p.license);
 
-/** Çizimin uyarlandığı fotoğraf; çizimi olmayan yapıda null */
+/** Çizimin uyarlandığı fotoğraf; çizimi olmayan ya da kendi 3B modelimizden çizilen yapıda null */
 export function drawingSource(lm: Landmark): DrawingSource | null {
   const from = DRAWN_FROM[lm.id];
-  return from === 'day' ? lm.day : from ?? null;
+  return from === 'day' ? lm.day : from === 'model' ? null : from ?? null;
 }
 /** Kaynak fotoğrafın sayfası (Commons ya da Flickr) */
 export const sourcePage = (s: DrawingSource) => s.page ?? commonsPage(s.file!);
@@ -72,6 +72,13 @@ export const sourcePage = (s: DrawingSource) => s.page ?? commonsPage(s.file!);
 export function drawingCredit(p: { artist: string; license: string }, lang: Lang): string {
   const word = { tr: 'Çizim · fotoğraf', en: 'Drawing after a photo by', ar: 'رسم عن صورة' }[lang];
   return `${word}${lang === 'en' ? '' : ':'} ${p.artist || 'Wikimedia Commons'} · ${licenseText(p, lang)}`;
+}
+
+/** Çizimin altındaki satır: fotoğraf atfı ya da kendi modelimizden çizildiği; çizimi olmayan yapıda null */
+export function drawingLine(lm: Landmark, lang: Lang): string | null {
+  const from = drawingSource(lm);
+  if (from) return drawingCredit(from, lang);
+  return DRAWN_FROM[lm.id] === 'model' ? { tr: 'Çizim · MATAF, yapının ölçülerinden', en: 'Drawing by MATAF, from the building’s measurements', ar: 'رسم من MATAF وفق قياسات المبنى' }[lang] : null;
 }
 
 /** Ülkelere göre gruplanmış liste: ülkeler en yakın yapılarına göre, yapılar ülke içinde uzaklığa göre */

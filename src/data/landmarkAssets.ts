@@ -36,6 +36,7 @@ export const LANDMARK_DRAWINGS: Record<string, Drawing> = {
   emevi: { day: require('../../assets/cizim/emevi-d.webp'), night: require('../../assets/cizim/emevi-n.webp'), ink: require('../../assets/cizim/emevi-cizgi.webp') },
   ezher: { day: require('../../assets/cizim/ezher-d.webp'), night: require('../../assets/cizim/ezher-n.webp'), ink: require('../../assets/cizim/ezher-cizgi.webp') },
   muhammedali: { day: require('../../assets/cizim/muhammedali-d.webp'), night: require('../../assets/cizim/muhammedali-n.webp'), ink: require('../../assets/cizim/muhammedali-cizgi.webp') },
+  selimiye: { day: require('../../assets/cizim/selimiye-d.webp'), night: require('../../assets/cizim/selimiye-n.webp'), ink: require('../../assets/cizim/selimiye-cizgi.webp') },
   kurtuba: { day: require('../../assets/cizim/kurtuba-d.webp'), night: require('../../assets/cizim/kurtuba-n.webp'), ink: require('../../assets/cizim/kurtuba-cizgi.webp') },
   seyhzayed: { day: require('../../assets/cizim/seyhzayed-d.webp'), night: require('../../assets/cizim/seyhzayed-n.webp'), ink: require('../../assets/cizim/seyhzayed-cizgi.webp') },
   faysal: { day: require('../../assets/cizim/faysal-d.webp'), night: require('../../assets/cizim/faysal-n.webp'), ink: require('../../assets/cizim/faysal-cizgi.webp') },

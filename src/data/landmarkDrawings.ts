@@ -1,16 +1,18 @@
-// Ana sayfadaki kalem çizimlerinin hangi fotoğraftan uyarlandığı (0.29.0; 0.30.0'da 33 yapı). Çizim fotoğrafın lisansını
+// Ana sayfadaki kalem çizimlerinin hangi fotoğraftan uyarlandığı (0.29.0; 0.30.0'da 34 yapı). Çizim fotoğrafın lisansını
 // taşır; çeken ve lisans çizimin altında, kaynağın bağlantısı yapının sayfasında yazar. `'day'`: landmarks.ts'teki gündüz
 // fotoğrafı. Diğerleri başka fotoğraftan: Commons dosyası (`file`) ya da Flickr sayfası (`page`). Çizimler
 // tools/pen/draw.py ile üretilir, dosyaları data/landmarkAssets.ts'te; kaynak ayrıntısı docs/VERI-KAYNAKLARI.md'de.
-// Edirne Selimiye Camii'nin uygun fotoğrafı bulunamadı: çizimi yok, fotoğrafı gösterilir.
+// `'model'`: uygun serbest fotoğrafı bulunamayan yapı (Edirne Selimiye), ölçülerinden kurulan kendi 3B modelimizden
+// (tools/pen/selimiye.html); fotoğraf atfı yoktur, altında bunu söyler.
 export type DrawingSource = { artist: string; license: string; licenseUrl: string } & ({ file: string; page?: undefined } | { page: string; file?: undefined });
 
 const cc = (kind: 'by' | 'by-sa', v: string) => ({ license: `CC ${kind.toUpperCase()} ${v}`, licenseUrl: `https://creativecommons.org/licenses/${kind}/${v}` });
 const flickr = (path: string, artist: string): DrawingSource => ({ page: `https://www.flickr.com/photos/${path}`, artist, ...cc('by', '2.0') });
 
-export const DRAWN_FROM: Record<string, 'day' | DrawingSource> = {
+export const DRAWN_FROM: Record<string, 'day' | 'model' | DrawingSource> = {
   haram: 'day', nur: 'day', nebevi: 'day', kuba: 'day', kibleteyn: 'day', ayasofya: 'day', sultanahmet: 'day', suleymaniye: 'day',
   camlica: 'day', hacibayram: 'day',
+  selimiye: 'model',
   eyup: { file: 'Eyup Sultan Cami - panoramio.jpg', artist: 'Laima Gūtmane (simka…)', ...cc('by-sa', '3.0') },
   'bursa-ulu': { file: 'Ulucami,Bursa - panoramio.jpg', artist: 'HALUK COMERTEL', ...cc('by', '3.0') },
   mevlana: { file: 'Konya - Monastero di Mevlana - panoramio.jpg', artist: 'Geobia7', ...cc('by-sa', '3.0') },

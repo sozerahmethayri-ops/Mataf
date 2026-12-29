@@ -17,7 +17,7 @@ import type { ML } from '@/data/sites';
 import { pick, useI18n } from '@/i18n';
 import { distance } from '@/i18n/format';
 import { goTo } from '@/services/directions';
-import { NIGHT_ALT, commonsPage, creditText, drawingCredit, drawingSource, landmarkById, sourcePage } from '@/services/landmarks';
+import { NIGHT_ALT, commonsPage, creditText, drawingLine, drawingSource, landmarkById, sourcePage } from '@/services/landmarks';
 import { meters } from '@/services/transport';
 import { usePrayerPlace } from '@/services/prayerPlace';
 import { skyNow } from '@/services/sky';
@@ -99,9 +99,9 @@ export default function YapiScreen() {
         <Text style={T.muted}>{creditText(photo, lg)}</Text>
         {!!photo.licenseUrl && <LinkRow label={pick(L.license, lg)} url={photo.licenseUrl} />}
         <LinkRow label={pick(L.commons, lg)} url={commonsPage(photo.file)} />
+        {art && from !== lm.day && <Text style={[T.muted, { marginTop: 4 }]}>{drawingLine(lm, lg)}</Text>}
         {from && from !== lm.day && (
           <>
-            <Text style={[T.muted, { marginTop: 4 }]}>{drawingCredit(from, lg)}</Text>
             <LinkRow label={pick(L.license, lg)} url={from.licenseUrl} />
             <LinkRow label={pick(L.drawnFrom, lg)} url={sourcePage(from)} />
           </>
