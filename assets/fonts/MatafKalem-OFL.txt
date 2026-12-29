@@ -1,5 +1,5 @@
-MatafKalem: Charm Bold yazı tipinin yalnız gereken harflerle küçültülmüş hâli (tools/pen/fonts.py).
-This is a modified (subset, renamed) version; the original copyright and licence follow.
+MatafKalem: Charm Bold yazı tipinin yalnız gereken harflerle küçültülmüş, kısa çizgisi (–) daraltılmış hâli (tools/pen/fonts.py).
+This is a modified (subset, one glyph narrowed, renamed) version; the original copyright and licence follow.
 
 Copyright 2018 The Charm Project Authors (https://github.com/cadsondemak/charm)
 

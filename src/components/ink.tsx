@@ -113,29 +113,32 @@ const useSeed = () => hash(useId()) % 9973;
 
 /** Yüksek kutuda çizgi dört dar şerit hâlinde çizilir: tek parça olsa Android bütün kutu boyunda bir resim ayırır */
 const TALL = 110;
-/** Kutunun boyası (altta): gölge ve dolgu */
-const InkFill = memo(function InkFill({ w, h, seed, r, fill: bg, line, lift, panel }: Box & Paint & { seed: number }) {
-  if (!bg || w < 4 || h < 4) return null;
-  if (panel) return <PanelTop w={w} h={h} r={r} seed={seed} color={bg} line={line ?? C.line} />;
+/** Kutunun boyası (altta): gölge ve dolgu. `frame`: alçak kutuda mürekkep çizgisi de aynı resimde (düğme başına tek <Svg>) */
+const InkFill = memo(function InkFill({ w, h, seed, r, fill: bg, line, lw, lift, panel, frame }: Box & Paint & { seed: number; frame?: boolean }) {
+  if (w < 4 || h < 4) return null;
+  if (panel) return bg ? <PanelTop w={w} h={h} r={r} seed={seed} color={bg} line={line ?? C.line} /> : null;
   if (h > TALL) {
-    return (
+    return bg ? (
       <View style={[fill, under]} {...decor}>
         {lift && <View style={{ position: 'absolute', top: 5, bottom: -2, start: 3.5, end: 0.5, borderRadius: r, backgroundColor: '#2A1A08', opacity: isDark() ? 0.5 : 0.16 }} />}
         <View style={{ position: 'absolute', top: 2, bottom: 2, start: 2, end: 2, borderRadius: r, backgroundColor: bg }} />
       </View>
-    );
+    ) : null;
   }
-  const wash = washPath(w, h, r, seed, line ? 2 : 1);
+  const edge = frame ? line : undefined;
+  if (!bg && !edge) return null;
+  const wash = bg ? washPath(w, h, r, seed, line ? 2 : 1) : '';
   return (
     <View style={[fill, under]} {...decor}>
       <Svg width={w} height={h} style={{ overflow: 'visible' }}>
-        {lift && <Path d={wash} fill="#2A1A08" opacity={isDark() ? 0.5 : 0.16} transform="translate(1.5 3)" />}
-        <Path d={wash} fill={bg} />
+        {lift && !!bg && <Path d={wash} fill="#2A1A08" opacity={isDark() ? 0.5 : 0.16} transform="translate(1.5 3)" />}
+        {!!bg && <Path d={wash} fill={bg} />}
+        {!!edge && <Path d={framePath(w, h, r, seed, lw)} fill={edge} />}
       </Svg>
     </View>
   );
 });
-/** Kutunun mürekkep çizgisi */
+/** Kutunun mürekkep çizgisi: yüksek kutuda ve içeriği köşede kesen kutuda (`over`: çizgi içeriğin üstünde) */
 const InkFrame = memo(function InkFrame({ w, h, seed, r, line, lw, over }: Box & Paint & { seed: number; over?: boolean }) {
   if (!line || w < 4 || h < 4) return null;
   const d = framePath(w, h, r, seed, lw);
@@ -171,8 +174,8 @@ export function InkView({ style, children, onLayout, line, ...rest }: ViewProps 
   const over = layout.overflow === 'hidden';
   return (
     <View {...rest} style={box ? layout : [layout, plain]} onLayout={measure}>
-      {box && <InkFill {...box} {...paint} seed={seed} />}
-      {box && !over && !paint.panel && <InkFrame {...box} {...paint} seed={seed} />}
+      {box && <InkFill {...box} {...paint} seed={seed} frame={!over} />}
+      {box && !over && !paint.panel && box.h > TALL && <InkFrame {...box} {...paint} seed={seed} />}
       {children}
       {box && over && !paint.panel && <InkFrame {...box} {...paint} seed={seed} over />}
     </View>
@@ -188,8 +191,8 @@ export function InkPressable({ style, children, onLayout, line, ...rest }: Omit<
   const over = layout.overflow === 'hidden';
   return (
     <Pressable {...rest} onLayout={measure} style={({ pressed }) => (box ? at(pressed).layout : [at(pressed).layout, plain])}>
-      {box && <InkFill {...box} {...paint} seed={seed} />}
-      {box && !over && <InkFrame {...box} {...paint} seed={seed} />}
+      {box && <InkFill {...box} {...paint} seed={seed} frame={!over} />}
+      {box && !over && box.h > TALL && <InkFrame {...box} {...paint} seed={seed} />}
       {children}
       {box && over && <InkFrame {...box} {...paint} seed={seed} over />}
     </Pressable>

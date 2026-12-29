@@ -87,7 +87,16 @@
 - Dua kütüphanesindeki hadis numaraları sunnah.com numaralandırmasıdır. Yayından önce bir ilahiyatçıya kontrol ettirin.
 - Cihaz sesi (metin okuma) bir hafız tilaveti değildir; ayetler her zaman kâri kaydıyla çalınır, bağlantı yoksa cihaz sesine düşer.
 
-## Uygulamaya gömülü yazı tipleri (yalnız Kur'an metni)
+## Uygulamaya gömülü yazı tipleri
+
+Başlıklar (0.29.0; `tools/pen/fonts.py` ile yalnız gereken harflere küçültüldü, değiştirilmiş sürüm oldukları belli olsun diye adları değişti; dinî metinde kullanılmaz):
+
+| Yazı tipi | Paket | Lisans |
+|---|---|---|
+| MatafKalem: Charm Bold (© Cadson Demak); Türkçe ve İngilizce başlıklar, kısa çizgisi daraltıldı | `assets/fonts/MatafKalem.ttf` (+ `MatafKalem-OFL.txt`) | SIL Open Font License 1.1 |
+| MatafRika: Aref Ruqaa Bold (© Aref Ruqaa Project Authors); Arapça başlıklar, Latin harfleri çıkarıldı (ğ, İ, ş'si yok) | `assets/fonts/MatafRika.ttf` (+ `MatafRika-OFL.txt`) | SIL Open Font License 1.1 |
+
+Kur'an metni:
 
 | Yazı tipi | Paket | Lisans |
 |---|---|---|
@@ -105,10 +114,11 @@ Medine Mushafı (Hafs) düzeni, 604 sayfa: her sayfanın ilk âyeti `src/data/qu
 
 Nüzul sırası (0.25.0, `src/data/nuzul.ts`): Kahire 1924 mushafının geleneksel sırası, aynı quran-meta 7.0.0 üzerinden (Tanzil ile aynı); ilk 86 sûre Mekkî, son 28 Medenî. Birkaç sûrenin Mekkî/Medenî oluşu tartışmalıdır (ekranda yazılı). Dönemler ve "İlk vahiy" kartı proje sahibinin video belgesinden; olay kaynağı Buhârî, Bed'ü'l-vahy 3–4 ve Müslim, Îmân 252 (160). Henüz bir ilahiyatçı kontrolünden geçmedi.
 
-## İslam eserleri (ana sayfa fotoğrafı, 0.26.0)
+## İslam eserleri (ana sayfa çizimi 0.29.0, fotoğrafı 0.26.0)
 
 34 yapı, 50 fotoğraf (`src/data/landmarks.ts`). Ana sayfanın üstünde yakındaki yapının fotoğrafı (60 km içinde; yoksa en yakın altı yapıdan biri, her gün değişir; güneş batınca gece fotoğrafı olanlardan biri), dokununca hikâyesi (`/yapi/[id]`), liste `/yapilar`.
 
+- **Çizimler:** 8 yapının 12 fotoğrafından kendi betiğimizle üretildi (`tools/pen/draw.py`: kenar çizgisi ve suluboya süzgeçleri, yapay zeka yok; `assets/cizim/`, 960 px WebP, ~1 MB). Çizim uyarlamadır: kaynak fotoğrafın lisansıyla (CC BY-SA olanlar aynı lisansla) paylaşılır; ana sayfada "Çizim · fotoğraf: çeken · lisans" yazar, fotoğrafın kendisi, lisans bağlantısı ve Commons sayfası yapı ekranındadır. Kalan 26 yapının çizimi için fotoğrafları indirmek gerekiyor.
 - **Fotoğraflar:** Wikimedia Commons. Her kayıtta dosya adı, çeken, lisans ve lisans bağlantısı yazılı; ana sayfada ve yapı ekranında atıf görünür ("Foto: çeken · lisans"), yapı ekranında lisansa ve Commons sayfasına bağlantı var. Lisanslar: CC BY 2.0/4.0, CC BY-SA 2.0/2.5/3.0/4.0, CC0, kamu malı, Free Art License. GFDL'li fotoğraf alınmadı (tam lisans metnini dağıtmayı ister); test bunu denetler.
 - **Adresler:** upload.wikimedia.org'daki 960 px kopyalar (listede 250 px). Commons'un standart genişlikleri dışındaki boylar (ör. 330 px) ve thumb.wikimedia.org istenmez; ilk kez üretilen kopya 429 dönebilir, uygulama o sırada gökyüzü çizimini gösterir. Her istek uygulamanın User-Agent'ını taşır (telefonda).
 - **Uygulamaya gömülü:** Mekke ve Medine'deki 7 fotoğraf (`assets/landmarks/`, 960 px JPEG, ~1,2 MB; `src/data/landmarkAssets.ts`): Mescid-i Haram (gündüz, gece; gece fotoğrafının üst ve alt koyu şeritleri kırpıldı), Nur Dağı, Mescid-i Nebevî (gündüz, gece), Kuba, Kıbleteyn. Diğerleri bir kez indirilince cihazda saklanır (expo-image disk önbelleği).

@@ -2,7 +2,7 @@
 // sağdan sola üç geçişte resmi boyar, sonra çekilir. Yalnız yerel sürücüyle taşınan katmanlar oynar: her geçiş, kendisi
 // bir yana, içindeki resim öteki yana kayan bir şerittir. "Hareketleri azalt" açıksa çağıran taraf doğrudan `PenArt` çizer.
 import { Image } from 'expo-image';
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Animated, Easing, StyleSheet, View } from 'react-native';
 import Svg, { Circle, G, Path } from 'react-native-svg';
 
@@ -51,14 +51,17 @@ const at = (pass: number) => (END * pass) / PASSES;
 export function PenDraw({ w, h, layers, onDone }: Size & { layers: number[]; onDone: () => void }) {
   const [t] = useState(() => new Animated.Value(0));
   const [go, setGo] = useState(false);
+  // Çizilirken konum gelir ya da saat ilerlerse üst bileşen yeni `onDone` verir: kalem baştan başlamasın
+  const done = useRef(onDone);
+  useEffect(() => { done.current = onDone; }, [onDone]);
   // Resim yüklenince başlar; yükleme bildirimi gelmezse beklemez
   useEffect(() => { const id = setTimeout(() => setGo(true), 700); return () => clearTimeout(id); }, []);
   useEffect(() => {
     if (!go) return;
     const a = Animated.timing(t, { toValue: 1, duration: PASSES * PASS_MS + EXIT_MS, easing: Easing.linear, useNativeDriver: true });
-    a.start(({ finished }) => { if (finished) onDone(); });
+    a.start(({ finished }) => { if (finished) done.current(); });
     return () => a.stop();
-  }, [go, t, onDone]);
+  }, [go, t]);
 
   const band = h / PASSES;
   const move = (pass: number, from: number) => t.interpolate({ inputRange: [at(pass), at(pass + 1)], outputRange: [from, 0], extrapolate: 'clamp' });

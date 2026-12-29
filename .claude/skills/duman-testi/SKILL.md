@@ -45,6 +45,7 @@ curl -sSL -o status.txt https://github.com/sozerahmethayri-ops/Mataf/releases/do
 - `kıldım: süreç kapatıldı evet, bildirim önce 1, düğme 1, sonra 0, görev 1` (kalıcı vakit bildirimi ve sistemin grup özeti `ranker_group` bu sayıma girmez) — süreç kutu yenilemesi sürerken kapanmayabilir: betik `am kill`'i 15 kez dener
 - `kalıcı bildirim: 1`: bildirim panelindeki vakit kutusu (0.23.0)
 - `dokununca öndeki` satırında `app.mataf.navigator` geçer: kutuya dokununca uygulama açılır.
+- `akıcılık <ekran>: …` (kuran, menu, ayarlar, tecvid, mushaf; 0.29.0): ölçüt değil, bilgi. Üç kaydırmada çizilen kare, takılan kare ve kare süreleri; emülatör ekran kartını yazılımla taklit ettiği için yalnız önceki turla karşılaştır.
 - Hiçbir satırda `NOT RUNNING after …` yok.
 - Değişen ekranın görüntüsü gözle doğru. Ölçütler geçse de görüntülere mutlaka bak: kutu düzeni, kesilen yazı ve boş çizim yalnız görüntüde görünür.
 
@@ -54,17 +55,17 @@ Emülatör ekranı 320×640 dp; gerçek telefonlar daha geniş olduğu için yaz
 
 | No | Ekran |
 |---|---|
-| 01 | ilk açılış (Hoş geldiniz) |
+| 01 | ilk açılış (Hoş geldiniz); `01b-ana-kalem` ana sayfa çizimi kalemle açılırken, `01c-ana` bittikten sonra |
 | 02a–02c | Ulaşım haritasının açılışı (10/25/45 sn) |
 | 02–06 | alt sekmeler; 07–08 kaydırarak sekme geçişi |
 | 11 | Kur'an okuma (Kehf, hatim ayracı): hat ve âyet işaretleri burada görünür |
 | 12–35 | sırayla zikir, vakitler, kıble, cami, şehir, ulaşım, tavaf, umre, hac, cemerat, hac-harita, grup, sa'y, otel, acil, kaza, çevrimdışı, navigasyon, ayarlar, hadis-dua, bildirimler, yerlerim, tren, erişim (`-2` ve `-kaydir` ekleri ikinci görüntü) |
-| 30–33 | koyu tema, Zümrüt paleti, açık tema, harita teması |
+| 30–33, 66–67 | koyu tema, Zümrüt paleti, açık tema, harita teması; koyu temada tavaf ve ana sayfa |
 | 36–37 | Mekke otobüs tarifi ve adımları |
 | 38–39 | mushaf: açılış, çevirmelerden sonra 3. sayfa |
 | 49 | Arapça ifadede "Dinlet"ten sonra (Arapça ses yoksa uyarı satırı) |
 | 52 | Kur'an'ın "Görünüm" penceresi (alttan açılır; yazı ve düğmeler ekrana sığmalı) |
-| 53–57, 64 | Arapça: ayarlar, vakitler, harita, Kur'an, mushaf (64); 57 Türkçeye dönüş |
+| 53–57, 64–65 | Arapça: ayarlar, vakitler, harita, Kur'an, mushaf (64), ana sayfa (65); 57 Türkçeye dönüş |
 | 58–59 | sûre dinlerken alt çubuk; ekran açılınca bildirim panelindeki okuma denetimi |
 | 50–51 | canlı hutbe çevirisi: ekran ve "Dinlemeye başla"dan sonra (emülatörde konuşma hizmeti olmayabilir; ölçüt çökmemesi) |
 | 40–43 | kutu ekleme onayı, ana ekran, kutuya dokununca |
