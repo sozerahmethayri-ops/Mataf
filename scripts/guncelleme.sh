@@ -135,6 +135,19 @@ sleep 10
 open "bildirimler?deneme=1"; sleep 12
 say "bildirim rengi (Gül): $(adb shell dumpsys notification --noredact | grep "pkg=$PKG" | grep -oE 'color=0x[0-9a-f]+' | sort -u | tr '\n' ' ')"
 adb shell cmd statusbar expand-notifications; sleep 3; shot "99f-bildirim"; adb shell cmd statusbar collapse
+# Yedek dosyası: paylaşma penceresi açılmalı; Zümrüt paletli dosya Ayarlar'dan seçilip geri yüklenince uygulama yeniden
+# açılır ve Zümrüt olur (kullanıcı eski telefonundan yenisine böyle geçer)
+Y=mataf-yedek-2026-12-01.json
+printf '%s' '{"app":"MATAF","version":"0.30.0","at":"2026-12-01T10:00:00.000Z","data":{"mataf.lang":"tr","theme:prefs":"{\"palette\":\"zumrut\",\"mode\":\"light\"}"}}' > "smoke/$Y"
+adb push "smoke/$Y" /sdcard/Download/ >/dev/null
+adb shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d "file:///sdcard/Download/$Y" >/dev/null
+dokun() { local at; ui; at=$(nodes "$1" | tail -1 | center); [ -n "$at" ] && adb shell input tap $at; }
+open ayarlar; sleep 6; tap "Yedekle[^\"]*"; sleep 6; shot "99i-yedek-paylas"; adb shell input keyevent KEYCODE_BACK; sleep 3
+open ayarlar; sleep 6; tap "Yedekten geri yükle[^\"]*"; sleep 3; shot "99j-geri-yukle"; dokun "Yedekten geri yükle"; sleep 6
+dokun "$Y" || { dokun "Show roots|Navigate up"; sleep 2; dokun "Downloads"; sleep 3; dokun "$Y"; }
+sleep 6; shot "99k-yuklendi"
+if dokun "Yeniden başlat"; then say "yedek dosyası: geri yüklendi"; else say "yedek dosyası: yüklenemedi"; fi
+sleep 14; shot "99l-yedekten-sonra"
 if adb shell pidof "$PKG" >/dev/null; then say "uygulama: açık"; else say "uygulama: kapandı"; fi
 # Konum izni kapanırsa (0.30.0) ezanlar aynı yerde son bilinen yere göre sürer; telefon başka ülkeye geçince (saat dilimi
 # değişir) eski yerin planı silinir. Zorla durdurmak alarmları da sildiği için ikinci adımda süreç yalnız kapatılır.
