@@ -95,7 +95,7 @@ Emülatör ekranı 320×640 dp; gerçek telefonlar daha geniş olduğu için yaz
 | 80–82 | Bildirimler: ezan açılınca, kayıt seçilince; ezan okunurken bildirim paneli (birleşik `ezan.png`) |
 | 77 | başlatıcının uygulama listesinde simge (01 ve 13 ile birlikte `ilk.png`) |
 
-`logcat.txt`, `media.txt` (medya oturumu), `tts.txt` (cihaz sesi istekleri), `widget-log.txt` (Glance/kutu günlüğü), `alarm.txt`, `alarm-all.txt`, `alarm-sections.txt` (AlarmManager dökümü) ve `map-log.txt` de `smoke.zip`'te.
+`logcat.txt`, `media.txt` (medya oturumu), `tts.txt` (cihaz sesi istekleri), `widget-log.txt` (Glance/kutu günlüğü), `alarm.txt`, `alarm-all.txt`, `alarm-sections.txt` (AlarmManager dökümü) `yedek.txt` (telefon yedeği adımı: klasör boyları ve yedek hizmetinin yanıtı) ve `map-log.txt` de `smoke.zip`'te.
 
 ## Bilinen aksaklıklar
 

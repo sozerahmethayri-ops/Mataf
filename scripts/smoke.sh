@@ -509,7 +509,7 @@ yd=hayır; yg=hayır; yp=bilinmiyor
 if [ $boot = evet ]; then
   K=/data/data/$PKG/files
   adb root >/dev/null; sleep 4; timeout 60 adb wait-for-device
-  adb shell "mkdir -p $K/offline; head -c 40000000 /dev/urandom > $K/offline/deneme; chown -R \$(stat -c %u:%g $K) $K/offline; restorecon -R $K/offline"
+  adb shell "mkdir -p $K/offline; head -c 40000000 /dev/urandom > $K/offline/deneme; chown -R \$(stat -c %u:%g $K) $K/offline; restorecon -RD $K/offline"
   adb shell "ls -l $K/offline; du -k -d 2 /data/data/$PKG" > smoke/yedek.txt 2>&1
   adb shell bmgr enable true >> smoke/yedek.txt 2>&1
   adb shell bmgr transport com.android.localtransport/.LocalTransport >> smoke/yedek.txt 2>&1
@@ -520,13 +520,16 @@ if [ $boot = evet ]; then
   adb install -g "$APK" >> smoke/yedek.txt 2>&1; sleep 5
   adb shell "ls $K/offline/deneme" >/dev/null 2>&1 && yp=evet || yp=hayır
   adb shell monkey -p "$PKG" -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1; sleep 15
-  centerOf "Ana sayfa" >/dev/null && yg=evet
   shot "88-yedekten-sonra"
+  # Kayıt gelmediyse uygulama emülatörün dilinde (İngilizce) ve karşılama ekranıyla açılır
+  for i in 1 2 3; do open ayarlar; sleep 6; centerOf "Ayarlar" >/dev/null && { yg=evet; break; }; done
+  adb logcat -d > smoke/logcat-yedek.txt
 fi
+[ -f smoke/logcat-yedek.txt ] || echo "yedek günlüğü yok" > smoke/logcat-yedek.txt
 echo "telefonun yedeği: alındı $yd, silip kurunca kayıtlar geldi $yg, internetsiz paket yedekte $yp" >> smoke/status.txt
 grep -iE "expo.?widgets|glance|PrayerWidget|appwidget" smoke/logcat.txt | head -150 > smoke/widget-log.txt || true
 # Yalnız uygulamamızın çökmeleri (Google Play hizmetleri gibi sistem süreçleri hariç) + uygulamanın neden kapatıldığı
-{ grep -h -n -B1 -A40 -E "Process: $PKG" smoke/logcat.txt smoke/logcat-boot.txt; grep -n -A20 -E "ReactNativeJS.*(Error|Exception)|JavascriptException" smoke/logcat.txt; grep -n -E "Killing [0-9]+:$PKG|$PKG.*has died|DeadSystemException" smoke/logcat.txt | grep -v -E "due to from pid|kill background" | head -20; } > smoke/crash.txt
+{ grep -h -n -B1 -A40 -E "Process: $PKG" smoke/logcat.txt smoke/logcat-boot.txt smoke/logcat-yedek.txt; grep -n -A20 -E "ReactNativeJS.*(Error|Exception)|JavascriptException" smoke/logcat.txt; grep -n -E "Killing [0-9]+:$PKG|$PKG.*has died|DeadSystemException" smoke/logcat.txt | grep -v -E "due to from pid|kill background" | head -20; } > smoke/crash.txt
 # ("due to from pid": otobüs tarifi adımında betiğin bilerek yaptığı force-stop; "kill background": Kıldım adımındaki
 # am kill. İkisi de çökme değil)
 [ -s smoke/crash.txt ] || echo "çökme kaydı yok" > smoke/crash.txt
