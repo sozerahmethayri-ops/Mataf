@@ -151,7 +151,7 @@ export default function NearestMosque() {
 
       {(state === 'locating' || state === 'searching') && !result ? (
         <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 14, padding: 24 }}>
-          <ActivityIndicator size="large" color={C.greenText} />
+          <ActivityIndicator size="large" color={C.accent} />
           <Text style={T.body}>{pick(state === 'locating' ? L.locating : L.searching, lang)}</Text>
         </View>
       ) : state === 'denied' ? (
@@ -188,17 +188,17 @@ export default function NearestMosque() {
             )}
 
             {sel ? (
-              <InkView style={[{ borderRadius: 22, backgroundColor: C.green, padding: 16, gap: 14 }, shadow]}>
+              <InkView style={[{ borderRadius: 22, backgroundColor: C.accentTint, padding: 16, gap: 14 }, shadow]}>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
-                  <Arrow deg={rel(sel)} size={68} color="#FFFFFF" bg="rgba(255,255,255,0.16)" />
+                  <Arrow deg={rel(sel)} size={68} color={C.onAccent} bg={C.fill} />
                   <View style={{ flex: 1, gap: 2 }}>
-                    <Text style={{ ...hs(19), color: '#FFFFFF' }}>{nameOf(sel)}</Text>
-                    <Text style={{ color: '#FFFFFF', fontSize: fs(13) }}>{kindLabel(sel)}</Text>
-                    <Text style={{ color: '#FFFFFF', fontSize: fs(28), fontWeight: '800', marginTop: 4 }}>{distance(sel.dist, lang)}</Text>
-                    <Text style={{ color: '#FFFFFF', fontSize: fs(13) }}>{walk(sel)}</Text>
+                    <Text style={{ ...hs(19), color: C.ink }}>{nameOf(sel)}</Text>
+                    <Text style={{ color: C.ink2, fontSize: fs(13) }}>{kindLabel(sel)}</Text>
+                    <Text style={{ color: C.ink, fontSize: fs(28), fontWeight: '800', marginTop: 4 }}>{distance(sel.dist, lang)}</Text>
+                    <Text style={{ color: C.ink2, fontSize: fs(13) }}>{walk(sel)}</Text>
                   </View>
                 </View>
-                {heading == null && <Text style={{ color: '#FFFFFF', fontSize: fs(11.5) }}>{pick(L.noHeading, lang)}</Text>}
+                {heading == null && <Text style={{ color: C.ink2, fontSize: fs(12) }}>{pick(L.noHeading, lang)}</Text>}
                 {(sel.wheelchair || sel.hours) && (
                   <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
                     {sel.wheelchair ? <Pill text={pick(L.wheelchair, lang)} /> : null}
@@ -206,14 +206,10 @@ export default function NearestMosque() {
                   </View>
                 )}
                 <View style={{ flexDirection: 'row', gap: 10 }}>
-                  <InkPressable onPress={go} accessibilityRole="button"
-                    style={{ flex: 1, minHeight: 48, borderRadius: 24, backgroundColor: '#FFFFFF', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
-                    <Icon name="nav" size={18} color={C.green} />
-                    <Text style={{ ...hs(15), color: C.green }}>{pick(L.directions, lang)}</Text>
-                  </InkPressable>
+                  <Btn title={pick(L.directions, lang)} icon="nav" style={{ flex: 1 }} onPress={go} />
                   <InkPressable onPress={showRoute} accessibilityRole="button" accessibilityLabel={pick(L.route, lang)} disabled={routing}
-                    style={{ width: 48, height: 48, borderRadius: 24, backgroundColor: 'rgba(255,255,255,0.16)', borderWidth: 1.5, borderColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' }}>
-                    {routing ? <ActivityIndicator color="#FFFFFF" /> : <Icon name="map" size={20} color="#FFFFFF" />}
+                    style={{ width: 50, height: 50, borderRadius: 25, backgroundColor: C.card, alignItems: 'center', justifyContent: 'center' }}>
+                    {routing ? <ActivityIndicator color={C.accent} /> : <Icon name="map" size={20} color={C.ink} />}
                   </InkPressable>
                 </View>
               </InkView>
@@ -230,7 +226,7 @@ export default function NearestMosque() {
                 {list.slice(0, 15).filter((m) => m.id !== sel?.id).map((m) => (
                   <InkPressable key={m.id} onPress={() => { setSelId(m.id); setRoute(undefined); }} accessibilityRole="button"
                     style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, borderRadius: 16, backgroundColor: C.surface }}>
-                    <Arrow deg={rel(m)} size={36} color={C.greenText} bg={C.greenTint} />
+                    <Arrow deg={rel(m)} size={36} color={C.accent} bg={C.accentTint} />
                     <View style={{ flex: 1 }}>
                       <Text style={{ ...hs(15), color: C.ink }}>{nameOf(m)}</Text>
                       <Text style={T.small}>{kindLabel(m)} · {walk(m)}</Text>
@@ -274,8 +270,8 @@ function Arrow({ deg, size, color, bg }: { deg: number; size: number; color: str
 
 function Pill({ text }: { text: string }) {
   return (
-    <InkView style={{ paddingHorizontal: 10, paddingVertical: 4, borderRadius: 10, backgroundColor: 'rgba(255,255,255,0.18)' }}>
-      <Text style={{ color: '#FFFFFF', fontSize: fs(12), fontWeight: '600' }}>{text}</Text>
+    <InkView style={{ paddingHorizontal: 10, paddingVertical: 4, borderRadius: 10, backgroundColor: C.card }}>
+      <Text style={{ color: C.ink, fontSize: fs(12), fontWeight: '600' }}>{text}</Text>
     </InkView>
   );
 }

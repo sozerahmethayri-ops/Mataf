@@ -48,7 +48,7 @@ export function MarkSheet({ visible, ayah, surah, lang, bookmarks, onPick, onClo
         {bookmarks.map((bm) => (
           <Pressable key={bm.id} onPress={() => pickMark(bm)} accessibilityRole="button"
             style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 52, paddingVertical: 6, opacity: pressed ? 0.7 : 1 })}>
-            <Icon name="bookmark" size={18} color={bm.hatim ? C.greenText : C.accent} />
+            <Icon name="bookmark" size={18} color={bm.hatim ? C.gold : C.accent} />
             <View style={{ flex: 1 }}>
               <Text style={{ ...hs(15), color: C.ink }}>{bm.name}</Text>
               <Text style={T.muted}>{surahName(bm.surah, lang)} {d(bm.ayah)}</Text>

@@ -29,8 +29,8 @@ function DialogCard({ d, close }: { d: DialogRequest; close: () => void }) {
               const main = b.style !== 'cancel' || d.buttons.length === 1;
               return (
                 <InkPressable key={i} onPress={() => { close(); b.onPress?.(); }} accessibilityRole="button" line={main ? undefined : C.line}
-                  style={({ pressed }) => ({ flexGrow: 1, flexBasis: 120, minHeight: 50, paddingHorizontal: 16, paddingVertical: 8, borderRadius: 24, alignItems: 'center', justifyContent: 'center', backgroundColor: b.style === 'destructive' ? C.closed : main ? C.fill : C.card, opacity: pressed ? 0.8 : 1 })}>
-                  <Text style={[hs(15.5), { textAlign: 'center', color: b.style === 'destructive' ? C.onStatus : main ? C.onAccent : C.ink }]}>{b.text}</Text>
+                  style={({ pressed }) => ({ flexGrow: 1, flexBasis: 120, minHeight: 50, paddingHorizontal: 16, paddingVertical: 8, borderRadius: 24, alignItems: 'center', justifyContent: 'center', backgroundColor: b.style === 'destructive' ? C.alarm : main ? C.fill : C.card, opacity: pressed ? 0.8 : 1 })}>
+                  <Text style={[hs(15.5), { textAlign: 'center', color: b.style === 'destructive' ? C.onAlarm : main ? C.onAccent : C.ink }]}>{b.text}</Text>
                 </InkPressable>
               );
             })}

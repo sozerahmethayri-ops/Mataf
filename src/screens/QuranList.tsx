@@ -110,16 +110,16 @@ function Marks({ items, onRemove }: { items: Bookmark[]; onRemove: (id: string) 
         return (
           <InkPressable key={b.id} onPress={() => router.push({ pathname: '/kuran/[sure]', params: { sure: String(b.surah), b: b.id, a: String(b.ayah) } })}
             accessibilityRole="button" accessibilityLabel={`${b.name}, ${surahName(b.surah, lang)} ${b.ayah}`}
-            style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, borderRadius: 16, backgroundColor: b.hatim ? C.greenTint : C.surface, opacity: pressed ? 0.8 : 1 })}>
-            <Icon name="bookmark" size={20} color={b.hatim ? C.greenText : C.accent} />
+            style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, borderRadius: 16, backgroundColor: b.hatim ? C.accentTint : C.surface, opacity: pressed ? 0.8 : 1 })}>
+            <Icon name="bookmark" size={20} color={C.accent} />
             <View style={{ flex: 1, gap: 4 }}>
               <Text style={{ ...hs(15), color: C.ink }}>{b.name}</Text>
               <Text style={T.small}>{surahName(b.surah, lang)} · {pick(L.ayah, lang).replace('{n}', d(b.ayah, lang))} · {pageText(pageOf(b.surah, b.ayah), lang)}{b.hatim ? ` · ${pick(L.done, lang).replace('{p}', percent(pct, lang))}` : ''}</Text>
               {b.hatim && (
-                <InkBar value={pct / 100} height={10} color={C.greenText} />
+                <InkBar value={pct / 100} height={10} />
               )}
             </View>
-            <Text style={{ ...hs(14), color: b.hatim ? C.greenText : C.accent }}>{pick(L.go, lang)}</Text>
+            <Text style={{ ...hs(14), color: C.accent }}>{pick(L.go, lang)}</Text>
             {!b.hatim && (
               <Pressable onPress={() => confirm(t, pick(L.remove, lang).replace('{n}', b.name), { yes: t('common.delete'), danger: true, onYes: () => onRemove(b.id) })}
                 accessibilityRole="button" accessibilityLabel={`${t('common.delete')}: ${b.name}`} style={{ width: 44, height: 44, margin: -8, alignItems: 'center', justifyContent: 'center' }}>

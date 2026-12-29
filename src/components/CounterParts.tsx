@@ -4,11 +4,12 @@ import type { ReactNode } from 'react';
 import { Pressable, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { C, fs, hs, shadow } from '@/constants/theme';
+import { C, colorsFor, fs, hs, shadow } from '@/constants/theme';
 import type { ML } from '@/data/sites';
 import { pick, useI18n } from '@/i18n';
 import { distance } from '@/i18n/format';
 import type { FeedSource } from '@/services/tawaf';
+import { useTheme } from '@/services/ThemeContext';
 import { stopVoice } from '@/services/voice';
 import { InkPressable, InkView, Tick } from './ink';
 import { Icon } from './Icon';
@@ -132,17 +133,18 @@ export function CheckLine({ children }: { children: ReactNode }) {
   );
 }
 
-/** Kilit ekranı: dokunuşlar sayacı değiştirmesin; basılı tutunca açılır. Tema ne olursa olsun koyudur (karanlıkta göz almaz). */
+/** Kilit ekranı: dokunuşlar sayacı değiştirmesin; basılı tutunca açılır. Açık temada da paletin koyusundadır (karanlıkta göz almaz). */
 export function LockScreen({ big, line, steady, onUnlock }: { big: string; line: string; steady: boolean; onUnlock: () => void }) {
   const { lang } = useI18n();
+  const N = colorsFor(true, useTheme().prefs.palette);
   return (
     <Pressable onLongPress={onUnlock} delayLongPress={1200} accessibilityRole="button" accessibilityLabel={pick(L.locked, lang)}
-      style={{ position: 'absolute', start: 0, end: 0, top: 0, bottom: 0, backgroundColor: 'rgba(23,24,28,0.94)', alignItems: 'center', justifyContent: 'center', gap: 14, padding: 24 }}>
-      <Text style={{ color: '#FFFFFF', fontSize: fs(64), fontWeight: '800' }}>{big}</Text>
-      <Text style={{ ...hs(18), color: '#FFFFFF', textAlign: 'center' }}>{line}</Text>
-      <Icon name="lock" size={22} color="#FFFFFF" />
-      <Text style={{ color: '#D5D7DC', fontSize: fs(15), textAlign: 'center' }}>{pick(L.locked, lang)}</Text>
-      <Text style={{ color: '#D5D7DC', fontSize: fs(15), textAlign: 'center' }}>{pick(steady ? L.canOff : L.keepOn, lang)}</Text>
+      style={{ position: 'absolute', start: 0, end: 0, top: 0, bottom: 0, backgroundColor: `${N.bg}F2`, alignItems: 'center', justifyContent: 'center', gap: 14, padding: 24 }}>
+      <Text style={{ color: N.ink, fontSize: fs(64), fontWeight: '800' }}>{big}</Text>
+      <Text style={{ ...hs(18), color: N.ink, textAlign: 'center' }}>{line}</Text>
+      <Icon name="lock" size={22} color={N.accent} />
+      <Text style={{ color: N.ink2, fontSize: fs(15), textAlign: 'center' }}>{pick(L.locked, lang)}</Text>
+      <Text style={{ color: N.ink2, fontSize: fs(15), textAlign: 'center' }}>{pick(steady ? L.canOff : L.keepOn, lang)}</Text>
     </Pressable>
   );
 }

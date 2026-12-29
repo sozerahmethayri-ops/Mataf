@@ -599,6 +599,7 @@ for (const dark of [false, true]) for (const p of Object.keys(PALETTES) as Palet
     ['onInk/ink', contrast(c.onInk, c.ink)], ['closed/closedTint', contrast(c.closed, c.closedTint)], ['open/openTint', contrast(c.open, c.openTint)],
     ['limited/limitedTint', contrast(c.limited, c.limitedTint)], ['user/userTint', contrast(c.user, c.userTint)],
     ['greenText/bg', contrast(c.greenText, c.bg)], ['greenText/surface', contrast(c.greenText, c.surface)], ['greenText/greenTint', contrast(c.greenText, c.greenTint)],
+    ['onAlarm/alarm', contrast(c.onAlarm, c.alarm)], ['ink/accentTint', contrast(c.ink, c.accentTint)], ['ink2/accentTint', contrast(c.ink2, c.accentTint)],
     ['onStatus/closed', contrast(c.onStatus, c.closed)], ['onStatus/open', contrast(c.onStatus, c.open)],
     ['onStatus/limited', contrast(c.onStatus, c.limited)], ['onStatus/user', contrast(c.onStatus, c.user)],
     ['white/green', contrast('#FFFFFF', c.green)], ['ink/limitedFill', contrast('#17181C', c.limitedFill)],
@@ -607,7 +608,7 @@ for (const dark of [false, true]) for (const p of Object.keys(PALETTES) as Palet
   // Kalem takımı (0.29.0): yazılar kâğıtta (bg), yaprakta (card) ve fosforlu lekede (mark); çizgi ve halkalar ≥ 3
   for (const on of ['bg', 'card', 'surface'] as const) for (const k of ['ink', 'ink2', 'muted', 'accent', 'closed', 'limited', 'open', 'greenText'] as const) pairs.push([`${k}/${on}`, contrast(c[k], c[on])]);
   pairs.push(['ink/mark', contrast(c.ink, c.mark)], ['ink2/mark', contrast(c.ink2, c.mark)]);
-  const lines: [string, number][] = (['bg', 'card'] as const).flatMap((on) => (['line', 'ring', 'gold', 'user', ...(dark || p !== 'altin' ? ['fill' as const] : [])] as const).map((k): [string, number] => [`${k}/${on}`, contrast(c[k], c[on])]));
+  const lines: [string, number][] = (['bg', 'card'] as const).flatMap((on) => (['line', 'ring', 'gold', 'user', 'alarm', ...(dark || p !== 'altin' ? ['fill' as const] : [])] as const).map((k): [string, number] => [`${k}/${on}`, contrast(c[k], c[on])]));
   lines.push(['ring/mark', contrast(c.ring, c.mark)]);
   const bad = [...pairs.filter(([, v]) => v < 4.5), ...lines.filter(([, v]) => v < 3)];
   ok(!bad.length, `kontrast ${dark ? 'koyu' : 'açık'}/${p}${bad.length ? ': ' + bad.map(([k, v]) => `${k}=${v.toFixed(2)}`).join(' ') : ''}`);

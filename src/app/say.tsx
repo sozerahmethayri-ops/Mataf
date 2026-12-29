@@ -283,9 +283,9 @@ export default function SayScreen() {
             </View>
             {live && <PocketHint steady={steady} />}
             {!st.started && (
-              <Card tint={C.greenTint} style={{ gap: 10 }}>
+              <Card tint={C.accentTint} style={{ gap: 10 }}>
                 <Text style={T.body}>{pick(L.waiting, lg)}</Text>
-                <Btn title={pick(L.atSafa, lg)} kind="green" icon="flag" onPress={manualStart} />
+                <Btn title={pick(L.atSafa, lg)} icon="flag" onPress={manualStart} />
               </Card>
             )}
             {st.wrongStart && !st.started && (

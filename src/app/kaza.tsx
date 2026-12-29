@@ -98,7 +98,7 @@ export default function KazaScreen() {
             <Text style={T.muted}>{pick(L.left, lang)}</Text>
             <Text style={{ fontSize: fs(26), fontWeight: '800', color: C.ink }}>{left ? count(left, 'prayer', lang) : num(0, lang)}</Text>
             {remaining(s, 'oruc') > 0 && <Text style={{ fontSize: fs(16), fontWeight: '600', color: C.ink2 }}>{pick(L.fasts, lang).replace('{n}', count(remaining(s, 'oruc'), 'day', lang))}</Text>}
-            <InkBar value={pct / 100} color={C.open} />
+            <InkBar value={pct / 100} color={left === 0 ? C.open : undefined} />
             <Text style={T.body}>
               {left === 0 ? pick(L.done, lang) : pick(L.finish, lang).replace('{p}', percent(pct, lang)).replace('{n}', count(finishIn, 'day', lang)).replace('{d}', dateText(finishDate, lang, { day: 'numeric', month: 'long', year: 'numeric' }))}
             </Text>
@@ -119,7 +119,7 @@ export default function KazaScreen() {
                   </View>
                 </View>
                 {s.done[k] > 0 && <IconBtn name="minus" label={`${pick(NAMES[k], lang)}, ${pick(L.undo, lang)}`} color={C.ink2} onPress={() => mark(k, -1)} />}
-                {r > 0 ? <Btn title={pick(k === 'oruc' ? L.fasted : L.prayed, lang)} kind="green" icon="check" onPress={() => mark(k, 1)} /> : <Icon name="check" size={24} color={C.open} width={3} />}
+                {r > 0 ? <Btn title={pick(k === 'oruc' ? L.fasted : L.prayed, lang)} icon="check" onPress={() => mark(k, 1)} /> : <Icon name="check" size={24} color={C.open} width={3} />}
                 <InkLine at="bottom" />
               </View>
             );
@@ -129,7 +129,7 @@ export default function KazaScreen() {
 
           <SectionTitle>{pick(L.week, lang)}</SectionTitle>
           <View onLayout={(e) => setW(Math.round(e.nativeEvent.layout.width))}>
-            <BarChart data={week} width={w} color={C.green} label={pick(L.week, lang)} />
+            <BarChart data={week} width={w} label={pick(L.week, lang)} />
           </View>
 
           <ToggleRow title={pick(L.vitir, lang)} value={s.vitir} onChange={(v) => setS({ vitir: v })} />

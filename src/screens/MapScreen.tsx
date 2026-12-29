@@ -178,9 +178,9 @@ export default function MapScreen({ back = false }: { back?: boolean } = {}) {
             <Text style={{ fontSize: fsMax(15, 17), color: C.muted }} numberOfLines={1}>{t('map.search')}</Text>
           </Pressable>
           <InkPressable onPress={() => router.push('/cami')} accessibilityRole="button" accessibilityLabel={pick(L.nearest, lang)}
-            style={{ flexDirection: 'row', alignItems: 'center', gap: 5, minHeight: 44, paddingHorizontal: 13, borderRadius: 22, backgroundColor: C.green }}>
-            <Icon name="pin" size={16} color="#FFFFFF" />
-            <Text style={{ fontSize: fsMax(13, 15.5), fontWeight: '700', color: '#FFFFFF' }}>{pick(L.mosque, lang)}</Text>
+            style={{ flexDirection: 'row', alignItems: 'center', gap: 5, minHeight: 44, paddingHorizontal: 13, borderRadius: 22, backgroundColor: C.fill }}>
+            <Icon name="pin" size={16} color={C.onAccent} />
+            <Text style={{ fontSize: fsMax(13, 15.5), fontWeight: '700', color: C.onAccent }}>{pick(L.mosque, lang)}</Text>
           </InkPressable>
           <IconBtn name="settings" label={t('settings.title')} tint={C.accentTint} color={C.accent} onPress={() => router.push('/ayarlar')} />
         </InkView>

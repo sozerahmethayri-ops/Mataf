@@ -210,11 +210,11 @@ export default function HomePrayer() {
       </InkPressable>
 
       {upd && (
-        <InkView style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 8, paddingStart: 14, paddingEnd: 4, borderRadius: 16, backgroundColor: C.userTint }}>
-          <Icon name="refresh" size={18} color={C.user} />
+        <InkView style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 8, paddingStart: 14, paddingEnd: 4, borderRadius: 16, backgroundColor: C.accentTint }}>
+          <Icon name="refresh" size={18} color={C.accent} />
           <Text style={{ flex: 1, fontSize: fs(13.5), fontWeight: '600', color: C.ink }}>{pick(L.update, lg).replace('{v}', upd.version)}</Text>
-          <InkPressable onPress={() => Linking.openURL(upd.apk)} accessibilityRole="button" style={{ minHeight: 44, paddingHorizontal: 18, borderRadius: 22, backgroundColor: C.user, justifyContent: 'center' }}>
-            <Text style={{ ...hs(14.5), color: C.onStatus }}>{pick(L.download, lg)}</Text>
+          <InkPressable onPress={() => Linking.openURL(upd.apk)} accessibilityRole="button" style={{ minHeight: 44, paddingHorizontal: 18, borderRadius: 22, backgroundColor: C.fill, justifyContent: 'center' }}>
+            <Text style={{ ...hs(14.5), color: C.onAccent }}>{pick(L.download, lg)}</Text>
           </InkPressable>
           <Pressable onPress={later} accessibilityRole="button" accessibilityLabel={pick(L.later, lg)} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
             <Icon name="close" size={16} color={C.muted} />
@@ -224,9 +224,9 @@ export default function HomePrayer() {
 
       {special && special.inDays <= 60 && (
         <InkView style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 11, paddingHorizontal: 14, borderRadius: 16, backgroundColor: C.card }}>
-          <Icon name="moon" size={18} color={C.greenText} />
+          <Icon name="moon" size={18} color={C.accent} />
           <Text style={{ ...hs(15.5), flex: 1, color: C.ink }}>{pick(special.s.name, lg)}</Text>
-          <Text style={{ fontSize: fs(13), color: C.greenText, fontWeight: '700' }}>{specialWhen(special, lg)}</Text>
+          <Text style={{ fontSize: fs(13), color: C.accent, fontWeight: '700' }}>{specialWhen(special, lg)}</Text>
         </InkView>
       )}
 

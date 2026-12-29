@@ -143,13 +143,13 @@ export default function EmergencyScreen() {
   const numbers = country === 'sa' ? NUMBERS : [country === 'tr' ? TR112 : OTHER112];
   const numberRow = (x: Num) => (
     <InkPressable key={x.n} onPress={() => callPhone(x.n)} accessibilityRole="button" accessibilityLabel={`${pick(x.title, lang)} ${x.n}`}
-      style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, padding: x.main ? 16 : 12, borderRadius: 18, backgroundColor: x.main ? C.closed : C.closedTint, opacity: pressed ? 0.85 : 1 })}>
-      <Text style={{ fontSize: fs(x.main ? 34 : 26), fontWeight: '900', color: x.main ? C.onStatus : C.closed, minWidth: x.main ? 80 : 64 }}>{x.n}</Text>
+      style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, padding: x.main ? 16 : 12, borderRadius: 18, backgroundColor: x.main ? C.alarm : C.closedTint, opacity: pressed ? 0.85 : 1 })}>
+      <Text style={{ fontSize: fs(x.main ? 34 : 26), fontWeight: '900', color: x.main ? C.onAlarm : C.closed, minWidth: x.main ? 80 : 64 }}>{x.n}</Text>
       <View style={{ flex: 1 }}>
-        <Text style={{ ...hs(16), color: x.main ? C.onStatus : C.ink }}>{pick(x.title, lang)}</Text>
-        <Text style={{ fontSize: fs(12.5), color: x.main ? C.onStatus : C.ink2 }}>{pick(x.sub, lang)}</Text>
+        <Text style={{ ...hs(16), color: x.main ? C.onAlarm : C.ink }}>{pick(x.title, lang)}</Text>
+        <Text style={{ fontSize: fs(12.5), color: x.main ? C.onAlarm : C.ink2 }}>{pick(x.sub, lang)}</Text>
       </View>
-      <Icon name="phone" size={22} color={x.main ? C.onStatus : C.closed} />
+      <Icon name="phone" size={22} color={x.main ? C.onAlarm : C.closed} />
     </InkPressable>
   );
 

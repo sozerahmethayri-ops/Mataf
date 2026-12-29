@@ -314,9 +314,9 @@ export default function TawafScreen() {
             <LapCounter laps={lap.laps} started={lap.started} lang={lang as Lang} />
             {live && <PocketHint steady={steady} />}
             {!lap.started ? (
-              <Card tint={C.greenTint} style={{ gap: 10 }}>
+              <Card tint={C.accentTint} style={{ gap: 10 }}>
                 <Text style={T.body}>{pick(L.waiting, lang)}</Text>
-                <Btn title={pick(L.atLine, lang)} kind="green" icon="flag" onPress={manualStart} />
+                <Btn title={pick(L.atLine, lang)} icon="flag" onPress={manualStart} />
               </Card>
             ) : null}
             {lap.started && ramal && lap.laps < 3 ? (

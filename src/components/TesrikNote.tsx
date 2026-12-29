@@ -25,9 +25,9 @@ export function tesrikActive(today: Record<PrayerKey, Date>, now: Date, next: { 
 
 export function TesrikNote({ lang }: { lang: Lang }) {
   return (
-    <InkView accessible style={{ gap: 6, paddingVertical: 12, paddingHorizontal: 14, borderRadius: 16, backgroundColor: C.greenTint }}>
+    <InkView accessible style={{ gap: 6, paddingVertical: 12, paddingHorizontal: 14, borderRadius: 16, backgroundColor: C.accentTint }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-        <Icon name="beads" size={18} color={C.greenText} />
+        <Icon name="beads" size={18} color={C.accent} />
         <Text style={{ ...hs(15), flex: 1, color: C.ink }}>{pick(TXT.title, lang)}</Text>
       </View>
       <Text style={{ fontSize: fs(12.5), color: C.muted }}>{pick(TXT.sub, lang)}</Text>

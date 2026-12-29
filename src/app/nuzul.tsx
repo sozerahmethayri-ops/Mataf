@@ -73,7 +73,8 @@ export default function NuzulScreen() {
           {NUZUL_PERIODS.map((p, i) => (
             <View key={i} style={{ flexDirection: 'row', gap: 12 }}>
               <View style={{ alignItems: 'center', width: 14 }}>
-                <View style={{ width: 12, height: 12, borderRadius: 6, marginTop: 4, backgroundColor: i < 3 ? C.accent : C.greenText }} />
+                {/* Mekke dönemi dolu, Medine dönemi boş nokta */}
+                <View style={{ width: 12, height: 12, borderRadius: 6, marginTop: 4, borderWidth: 2.5, borderColor: C.accent, backgroundColor: i < 3 ? C.accent : C.card }} />
                 {i < NUZUL_PERIODS.length - 1 ? <View style={{ flex: 1, width: 2, backgroundColor: C.border }} /> : null}
               </View>
               <View style={{ flex: 1, paddingBottom: 12, gap: 2 }}>
@@ -85,7 +86,7 @@ export default function NuzulScreen() {
         </View>
       }
       renderSectionHeader={({ section }) => (
-        <Text style={{ ...hs(14), color: section.key === 'm' ? C.accent : C.greenText, marginTop: 12, marginBottom: 4 }}>{section.title}</Text>
+        <Text style={{ ...hs(14), color: C.accent, marginTop: 12, marginBottom: 4 }}>{section.title}</Text>
       )}
       renderItem={({ item }) => (
         <Pressable onPress={() => open(item.s)} accessibilityRole="button"

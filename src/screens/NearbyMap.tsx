@@ -99,7 +99,7 @@ export function NearbyMap({ fix, denied, top, bottom }: { fix: Fix | null; denie
                 <Text style={T.h2}>{nameOf(chosen)}</Text>
               </View>
               <View style={{ alignItems: 'flex-end' }}>
-                <Text style={{ fontSize: fs(20), fontWeight: '700', color: C.greenText }}>{distance(chosen.dist, lang)}</Text>
+                <Text style={{ fontSize: fs(20), fontWeight: '700', color: C.accent }}>{distance(chosen.dist, lang)}</Text>
                 <Text style={T.small}>{pick(L.walk, lang).replace('{n}', duration(walkMinutes(chosen.dist), lang))}</Text>
               </View>
             </View>

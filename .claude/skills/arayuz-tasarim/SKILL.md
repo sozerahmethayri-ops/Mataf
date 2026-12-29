@@ -31,13 +31,14 @@ Renkleri `C` nesnesinden çizim anında oku. Tema değişince `applyTheme` aynı
 | `mark` / `ring` | seçimin fosforlu lekesi / yeşil halkası ve tik |
 | `rule`, `navy`, `rubric` | cetvelin altın, lacivert ve kırmızı teli |
 | `closed` / `limited` / `open` / `user` | kapalı / kısıtlı / açık / sizin konumunuz |
+| `alarm`, `onAlarm` | acil durum ve silme düğmesinin dolu kırmızısı ve üstündeki yazı. `closed` düğme zemini olmaz: koyu temada yazı içindir, dolguda soluk pembe durur |
 | `accent`, `accentTint`, `accentSoft`, `route` | kullanıcının paleti: bölüm başlığı, simge, bağlantı yazısı; açık zeminleri; rota çizgisi |
 | `fill`, `onAccent` | ana düğmenin zemini ve üstündeki yazı. `accent` zemin olmaz: açık Altın'da yazı rengi koyu hardal, düğme sarıdır |
 | `mapGround` | haritaların zemini; yol ve yapı tonları bundan türer (`onlineMapHtml.ts`, `scene/context.ts`) |
 
 - **Paletler OKLCH'de kuruldu (0.30.0, proje sahibi "renkler garip görünüyor" dedi):** her paletin kâğıdı, çizgisi ve yazısı aynı ton açısındadır; doygunluk basamaktan basamağa artar, gri ya da çamurlu ara ton yok. Yeni ton eklerken aynı açıda kal.
 - **Vurgu paleti:** Kullanıcı seçer: Kiremit (`kabe`, varsayılan; `LIGHT`/`DARK` onun tonlarıdır), Zümrüt (`zumrut`), Gece mavisi (`gece`), Altın (`altin`), Gül (`gul`). Kiremit dışındakiler kâğıdı, çizgiyi, yazıyı ve fosforlu lekeyi de kendi tonuna çeker (`PALETTES.*.light/dark`).
-- **Yeşil yazı:** `green` dolgu ve simge içindir; yeşil yazıda `greenText` kullan (`green` koyu temada yazı olarak okunmuyordu).
+- **Yeşil:** yalnız anlam taşıdığı yerde: tamamlandı, secde âyeti, haritada cami iğnesi, tavafın başlangıç çizgisi ve WhatsApp. Süs, düğme ve kart paletindir (0.30.0: yeşil cami kartı Gül'de, yeşil düğme Gece'de sırıtıyordu). `green` dolgu ve simge içindir; yeşil yazıda `greenText` kullan (`green` koyu temada yazı olarak okunmuyordu).
 - **Koyu tema:** 3B sahnede yüzey rengi `sceneColor`'dan geçer: koyu temada paletin tonuna çekilip koyulaşır. Rengini kendisi hesaplayan yüzeye `keep: true` yaz (`scene/context.ts`, `scene/tawafScene.ts`); yoksa iki kez koyulaşır.
 - **Kontrast:** Her yeni renk çifti açık ve koyu temada WCAG AA'yı geçmeli. `scripts/check-logic.ts`'teki kontrast testleri bütün paletleri dener; yeni çifti oraya ekle.
 - **Anlam renkleri sabit:**

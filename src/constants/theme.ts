@@ -23,6 +23,8 @@ const LIGHT = {
   overlay: 'rgba(255,250,238,0.94)', // harita etiketleri
   closed: '#B71630', // kapalı: nar kırmızısı, vurgunun kiremidinden ayrılsın
   closedTint: '#FFDDDB',
+  alarm: '#B71630', // acil durum ve silme düğmesinin zemini: iki temada da dolu kırmızı (koyudaki `closed` yazı içindir, dolguda soluk pembe duruyordu)
+  onAlarm: '#FFFFFF',
   limited: '#8A4603',
   limitedFill: '#F5A524',
   limitedTint: '#FFE7B0',
@@ -62,6 +64,8 @@ const DARK: Base = {
   overlay: 'rgba(46,28,21,0.94)',
   closed: '#FF8F88',
   closedTint: '#4D1C1C',
+  alarm: '#CE2A41',
+  onAlarm: '#FFFFFF',
   limited: '#F9CB62',
   limitedFill: '#F5A524',
   limitedTint: '#402C05',

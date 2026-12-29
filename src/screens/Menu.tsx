@@ -111,9 +111,9 @@ export default function Menu() {
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
         <Text style={{ ...hs(25), flexGrow: 1, color: C.ink }} accessibilityRole="header">{pick(L.title, lg)}</Text>
         <InkPressable onPress={() => router.push('/acil')} accessibilityRole="button"
-          style={({ pressed }) => ({ flexShrink: 1, flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44, paddingHorizontal: 16, borderRadius: 22, backgroundColor: C.closed, opacity: pressed ? 0.85 : 1 })}>
-          <Icon name="sos" size={16} color={C.onStatus} />
-          <Text style={{ ...hs(15), flexShrink: 1, color: C.onStatus }}>{pick(L.sos, lg)}</Text>
+          style={({ pressed }) => ({ flexShrink: 1, flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44, paddingHorizontal: 16, borderRadius: 22, backgroundColor: C.alarm, opacity: pressed ? 0.85 : 1 })}>
+          <Icon name="sos" size={16} color={C.onAlarm} />
+          <Text style={{ ...hs(15), flexShrink: 1, color: C.onAlarm }}>{pick(L.sos, lg)}</Text>
         </InkPressable>
       </View>
       <SearchBox value={q} onChange={setQ} placeholder={pick(L.search, lg)} />

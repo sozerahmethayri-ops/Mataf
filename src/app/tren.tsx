@@ -74,11 +74,11 @@ export default function TrainScreen() {
           const on = s.id === sel;
           return (
             <InkView key={s.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 4, paddingHorizontal: 10, borderRadius: 14, backgroundColor: on ? C.accentSoft : 'transparent' }}>
-              <Icon name="train" size={20} color={C.open} />
+              <Icon name="train" size={20} color={C.accent} />
               <Pressable onPress={() => setSel(on ? null : s.id)} {...a11y('button', { selected: on })} style={{ flex: 1, minHeight: 48, justifyContent: 'center' }}>
                 <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', columnGap: 8 }}>
                   <Text style={{ ...hs(15), color: C.ink }}>{pick(s.name, lg)}</Text>
-                  {nearest?.id === s.id && <Text style={{ fontSize: fs(12.5), fontWeight: '700', color: C.greenText }}>{pick(L.nearest, lg)}</Text>}
+                  {nearest?.id === s.id && <Text style={{ fontSize: fs(12.5), fontWeight: '700', color: C.accent }}>{pick(L.nearest, lg)}</Text>}
                 </View>
                 {(s.note || here) && <Text style={T.small}>{[s.note && pick(s.note, lg), here && distance(meters(here, s), lg)].filter(Boolean).join(' · ')}</Text>}
               </Pressable>

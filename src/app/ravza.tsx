@@ -41,13 +41,13 @@ export default function Rawdah() {
   return (
     <Screen>
       <Header back title={t('rawdah.title')} subtitle={lang === 'ar' ? undefined : 'الروضة الشريفة'} />
-      <Card tint={C.greenTint}>
+      <Card tint={C.accentTint}>
         <Text style={T.h2}>{pick(L.permit, lang)}</Text>
         {line(pick(L.need, lang))}
         {line(pick(L.entry, lang).replace('{n}', pick(RAWDAH.entry, lang)))}
         {line(pick(L.inside, lang).replace('{n}', count(RAWDAH.insideMinutes, 'minute', lang)))}
         {line(pick(L.again, lang).replace('{n}', num(RAWDAH.reissueDays, lang)))}
-        <Btn title={t('rawdah.nusuk')} kind="green" icon="external" onPress={() => Linking.openURL(RAWDAH.nusukUrl)} />
+        <Btn title={t('rawdah.nusuk')} icon="external" onPress={() => Linking.openURL(RAWDAH.nusukUrl)} />
       </Card>
 
       <SectionTitle>{t('rawdah.times')}</SectionTitle>
@@ -82,8 +82,8 @@ export default function Rawdah() {
 
       <Card>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
-          <InkView style={{ width: 52, height: 52, borderRadius: 18, backgroundColor: C.green, alignItems: 'center', justifyContent: 'center' }}>
-            <Icon name="tour" color="#FFFFFF" size={28} width={1.8} />
+          <InkView style={{ width: 52, height: 52, borderRadius: 18, backgroundColor: C.fill, alignItems: 'center', justifyContent: 'center' }}>
+            <Icon name="tour" color={C.onAccent} size={28} width={1.8} />
           </InkView>
           <View style={{ flex: 1, gap: 2 }}>
             <Text style={T.h2}>{t('rawdah.tour')}</Text>
