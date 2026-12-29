@@ -15,6 +15,7 @@ import { Linking, Platform } from 'react-native';
 import { PALETTES, colorsFor, type PaletteId } from '../constants/theme';
 import { DEFAULT_NOTIF, SOUNDS, channelId, notifText, planExtras, planNotifications, renewReminder, type NotifPrefs } from './adhanPlan';
 import type { City } from './cities';
+import { deviceZone, placeStillHere } from './country';
 import { knownPlace, locationAllowed, refreshCoarse } from './location';
 import { getMethod } from './method';
 import { ownAdhanChannel } from './ownAdhan';
@@ -146,7 +147,8 @@ async function resolvePlace(p: NotifPrefs, ask: boolean): Promise<Spot | null> {
   if (p.place === 'makkah' || p.place === 'madinah') return holySpot(p.place);
   const { place, city } = await savedPlace();
   if (city && (p.place === 'city' || (place === 'city' && !(await locationAllowed())))) return citySpot(city);
-  const fix = (await knownPlace()) ?? (ask ? await refreshCoarse(true) : null) ?? (p.lat != null && p.lng != null ? { lat: p.lat, lng: p.lng } : null);
+  const old = p.lat != null && p.lng != null ? { lat: p.lat, lng: p.lng } : null; // 0.27.0'ın kaydı
+  const fix = (await knownPlace()) ?? (ask || (await locationAllowed()) ? await refreshCoarse(ask) : null) ?? (old && placeStillHere(old, deviceZone()) ? old : null);
   if (fix) return { lat: fix.lat, lng: fix.lng, method: methodAt(fix.lat, fix.lng, await getMethod()) };
   if (place === 'city' && city) return citySpot(city); // izin var ama telefonun konumu kapalı
   return place === 'makkah' || place === 'madinah' ? holySpot(place) : null;
@@ -199,7 +201,10 @@ async function build(prefs: NotifPrefs, lang: Lang, ask: boolean): Promise<Apply
   if (!(await notifPermission(ask))) return { ok: false, count: 0, reason: 'permission' };
   const exactPlace = prefs.enabled || prefs.sahur; // hac ve hatim için Mekke'nin vakti de yeter
   const resolved = await resolvePlace(prefs, ask && exactPlace);
-  if (!resolved && exactPlace) return { ok: false, count: 0, reason: 'location' };
+  if (!resolved && exactPlace) {
+    await sync([], false); // telefondaki plan başka yere göre kurulmuştur (yolculuk, seçim değişti): yanlış vakitte ezan çalmasın
+    return { ok: false, count: 0, reason: 'location' };
+  }
   const place = resolved ?? { ...PLACES.makkah, method: 'UmmAlQura' as MethodId };
   await ensureChannels(lang);
   await setPrayedCategory(lang);

@@ -15,6 +15,7 @@ import { NOTIF_KEY } from '@/services/adhanNotify';
 import { DEFAULT_NOTIF, type NotifPrefs } from '@/services/adhanPlan';
 import { getJson } from '@/services/cache';
 import { bigCities, cityFromPlace, findCities, provinces, sameCity, type City } from '@/services/cities';
+import { deviceZone } from '@/services/country';
 import { goBack } from '@/services/goBack';
 import { cityNear } from '@/services/location';
 import { useSavedPlace } from '@/services/prayerPlace';
@@ -34,7 +35,6 @@ const L = {
 
 type Row = { key: string; title: string; sub?: string; city?: City; open?: boolean; inner?: boolean; head?: boolean };
 
-const phoneZone = () => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone ?? ''; } catch { return ''; } };
 /** Listede üçten az sonuç varsa internette de aranır */
 const ENOUGH = 3;
 
@@ -69,7 +69,7 @@ export default function ChooseCity() {
       const more = ask && online.q === query ? online.list.filter((o) => !found.some((c) => Math.abs(c.lat - o.lat) + Math.abs(c.lng - o.lng) < 0.1)) : [];
       return [...found, ...more].map(row);
     }
-    const zone = phoneZone();
+    const zone = deviceZone();
     const big = bigCities(zone);
     const il = zone === 'Europe/Istanbul' || lang === 'tr' ? provinces() : [];
     const byName = (a: City, b: City) => a.name[lang].localeCompare(b.name[lang], lang);
@@ -91,7 +91,7 @@ export default function ChooseCity() {
   const choose = (c: City) => {
     const holy = cityNear(c); // Mekke ve Medine'nin kendi seçeneği var
     if (holy) setPlace(holy); else setCity(c);
-    if (bildirim === '1') patchPersisted<NotifPrefs>(NOTIF_KEY, DEFAULT_NOTIF, { place: holy ?? 'city' }).catch(() => undefined);
+    if (bildirim === '1') patchPersisted<NotifPrefs>(NOTIF_KEY, DEFAULT_NOTIF, { place: holy ?? 'city', zone: deviceZone() }).catch(() => undefined);
     goBack();
   };
 

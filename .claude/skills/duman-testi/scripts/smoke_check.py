@@ -38,6 +38,8 @@ SAYAC = r'^sayaç: hizmet 1, ekran kapalı evet, yazı .*(tamamlandı|is complet
 DINLEME = 'dinleme: PLAYING, ekran kapalı evet, PLAYING, sıradaki âyete geçti evet, hizmet 1, duraklat PAUSED, sürdür PLAYING, durunca hizmet 0'
 BOOT = 'yeniden başlatma: açıldı evet, kalıcı bildirim 1, vakit alarmı 24'
 IZIN = r'açıkken (\d+) ezan; kapatılınca 0 ezan, uyarı var, kutu 0; izin verince (\d+) ezan, uyarı yok, kutu 1$'
+SEHIR = r'^şehir: seçildi evet, ezan (\d+), şehre göre (\d+) \(aynı anda (\d+)\), saat dilimi Asia/Riyadh olunca soru var, konuma dönünce (\d+) \(aynı anda (\d+)\)$'
+RAMAZAN = r'^ramazan: telefonun günü 2027-02-10, sahur açılmadan (\d+) alarm, açılınca (\d+)$'
 YEDEK = 'telefonun yedeği: alındı evet, silip kurunca kayıtlar geldi evet, internetsiz paket yedekte hayır'
 ZORLA = 'zorla durdurulup açılınca vakit alarmı: 24'
 SHEETS = {
@@ -54,6 +56,8 @@ SHEETS = {
     'sayac.png': ['screen-78a-sayac-basladi', 'screen-78-sayac-alti', 'screen-79-sayac-bitti'],
     'sokak.png': ['screen-15-cami-2', 'screen-16-sehir-2', 'screen-25-otel', 'screen-85-cami-koyu', 'screen-86-sehir-arapca', 'screen-87-sehir-turkce'],
     'pencere.png': ['screen-83-onay-penceresi', 'screen-84-arama'],
+    'sehir.png': ['screen-90a-sehir-ara', 'screen-90b-sehir-bildirim', 'screen-90c-sehir-ana', 'screen-90d-sehir-kutu', 'screen-90e-saat-dilimi', 'screen-90f-konumuma-gec'],
+    'ramazan.png': ['screen-91a-ramazan-ana', 'screen-91b-imsakiye', 'screen-91c-sahur'],
     'ezan.png': ['screen-80-ezan-acik', 'screen-81-ezan-kaydi', 'screen-82-ezan-bildirimi', 'screen-89a-izin-uyarisi', 'screen-89b-izin-sorusu', 'screen-89c-izin-verildi'],
 }
 WAIT_LIMIT_S = 75 * 60
@@ -267,6 +271,14 @@ def main():
     ok(re.search(r'önce (color=0x[0-9a-f]+), sonra \1$', renk), 'yeniden başlayınca vakit kutusunun simgesi seçilen renkte kalıyor', renk)
     yedek = next((x for x in lines if x.startswith('telefonun yedeği')), 'satır yok')
     ok(YEDEK in lines, 'telefonun kendi yedeği kayıtları taşıyor, internetsiz paketi almıyor', yedek)
+    sehir = next((x for x in lines if x.startswith('şehir:')), 'satır yok')
+    v = re.search(SEHIR, sehir)
+    n = [int(x) for x in v.groups()] if v else []
+    # Mübarek gün gibi birkaç hatırlatma yere bağlı değildir; tur sürerken bir iki vakit de geçebilir
+    ok(n and n[1] >= 70 and n[2] < n[1] * 0.2 and n[4] >= n[0] - 5, 'seçilen şehir ezanları değiştiriyor; saat dilimi değişince ana sayfa soruyor, konuma dönünce eski plan geliyor', sehir)
+    ramazan = next((x for x in lines if x.startswith('ramazan:')), 'satır yok')
+    v = re.search(RAMAZAN, ramazan)
+    ok(v and int(v.group(2)) - int(v.group(1)) >= 20, 'sahur bildirimi Ramazan\'ın kalan her günü için kuruluyor', ramazan)
     dead = [x for x in lines if x.startswith('NOT RUNNING')]
     ok(not dead, 'uygulama tur boyunca açık', '; '.join(dead))
 

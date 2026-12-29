@@ -50,7 +50,9 @@ curl -sSL -o status.txt https://github.com/sozerahmethayri-ops/Mataf/releases/do
 - `aç/kapat satırı: önce true, dokununca false, yeniden true`: Ayarlar'daki Titreşim satırının yazısına dokununca anahtar değişti (0.28.0).
 - `zorla durdurulup açılınca vakit alarmı: 24`: Android'in "Zorla durdur"u alarmları siler; uygulama açılınca hepsi yeniden kuruldu (0.29.0).
 - `yeniden başlatma: açıldı evet, kalıcı bildirim 1, vakit alarmı 24`: telefon yeniden başlayınca bildirim ve alarmlar uygulama açılmadan geri geldi (0.28.0). `açıldı hayır` emülatörün dönmediğini gösterir; testi yeniden çalıştır.
+- `şehir: seçildi evet, ezan N, şehre göre N (aynı anda az), saat dilimi Asia/Riyadh olunca soru var, konuma dönünce N (aynı anda ≈ N)` (0.30.0): Üsküdar elle seçilince ezan alarmları o şehre göre yeniden kuruldu; telefon başka saat dilimine geçince ana sayfa sordu, "Konumuma geç" eski planı geri getirdi.
 - `telefonun yedeği: alındı evet, silip kurunca kayıtlar geldi evet, internetsiz paket yedekte hayır` (0.30.0): paketin yerine 40 MB'lık dosya konup yerel yedek hizmetiyle yedek alınır, uygulama silinip yeniden kurulur. `alındı hayır` ise `yedek.txt`'te hangi klasörün 25 MB'ı aştığına bak.
+- `ramazan: telefonun günü 2027-02-10, sahur açılmadan N alarm, açılınca N + 20'den çok` (0.30.0): telefonun saati Ramazan'a alınır; "Sahura uyandır" ayın kalan her günü için alarm kurdu.
 - `kıldım: süreç kapatıldı evet, bildirim önce 1, düğme 1, sonra 0, görev 1` (kalıcı vakit bildirimi ve sistemin grup özeti `ranker_group` bu sayıma girmez) — süreç kutu yenilemesi sürerken kapanmayabilir: betik `am kill`'i 15 kez dener
 - `kalıcı bildirim: 1`: bildirim panelindeki vakit kutusu (0.23.0)
 - `dokununca öndeki` satırında `app.mataf.navigator` geçer: kutuya dokununca uygulama açılır.
@@ -93,6 +95,8 @@ Emülatör ekranı 320×640 dp; gerçek telefonlar daha geniş olduğu için yaz
 | 78a–79 | tavaf sayacı: başlayınca (sayaç ekranın başında), altı şavt işaretli, ekran kapalıyken bittikten sonra (birleşik `sayac.png`) |
 | 85–87 | gerçek karolarla sokak haritası: koyu temada cami, Arapça ve Türkçe şehir (birleşik `sokak.png`, 15, 16 ve 25 ile): zemin paletin kâğıdı, yer adları okunur ve uygulamanın dilinde ("Mekke") |
 | 83–84 | Onay penceresi; yazı alanı ve imleci (birleşik `pencere.png`) |
+| 90a–f | Şehir seçimi: arama, bildirim paneli, ana sayfa ve ana ekran kutusu şehrin adıyla; saat dilimi değişince soru, konuma dönünce (birleşik `sehir.png`) |
+| 91a–c | Ramazan'da ana sayfa (iftara kalan), imsakiye, sahur açılınca (birleşik `ramazan.png`) |
 | 80–82, 89a–c | Bildirimler: ezan açılınca, kayıt seçilince; ezan okunurken bildirim paneli; izin kapalıyken ana sayfadaki uyarı, sistemin sorusu, izin verilince ana sayfa (birleşik `ezan.png`) |
 | 77 | başlatıcının uygulama listesinde simge (01 ve 13 ile birlikte `ilk.png`) |
 

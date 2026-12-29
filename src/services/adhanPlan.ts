@@ -29,6 +29,8 @@ export type NotifPrefs = {
   sound: SoundId;
   /** `city`: elle seçilen şehir (prayer:place kaydındaki) */
   place: 'here' | 'makkah' | 'madinah' | 'city';
+  /** Yer seçilirken telefonun saat dilimi: yolculukta değişince ana sayfa sorar (PlaceOutdated) */
+  zone?: string;
   /** Kullanıcının seçtiği tam ezan kaydı (Android'de vakit bildiriminin sesi; uygulama açıkken uygulama çalar). */
   adhanUri: string;
   adhanName: string;

@@ -31,6 +31,14 @@ export function countryAt(p: LatLng | null, tz: string): Country {
   return box && !TR_NEIGHBOURS.some((c) => tz.endsWith(`/${c}`)) ? 'tr' : 'other';
 }
 
+/**
+ * Kayıtlı konum hâlâ geçerli mi: telefon, konum yazıldığından beri (`zone`) başka saat dilimine geçtiyse yolculuktadır.
+ * Dilimi yazılmamış eski kayıtta ülkeye bakılır.
+ */
+export function placeStillHere(p: LatLng & { zone?: string }, phone: string) {
+  return p.zone ? p.zone === phone : countryAt(p, phone) === countryAt(null, phone);
+}
+
 export function deviceZone() {
   try { return Intl.DateTimeFormat().resolvedOptions().timeZone ?? ''; } catch { return ''; }
 }

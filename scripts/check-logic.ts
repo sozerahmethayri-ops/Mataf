@@ -93,7 +93,7 @@ import { BUKHARI_BOOKS } from '../src/data/bukhari';
 import { RAWDAH, SOURCES } from '../src/data/content';
 import { SERVICES } from '../src/data/services';
 import { catsOf, findPlaces } from '../src/services/placeSearch';
-import { countryAt } from '../src/services/country';
+import { countryAt, placeStillHere } from '../src/services/country';
 import { nextTrack, trackAt, type ReciteMode, type ReciteTrack } from '../src/services/recite';
 import { takeSound } from '../src/services/oneSound';
 import { makeGuide } from '../src/services/guideVoice';
@@ -1752,6 +1752,9 @@ function d0() { return new Date(2026, 11, 1, 12); }
   };
   const wrong = Object.entries(spots).filter(([, [lat, lng, c]]) => countryAt({ lat, lng }, 'Europe/Istanbul') !== c).map(([n]) => n);
   ok(!wrong.length, `acil: numaraların ülkesi konumdan (${Object.keys(spots).length} şehir)${wrong.length ? ` — yanlış: ${wrong.join(', ')}` : ''}`);
+  const ist = { lat: 41.02, lng: 29.01 };
+  ok(placeStillHere({ ...ist, zone: 'Europe/Istanbul' }, 'Europe/Istanbul') && !placeStillHere({ ...ist, zone: 'Europe/Istanbul' }, 'Asia/Riyadh') && placeStillHere(ist, 'Europe/Istanbul') && !placeStillHere(ist, 'Asia/Riyadh') &&
+    placeStillHere({ lat: 52.5, lng: 13.4 }, 'Europe/Berlin') && placeStillHere({ lat: 41.67, lng: 26.56 }, 'Europe/Athens'), 'kayıtlı konum: telefon başka saat dilimine geçince sayılmaz (konum izni kapalı umreci evindeki ezanı duymasın)');
   ok(countryAt(null, 'Europe/Istanbul') === 'tr' && countryAt(null, 'Asia/Riyadh') === 'sa' && countryAt(null, 'Europe/Berlin') === 'other' && countryAt({ lat: 36.2, lng: 37.16 }, 'Asia/Damascus') === 'other',
     'acil: konum yoksa telefonun saat dilimi; komşu ülkenin saatinde Türkiye denmez');
 }

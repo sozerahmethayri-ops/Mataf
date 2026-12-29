@@ -6,6 +6,7 @@ import { useEffect, useState, useSyncExternalStore } from 'react';
 import { AppState, Linking, Platform } from 'react-native';
 
 import { DEMO_START, dist, toLocal, type City, type Pt } from '@/data/sites';
+import { deviceZone, placeStillHere } from './country';
 import { CAN_STEADY, watchSteady } from './steady';
 import { saveItem } from './storage';
 
@@ -89,7 +90,8 @@ type Coarse = {
   denied: boolean;
   off: boolean;
 };
-/** Son bilinen yer (yaklaşık 100 m'ye yuvarlı, yalnız bu telefonda): açılışta ve konum alınamayınca vakitler Mekke'ye düşmesin. */
+/** Son bilinen yer (yaklaşık 100 m'ye yuvarlı, yalnız bu telefonda): açılışta ve konum alınamayınca vakitler Mekke'ye düşmesin.
+ * Telefon başka saat dilimine geçtiyse sayılmaz: konum izni kapalı umreci ezanı evindeki yere göre duymasın (0.30.0). */
 const LAST_KEY = 'place:last';
 /** Bundan kısa oynamalar yok sayılır: vakti değiştirmez, kutuları ve bildirimleri boşuna yeniler. Kâbe'nin yakınında
  * birkaç metre bile kıbleyi döndürdüğü için sınır orada küçülür (kıble en çok ~1° kayar). */
@@ -117,13 +119,13 @@ function take(l: Location.LocationObject) {
     return;
   }
   put({ fix, denied: false, off: false });
-  saveItem(LAST_KEY, JSON.stringify({ lat: Math.round(fix.lat * 1e3) / 1e3, lng: Math.round(fix.lng * 1e3) / 1e3 }));
+  saveItem(LAST_KEY, JSON.stringify({ lat: Math.round(fix.lat * 1e3) / 1e3, lng: Math.round(fix.lng * 1e3) / 1e3, zone: deviceZone() }));
 }
 
 async function readLast(): Promise<Fix | null> {
   try {
-    const v = JSON.parse((await AsyncStorage.getItem(LAST_KEY)) ?? 'null') as Fix | null;
-    return v && Number.isFinite(v.lat) && Number.isFinite(v.lng) ? { lat: v.lat, lng: v.lng } : null;
+    const v = JSON.parse((await AsyncStorage.getItem(LAST_KEY)) ?? 'null') as (Fix & { zone?: string }) | null;
+    return v && Number.isFinite(v.lat) && Number.isFinite(v.lng) && placeStillHere(v, deviceZone()) ? { lat: v.lat, lng: v.lng } : null;
   } catch {
     return null; // kayıt yok ya da bozuk
   }

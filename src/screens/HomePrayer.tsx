@@ -17,6 +17,7 @@ import { NotifBlocked } from '@/components/NotifBlocked';
 import { TesrikNote, tesrikActive } from '@/components/TesrikNote';
 import { InkMark, InkPressable, InkRule, InkView, Medal } from '@/components/ink';
 import { PlaceChips } from '@/components/PlaceChips';
+import { PlaceOutdated, PlaceStrip } from '@/components/PlaceStrip';
 import { a11y } from '@/components/ui';
 import { ZikirCard } from '@/components/ZikirCard';
 import { C, fs, fsMax, fsShown, getPhoneScale, getTextScale, hs } from '@/constants/theme';
@@ -51,9 +52,6 @@ const L = {
   makkah: { tr: 'Mekke', en: 'Makkah', ar: 'مكة' },
   madinah: { tr: 'Medine', en: 'Madinah', ar: 'المدينة' },
   waiting: { tr: 'Konum alınıyor…', en: 'Getting location…', ar: 'جارٍ تحديد الموقع…' },
-  outdated: { tr: 'Saat diliminiz değişti. Vakitler hâlâ {p} için.', en: 'Your time zone has changed. Times are still for {p}.', ar: 'تغيّرت منطقتك الزمنية. المواقيت ما زالت لمدينة {p}.' },
-  toHere: { tr: 'Konumuma geç', en: 'Use my location', ar: 'استخدم موقعي' },
-  keep: { tr: 'Böyle kalsın', en: 'Keep as it is', ar: 'اتركها كما هي' },
   noPlace: { tr: 'Yeriniz bilinmiyor, Mekke vakitleri görünüyor.', en: 'Your place is unknown, so Makkah times are shown.', ar: 'مكانك غير معروف، لذا تظهر مواقيت مكة.' },
   noPerm: { tr: 'Konuma izin ver', en: 'Allow location', ar: 'السماح بالموقع' },
   off: { tr: 'Telefonun konumunu aç', en: 'Turn on location', ar: 'شغّل الموقع' },
@@ -91,28 +89,6 @@ const L = {
   hajj13: { tr: 'Bayramın 4. günü: Mina’da kaldıysanız üç cemre', en: 'Eid day 4: all three Jamarat if you stayed at Mina', ar: 'رابع أيام العيد: الجمرات الثلاث لمن بقي في منى' },
 };
 
-const stripBtn = { maxWidth: '100%', minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 16, paddingVertical: 6, borderRadius: 22 } as const;
-type StripAction = { label: string; onPress: () => void; icon?: IconName; disabled?: boolean };
-
-/** Vakitlerin yeriyle ilgili soru: bir satır yazı, ana düğme ve ikinci seçenek */
-function PlaceStrip({ text, main, other }: { text: string; main: StripAction; other: StripAction }) {
-  return (
-    <View style={{ gap: 8 }}>
-      <Text style={{ fontSize: fs(13.5), fontWeight: '600', color: C.ink2 }}>{text}</Text>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-        <InkPressable onPress={main.onPress} disabled={main.disabled} accessibilityRole="button" style={{ ...stripBtn, backgroundColor: C.fill }}>
-          {main.icon && <Icon name={main.icon} size={15} color={C.onAccent} />}
-          <Text style={{ ...hs(14.5), flexShrink: 1, color: C.onAccent }}>{main.label}</Text>
-        </InkPressable>
-        <InkPressable onPress={other.onPress} accessibilityRole="button" line={C.line} style={{ ...stripBtn, backgroundColor: C.card }}>
-          {other.icon && <Icon name={other.icon} size={15} color={C.accent} />}
-          <Text style={{ ...hs(14.5), flexShrink: 1, color: C.ink }}>{other.label}</Text>
-        </InkPressable>
-      </View>
-    </View>
-  );
-}
-
 /** Mübarek günün ne zaman olduğu; kandil o günün akşamı başlar ("Bu gece", "Yarın gece"). */
 function specialWhen(x: Upcoming, lg: Lang) {
   if (x.s.night && x.inDays <= 1) return pick(x.inDays === 0 ? L.tonight : L.tomorrowNight, lg);
@@ -134,7 +110,7 @@ export default function HomePrayer() {
   const { t, lang: lg } = useI18n();
   const insets = useSafeAreaInsets();
   // Konum izni karşılama ekranı bitince istenir; kutuları kökteki WidgetSyncHost eşitler
-  const { place, city, setPlace, keepPlace, outdated, loc, method, label, denied, off, waiting } = usePrayerPlace(lg, useOnboarded());
+  const { place, city, setPlace, loc, method, label, denied, off, waiting } = usePrayerPlace(lg, useOnboarded());
   const [now, tick] = useNow(20000);
 
   const tt = useMemo(() => times(loc.lat, loc.lng, method, now), [loc.lat, loc.lng, method, now]);
@@ -207,10 +183,7 @@ export default function HomePrayer() {
         <PlaceStrip text={pick(L.noPlace, lg)} main={{ label: pick(asking ? L.waiting : off ? L.off : L.noPerm, lg), icon: 'locate', onPress: allow, disabled: asking }}
           other={{ label: pick(L.city, lg), icon: 'pin', onPress: () => router.push('/vakit-yeri') }} />
       )}
-      {outdated && (
-        <PlaceStrip text={pick(L.outdated, lg).replace('{p}', area)} main={{ label: pick(L.toHere, lg), icon: 'locate', onPress: () => setPlace('auto') }}
-          other={{ label: pick(L.keep, lg), onPress: keepPlace }} />
-      )}
+      <PlaceOutdated lang={lg} />
       <NotifBlocked lang={lg} />
 
       <HomeHero key={`${hero}-${shot?.key ?? 'sky'}`} mode={hero} lm={lm} shot={shot} lang={lg} now={now} lat={loc.lat} lng={loc.lng} kind={sceneKind(loc.lat, loc.lng)} label={skyLabel} />

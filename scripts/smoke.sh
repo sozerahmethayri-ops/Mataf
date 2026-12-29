@@ -477,19 +477,26 @@ echo "ezan kaydı: plan $ep, seçildi $es, arka planda $en sn, panel açılınca
 # Bildirim izni sonradan kapanırsa (0.30.0; yeni telefon, uzun süre açılmayan uygulama): ana sayfa uyarmalı, "İzin ver" sormalı;
 # izin gelince ezanlar ve paneldeki vakit kutusu hemen dönmeli, uyarı kalkmalı. Ana sayfada geri sayım her saniye değiştiği için
 # uiautomator orada okuyamaz ("could not get idle state"): uyarı renginden bulunur (açık temada #FFE7B0); ekrandaysa ortası "x y"
-uyari() {
+renkte() { # $1 renk (RRGGBB), $2 satırın en az yüzde kaçı: o renkteki en üst şeridin ortası "x y"
   adb exec-out screencap > smoke/ham.bin 2>/dev/null
   python3 -c "
-import struct
+import struct, sys
 b = open('smoke/ham.bin', 'rb').read()
 w, h = struct.unpack('<II', b[:8])
 p = b[len(b) - w * h * 4:]
-tint = (0xFF, 0xE7, 0xB0)
-row = lambda y: sum(all(abs(p[(y * w + x) * 4 + k] - c) < 4 for k, c in enumerate(tint)) for x in range(0, w, 4))
-ys = [y for y in range(h) if row(y) > w / 4 * 0.4]
-if len(ys) > 20: print(w * 2 // 5, (ys[0] + ys[-1]) // 2)"
+tint = bytes.fromhex(sys.argv[1])
+hits = lambda y: [x for x in range(0, w, 4) if all(abs(p[(y * w + x) * 4 + k] - c) < 4 for k, c in enumerate(tint))]
+ys = []
+for y in range(h):
+    if len(hits(y)) > w / 4 * int(sys.argv[2]) / 100: ys.append(y)
+    elif len(ys) > 20: break
+    else: ys = []
+if len(ys) > 20:
+    x = hits(ys[len(ys) // 2])
+    print((x[0] + x[-1]) // 2, (ys[0] + ys[-1]) // 2)" "$1" "$2"
   rm -f smoke/ham.bin
 }
+uyari() { renkte FFE7B0 40; }
 i0=yok; i1=yok; a0=$(ezanlar)
 adb shell pm revoke "$PKG" android.permission.POST_NOTIFICATIONS || true; adb shell am force-stop "$PKG"; sleep 3
 open "/"; sleep 14; shot "89a-izin-uyarisi"; a1=$(ezanlar); k1=$(ongoing)
@@ -501,6 +508,30 @@ if at=$(uyari) && [ -n "$at" ]; then
 fi
 echo "bildirim izni: açıkken $a0 ezan; kapatılınca $a1 ezan, uyarı $i0, kutu $k1; izin verince $(ezanlar) ezan, uyarı $i1, kutu $(ongoing)" >> smoke/status.txt
 adb shell pm grant "$PKG" android.permission.POST_NOTIFICATIONS || true
+
+# Yer elle seçilince (0.30.0): ezan alarmları seçilen şehre göre yeniden kurulmalı, vakit kutusu ve ana ekran kutusu şehrin adını
+# yazmalı. Sonra telefon başka saat dilimine geçer (yolculuk): ana sayfa "Konumuma geç" diye sormalı, dokununca eski plan dönmeli.
+anlar() { # bekleyen ezan alarmlarının anları (ms), sıralı
+  adb shell dumpsys alarm 2>/dev/null | tr -d '\r' | awk '/Removal history:/{exit} index($0, "Alarm{") && match($0, /origWhen [0-9]+/){w = substr($0, RSTART + 9, RLENGTH - 9)} /tag=.*expo.modules.notifications/{print w}' | sort -u
+}
+ayni() { comm -12 "$1" "$2" | wc -l | tr -d ' '; }
+satir() { wc -l < "$1" | tr -d ' '; }
+dilim() { adb shell cmd alarm set-timezone "$1" >/dev/null 2>&1; sleep 2; adb shell getprop persist.sys.timezone | tr -d '\r'; }
+z0=$(adb shell getprop persist.sys.timezone | tr -d '\r'); as=hayır; soru=yok
+anlar > smoke/ezan-mekke.txt
+open "vakit-yeri?bildirim=1"; sleep 6
+tapText "İl, ilçe ya da şehir|City or town"; sleep 1; adb shell input text "uskudar"; sleep 3; shot "90a-sehir-ara"
+tapText "Üsküdar" && as=evet; sleep 25
+anlar > smoke/ezan-uskudar.txt
+adb shell cmd statusbar expand-notifications; sleep 3; shot "90b-sehir-bildirim"; adb shell cmd statusbar collapse || true
+open "/"; sleep 8; shot "90c-sehir-ana"
+adb shell input keyevent KEYCODE_HOME; sleep 4; shot "90d-sehir-kutu"
+z1=$(dilim Asia/Riyadh); open "/"; sleep 10; shot "90e-saat-dilimi"
+# "Konumuma geç" düğmesi renginden bulunur: turda Zümrüt seçili, düğmenin zemini paletin `fill`i (constants/theme.ts)
+if at=$(renkte 006D42 25) && [ -n "$at" ]; then soru=var; adb shell input tap $at; sleep 25; fi
+shot "90f-konumuma-gec"; anlar > smoke/ezan-donus.txt
+echo "şehir: seçildi $as, ezan $(satir smoke/ezan-mekke.txt), şehre göre $(satir smoke/ezan-uskudar.txt) (aynı anda $(ayni smoke/ezan-mekke.txt smoke/ezan-uskudar.txt)), saat dilimi $z1 olunca soru $soru, konuma dönünce $(satir smoke/ezan-donus.txt) (aynı anda $(ayni smoke/ezan-mekke.txt smoke/ezan-donus.txt))" >> smoke/status.txt
+dilim "${z0:-GMT}" >/dev/null
 
 # Uygulama simgesi başlatıcının uygulama listesinde
 adb shell input swipe $(( W / 2 )) $(( H * 85 / 100 )) $(( W / 2 )) $(( H * 25 / 100 )) 300; sleep 3; shot "77-uygulamalar"
@@ -560,6 +591,20 @@ if [ $boot = evet ]; then
 fi
 [ -f smoke/logcat-yedek.txt ] || echo "yedek günlüğü yok" > smoke/logcat-yedek.txt
 echo "telefonun yedeği: alındı $yd, silip kurunca kayıtlar geldi $yg, internetsiz paket yedekte $yp" >> smoke/status.txt
+
+# Ramazan (0.30.0): telefonun saati 3 Ramazan 1448'e (10 Şubat 2027, Mekke'de 18.00) alınır. Ana sayfa iftara kalan süreyi
+# yazmalı; "Sahura uyandır" ayın kalan her günü için alarm kurmalı. Saat değiştiği için en sonda.
+r0=0; r1=0; rt=
+if [ $boot = evet ]; then
+  adb shell settings put global auto_time 0; adb shell date -u 021015002027.00 >/dev/null 2>&1; sleep 5
+  rt=$(adb shell date -u +%Y-%m-%d | tr -d '\r')
+  adb shell am force-stop "$PKG"; open "/"; sleep 25; shot "91a-ramazan-ana"
+  open imsakiye; sleep 8; r0=$(ezanlar); shot "91b-imsakiye"
+  if at=$(centerOf "Sahura uyandır[^\"]*|Wake me for suhoor[^\"]*"); then adb shell input tap $(( W * 30 / 100 )) "${at#* }"; sleep 25; fi
+  r1=$(ezanlar); shot "91c-sahur"
+fi
+echo "ramazan: telefonun günü ${rt:-yok}, sahur açılmadan $r0 alarm, açılınca $r1" >> smoke/status.txt
+
 grep -iE "expo.?widgets|glance|PrayerWidget|appwidget" smoke/logcat.txt | head -150 > smoke/widget-log.txt || true
 # Yalnız uygulamamızın çökmeleri (Google Play hizmetleri gibi sistem süreçleri hariç) + uygulamanın neden kapatıldığı
 { grep -h -n -B1 -A40 -E "Process: $PKG" smoke/logcat.txt smoke/logcat-boot.txt smoke/logcat-yedek.txt; grep -n -A20 -E "ReactNativeJS.*(Error|Exception)|JavascriptException" smoke/logcat.txt; grep -n -E "Killing [0-9]+:$PKG|$PKG.*has died|DeadSystemException" smoke/logcat.txt | grep -v -E "due to from pid|kill background|permissions revoked" | head -20; } > smoke/crash.txt

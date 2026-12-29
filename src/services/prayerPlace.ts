@@ -5,10 +5,10 @@
 // çevresinde her zaman Ümmü'l-Kurâ (methodAt).
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Location from 'expo-location';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { AppState } from 'react-native';
 
-import { cityLabel, placeOutdated, type City } from './cities';
+import { cityLabel, type City } from './cities';
 import { deviceZone } from './country';
 import { cityNear, useCoarseLocation, type Fix } from './location';
 import { useMethod } from './method';
@@ -40,15 +40,15 @@ export function useSavedPlace() {
   const [st, setSt, ready] = usePersisted<Saved>(PLACE_KEY, START);
   return {
     ...st, ready,
-    setPlace: (p: PlaceId) => setSt({ place: p, zone: deviceZone() }),
-    setCity: (c: City) => setSt({ place: 'city', city: c, zone: deviceZone() }),
+    setPlace: useCallback((p: PlaceId) => setSt({ place: p, zone: deviceZone() }), [setSt]),
+    setCity: useCallback((c: City) => setSt({ place: 'city', city: c, zone: deviceZone() }), [setSt]),
     /** Yolculukta "Böyle kalsın": aynı saat diliminde yeniden sorulmaz */
-    keepPlace: () => setSt({ zone: deviceZone() }),
+    keepPlace: useCallback(() => setSt({ zone: deviceZone() }), [setSt]),
   };
 }
 
 /** Telefonun saat dilimi; uygulamaya dönünce yeniden okunur (uçaktan inince değişir) */
-function usePhoneZone() {
+export function usePhoneZone() {
   const [zone, setZone] = useState(deviceZone);
   useEffect(() => {
     const sub = AppState.addEventListener('change', (s) => { if (s === 'active') setZone(deviceZone()); });
@@ -96,8 +96,7 @@ function placeName(f: Fix, lang: string) {
 
 /** `ask` false ise konum izni sorulmaz (kutu eşitlemesi; karşılama ekranı bitmeden Ana sayfa). */
 export function usePrayerPlace(lang: string, ask = true) {
-  const { ready, setPlace, setCity, keepPlace, ...st } = useSavedPlace();
-  const phoneZone = usePhoneZone();
+  const { ready, setPlace, setCity, ...st } = useSavedPlace();
   const { fix, denied, off } = useCoarseLocation(ready && st.place === 'auto', ask);
   const city = st.place === 'city' ? st.city : undefined;
   const chosen = useMethod(city?.cc);
@@ -119,9 +118,7 @@ export function usePrayerPlace(lang: string, ask = true) {
   // Ad yalnız bu yere aitse (çevrimdışı şehir değişince eski şehrin adı yeni vakitlerin üstünde kalmasın)
   const label = here ? holy ?? (named.key === key ? named.name : '') : city ? cityLabel(city, lang as Lang) : st.place === 'madinah' ? 'madinah' : 'makkah';
   return {
-    place: st.place, city: st.city, setPlace, setCity, keepPlace, loc, method, label,
-    /** Elle seçilen yer yolculukta eskimiş olabilir (ana sayfa sorar) */
-    outdated: st.place !== 'auto' && placeOutdated(st.zone, city?.tz ?? PLACES.makkah.tz, phoneZone),
+    place: st.place, city: st.city, setPlace, setCity, loc, method, label,
     denied: st.place === 'auto' && denied && !fix, off, waiting: !ready || (st.place === 'auto' && !fix && !denied),
   };
 }

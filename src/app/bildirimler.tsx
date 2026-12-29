@@ -16,6 +16,7 @@ import { pick, useI18n } from '@/i18n';
 import { count, dateText, duration } from '@/i18n/format';
 import { BEFORE_CHOICES, DEFAULT_NOTIF, SOUNDS, prayerName, type NotifPrefs, type SoundId } from '@/services/adhanPlan';
 import { NOTIF_KEY, PLAN_DAYS, applySchedule, askExactAlarm, exactAlarmGranted, loadNotifPrefs, mergeNotif, notifBlocked, notificationsSupported, sendTest, unblockNotif, type ApplyResult } from '@/services/adhanNotify';
+import { deviceZone } from '@/services/country';
 import { fixLocation, locationAllowed } from '@/services/location';
 import { takeSound } from '@/services/oneSound';
 import { ownAdhanSupported } from '@/services/ownAdhan';
@@ -317,7 +318,7 @@ function NotificationSettings() {
       {/* Soluk çizim tek katmanda: yoksa Android seçili düğmenin gölgesini düğmenin içinden gösterir */}
       <View needsOffscreenAlphaCompositing style={{ gap: 12, opacity: prefs.enabled ? 1 : 0.55 }}>
         <SectionTitle>{l('place')}</SectionTitle>
-        <PlaceChips value={prefs.place === 'here' ? 'auto' : prefs.place} city={city} forNotif onPick={(p) => setPrefs({ place: p === 'auto' ? 'here' : p })} />
+        <PlaceChips value={prefs.place === 'here' ? 'auto' : prefs.place} city={city} forNotif onPick={(p) => setPrefs({ place: p === 'auto' ? 'here' : p, zone: deviceZone() })} />
         {prefs.place === 'here' && place === 'city' && city && !located && <Text style={T.small}>{l('byCity').replace('{c}', city.name[lg])}</Text>}
 
         <SectionTitle>{l('before')}</SectionTitle>
