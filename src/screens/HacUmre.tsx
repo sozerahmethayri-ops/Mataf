@@ -20,8 +20,8 @@ const L = {
 const ITEMS: { icon: IconName; title: ML; sub: ML; to: string }[] = [
   { icon: 'list', title: { tr: 'Umre rehberi', en: 'Umrah guide', ar: 'دليل العمرة' }, sub: { tr: 'Mîkattan tıraşa adım adım', en: 'Step by step, from miqat to shaving', ar: 'خطوة بخطوة من الميقات إلى الحلق' }, to: '/umre' },
   { icon: 'sun', title: { tr: 'Hac rehberi', en: 'Hajj guide', ar: 'دليل الحج' }, sub: { tr: 'Gün gün yapılacaklar', en: 'What to do, day by day', ar: 'الأعمال يومًا بيوم' }, to: '/hac' },
-  { icon: 'kaaba', title: { tr: 'Tavaf asistanı', en: 'Tawaf assistant', ar: 'مساعد الطواف' }, sub: { tr: 'Şavt sayacı ve dualar', en: 'Lap counter and du‘as', ar: 'عدّاد الأشواط والأدعية' }, to: '/tavaf' },
-  { icon: 'walk', title: { tr: 'Sa’y sayacı', en: 'Sa‘y counter', ar: 'عدّاد السعي' }, sub: { tr: 'Safâ ile Merve arası 7 şavt', en: '7 laps between Safa and Marwah', ar: 'سبعة أشواط بين الصفا والمروة' }, to: '/say' },
+  { icon: 'kaaba', title: { tr: 'Tavaf asistanı', en: 'Tawaf assistant', ar: 'مساعد الطواف' }, sub: { tr: 'Şavt sayacı ve dualar', en: 'Round counter and du‘as', ar: 'عدّاد الأشواط والأدعية' }, to: '/tavaf' },
+  { icon: 'walk', title: { tr: 'Sa’y sayacı', en: 'Sa‘y counter', ar: 'عدّاد السعي' }, sub: { tr: 'Safâ ile Merve arası 7 şavt', en: '7 trips between Safa and Marwah', ar: 'سبعة أشواط بين الصفا والمروة' }, to: '/say' },
   { icon: 'flag', title: { tr: 'Şeytan taşlama', en: 'Jamarat', ar: 'رمي الجمرات' }, sub: { tr: 'Taş sayacı ve atış vakti', en: 'Pebble counter and throwing times', ar: 'عدّاد الحصى وأوقات الرمي' }, to: '/cemerat' },
   { icon: 'map', title: { tr: 'Hac yerleri', en: 'Hajj sites', ar: 'المشاعر' }, sub: { tr: 'Arafat, Müzdelife, Mina; sınırın içinde misiniz', en: 'Arafat, Muzdalifah, Mina; are you inside', ar: 'عرفات ومزدلفة ومنى' }, to: '/hac-harita' },
   { icon: 'gate', title: { tr: 'Kapılar', en: 'Gates', ar: 'الأبواب' }, sub: { tr: 'Mescid-i Haram ve Mescid-i Nebevî', en: 'Masjid al-Haram and the Prophet’s Mosque', ar: 'المسجد الحرام والمسجد النبوي' }, to: '/kapilar' },

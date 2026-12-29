@@ -4,6 +4,7 @@
 // Kullanım (dört parçayı aynı anda çalıştır, her biri en çok ~80 sn; "süre doldu" yazan parçada kalan ekranlar için `ters`):
 //   for i in 0 1 2 3; do node tools/web-shots/press.mjs /tmp/web tr $i/4 & done; wait
 //   node tools/web-shots/press.mjs <klasör> [dil=tr] [parça=0/1] [tema=light] [genişlik=390] [ters]
+import { once } from 'node:events';
 import { createRequire } from 'node:module';
 
 import { appRoutes, phone, serve } from './site.mjs';
@@ -11,11 +12,12 @@ import { appRoutes, phone, serve } from './site.mjs';
 const { chromium } = createRequire(import.meta.url)('playwright');
 const [WEB, LANG = 'tr', SHARE = '0/1', THEME = 'light', WIDTH = '390', ORDER = ''] = process.argv.slice(2);
 const [part, total] = SHARE.split('/').map(Number);
-const PORT = 8820 + part;
 const routes = appRoutes().filter((_, i) => i % total === part);
 if (ORDER) routes.reverse();
 
-const server = serve(WEB, PORT);
+const server = serve(WEB, 0); // boş bir bağlantı noktası: aynı parça başka dilde ya da ters sırayla aynı anda çalışabilsin
+await once(server, 'listening');
+const PORT = server.address().port;
 const browser = await chromium.launch({ args: ['--no-sandbox'], ...(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : null) });
 const context = await phone(browser, { lang: LANG, width: WIDTH, theme: THEME });
 await context.addInitScript(() => { window.open = () => null; }); // dış bağlantı ve telefon numarası açılmasın
