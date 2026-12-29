@@ -42,6 +42,7 @@ import { buildMadinah } from '../src/scene/madinah';
 import { MARWA, MASA_LENGTH, SAFA, adjustSay, initialSay, masaDistance, nearMasa, pointOnMasa, project, startSayManual, stepSay, type SayState } from '../src/services/say';
 import { IHRAM_RULES, RULES_NOTE, SPECIAL_CASES, UMRE_STEPS } from '../src/data/umre';
 import { zikirStats } from '../src/services/zikirStats';
+import { steadyOver } from '../src/services/steady.types';
 import { FULL_DAY, countDay, countDays, dayKey, isDone, lastDays as logDays, prune, sanitize, streak, toggle } from '../src/services/prayerLog';
 import { dailyIndex, dayNumber } from '../src/services/daily';
 import { stripBasmala } from '../src/services/basmala';
@@ -1677,6 +1678,13 @@ function d0() { return new Date(2026, 11, 1, 12); }
   ok(feedSource(null, false, 0) === 'wait' && feedSource(10, true, 0) === 'gps' && feedSource(10, false, 400) === 'away' && feedSource(300, false, 120) === 'weak' && feedSource(300, false, 5000) === 'away', 'tavaf: konum yok, iyi, uzakta ve kaba ölçüm ayrılır');
   const beyond: [number, number] = [MARWA[0] + ((MARWA[0] - SAFA[0]) / MASA_LENGTH) * 30, MARWA[1] + ((MARWA[1] - SAFA[1]) / MASA_LENGTH) * 30];
   ok(masaDistance(pointOnMasa(200)) < 0.01 && Math.abs(masaDistance(beyond) - 30) < 0.01, "sa'y: Mes'a'ya uzaklık (içinde 0, Merve'nin 30 m ötesinde 30)");
+  // Ekran kapalıyken sayan hizmet kendiliğinden ne zaman kapanır (steady.android.ts)
+  const T0 = 1e12;
+  const min = 60e3;
+  const over = (c: { awaySince?: number; endBy?: number }, now: number) => steadyOver({ since: T0, awaySince: 0, endBy: 0, ...c }, now);
+  ok(!over({}, T0 + 239 * min) && over({}, T0 + 240 * min), 'ekran kapalı sayım: en çok 4 saat sürer');
+  ok(!over({ awaySince: T0 + 10 * min }, T0 + 24 * min) && over({ awaySince: T0 + 10 * min }, T0 + 25 * min), 'ekran kapalı sayım: sayaç yerinden 15 dakika uzak kalınca kapanır');
+  ok(!over({ endBy: T0 + 5 * min }, T0 + 4 * min) && over({ endBy: T0 + 5 * min }, T0 + 5 * min), 'ekran kapalı sayım: bitince son sözler için verilen süre dolunca kapanır');
   const kept = JSON.parse(forThisPhone('adhan:prefs', JSON.stringify({ enabled: true, lat: 41, lng: 29, adhanUri: 'file:///x.mp3', adhanName: 'x' }))) as Record<string, unknown>;
   ok(kept.enabled === true && kept.adhanUri === '' && !('lat' in kept) && forThisPhone('zikir:log', 'x') === 'x' && forThisPhone('adhan:prefs', '{bozuk') === '{bozuk', 'yedek: başka telefonda olmayan ezan dosyası ve eski konum geri yüklenmez');
   ok(['place:last', 'errors:log', 'update:seen', 'widget:logCtx', 'offline:index', 'say:session'].every(SKIP) && !SKIP('prayer:place') && !SKIP('prayer:log') && !SKIP('mataf.hotel.makkah'), 'yedek: telefona özel kayıtlar yedeğe girmez, kişisel kayıtlar girer');

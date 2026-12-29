@@ -27,6 +27,9 @@ const L = {
   lock: { tr: 'Ekranı kilitle', en: 'Lock screen', ar: 'قفل الشاشة' },
   locked: { tr: 'Ekran kilitli: açmak için basılı tutun', en: 'Screen locked: press and hold to unlock', ar: 'الشاشة مقفلة: اضغط مطولًا لفتحها' },
   keepOn: { tr: 'Güç tuşuna basmayın: ekran kapanınca sayım durur.', en: 'Don’t press the power button: counting stops when the screen turns off.', ar: 'لا تضغط زر التشغيل: يتوقف العدّ عند انطفاء الشاشة.' },
+  canOff: { tr: 'Güç tuşuyla ekranı kapatabilirsiniz; sayım sürer.', en: 'You can turn the screen off with the power button; counting goes on.', ar: 'يمكنك إطفاء الشاشة بزر التشغيل؛ يستمر العدّ.' },
+  pocket: { tr: 'Ekranı kapatıp telefonu cebinize koyabilirsiniz; sayım ve sesli rehber sürer.', en: 'You can turn the screen off and pocket the phone; counting and the voice guide go on.', ar: 'يمكنك إطفاء الشاشة ووضع الهاتف في جيبك؛ يستمر العدّ والدليل الصوتي.' },
+  pocketLock: { tr: 'Telefonu cebinize koymadan önce üstteki kilide basın; ekran kapanırsa sayım durur.', en: 'Tap the lock at the top before you pocket the phone; counting stops if the screen turns off.', ar: 'اضغط القفل في الأعلى قبل وضع الهاتف في جيبك؛ يتوقف العدّ إذا انطفأت الشاشة.' },
   auto: { tr: 'Şavtları GPS ile kendiliğinden say', en: 'Count automatically with GPS', ar: 'عدّ الأشواط تلقائيًا بنظام GPS' },
   minus: { tr: 'Bir şavt azalt', en: 'One less', ar: 'إنقاص شوط' },
   guide: { tr: 'Sesli rehber', en: 'Voice guide', ar: 'الدليل الصوتي' },
@@ -108,6 +111,17 @@ export function AutoCount({ value, onChange }: { value: boolean; onChange: (v: b
   return <ToggleRow title={pick(L.auto, lang)} value={value} onChange={onChange} />;
 }
 
+/** Telefon cebe nasıl konur. `steady`: sayım ekran kapalıyken de sürüyor (Android, `services/steady`) */
+export function PocketHint({ steady }: { steady: boolean }) {
+  const { lang } = useI18n();
+  return (
+    <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
+      <Icon name="lock" size={16} color={C.accent} />
+      <Text style={[T.muted, { flex: 1 }]}>{pick(steady ? L.pocket : L.pocketLock, lang)}</Text>
+    </View>
+  );
+}
+
 /** Onay işaretli madde (hazırlık ve sıradaki adımlar) */
 export function CheckLine({ children }: { children: ReactNode }) {
   return (
@@ -119,7 +133,7 @@ export function CheckLine({ children }: { children: ReactNode }) {
 }
 
 /** Kilit ekranı: dokunuşlar sayacı değiştirmesin; basılı tutunca açılır. Tema ne olursa olsun koyudur (karanlıkta göz almaz). */
-export function LockScreen({ big, line, onUnlock }: { big: string; line: string; onUnlock: () => void }) {
+export function LockScreen({ big, line, steady, onUnlock }: { big: string; line: string; steady: boolean; onUnlock: () => void }) {
   const { lang } = useI18n();
   return (
     <Pressable onLongPress={onUnlock} delayLongPress={1200} accessibilityRole="button" accessibilityLabel={pick(L.locked, lang)}
@@ -128,7 +142,7 @@ export function LockScreen({ big, line, onUnlock }: { big: string; line: string;
       <Text style={{ ...hs(18), color: '#FFFFFF', textAlign: 'center' }}>{line}</Text>
       <Icon name="lock" size={22} color="#FFFFFF" />
       <Text style={{ color: '#D5D7DC', fontSize: fs(15), textAlign: 'center' }}>{pick(L.locked, lang)}</Text>
-      <Text style={{ color: '#D5D7DC', fontSize: fs(15), textAlign: 'center' }}>{pick(L.keepOn, lang)}</Text>
+      <Text style={{ color: '#D5D7DC', fontSize: fs(15), textAlign: 'center' }}>{pick(steady ? L.canOff : L.keepOn, lang)}</Text>
     </Pressable>
   );
 }

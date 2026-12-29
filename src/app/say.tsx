@@ -7,7 +7,7 @@ import { Platform, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle, G, Line, Path, Text as SvgText } from 'react-native-svg';
 
-import { AutoCount, CheckLine, CounterHeader, FeedPill, LockScreen, MinusBtn, PreviewBtn, VoiceGuide } from '@/components/CounterParts';
+import { AutoCount, CheckLine, CounterHeader, FeedPill, LockScreen, MinusBtn, PocketHint, PreviewBtn, VoiceGuide } from '@/components/CounterParts';
 import { DuaBlock } from '@/components/DuaBlock';
 import { Icon } from '@/components/Icon';
 import { NeedLocation } from '@/components/NeedLocation';
@@ -27,6 +27,7 @@ import { useSayFeed } from '@/services/sayFeed';
 import { saveItem } from '@/services/storage';
 import { markUmreStep } from '@/services/umreProgress';
 import { usePersisted } from '@/services/usePersisted';
+import { isSeen, useSteadyCount } from '@/services/useSteadyCount';
 import { duaSpeech, sayFirst, sayNext, stopVoice, type SpeechItem } from '@/services/voice';
 import { useAwake } from '@/services/useAwake';
 
@@ -93,6 +94,16 @@ const routeText = (toMarwa: boolean, lg: Lang) => {
   const [a, b] = toMarwa ? [L.safa, L.marwa] : [L.marwa, L.safa];
   return `${pick(a, lg)} ${lg === 'ar' ? '←' : '→'} ${pick(b, lg)}`;
 };
+/** Sayım sürerken kilit ekranında ve bildirimlerde (Android) */
+function noteOf(st: SayState, lg: Lang) {
+  if (!st.started) return { title: pick(L.title, lg), body: pick(L.waiting, lg) };
+  const n = Math.min(SAY_TOTAL, st.laps + 1);
+  const way = routeText(lapDirection(st.laps) === 'toMarwa', lg);
+  return {
+    title: lg === 'tr' ? `Sa’y: ${n}. şavt, ${way}` : lg === 'ar' ? `السعي: الشوط ${ORD.ar[n - 1]}، ${way}` : `Sa‘y: trip ${n}, ${way}`,
+    body: `${st.laps}/7 ${pick(L.of, lg)}`,
+  };
+}
 const haptic = (done: boolean) => {
   if (Platform.OS === 'web') return;
   (done ? Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success) : Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy)).catch(() => undefined);
@@ -119,6 +130,7 @@ export default function SayScreen() {
   const [width, setWidth] = useState(360);
 
   const stRef = useRef(st);
+  const fixRef = useRef<SayFix | null>(null);
   const phaseRef = useRef(phase);
   const prefsRef = useRef(prefs);
   const lgRef = useRef(lg);
@@ -139,7 +151,10 @@ export default function SayScreen() {
     }
   };
   const onFix = (f: SayFix) => {
-    if (f.acc < 80) setFix(f);
+    if (f.acc < 80) {
+      fixRef.current = f;
+      if (isSeen()) setFix(f);
+    }
     if (phaseRef.current !== 'active') return;
     const prev = stRef.current;
     const res = stepSay(prev, f);
@@ -151,7 +166,7 @@ export default function SayScreen() {
       events = [];
     }
     stRef.current = next;
-    setSt(next);
+    if (isSeen() || events.length) setSt(next);
     onEvents(events);
     // Yolun ortasında bir kez "Rabbiğfir verham" (ayrıntılı rehber)
     if (next.started && next.s !== undefined && !midSaid.current && prefsRef.current.guide === 'full' && Math.abs(next.s - MASA_LENGTH / 2) < 40) {
@@ -162,6 +177,8 @@ export default function SayScreen() {
   const { denied, source } = useSayFeed({ walking: phase === 'active', speed: 6, forceDemo, onFix });
   const demo = source === 'demo';
   const away = source === 'away';
+  const live = phase === 'active' && (source === 'gps' || source === 'weak');
+  const steady = useSteadyCount(live, noteOf(st, lg), () => { setFix(fixRef.current); setSt(stRef.current); });
 
   // Yarım kalan sa'yi geri yükle (3 saate kadar)
   useEffect(() => {
@@ -195,6 +212,7 @@ export default function SayScreen() {
   /** Önizleme sıfırdan başlar ve kapanınca sayacı temizler: örnek şavtlar gerçek sayıma karışmaz */
   const preview = () => {
     reset();
+    fixRef.current = null;
     setFix(null);
     setResumed(false);
     setForceDemo(!demo);
@@ -262,6 +280,7 @@ export default function SayScreen() {
                 })}
               </View>
             </View>
+            {live && <PocketHint steady={steady} />}
             {!st.started && (
               <Card tint={C.greenTint} style={{ gap: 10 }}>
                 <Text style={T.body}>{pick(L.waiting, lg)}</Text>
@@ -309,7 +328,7 @@ export default function SayScreen() {
       </ScrollView>
 
       {locked && (
-        <LockScreen big={phase === 'done' ? '✓' : st.started ? String(current) : '—'} onUnlock={() => setLocked(false)}
+        <LockScreen steady={steady} big={phase === 'done' ? '✓' : st.started ? String(current) : '—'} onUnlock={() => setLocked(false)}
           line={phase === 'done' ? pick(L.done, lg) : st.started ? routeText(dirNow === 'toMarwa', lg) : pick(L.title, lg)} />
       )}
     </View>

@@ -6,6 +6,7 @@ import { useEffect, useState, useSyncExternalStore } from 'react';
 import { AppState, Linking, Platform } from 'react-native';
 
 import { DEMO_START, dist, toLocal, type City, type Pt } from '@/data/sites';
+import { CAN_STEADY, watchSteady } from './steady';
 import { saveItem } from './storage';
 
 /** `at`: ölçümün zamanı (yalnız canlı konumda) */
@@ -27,10 +28,11 @@ async function permission(ask: boolean): Promise<'yes' | 'no' | 'unasked'> {
 /**
  * Canlı konum aboneliği (harita, yol tarifi, tavaf ve sa'y sayacı, aile konumu). İzni ister; verilmezse `denied(true)` der,
  * sonradan verilince kendiliğinden başlar. Dönen işlev aboneliği kapatır; konum beklenirken kapatılsa da açık kalmaz
- * (önceden kapanan ekranın GPS'i açık kalıp pil harcıyordu, 0.28.0). `last`: telefonun az önceki konumuyla başlanır.
+ * (önceden kapanan ekranın GPS'i açık kalıp pil harcıyordu, 0.28.0). `last`: telefonun az önceki konumuyla başlanır;
+ * `steady`: Android'de ekran kapalıyken de sürebilen akış (tavaf ve sa'y sayacı, `services/steady`).
  */
-export function watchFix(options: Location.LocationOptions, got: (l: Location.LocationObject) => void, denied: (no: boolean) => void, last = false): () => void {
-  let sub: Location.LocationSubscription | undefined;
+export function watchFix(options: Location.LocationOptions, got: (l: Location.LocationObject) => void, denied: (no: boolean) => void, { last = false, steady = false } = {}): () => void {
+  let sub: { remove: () => void } | undefined;
   let alive = true;
   let busy = false;
   const on = (l: Location.LocationObject) => { if (alive) got(l); };
@@ -45,7 +47,7 @@ export function watchFix(options: Location.LocationOptions, got: (l: Location.Lo
       // İlk GPS ölçümü kapalı alanda uzun sürebilir
       const known = last && Platform.OS !== 'web' ? await Location.getLastKnownPositionAsync({ maxAge: 2 * 60e3, requiredAccuracy: 150 }).catch(() => null) : null;
       if (known) on(known);
-      const s = await Location.watchPositionAsync(options, on);
+      const s = steady && CAN_STEADY ? watchSteady(on) : await Location.watchPositionAsync(options, on);
       if (alive) sub = s; else s.remove();
     } catch {
       if (alive) denied(true);
@@ -72,7 +74,7 @@ export function useLocation(enabled = true) {
   useEffect(() => {
     if (!on) return;
     return watchFix({ accuracy: Location.Accuracy.BestForNavigation, distanceInterval: 2, timeInterval: 2000 },
-      (l) => setFix({ lat: l.coords.latitude, lng: l.coords.longitude, accuracy: l.coords.accuracy, at: l.timestamp }), setDenied, true);
+      (l) => setFix({ lat: l.coords.latitude, lng: l.coords.longitude, accuracy: l.coords.accuracy, at: l.timestamp }), setDenied, { last: true });
   }, [on]);
   return { fix, denied };
 }

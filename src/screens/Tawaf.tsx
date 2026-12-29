@@ -7,7 +7,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Platform, ScrollView, Text, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { AutoCount, CheckLine, CounterHeader, FeedPill, LockScreen, MinusBtn, PreviewBtn, VoiceGuide } from '@/components/CounterParts';
+import { AutoCount, CheckLine, CounterHeader, FeedPill, LockScreen, MinusBtn, PocketHint, PreviewBtn, VoiceGuide } from '@/components/CounterParts';
 import { DuaBlock } from '@/components/DuaBlock';
 import { Icon } from '@/components/Icon';
 import { NeedLocation } from '@/components/NeedLocation';
@@ -30,6 +30,7 @@ import { saveItem } from '@/services/storage';
 import { DEMO_RADIUS, useTawafFeed } from '@/services/tawafFeed';
 import { markUmreStep } from '@/services/umreProgress';
 import { usePersisted } from '@/services/usePersisted';
+import { isSeen, useSteadyCount } from '@/services/useSteadyCount';
 import { duaSpeech, sayFirst, sayNext, stopVoice, type SpeechItem } from '@/services/voice';
 import { useAwake } from '@/services/useAwake';
 
@@ -58,7 +59,7 @@ const L = {
   awayHelp: { tr: 'Kâbe’nin çevresinde değilsiniz; şavtlar kendiliğinden sayılmaz. Nasıl çalıştığını görmek için önizlemeyi açın ya da şavtları elle sayın.', en: 'You are not near the Kaaba, so rounds are not counted automatically. Open the preview to see how it works, or count by hand.', ar: 'لست قرب الكعبة، فلا تُعدّ الأشواط تلقائيًا. افتح المعاينة لترى كيف يعمل المساعد، أو عُدّ يدويًا.' },
   why: { tr: 'İzin verirseniz şavtlar kendiliğinden sayılır; vermezseniz elle sayabilirsiniz.', en: 'With permission rounds are counted automatically; without it you can count by hand.', ar: 'بالإذن تُعدّ الأشواط تلقائيًا، وبدونه يمكنك العدّ يدويًا.' },
   gShortSub: { tr: 'Şavt başlarında sayı ve istilam; Hatîm ve Rükn-i Yemânî uyarısı.', en: 'Round number and istilam; Hatim and Yemeni Corner cues.', ar: 'رقم الشوط والاستلام، وتنبيه عند الحِجر والركن اليماني.' },
-  gFullSub: { tr: 'Her köşede yönlendirme, her şavtta bir dua, remel hatırlatması, GPS zayıfsa uyarı ve tavaftan sonra ne yapacağınız. Kulaklıkla kullanın; telefonu cebinize koymadan önce üstteki kilide basın.', en: 'Cues at every corner, one du‘a per round, ramal reminders, a weak-GPS warning and what to do afterwards. Use earphones; tap the lock at the top before you pocket the phone.', ar: 'توجيه عند كل ركن، ودعاء في كل شوط، وتذكير بالرمل، وتنبيه عند ضعف GPS، وما تفعله بعد الطواف. استخدم السماعات؛ واضغط القفل في الأعلى قبل وضع الهاتف في جيبك.' },
+  gFullSub: { tr: 'Her köşede yönlendirme, her şavtta bir dua, remel hatırlatması, GPS zayıfsa uyarı ve tavaftan sonra ne yapacağınız. Kulaklıkla kullanın.', en: 'Cues at every corner, one du‘a per round, ramal reminders, a weak-GPS warning and what to do afterwards. Use earphones.', ar: 'توجيه عند كل ركن، ودعاء في كل شوط، وتذكير بالرمل، وتنبيه عند ضعف GPS، وما تفعله بعد الطواف. استخدم السماعات.' },
   demoDone: { tr: 'Önizleme bitti', en: 'Preview finished', ar: 'انتهت المعاينة' },
   toHajj: { tr: 'Hac rehberi', en: 'Hajj guide', ar: 'دليل الحج' },
   follow: { tr: 'Beni takip et', en: 'Follow me', ar: 'تتبّعني' },
@@ -78,6 +79,15 @@ function lapAnnouncement(completed: number, lang: Lang): string {
   if (lang === 'en') return completed === 0 ? 'Tawaf started. First round.' : `${o[completed - 1]} round complete. ${o[completed]} round.`.replace(/^./, (c) => c.toUpperCase());
   if (lang === 'ar') return completed === 0 ? 'بدأ الطواف. الشوط الأول.' : `انتهى الشوط ${o[completed - 1]}. الشوط ${o[completed]}.`;
   return completed === 0 ? 'Tavaf başladı. Birinci şavt.' : `${o[completed - 1]} şavt tamamlandı. ${o[completed]} şavt.`.replace(/^./, (c) => c.toLocaleUpperCase('tr'));
+}
+/** Sayım sürerken kilit ekranında ve bildirimlerde (Android) */
+function noteOf(lap: LapState, lang: Lang) {
+  if (!lap.started) return { title: pick(L.title, lang), body: pick(L.waiting, lang) };
+  const n = Math.min(LAPS_TOTAL, lap.laps + 1);
+  return {
+    title: lang === 'tr' ? `Tavaf: ${n}. şavt` : lang === 'ar' ? `الطواف: الشوط ${ORD.ar[n - 1]}` : `Tawaf: round ${n}`,
+    body: `${lap.laps}/7 ${pick(L.of, lang)}`,
+  };
 }
 const ZONE_VOICE: Partial<Record<ZoneId, ML>> = {
   door: { tr: 'Kâbe kapısı ve Mültezem. Durmadan yürümeye devam edin.', en: 'The Kaaba door and the Multazam. Keep walking.', ar: 'باب الكعبة والملتزم. واصل المشي.' },
@@ -121,6 +131,7 @@ export default function TawafScreen() {
 
   // Geri çağrılarda en güncel değerler
   const lapRef = useRef(lap);
+  const fixRef = useRef<Fix | null>(null);
   const phaseRef = useRef(phase);
   const prefsRef = useRef(prefs);
   const langRef = useRef(lang as Lang);
@@ -154,7 +165,10 @@ export default function TawafScreen() {
   };
 
   const onFix = (f: Fix) => {
-    if (f.acc < 80) setFix(f); // kaba ölçüm sahnede gösterilmez, yalnız "zayıf" sayılır
+    if (f.acc < 80) { // kaba ölçüm sahnede gösterilmez, yalnız "zayıf" sayılır
+      fixRef.current = f;
+      if (isSeen()) setFix(f);
+    }
     if (phaseRef.current !== 'active') return;
     const prev = lapRef.current;
     const res = stepLap(prev, f);
@@ -166,7 +180,7 @@ export default function TawafScreen() {
       events = [];
     }
     lapRef.current = st;
-    setLap(st);
+    if (isSeen() || events.length) setLap(st);
     onEvents(events);
     // Bölge değişince kısa sesli yönlendirme
     if (st.started && st.last !== undefined) {
@@ -199,6 +213,8 @@ export default function TawafScreen() {
   const { denied, source } = useTawafFeed({ walking: phase === 'active', speed: 8, forceDemo, onFix });
   const demo = source === 'demo';
   const away = source === 'away';
+  const live = phase === 'active' && (source === 'gps' || source === 'weak');
+  const steady = useSteadyCount(live, noteOf(lap, lang as Lang), () => { setFix(fixRef.current); setLap(lapRef.current); });
 
   // Yarım kalan tavafı geri yükle (3 saate kadar)
   useEffect(() => {
@@ -232,6 +248,7 @@ export default function TawafScreen() {
   /** Önizleme sıfırdan başlar ve kapanınca sayacı temizler: örnek şavtlar gerçek sayıma karışmaz */
   const preview = () => {
     reset();
+    fixRef.current = null;
     setFix(null);
     setResumed(false);
     setForceDemo(!demo);
@@ -294,6 +311,7 @@ export default function TawafScreen() {
           <>
             {resumed && <Text style={[T.muted, { color: C.open }]}>{pick(L.resumed, lang)}</Text>}
             <LapCounter laps={lap.laps} started={lap.started} lang={lang as Lang} />
+            {live && <PocketHint steady={steady} />}
             {!lap.started ? (
               <Card tint={C.greenTint} style={{ gap: 10 }}>
                 <Text style={T.body}>{pick(L.waiting, lang)}</Text>
@@ -365,7 +383,7 @@ export default function TawafScreen() {
       </ScrollView>
 
       {locked && (
-        <LockScreen big={phase === 'done' ? '✓' : lap.started ? String(Math.min(LAPS_TOTAL, lap.laps + 1)) : '—'} line={pick(phase === 'done' ? L.done : zoneInfo ? zoneInfo.title : L.title, lang)} onUnlock={() => setLocked(false)} />
+        <LockScreen steady={steady} big={phase === 'done' ? '✓' : lap.started ? String(Math.min(LAPS_TOTAL, lap.laps + 1)) : '—'} line={pick(phase === 'done' ? L.done : zoneInfo ? zoneInfo.title : L.title, lang)} onUnlock={() => setLocked(false)} />
       )}
     </View>
   );

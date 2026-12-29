@@ -2,11 +2,14 @@
 // kendiliğinden ilerlemez ('away'). Önizleme yürüyüşü yalnız kullanıcı açarsa ('demo').
 // Ölçümler doğrudan geri çağrıya verilir; ekran durumu orada günceller (efekt içinde senkron setState yok).
 import * as Location from 'expo-location';
+import { useIsFocused } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 
 import { toLocal } from '@/data/sites';
 import { watchFix } from './location';
+import { steadyTick } from './steady';
 import { feedSource, pointAt, type FeedSource, type Fix } from './tawaf';
+import { voiceTick } from './voice';
 
 export const DEMO_RADIUS = 24;
 
@@ -29,12 +32,16 @@ export function useTawafFeed(opts: { walking: boolean; speed: number; forceDemo?
   const source: FeedSource = forceDemo ? 'demo' : gps;
 
   // Gerçek GPS: her zaman dinlenir (Mescid'de olup olmadığımızı anlamak için de gerekir)
-  useEffect(() => watchFix({ accuracy: Location.Accuracy.BestForNavigation, timeInterval: 1000, distanceInterval: 0 }, (l) => {
+  const live = useIsFocused() || walking; // sayım bitince altta kalan ekran GPS'i açık tutmaz
+  useEffect(() => (live ? watchFix({ accuracy: Location.Accuracy.BestForNavigation, timeInterval: 1000, distanceInterval: 0 }, (l) => {
     const f: Fix = { p: toLocal('makkah', l.coords.latitude, l.coords.longitude), acc: l.coords.accuracy ?? 50, t: l.timestamp || Date.now() };
     const src = sourceOf(f);
     setGps(src);
     if (!forceDemo && src !== 'away') cb.current(f);
-  }, setDenied), [forceDemo]);
+    // Ekran kapalıyken JS zamanlayıcıları durur: okumanın bekleme sınırlarını ve hizmetin bitişini konum ölçümü yürütür
+    voiceTick();
+    steadyTick(src !== 'away');
+  }, setDenied, { steady: true }) : undefined), [forceDemo, live]);
 
   // Demo: Kâbe çevresinde 24 m yarıçapta, saatin tersine 0,8 m/sn yürüyüş (hız çarpanıyla)
   const demoDeg = useRef(-38);

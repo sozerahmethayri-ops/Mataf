@@ -57,7 +57,8 @@
       [
         "expo-location",
         {
-          "locationWhenInUsePermission": "MATAF, Mescid içinde ve çevresinde konumunuzu göstermek ve size yol tarif etmek için konumunuzu kullanır."
+          "locationWhenInUsePermission": "MATAF, Mescid içinde ve çevresinde konumunuzu göstermek ve size yol tarif etmek için konumunuzu kullanır.",
+          "isAndroidForegroundServiceEnabled": true
         }
       ],
       [

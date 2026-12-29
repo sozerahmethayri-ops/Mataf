@@ -32,6 +32,16 @@ async function ensurePlayer() {
   return player;
 }
 
+// Bekleme sınırları saniyede bir denetlenir. Android ekran kapalıyken JS zamanlayıcılarını durdurur; tavaf ve sa'y sayacı
+// o sırada her konum ölçümünde `voiceTick` çağırır, yoksa başlamayan bir kayıt sırayı ekran açılana dek kilitlerdi.
+const waits = new Set<() => void>();
+function everySecond(check: () => void) {
+  waits.add(check);
+  const id = setInterval(check, 1000);
+  return () => { waits.delete(check); clearInterval(id); };
+}
+export const voiceTick = () => { for (const check of [...waits]) check(); };
+
 let arabicFound = false;
 /**
  * Dilin cihazdaki kodu. Arapça ses yoksa `null`: sistem duayı kendi diliyle okumaya kalkar, o zaman hiç okutulmaz.
@@ -60,13 +70,15 @@ async function speak(my: number, text: string, lang: Lang, rate = lang === 'ar' 
   if (my !== token) return true;
   if (!language) return false;
   return new Promise((res) => {
-    const end = (good: boolean) => { clearTimeout(timer); res(good || my !== token); };
+    const end = (good: boolean) => { off(); res(good || my !== token); };
     // Hiç başlamayan ses sırayı kilitlemesin (tarayıcı izin vermedi, ses motoru kapandı)
-    const timer = setTimeout(() => {
+    const until = Date.now() + SPEAK_MS;
+    const off = everySecond(() => {
+      if (Date.now() < until) return;
       if (my === token) Speech.stop().catch(() => undefined);
       end(false);
-    }, SPEAK_MS);
-    Speech.speak(text, { language, rate, onStart: () => clearTimeout(timer), onDone: () => end(true), onStopped: () => end(true), onError: () => end(false) });
+    });
+    Speech.speak(text, { language, rate, onStart: off, onDone: () => end(true), onStopped: () => end(true), onError: () => end(false) });
   });
 }
 
@@ -76,11 +88,11 @@ async function playUrl(my: number, uri: string): Promise<boolean> {
   const ok = await new Promise<boolean>((res) => {
     let at = -1; // son görülen konum (sn)
     let moved = Date.now();
-    const end = (good: boolean) => { clearInterval(timer); sub.remove(); res(good); };
-    const timer = setInterval(() => {
+    const end = (good: boolean) => { off(); sub.remove(); res(good); };
+    const off = everySecond(() => {
       if (my !== token) end(true);
       else if (Date.now() - moved > (at > 0 ? STALL_MS : START_MS)) end(false);
-    }, 1000);
+    });
     const sub = p.addListener('playbackStatusUpdate', (s) => {
       if (my !== token) { end(true); return; }
       if (s.error) { end(false); return; }

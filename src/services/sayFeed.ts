@@ -1,12 +1,15 @@
 // Sa'y için konum akışı: Mes'a'daysanız gerçek GPS (saniyede bir); değilseniz hiçbir şey kendiliğinden
 // ilerlemez ('away'). Önizleme yürüyüşü yalnız kullanıcı açarsa ('demo'): Safâ ile Merve arasında gidip gelir.
 import * as Location from 'expo-location';
+import { useIsFocused } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 
 import { toLocal } from '@/data/sites';
 import { watchFix } from './location';
 import { MASA_LENGTH, masaDistance, nearMasa, pointOnMasa, type SayFix } from './say';
+import { steadyTick } from './steady';
 import { feedSource, type FeedSource } from './tawaf';
+import { voiceTick } from './voice';
 
 const sourceOf = (f: SayFix): FeedSource => feedSource(f.acc, nearMasa(f.p), Math.max(0, masaDistance(f.p) - 120));
 
@@ -18,12 +21,16 @@ export function useSayFeed(opts: { walking: boolean; speed: number; forceDemo?: 
   const [gps, setGps] = useState<FeedSource>('wait');
   const source: FeedSource = forceDemo ? 'demo' : gps;
 
-  useEffect(() => watchFix({ accuracy: Location.Accuracy.BestForNavigation, timeInterval: 1000, distanceInterval: 0 }, (l) => {
+  const live = useIsFocused() || walking; // sayım bitince altta kalan ekran GPS'i açık tutmaz
+  useEffect(() => (live ? watchFix({ accuracy: Location.Accuracy.BestForNavigation, timeInterval: 1000, distanceInterval: 0 }, (l) => {
     const f: SayFix = { p: toLocal('makkah', l.coords.latitude, l.coords.longitude), acc: l.coords.accuracy ?? 50, t: l.timestamp || Date.now() };
     const src = sourceOf(f);
     setGps(src);
     if (!forceDemo && src !== 'away') cb.current(f);
-  }, setDenied), [forceDemo]);
+    // Ekran kapalıyken JS zamanlayıcıları durur: okumanın bekleme sınırlarını ve hizmetin bitişini konum ölçümü yürütür
+    voiceTick();
+    steadyTick(src !== 'away');
+  }, setDenied, { steady: true }) : undefined), [forceDemo, live]);
 
   // Önizleme: Safâ'da başlar, 1,2 m/sn × hız çarpanıyla gidip gelir, uçlarda 4 sn durur
   const demo = useRef({ s: 4, dir: 1, wait: 0, t: 0 });
