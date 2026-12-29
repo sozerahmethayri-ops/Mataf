@@ -1912,10 +1912,28 @@ function d0() { return new Date(2026, 11, 1, 12); }
   });
   ok(!weak.length, `harita boyası: yazılar okunur (AA); rota, "siz", su, yeşil alan, bina ve yollar birbirinden ayrılır${weak.length ? ` — ${weak.join('; ')}` : ''}`);
   const tr = run(false, 'kabe', 'tr', 1.35, st), ar = run(true, 'gece', 'ar', 1, st);
-  const text = (r: typeof tr, id: string) => JSON.stringify(r.at(id).layout?.['text-field']);
-  ok(text(tr, 'label_city').includes('["coalesce",["get","name:tr"],["get","name:latin"]') && text(tr, 'label_city').includes('"\\n",["get","name:nonlatin"]') && text(tr, 'highway-name-major').includes('," ",')
-    && text(ar, 'label_city') === '["coalesce",["get","name:ar"],["get","name:nonlatin"],["get","name"]]' && text(tr, 'highway-shield-non-us') === '["to-string",["get","ref"]]',
-  'harita adları: önce uygulamanın dilinde, yanında Arapçası; Arapçada yalnız Arapça; yol numarası olduğu gibi');
+  // MapLibre ifadesinin burada geçen işleçleri: etiketin karodaki adlardan ne yazdığını görmek için
+  const label = (r: typeof tr, id: string, names: Record<string, string>) => {
+    const val = (e: unknown): unknown => {
+      if (!Array.isArray(e)) return e;
+      const [op, ...a] = e as [string, ...unknown[]];
+      if (op === 'get') return names[a[0] as string] ?? null;
+      if (op === 'has') return (a[0] as string) in names;
+      if (op === 'all') return a.every((x) => val(x));
+      if (op === 'any') return a.some((x) => val(x));
+      if (op === 'coalesce') return a.map(val).find((x) => x !== null) ?? null;
+      if (op === 'concat') return a.map((x) => val(x) ?? '').join('');
+      if (op === 'case') { for (let k = 0; k + 1 < a.length; k += 2) if (val(a[k])) return val(a[k + 1]); return val(a[a.length - 1]); }
+      throw new Error(`bilinmeyen işleç ${op}`);
+    };
+    return val(r.at(id).layout?.['text-field']);
+  };
+  const mecca = { name: 'مكة المكرمة', name_en: 'Mecca', 'name:latin': 'Mecca', 'name:nonlatin': 'مكة المكرمة', 'name:tr': 'Mekke', 'name:ar': 'مكة المكرمة' };
+  const alley = { name: 'شارع أجياد', name_en: 'شارع أجياد', 'name:nonlatin': 'شارع أجياد' }, moda = { name: 'Kadıköy', name_en: 'Kadıköy', 'name:latin': 'Kadıköy' };
+  ok(label(tr, 'label_city', mecca) === 'Mekke\nمكة المكرمة' && label(run(false, 'kabe', 'en', 1, st), 'label_city', mecca) === 'Mecca\nمكة المكرمة' && label(ar, 'label_city', mecca) === 'مكة المكرمة'
+    && label(tr, 'highway-name-major', mecca) === 'Mekke مكة المكرمة' && [tr, ar].every((r) => label(r, 'highway-name-major', alley) === 'شارع أجياد' && label(r, 'place_suburb', moda) === 'Kadıköy')
+    && JSON.stringify(tr.at('highway-shield-non-us').layout?.['text-field']) === '["to-string",["get","ref"]]',
+  'harita adları: önce uygulamanın dilinde ("Mekke"), yanında Arapçası; Arapçada yalnız Arapça; tek adı olan bir kez yazılır; yol numarası olduğu gibi');
   ok(tr.at('place_suburb').layout?.['text-size'] === 17.6 && ar.at('place_suburb').layout?.['text-size'] === 13 && JSON.stringify(ar.at('label_city').layout?.['text-size']) === JSON.stringify(['interpolate', ['exponential', 1.2], ['zoom'], 4, 15, 7, 15, 11, 18])
     && tr.at('place_suburb').layout?.['text-transform'] === 'none', 'harita adları: en az 13 piksel, kullanıcının yazı boyuyla büyür, büyük harfe çevrilmez');
   const broken = run(false, 'kabe', 'tr', 1, { layers: [null] });

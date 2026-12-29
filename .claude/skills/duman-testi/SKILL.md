@@ -87,7 +87,8 @@ Emülatör ekranı 320×640 dp; gerçek telefonlar daha geniş olduğu için yaz
 | 76 | soğuk açılışta ana sayfa çiziminin kalemle açılması: arka arkaya 16 kare (birleşik `kalem.png`); önce kalemle çekilen mürekkep çizgileri, sonra yayılan boya görünmeli, son kareler tamam |
 | 62 | yeniden başlatmadan sonra bildirim paneli |
 | 63 | kalıcı bildirim 360 ve 411 dp genişlikte (ekran geçici büyütülür): kapalı görünümde "… vaktine kalan" ve tam sayaç |
-| 78–79 | tavaf sayacı: altı şavt işaretli; ekran kapalıyken bittikten sonra (birleşik `sayac.png`) |
+| 78a–79 | tavaf sayacı: başlayınca (sayaç ekranın başında), altı şavt işaretli, ekran kapalıyken bittikten sonra (birleşik `sayac.png`) |
+| 85–87 | gerçek karolarla sokak haritası: koyu temada cami, Arapça ve Türkçe şehir (birleşik `sokak.png`, 15, 16 ve 25 ile): zemin paletin kâğıdı, yer adları okunur ve uygulamanın dilinde ("Mekke") |
 | 83–84 | Onay penceresi; yazı alanı ve imleci (birleşik `pencere.png`) |
 | 80–82 | Bildirimler: ezan açılınca, kayıt seçilince; ezan okunurken bildirim paneli (birleşik `ezan.png`) |
 | 77 | başlatıcının uygulama listesinde simge (01 ve 13 ile birlikte `ilk.png`) |

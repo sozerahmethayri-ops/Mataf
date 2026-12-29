@@ -270,6 +270,8 @@ open harita; step "33-harita-tema" 8
 open ayarlar; sleep 5
 tapText "Koyu|Dark" || tap 500 230; sleep 3
 open tavaf; step "66-tavaf-koyu" 7
+# Gerçek karolarla sokak haritası (0.30.0): renkler palette, yer adları okunur ve uygulamanın dilinde
+open cami; step "85-cami-koyu" 14
 open "/"; step "67-ana-koyu" 6
 open ayarlar; sleep 5
 tapText "Açık|Light" || tap 200 230; sleep 3
@@ -382,12 +384,14 @@ if at=$(seekText "العربية"); then
   shot "53-arapca-ayarlar"
   open "vakitler"; step "54-arapca-vakitler" 6
   open "harita"; step "55-arapca-harita" 9
+  open sehir; step "86-sehir-arapca" 14
   open "kuran/18"; step "56-arapca-kuran" 8
   # Sağdan sola düzende de mushafın yönü değişmez
   open "mushaf?p=2"; sleep 9; echo "mushaf (Arapça): $(turns)" >> smoke/status.txt; shot "64-arapca-mushaf"
   open ayarlar; sleep 5
   if at=$(seekText "Türkçe"); then adb shell input tap $at; sleep 15; fi
   step "57-turkceye-donus" 1
+  open sehir; step "87-sehir-turkce" 14
 fi
 echo "arapça: uygulama açık $ar, düzen $yon" >> smoke/status.txt
 

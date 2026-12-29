@@ -49,7 +49,8 @@ SHEETS = {
     'kildim.png': ['screen-60-kildim-bildirim', 'screen-61-kildim-sonra', 'screen-62-yeniden-baslatma'],
     'buyuk-yazi.png': ['screen-70-buyuk-yazi-ana', 'screen-71-buyuk-yazi-vakitler', 'screen-72-buyuk-yazi-takip', 'screen-73-buyuk-yazi-kuran', 'screen-74-buyuk-yazi-ayarlar', 'screen-75-buyuk-yazi-harita'],
     'bildirim.png': ['screen-63-bildirim-360', 'screen-63-bildirim-411'],
-    'sayac.png': ['screen-78-sayac-alti', 'screen-79-sayac-bitti'],
+    'sayac.png': ['screen-78a-sayac-basladi', 'screen-78-sayac-alti', 'screen-79-sayac-bitti'],
+    'sokak.png': ['screen-15-cami-2', 'screen-16-sehir-2', 'screen-25-otel', 'screen-85-cami-koyu', 'screen-86-sehir-arapca', 'screen-87-sehir-turkce'],
     'pencere.png': ['screen-83-onay-penceresi', 'screen-84-arama'],
     'ezan.png': ['screen-80-ezan-acik', 'screen-81-ezan-kaydi', 'screen-82-ezan-bildirimi'],
 }

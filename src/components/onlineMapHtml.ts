@@ -107,12 +107,12 @@ function sized(v,min){
   return v;
 }
 // Yer adı uygulamanın dilinde ("Mekke"; stil "Mecca" yazıyor). Arapça tabelayla karşılaştırılsın diye yerel yazısı yanında
-// kalır; Arapçada yalnız Arapçası.
+// kalır; Arapçada yalnız Arapçası. Yalnız Arapça adı olan yer (name:latin yok) bir kez yazılır.
 function named(sep){
-  var g=function(k){return['get',k]},own=g('name:nonlatin');
-  if(CFG.lang==='ar')return['coalesce',g('name:ar'),own,g('name')];
-  var n=['coalesce',g('name:'+CFG.lang),g('name:latin'),g('name_en'),g('name')];
-  return['case',['has','name:nonlatin'],['concat',n,sep,own],n];
+  var g=function(k){return['get',k]},has=function(k){return['has',k]},own='name:nonlatin',mine='name:'+CFG.lang,latin='name:latin';
+  if(CFG.lang==='ar')return['coalesce',g(mine),g(own),g('name')];
+  return['case',['all',has(own),['any',has(mine),has(latin)]],['concat',['coalesce',g(mine),g(latin)],sep,g(own)],
+    ['coalesce',g(mine),g(latin),g('name_en'),g('name')]];
 }
 function painted(l){
   var P=CFG.paint,r=role(l),p=Object.assign({},l.paint),y=l.layout;
