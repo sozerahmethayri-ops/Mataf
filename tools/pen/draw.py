@@ -29,7 +29,7 @@ INK = np.array([0.105, 0.145, 0.205], np.float32)    # koyu kahve mürekkep
 OPT = {
     'haram-d': dict(crop=(0, 0.0, 1, 0.952)),
     'haram-n': dict(crop=(0.04, 0.0, 0.96, 1.0)),
-    'nur-d': dict(crop=(0.17, 0.05, 0.94, 0.785), sky=1.0, sat=1.9, line=0.85, light=0.52),
+    'nur-d': dict(crop=(0.205, 0.03, 0.92, 0.70), sky=0.42, sat=2.6, line=0.95, light=0.46),
     'nebevi-d': dict(crop=(0.0, 0.0, 1.0, 0.952)),
     'nebevi-n': dict(crop=(0.0, 0.0, 1.0, 0.952)),
     'kuba-d': dict(crop=(0.0, 0.0, 1.0, 0.94), side=0.03),
@@ -156,9 +156,9 @@ def draw(path, night, crop=(0, 0, 1, 1), side=0.0, sky=0.0, line=1.0, sat=1.18, 
     T = 1 - (1 - T) * (0.78 + 0.5 * noise([(140, 1), (45, 0.7), (14, 0.35)], seed + 21)[..., None])
     rim = cv2.GaussianBlur(np.abs(cv2.Laplacian(cv2.GaussianBlur(wash.mean(axis=2), (0, 0), 2.2), cv2.CV_32F)), (0, 0), 1.1)
     T = T * (1 - 0.10 * np.clip(rim / (np.percentile(rim, 99) + 1e-6), 0, 1)[..., None])
-    if sky:  # düz gri gökyüzü boyasız kâğıda döner
-        top = np.clip(1.15 - Y / (H * 0.42), 0, 1) * np.clip((m[..., 0] - 0.62) / 0.12, 0, 1)
-        T = 1 - (1 - T) * (1 - sky * top[..., None])
+    if sky:  # düz gri gökyüzü boyasız kâğıda döner: `sky` yüksekliğinin üstü tümüyle, altında açık renkli yerler
+        clear = np.maximum(np.clip((m - 0.80) / 0.05, 0, 1), np.clip((sky * H - Y) / (0.03 * H), 0, 1)[..., None])
+        T = 1 - (1 - T) * (1 - clear)
     res = np.clip(PAPER * np.clip(T, 0, 1) * (1 - lines[..., None] * 0.92) + INK * lines[..., None] * 0.92, 0, 1)
     # ── Kâğıt rengini saydamlığa çevir: açık yerlerde uygulamanın kâğıdı görünür
     a = np.clip(((PAPER - res) / PAPER).max(axis=2), 0, 1)

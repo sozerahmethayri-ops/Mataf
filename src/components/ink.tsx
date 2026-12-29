@@ -27,7 +27,7 @@ export function Paper() {
 /** Yazma eserlerdeki cetvel: sayfanın iki yanında lacivert tel, altın şerit, kırmızı tel. İçerik üstünden geçer. */
 export function EdgeRules() {
   const band = (side: 'start' | 'end') => (
-    <View key={side} style={{ position: 'absolute', top: 0, bottom: 0, [side]: 4, width: 8, flexDirection: side === 'start' ? 'row' : 'row-reverse' }}>
+    <View key={side} style={{ position: 'absolute', top: 0, bottom: 0, [side]: 2, width: 8, flexDirection: side === 'start' ? 'row' : 'row-reverse' }}>
       <View style={{ width: 1, backgroundColor: C.navy }} />
       <View style={{ width: 1 }} />
       <View style={{ width: 3, backgroundColor: C.rule, borderStartWidth: StyleSheet.hairlineWidth, borderEndWidth: StyleSheet.hairlineWidth, borderColor: mix(C.rule, '#3A2608', 0.55) }} />
