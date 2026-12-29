@@ -102,10 +102,10 @@ export function TextBtn({ title, icon, onPress, color = C.ink2, style }: { title
 }
 
 /** Seçenek düğmesi: seçiliyken fosforlu kalemle işaretlenir ve halka içine alınır */
-export function Chip({ label, active, onPress, dot }: { label: string; active?: boolean; onPress?: () => void; dot?: string }) {
+export function Chip({ label, active, onPress, dot, tight }: { label: string; active?: boolean; onPress?: () => void; dot?: string; /** Dört düğme tek satıra sığsın diye dar kenar */ tight?: boolean }) {
   return (
     <InkPressable {...a11y('button', { selected: !!active })} onPress={onPress} hitSlop={4} line={active ? false : undefined}
-      style={[{ minWidth: 44, maxWidth: '100%', minHeight: 44, paddingHorizontal: 16, paddingVertical: 6, borderRadius: 22, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 }, !active && { backgroundColor: C.card }]}>
+      style={[{ minWidth: 44, maxWidth: '100%', minHeight: 44, paddingHorizontal: tight ? 12 : 16, paddingVertical: 6, borderRadius: 22, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 }, !active && { backgroundColor: C.card }]}>
       {active && <InkMark />}
       {dot && <View style={{ width: 9, height: 9, borderRadius: 5, backgroundColor: dot }} />}
       <Text style={{ flexShrink: 1, fontSize: fs(13.5), fontWeight: active ? '700' : '500', color: C.ink }}>{label}</Text>

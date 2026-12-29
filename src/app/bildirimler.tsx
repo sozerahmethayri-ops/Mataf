@@ -61,6 +61,8 @@ const L = {
   special: { tr: 'Mübarek gün hatırlatması', en: 'Holy day reminder', ar: 'تذكير الأيام المباركة' },
   specialSub: { tr: 'Kandil, Ramazan ve bayramlardan bir önceki akşam. Kurban Bayramı’nda vakit bildirimleri teşrik tekbirini de hatırlatır.', en: 'The evening before holy nights, Ramadan and Eids. During Eid al-Adha the prayer alerts also remind the takbir al-tashriq.', ar: 'في المساء السابق لليالي المباركة ورمضان والأعياد. وفي عيد الأضحى يذكّرك التنبيه بتكبير التشريق أيضًا.' },
   friday: { tr: 'Cuma hatırlatması', en: 'Friday reminder', ar: 'تذكير الجمعة' },
+  sahur: { tr: 'Sahura uyandır', en: 'Wake me for suhoor', ar: 'أيقظني للسحور' },
+  sahurSub: { tr: 'Ramazan’da her gün imsaktan 1 saat önce, aşağıda seçtiğiniz sesle.', en: 'Every day in Ramadan, 1 hour before Fajr, with the sound chosen below.', ar: 'كل يوم في رمضان قبل الفجر بساعة، بالصوت المختار أدناه.' },
   fridaySub: { tr: 'Cuma sabahı; dokununca Kehf sûresi açılır.', en: 'Friday morning; tap to open Surah al-Kahf.', ar: 'صباح الجمعة؛ اضغط لفتح سورة الكهف.' },
   playAdhan: { tr: 'Vakit girince ezanı oku', en: 'Play adhan at prayer time', ar: 'ارفع الأذان عند دخول الوقت' },
   ok: { tr: 'Kuruldu. İlk bildirim: {t}.', en: 'All set. First notification: {t}.', ar: 'تم الضبط. أول إشعار: {t}.' },
@@ -336,6 +338,7 @@ function NotificationSettings() {
 
         <ToggleRow title={l('special')} sub={l('specialSub')} value={prefs.special} onChange={(v) => setPrefs({ special: v })} />
         <ToggleRow title={l('friday')} sub={l('fridaySub')} value={prefs.friday} onChange={(v) => setPrefs({ friday: v })} />
+        <ToggleRow title={l('sahur')} sub={l('sahurSub')} value={prefs.sahur} onChange={(v) => setPrefs({ sahur: v })} />
 
         <SectionTitle>{l('sound')}</SectionTitle>
         <InkView style={{ borderWidth: 1, borderColor: C.border, borderRadius: 16, overflow: 'hidden' }}>

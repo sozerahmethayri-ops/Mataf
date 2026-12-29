@@ -111,6 +111,9 @@ export const rtlText = (s: string) => (ARABIC.test(s) && LATIN_FIRST.test(s) ? `
 /** Sırası bozulmaması gereken yazı (enlem–boylam, telefon, eksi sayı): görünmez yalıtma işaretleri arasında, Arapça satırda ters dizilmez. */
 export const ltrText = (s: string) => `\u2066${s}\u2069`;
 
+/** "02:00 – 05:12"; Arapçada "من 02:00 إلى 05:12": tire sağdan sola okunurken hangi saatin önce geldiği anlaşılmıyordu */
+export const fromTo = (a: string, b: string, lang: Lang) => (lang === 'ar' ? `من ${a} إلى ${b}` : `${a} – ${b}`);
+
 /** Enlem ve boylam: "21.42250, 39.82620" */
 export const coords = (p: { lat: number; lng: number }) => ltrText(`${p.lat.toFixed(5)}, ${p.lng.toFixed(5)}`);
 

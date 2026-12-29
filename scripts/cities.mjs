@@ -93,10 +93,12 @@ const NEAR = new Set(('DE NL FR BE AT GB SE CH DK NO FI IE LU LI IT ES PT GR BG 
 const BIG = { US: 1e5, RU: 1e5, ID: 1.5e5, IR: 1e5, PK: 1e5, BD: 1e5, NG: 1e5, ZA: 1e5, UA: 1e5, GB: 7e4, IT: 7e4, ES: 7e4, PL: 1e5, RO: 7e4, CA: 1e5, EG: 6e4, DZ: 6e4, KZ: 6e4, UZ: 6e4, CI: 1e5, TD: 6e4, NE: 6e4, ML: 6e4 };
 const FAR = { CN: 1.5e6, IN: 5e5, BR: 6e5, JP: 5e5, MX: 6e5, KR: 6e5, VE: 6e5, CO: 6e5, PH: 5e5, KP: 1e6, TW: 6e5, AR: 5e5, VN: 5e5 };
 const people = (c) => Number(String(c.p).replace(/[^0-9]/g, '')) || 0;
-const DROP = new Set(['Beitar Ilit']);
+const DROP = new Set(['Beitar Ilit', /* Urumçi'nin semtleri */ 'Shuimogou', 'Toutunhe']);
 const kept = world.filter((c) => c.cc !== 'TR' && !DROP.has(c.en)).filter((c) => {
   const n = people(c);
   if (c.cap === 'yes' || c.cap === '2') return true;
+  // Doğu Türkistan'ın Türkçe adı olan şehirleri (Kaşgar, Turfan, Hotan) Çin'in büyük şehir sınırına takılmasın
+  if (c.cc === 'CN' && c.tr && c.lat > 34 && c.lng < 96) return n >= 3e5;
   if (!NEAR.has(c.cc)) return n >= (FAR[c.cc] ?? 3e5);
   return n >= (BIG[c.cc] ?? 5e4) || (!n && c.pl === 'city' && !BIG[c.cc] && !!c.en);
 });
@@ -121,7 +123,10 @@ const STABLE = {
   ...Object.fromEntries(['Barnaul', 'Tomsk', 'Novokuznetsk', 'Novosibirsk'].map((z) => [`Asia/${z}`, 'Asia/Krasnoyarsk'])),
 };
 /** Uygulamanın kendi yazımı; eskisi aramada kalır. İran'daki Kuds'un Türkçe adı OSM'de "Kudüs" */
-const NAMES = { Mecca: [{ en: 'Makkah' }, 'Mecca'], Medina: [{ en: 'Madinah' }, 'Medina'], Qods: [{ tr: 'Kuds' }] };
+const NAMES = {
+  Mecca: [{ en: 'Makkah' }, 'Mecca'], Medina: [{ en: 'Madinah' }, 'Medina'], Qods: [{ tr: 'Kuds' }],
+  Marrakesh: [{ tr: 'Marakeş' }, 'Marrakech / Merakeş'], Ulaanbaatar: [{ tr: 'Ulanbator' }, 'Ulan Batur'], Dammam: [{ tr: 'Dammam' }, 'Ad Dammam'], 'Al Ahsa': [{ tr: 'Ahsa' }, 'El Ahsa'],
+};
 const zoneCountry = new Map();
 for (const l of readFileSync('/usr/share/zoneinfo/zone.tab', 'utf8').split('\n')) if (l && !l.startsWith('#')) { const f = l.split('\t'); zoneCountry.set(f[2], f[0]); }
 const rows = [];

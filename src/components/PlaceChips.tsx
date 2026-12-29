@@ -21,9 +21,9 @@ export function PlaceChips({ value, city, onPick, onOther, forNotif }: { value: 
   const { lang } = useI18n();
   return (
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
-      {(['auto', 'makkah', 'madinah'] as const).map((p) => <Chip key={p} label={pick(L[p], lang)} active={p === value} onPress={() => onPick(p)} />)}
-      {city && <Chip label={city.name[lang]} active={value === 'city'} onPress={() => onPick('city')} />}
-      <Chip label={pick(city ? L.other : L.choose, lang)} onPress={() => { onOther?.(); router.push(forNotif ? '/vakit-yeri?bildirim=1' : '/vakit-yeri'); }} />
+      {(['auto', 'makkah', 'madinah'] as const).map((p) => <Chip key={p} tight label={pick(L[p], lang)} active={p === value} onPress={() => onPick(p)} />)}
+      {city && <Chip tight label={city.name[lang]} active={value === 'city'} onPress={() => onPick('city')} />}
+      <Chip tight label={pick(city ? L.other : L.choose, lang)} onPress={() => { onOther?.(); router.push(forNotif ? '/vakit-yeri?bildirim=1' : '/vakit-yeri'); }} />
     </View>
   );
 }

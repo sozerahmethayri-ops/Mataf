@@ -50,6 +50,7 @@ const GROUPS: { title: { tr: string; en: string; ar: string }; items: Item[] }[]
       { icon: 'walk', title: { tr: 'Sa’y', en: 'Sa‘y', ar: 'السعي' }, to: '/say' },
       { icon: 'flag', title: { tr: 'Şeytan taşlama', en: 'Jamarat', ar: 'رمي الجمرات' }, to: '/cemerat' },
       { icon: 'map', title: { tr: 'Hac yerleri', en: 'Hajj sites', ar: 'المشاعر' }, to: '/hac-harita' },
+      { icon: 'sujud', title: { tr: 'Yolculukta namaz', en: 'Prayer on the journey', ar: 'الصلاة في السفر' }, to: '/yolda-namaz' },
     ],
   },
   {
@@ -80,6 +81,12 @@ const GROUPS: { title: { tr: string; en: string; ar: string }; items: Item[] }[]
 
 // Yalnız aramada görünenler (ek anahtar sözcüklerle)
 const EXTRA: Item[] = [
+  { icon: 'sujud', title: { tr: 'Cenaze namazı', en: 'Funeral prayer (janazah)', ar: 'صلاة الجنازة' }, to: '/yolda-namaz?bolum=cenaze' },
+  { icon: 'sujud', title: { tr: 'Seferîlik (kaç rekât kılınır)', en: 'Shortening prayers (qasr)', ar: 'قصر الصلاة' }, to: '/yolda-namaz' },
+  { icon: 'clock', title: { tr: 'Kerahat vakitleri', en: 'Disliked times for prayer', ar: 'أوقات الكراهة' }, to: '/yolda-namaz?bolum=kerahat' },
+  { icon: 'moon', title: { tr: 'Ramazan imsakiyesi (iftar ve sahur saatleri)', en: 'Ramadan timetable (iftar and suhoor times)', ar: 'إمساكية رمضان (الإفطار والسحور)' }, to: '/imsakiye?ramazan=1' },
+  { icon: 'list', title: { tr: '30 günlük vakit çizelgesi', en: '30-day prayer timetable', ar: 'جدول المواقيت لثلاثين يومًا' }, to: '/imsakiye' },
+  { icon: 'pin', title: { tr: 'Vakit yeri (şehir ve ilçe seçimi)', en: 'Place for prayer times (choose a city)', ar: 'مكان المواقيت (اختيار المدينة)' }, to: '/vakit-yeri' },
   { icon: 'bell', title: { tr: 'Ezan bildirimleri', en: 'Adhan notifications', ar: 'إشعارات الأذان' }, to: '/bildirimler' },
   { icon: 'alert', title: { tr: 'Kapı bildir', en: 'Report a gate', ar: 'الإبلاغ عن باب' }, to: '/bildir' },
   { icon: 'tour', title: { tr: 'Ravza 360°', en: 'Rawdah 360°', ar: 'الروضة 360°' }, url: RAWDAH.tourUrl },

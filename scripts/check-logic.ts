@@ -68,7 +68,7 @@ import { newer } from '../src/services/version';
 import { guessKind } from '../src/services/myPlaces';
 import { reading } from '../src/i18n/reading';
 import { cleanTafsir } from '../src/services/tafsir';
-import { capital, clockText, coords, count, dateText, distance, distanceWords, duration, inDays, latinDigits, ltrText, num, percent, rtlText } from '../src/i18n/format';
+import { capital, clockText, coords, count, dateText, distance, distanceWords, duration, fromTo, inDays, latinDigits, ltrText, num, percent, rtlText } from '../src/i18n/format';
 import { HHR_STATIONS } from '../src/data/train';
 import { civilDay, countryMethod, dayStart, fmtTime, methodAt, nextPrayer, shownDay, times as prayerTimes } from '../src/services/prayer';
 import { bigCities, cityFromPlace, cityLabel, findCities, provinces } from '../src/services/cities';
@@ -81,6 +81,9 @@ import { covers, inIstanbul, planRail, railNetwork, sails, shore, textOn, type R
 import { alightText, boardText, tidyName, walkText } from '../src/services/transitText';
 import { nextSpecial, toHijri, upcomingSpecials } from '../src/services/hijri';
 import { fastWord, isRamadan, marksOn, minutesToIftar, nextDays, ramadanDays } from '../src/services/ramadan';
+import { haramWait, kerahatNow, kerahatTimes, tawafPrayerWait } from '../src/services/kerahat';
+import { OWN_MAX, addOwn, cleanOwn } from '../src/services/ownItems';
+import { FARD, FUNERAL_DUA, FUNERAL_LINKS, FUNERAL_STEPS, KERAHAT_LINKS, TAWAF_WAIT, TRAVEL_LINKS } from '../src/data/travelPrayer';
 import { SKIP, forThisPhone, parseBackup } from '../src/services/backupFormat';
 import { AREAS, GLYPH_RANGES, fontStacks, lat2tile, lon2tile, resolveMataf, rewriteStyle, spriteRoot, tilesFor } from '../src/services/offlineMath';
 import { daysToFinish, initialKaza, lastDays, markKaza, prayersLeft, remaining, setOwedDays, toDays } from '../src/services/kaza';
@@ -1689,7 +1692,7 @@ function d0() { return new Date(2026, 11, 1, 12); }
   ok(!wrong.length && !turkish.length, `üç dil: Türkçe ve İngilizce yazıya başka dil karışmamış${wrong.length + turkish.length ? ` (${[...wrong, ...turkish].slice(0, 6).join(' | ')})` : ''}`);
 
   const refs = [...DUA_LIB.flatMap((c) => c.items.map((d) => ('ref' in d ? d.ref : ''))), ...TAWAF_DHIKR.map((d) => d.ref), TESRIK_TEKBIR.ref, CEMRE_TEKBIR.ref, MESAR_AYAH.ref, AREFE_DUA.ref, TESBIHAT_REF,
-    ...Object.values(ZONES).flatMap((z) => [z.ref ?? '', z.dua?.ref ?? '']), ...AFTER.map((a) => a.dua?.ref ?? ''), ...HAC_STEPS.flatMap((x) => x.src), ...HAC_SOURCES.map((x) => (typeof x === 'string' ? x : Object.values(x).filter((y) => typeof y === 'string' && !/^https?:/.test(y)).join(' ')))].filter((x) => typeof x === 'string' && x);
+    ...Object.values(ZONES).flatMap((z) => [z.ref ?? '', z.dua?.ref ?? '']), ...AFTER.map((a) => a.dua?.ref ?? ''), FUNERAL_DUA.ref, ...HAC_STEPS.flatMap((x) => x.src), ...HAC_SOURCES.map((x) => (typeof x === 'string' ? x : Object.values(x).filter((y) => typeof y === 'string' && !/^https?:/.test(y)).join(' ')))].filter((x) => typeof x === 'string' && x);
   const badEn = [...new Set(refs.map((x) => refText(x, 'en')).filter((x) => /[ğışçöĞİŞÇÖâîûÂÎÛ]/.test(x)))];
   const badAr = [...new Set(refs.map((x) => refText(x, 'ar')).filter((x) => /[A-Za-zğışçöüâîû]/.test(x.replace(NAMES, ''))))];
   ok(refs.length > 80 && !badEn.length && !badAr.length, `kaynak adları: ${new Set(refs).size} kaynak İngilizce ve Arapça da yazılır${badEn.length + badAr.length ? ` (kalan: ${[...badEn, ...badAr].slice(0, 6).join(' | ')})` : ''}`);
@@ -2008,6 +2011,39 @@ function d0() { return new Date(2026, 11, 1, 12); }
     `sahur bildirimi: Ramazan'ın 29 günü için imsaktan 1 saat önce, önceden kurulur ("${all[0]?.body}")`);
   ok(plan(day(2027, 2, 20)).length === 16 && plan(day(2027, 2, 20))[0].id === 'sahur-20270221', 'sahur bildirimi: Ramazan içinde kalan günler');
   ok(DEFAULT_NOTIF.sahur === false, 'sahur bildirimi: istenmeden açılmaz');
+}
+
+// ── 0.30.0: kerahat vakitleri, tavaf namazının vakti, yolculukta namaz, hazırlık listesinde kendi maddesi ──
+{
+  const d = new Date(2026, 11, 29, 12);
+  const t = prayerTimes(41.0082, 28.9784, 'Turkey', d);
+  const hm = (x: Date) => fmtTime(x, 'Europe/Istanbul');
+  const mins = (a: Date, b: Date) => Math.round((b.getTime() - a.getTime()) / 60e3);
+  const k = kerahatTimes(t);
+  ok(k.map((x) => x.id).join() === 'sunrise,noon,sunset' && k.map((x) => mins(x.from, x.to)).join() === '45,10,45' && +k[0].from === +t.sunrise && +k[1].to === +t.dhuhr && +k[2].to === +t.maghrib,
+    `kerahat: güneş doğunca 45 dk, öğleden önce 10 dk, akşamdan önce 45 dk (${k.map((x) => fromTo(hm(x.from), hm(x.to), 'tr')).join(', ')})`);
+  const at = (key: 'fajr' | 'sunrise' | 'dhuhr' | 'asr' | 'maghrib' | 'isha', min: number) => new Date(t[key].getTime() + min * 60e3);
+  ok(kerahatNow(t, at('sunrise', 0))?.id === 'sunrise' && kerahatNow(t, at('sunrise', 45)) === null && kerahatNow(t, at('dhuhr', -1))?.id === 'noon' && kerahatNow(t, at('dhuhr', 0)) === null && kerahatNow(t, at('maghrib', -1))?.id === 'sunset'
+    && kerahatNow(t, at('maghrib', 0)) === null && kerahatNow(t, at('asr', 5)) === null, 'kerahat: şu an yalnız üç aralığın içinde');
+  const w = (x: Date) => { const r = tawafPrayerWait(t, x); return r ? `${r.when} ${hm(r.until)}` : '-'; };
+  const morning = `morning ${hm(at('sunrise', 45))}`, evening = `afternoon ${hm(t.maghrib)}`;
+  ok([w(at('fajr', -1)), w(at('fajr', 30)), w(at('sunrise', 10)), w(at('sunrise', 46)), w(at('dhuhr', -5)), w(at('dhuhr', 5)), w(at('asr', 1)), w(at('maghrib', -5)), w(at('maghrib', 1)), w(at('isha', 60))].join('|')
+    === ['-', morning, morning, '-', `noon ${hm(t.dhuhr)}`, '-', evening, evening, '-', '-'].join('|'), 'tavaf namazı: sabahtan sonra kerahat çıkınca, öğleden önce öğlede, ikindiden sonra akşamda');
+  // Mekke, 29.12.2026: imsak 05:36, güneş 06:57 dolayında
+  const h = haramWait(new Date('2026-12-29T03:10:00Z'));
+  ok(h?.when === 'morning' && /^07:4\d$/.test(fmtTime(h.until, 'Asia/Riyadh')) && haramWait(new Date('2026-12-29T07:00:00Z')) === null && haramWait(new Date('2026-12-28T23:30:00Z')) === null,
+    `tavaf namazı: Mekke'de 06:10'da bitirene ${h ? fmtTime(h.until, 'Asia/Riyadh') : '?'} yazılır, 10:00'da ve gece bir şey yazılmaz`);
+  ok(Object.values(TAWAF_WAIT).every((x) => [x.tr, x.en, x.ar].every((y) => y.includes('{t}'))), 'tavaf namazı: her yazıda saat var');
+  ok(FARD.map((x) => x.n).join('') === '22232' && FARD.filter((x) => x.cut).map((x) => x.key).join() === 'dhuhr,asr,isha', 'seferîlik: öğle, ikindi, yatsı iki; sabah iki, akşam üç');
+  ok(FUNERAL_STEPS.filter((x) => x.dua).length === 1 && FUNERAL_STEPS.findIndex((x) => x.dua) === 3 && /^[\u0621-\u064a\u064b-\u0652 ]+$/.test(FUNERAL_DUA.ar), 'cenaze namazı: dua üçüncü tekbirin altında, metin yalnız Arapça harf ve hareke');
+  ok([...TRAVEL_LINKS, ...FUNERAL_LINKS, ...KERAHAT_LINKS].every((x) => /^https:\/\/kurul\.diyanet\.gov\.tr\/tr\/fetva\/[a-z0-9-]+\/[0-9a-f-]{36}$/.test(x.url)), 'yolculukta namaz: kaynaklar Diyanet Din İşleri Yüksek Kurulu');
+  ok(fromTo('02:00', '05:12', 'tr') === '02:00 – 05:12' && fromTo('02:00', '05:12', 'ar') === 'من 02:00 إلى 05:12', 'saat aralığı: Arapçada "من … إلى …"');
+
+  const a1 = addOwn([], '  Annemin   ilacı ', 1000);
+  const a2 = addOwn(a1, 'Seccade', 1000);
+  ok(a1.length === 1 && a1[0].text === 'Annemin ilacı' && a2.length === 2 && a2[0].id !== a2[1].id && addOwn(a2, 'SECCADE', 5) === a2 && addOwn(a2, '   ', 5) === a2, 'hazırlık listesi: kendi maddesi eklenir, boş ve tekrar eden eklenmez');
+  ok(addOwn(Array.from({ length: OWN_MAX }, (_, i) => ({ id: `${i}`, text: `${i}` })), 'fazla', 1).length === OWN_MAX && JSON.stringify(cleanOwn([{ id: 'a', text: ' x ' }, { id: 'a', text: 'y' }, { id: 3, text: 'z' }, null, { id: 'b', text: '' }])) === '[{"id":"a","text":"x"}]'
+    && cleanOwn({}).length === 0, 'hazırlık listesi: sınır ve bozuk kayıt');
 }
 
 // ── 0.28.0: sesli rehberde şavt duyurusu kesilmez ──

@@ -34,7 +34,7 @@ export default function Timetable() {
   const { t, lang } = useI18n();
   const { ramazan } = useLocalSearchParams<{ ramazan?: string }>();
   const { bottom } = useSafeAreaInsets();
-  const { width } = useWindowDimensions();
+  const { width, height } = useWindowDimensions();
   const { loc, method, label } = usePrayerPlace(lang);
   const [now] = useNow(60000);
   const todayKey = placeDay(now, loc.tz).toDateString();
@@ -98,7 +98,8 @@ export default function Timetable() {
               onLayout={today && ramadan ? (e) => {
                 if (shown.current === key) return; // imsakiyede bugünün satırına gidilir (bir kez)
                 shown.current = key;
-                list.current?.scrollTo({ y: Math.max(0, e.nativeEvent.layout.y - 150), animated: false });
+                // Bugün ilk ekrana sığıyorsa üstteki sahur anahtarı görünür kalsın
+                if (e.nativeEvent.layout.y + 200 > height) list.current?.scrollTo({ y: Math.max(0, e.nativeEvent.layout.y - 150), animated: false });
               } : undefined}
               style={{ paddingVertical: 9, borderBottomWidth: 1, borderColor: C.lineSoft }}>
               {today && <InkMark out={6} />}

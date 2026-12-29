@@ -6,6 +6,7 @@ import { Text, View } from 'react-native';
 import { getTimes } from 'suncalc';
 
 import { Icon, type IconName } from '@/components/Icon';
+import { KerahatTimes } from '@/components/KerahatTimes';
 import { GoldFrame } from '@/components/PenDraw';
 import { PlaceChips } from '@/components/PlaceChips';
 import { SkyScene } from '@/components/SkyScene';
@@ -32,6 +33,8 @@ const L = {
   week: { tr: '7 günlük çizelge', en: 'Next 7 days', ar: 'الأيام السبعة القادمة' },
   month: { tr: '30 günlük çizelge', en: 'Next 30 days', ar: 'جدول 30 يومًا' },
   monthSub: { tr: 'Altı vakit bir arada; Ramazan imsakiyesi de burada', en: 'All six times together, and the Ramadan timetable', ar: 'المواقيت الستة معًا، وإمساكية رمضان أيضًا' },
+  kerahat: { tr: 'Kerahat vakitleri', en: 'Disliked times', ar: 'أوقات الكراهة' },
+  kerahatRow: { tr: 'Bu vakitlerde hangi namaz kılınmaz?', en: 'Which prayers are not offered then?', ar: 'أي الصلوات لا تُصلَّى فيها؟' },
   special: { tr: 'Mübarek gün ve geceler', en: 'Blessed days and nights', ar: 'الأيام والليالي المباركة' },
   night: { tr: 'akşamı', en: 'evening', ar: 'مساءً' },
   tonight: { tr: 'Bu gece', en: 'Tonight', ar: 'الليلة' },
@@ -129,6 +132,11 @@ export default function PrayerTimes({ back = false }: { back?: boolean }) {
         })}
       </InkView>
       <Text style={T.small}>{day.tomorrow ? `${pick(L.tomorrow, lg)} · ` : ''}{dateText(day.date, lg, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })} · {hijriText(day.date, lg)} · {t('times.method', { m: methodLabel(method, lg) })}</Text>
+
+      {/* Kerahat vakitleri */}
+      <SectionTitle>{pick(L.kerahat, lg)}</SectionTitle>
+      <KerahatTimes t={day.t} tz={loc.tz} now={now} />
+      <ListRow title={pick(L.kerahatRow, lg)} onPress={() => router.push('/yolda-namaz?bolum=kerahat')} left={<Icon name="sujud" color={C.accent} />} />
 
       {/* Güneş, ay ve konum */}
       <SectionTitle>{pick(L.skyTitle, lg)}</SectionTitle>

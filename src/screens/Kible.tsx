@@ -112,7 +112,7 @@ export default function Qibla({ back = true }: { back?: boolean } = {}) {
   return (
     <Screen>
       <Header back={back} title={t('qibla.title')} subtitle={q != null ? (here ? t('qibla.dir', { d: Math.round(q) }) : pick(L.byCity, lang).replace('{c}', city!.name[lang]).replace('{d}', String(Math.round(q)))) : pick(denied ? L.perm : L.locating, lang)} />
-      {denied && !here && <Btn title={pick(L.allow, lang)} icon="locate" onPress={() => { askLocation(t, lang).catch(() => undefined); }} />}
+      {denied && !here && <Btn title={pick(L.allow, lang)} icon="locate" kind={fix ? 'secondary' : 'primary'} onPress={() => { askLocation(t, lang).catch(() => undefined); }} />}
       <View style={{ alignItems: 'center', marginTop: 24 }}>
         <View style={{ width: size, height: size }}>
           <Animated.View style={{ width: size, height: size, transform: [{ rotate: spin }] }}>{dial}</Animated.View>

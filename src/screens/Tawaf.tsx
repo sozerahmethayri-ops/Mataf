@@ -20,12 +20,15 @@ import type { ML } from '@/data/sites';
 import {
   AFTER, COUNT_NOTE, FREE_NOTE, ISTILAM, NIYET_NOTE, PREP, TAWAF_DHIKR, TAWAF_TYPES, ZONES, niyet, type TawafType,
 } from '@/data/tawaf';
+import { TAWAF_WAIT } from '@/data/travelPrayer';
 import { pick, useI18n } from '@/i18n';
 import { distance } from '@/i18n/format';
 import {
   CORNERS, LAPS_TOTAL, adjustLap, bearingOf, initialLap, lapLength, pointAt, startManual, stepLap, zoneOf,
   type Fix, type LapEvent, type LapState, type ZoneId,
 } from '@/services/tawaf';
+import { haramWait } from '@/services/kerahat';
+import { PLACES, fmtTime } from '@/services/prayer';
 import { saveItem } from '@/services/storage';
 import { DEMO_RADIUS, useTawafFeed } from '@/services/tawafFeed';
 import { markUmreStep } from '@/services/umreProgress';
@@ -33,6 +36,7 @@ import { usePersisted } from '@/services/usePersisted';
 import { isSeen, useSteadyCount } from '@/services/useSteadyCount';
 import { duaSpeech, sayFirst, sayNext, stopVoice, type SpeechItem } from '@/services/voice';
 import { useAwake } from '@/services/useAwake';
+import { useNow } from '@/services/useNow';
 
 type Phase = 'prep' | 'active' | 'done';
 /** Sesli rehber: kısa = yalnız şavtlar ve istilam; ayrıntılı = her bölge, şavt başına dua, remel hatırlatması */
@@ -103,6 +107,8 @@ const SHORT_ZONES: ZoneId[] = ['hijr', 'yamani'];
 const RAMAL_ON: ML = { tr: 'Erkekler bu şavtta remel yapar.', en: 'Men: ramal in this round.', ar: 'للرجال: الرمل في هذا الشوط.' };
 const RAMAL_OFF: ML = { tr: 'Remel bitti; normal yürüyün.', en: 'Ramal is over; walk normally.', ar: 'انتهى الرمل؛ امشِ عاديًا.' };
 const AFTER_VOICE: ML = { tr: 'Makam-ı İbrâhîm’e doğru gidin ve iki rekât tavaf namazı kılın. Sonra Zemzem için.', en: 'Go toward the Station of Abraham and pray two rak‘ahs. Then drink Zamzam.', ar: 'اتجه إلى مقام إبراهيم وصلِّ ركعتين، ثم اشرب من زمزم.' };
+/** Kerahat vaktinde (Hanefî): namaz hemen kılınmaz, saati ekranda (PrayerWait) */
+const WAIT_VOICE: ML = { tr: 'Zemzem için. Hanefîlere göre tavaf namazı şimdi değil, ekranda yazan saatten sonra kılınır.', en: 'Drink Zamzam. In the Hanafi school the two rak‘ahs of tawaf are prayed not now, but after the time shown on the screen.', ar: 'اشرب من زمزم. وعند الحنفية لا تُصلَّى ركعتا الطواف الآن، بل بعد الوقت المكتوب على الشاشة.' };
 const WEAK_VOICE: ML = { tr: 'Konum zayıf. Şavtları elle sayın.', en: 'Location is weak. Count rounds manually.', ar: 'الموقع ضعيف. عُدّ الأشواط يدويًا.' };
 const DONE_VOICE: ML = { tr: 'Yedi şavt tamamlandı. Allah kabul etsin.', en: 'Seven rounds complete. May Allah accept it.', ar: 'تمت الأشواط السبعة. تقبّل الله منك.' };
 
@@ -113,6 +119,20 @@ const haptic = (kind: 'lap' | 'done') => {
     : Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy)
   ).catch(() => undefined);
 };
+
+/** Tavaf namazı Hanefîlere göre şimdi kılınmıyorsa ne zaman kılınacağı (Mekke saatiyle) */
+function PrayerWait() {
+  const { lang } = useI18n();
+  const [now] = useNow();
+  const wait = haramWait(now);
+  if (!wait) return null;
+  return (
+    <InkView style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 10, padding: 12, borderRadius: 14, backgroundColor: C.limitedTint }}>
+      <Icon name="clock" size={20} color={C.limited} />
+      <Text style={[T.body, { flex: 1 }]}>{pick(TAWAF_WAIT[wait.when], lang).replace('{t}', fmtTime(wait.until, PLACES.makkah.tz))}</Text>
+    </InkView>
+  );
+}
 
 const SAVE_KEY = 'tawaf:session';
 
@@ -158,7 +178,7 @@ export default function TawafScreen() {
       } else if (e.type === 'done') {
         haptic('done');
         const full = prefsRef.current.guide === 'full';
-        speak([{ kind: 'speak', text: pick(DONE_VOICE, lg), lang: lg }, ...duaSpeech(ISTILAM), ...(full ? [{ kind: 'speak' as const, text: pick(AFTER_VOICE, lg), lang: lg }] : [])], sayFirst);
+        speak([{ kind: 'speak', text: pick(DONE_VOICE, lg), lang: lg }, ...duaSpeech(ISTILAM), ...(full ? [{ kind: 'speak' as const, text: pick(haramWait(new Date()) && !demoRef.current ? WAIT_VOICE : AFTER_VOICE, lg), lang: lg }] : [])], sayFirst);
         setPhase('done');
         // Önizleme gerçek tavaf değildir: Umre rehberinde adım işaretlemez
         if (prefsRef.current.type === 'umre' && !demoRef.current) markUmreStep('tavaf').catch(() => undefined);
@@ -376,6 +396,7 @@ export default function TawafScreen() {
                     <Text style={T.body}>{pick(a.text, lang)}</Text>
                   </View>
                 </View>
+                {a.id === 'salah' && !demo && <PrayerWait />}
                 {a.dua ? <DuaBlock d={a.dua} compact /> : null}
               </View>
             ))}

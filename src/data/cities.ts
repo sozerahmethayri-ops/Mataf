@@ -1597,7 +1597,7 @@ HU;82;47.50;19.04;Budapeşte;Budapest;بودابست
 CD;70;-6.13;23.60;Mbuji-Mayi;;مبوجي-مايي
 CN;1;22.27;113.57;Zhuhai;;زوهاي
 US;83;33.45;-112.07;Phoenix;;فينيكس
-MN;84;47.92;106.92;Ulan Batur;Ulaanbaatar;أولان باتور
+MN;84;47.92;106.92;Ulanbator;Ulaanbaatar;أولان باتور;Ulan Batur
 GN;85;9.52;-13.70;Konakri;Conakry;كوناكري
 AR;86;-31.42;-64.18;Córdoba;Cordoba;كوردوبا
 CN;1;31.39;120.98;Kunshan
@@ -1768,7 +1768,7 @@ UA;50;46.48;30.73;Odessa;Odesa;أوديسا
 PE;12;-16.40;-71.54;Arequipa
 CG;73;-4.80;11.85;Pointe-Noire;;بوانت نوار
 KR;14;37.24;127.18;Yongin;;يونغين
-MA;43;31.63;-7.99;Merakeş;Marrakesh;مراكش;Marrakech
+MA;43;31.63;-7.99;Marakeş;Marrakesh;مراكش;Marrakech / Merakeş
 IN;4;25.17;75.86;Kota;;كوتا
 PK;5;30.20;67.02;Ketta;Quetta;كويته
 ID;10;-0.92;100.36;Padang;;بدنق
@@ -1809,9 +1809,9 @@ AE;32;24.45;54.38;Abu Dabi;Abu Dhabi;أبو ظبي
 PE;12;-8.11;-79.03;Trujillo
 PH;48;14.59;121.18;Antipolo
 US;18;39.96;-83.00;Columbus;;كولومبوس
-SA;26;25.39;49.56;Al Ahsa;;الأحساء
+SA;26;25.39;49.56;Ahsa;Al Ahsa;الأحساء;El Ahsa
 IN;4;31.33;75.58;Jalandhar;;جالندهر
-SA;26;26.44;50.10;Ad Dammam;Dammam;الدمام
+SA;26;26.44;50.10;Dammam;;الدمام;Ad Dammam
 CM;46;7.32;13.59;Ngaoundéré;;نغمدرة
 MY;72;3.05;101.58;Subang Jaya
 MY;72;3.04;101.44;Klang;;كلانق
@@ -1944,6 +1944,7 @@ BR;9;-23.19;-45.89;São José dos Campos
 KR;14;37.20;126.83;Hwaseong;;هواسونغ
 FI;146;60.17;24.94;Helsinki;;هلسنكي
 JP;7;35.77;139.80;Adachi;;أداتشي، طوكيو
+CN;33;42.97;89.25;Turfan;Turpan;توربان
 MX;147;26.09;-98.28;Reynosa;;رينوسا
 JP;7;35.71;139.87;Edogawa;;إيدوغاوا، طوكيو
 ID;148;-0.02;109.34;Pontianak;;بونتياناك
@@ -1979,6 +1980,7 @@ VE;38;10.60;-67.01;Catia La Mar
 PH;48;14.46;120.94;Bacoor
 SA;26;25.37;49.59;Hüfuf;Al-Hofuf;الهفوف
 JM;154;17.97;-76.79;Kingston;;كينغستون
+CN;33;39.47;75.99;Kaşgar;Kashgar;كاشغر
 BI;155;-3.36;29.37;Bujumbura;;بوجومبورا
 MX;15;16.87;-99.89;Acapulco;;أكابولكو
 KR;14;36.82;127.11;Cheonan
@@ -2068,8 +2070,10 @@ JP;7;35.75;139.71;Itabashi;;إيتاباشي، طوكيو
 PH;48;14.21;121.16;Calamba
 UZ;165;39.66;66.98;Semerkant;Samarkand;سمرقند;Samarqand
 DE;37;51.05;13.74;Dresden;;دريسدن
+CN;33;43.91;81.27;Kulca;Yining;غۇلجا
 KZ;49;50.28;57.23;Aktöbe;Aktobe;أكتوبي
 DE;37;51.46;7.02;Essen;;إسن
+CN;33;42.83;93.51;Yizhou;;ئىۋىرغول
 CA;53;43.26;-79.87;Hamilton;;هاميلتون
 OM;166;23.65;58.21;Seeb;;السيب
 CA;153;49.19;-122.85;Surrey
@@ -2123,6 +2127,7 @@ BD;2;24.90;91.87;Sylhet;;سلهت
 IR;13;34.80;48.52;Hemedan;Hamadan;همدان
 PE;12;-6.77;-79.84;Chiclayo
 JP;7;35.67;139.82;Koto;;كوتو، طوكيو
+CN;33;41.17;80.26;Aksu;;ئاقسۇ
 RU;8;54.63;39.74;Ryazan;;ريازان
 FR;64;45.76;4.83;Lyon;;ليون
 ZM;81;-12.82;28.22;Kitwe;;كيتوي
@@ -2156,6 +2161,7 @@ IN;4;16.85;74.59;Sangli;;سانغلي
 VN;6;12.25;109.19;Nha Trang;;نها ترانج
 IN;4;32.72;74.86;Cammû;Jammu;جمو
 NG;11;7.48;4.56;Ifẹ;Ife;إيف
+CN;33;37.11;79.92;Hotan;;ختن
 NG;11;7.73;8.54;Makurdi;;ماكوردي
 MY;145;5.98;116.07;Kota Kinabalu;;كوتا كينابالو
 NG;11;9.14;7.37;Dutsen Alhaji
@@ -2174,6 +2180,7 @@ IN;4;22.30;73.19;Vadodara;;فادودارا
 IN;4;23.69;86.97;Asansol;;أسنسول
 PK;5;27.70;68.86;Sukkur;;سكر
 BY;71;52.42;31.01;Gomel;Homel;غوميل
+CN;33;44.30;86.08;Shihezi
 RU;8;56.14;47.25;Çeboksarı;Cheboksary;تشيبوكساري
 EC;40;-2.90;-79.00;Cuenca;;كوينكا
 MA;43;34.68;-1.93;Vecde;Oujda;وجدة
