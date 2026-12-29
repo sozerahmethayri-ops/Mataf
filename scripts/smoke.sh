@@ -562,9 +562,9 @@ fi
 echo "telefonun yedeği: alındı $yd, silip kurunca kayıtlar geldi $yg, internetsiz paket yedekte $yp" >> smoke/status.txt
 grep -iE "expo.?widgets|glance|PrayerWidget|appwidget" smoke/logcat.txt | head -150 > smoke/widget-log.txt || true
 # Yalnız uygulamamızın çökmeleri (Google Play hizmetleri gibi sistem süreçleri hariç) + uygulamanın neden kapatıldığı
-{ grep -h -n -B1 -A40 -E "Process: $PKG" smoke/logcat.txt smoke/logcat-boot.txt smoke/logcat-yedek.txt; grep -n -A20 -E "ReactNativeJS.*(Error|Exception)|JavascriptException" smoke/logcat.txt; grep -n -E "Killing [0-9]+:$PKG|$PKG.*has died|DeadSystemException" smoke/logcat.txt | grep -v -E "due to from pid|kill background" | head -20; } > smoke/crash.txt
+{ grep -h -n -B1 -A40 -E "Process: $PKG" smoke/logcat.txt smoke/logcat-boot.txt smoke/logcat-yedek.txt; grep -n -A20 -E "ReactNativeJS.*(Error|Exception)|JavascriptException" smoke/logcat.txt; grep -n -E "Killing [0-9]+:$PKG|$PKG.*has died|DeadSystemException" smoke/logcat.txt | grep -v -E "due to from pid|kill background|permissions revoked" | head -20; } > smoke/crash.txt
 # ("due to from pid": otobüs tarifi adımında betiğin bilerek yaptığı force-stop; "kill background": Kıldım adımındaki
-# am kill. İkisi de çökme değil)
+# am kill; "permissions revoked": izin adımındaki pm revoke. Üçü de çökme değil)
 [ -s smoke/crash.txt ] || echo "çökme kaydı yok" > smoke/crash.txt
 grep -E "ReactNativeJS|chromium" smoke/logcat.txt | grep -iE "maplibre|webgl|harita|map error|ssl" | head -60 > smoke/map-log.txt || true
 [ -s smoke/map-log.txt ] || echo "harita günlüğü boş" > smoke/map-log.txt
