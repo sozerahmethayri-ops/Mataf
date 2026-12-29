@@ -18,7 +18,7 @@ python3 -I .claude/skills/duman-testi/scripts/smoke_check.py --start main
 ```
 
 - Deneme dalında: `--start <dal>`. Önce dalı gönder (`git push origin <dal>`); test GitHub'daki son commit'i dener.
-- Güncelleme denemesi (`main`'e almadan önce, ~20 dk): `--start <dal> --betik guncelleme.sh`. Yayındaki APK kurulur, dil, palet ve namaz kaydı girilir, üstüne dalın APK'sı kurulur. Özette `güncelleme: Success`, iki sürümde de `dünün sabahı  checked="true"`, `dil: Türkçe kaldı`, `karşılama ekranı: çıkmadı`, `uygulama: açık` olmalı; palet son görüntüde.
+- Güncelleme denemesi (`main`'e almadan önce, ~35 dk): `--start <dal> --betik guncelleme.sh`. Yayındaki APK'nın üstüne dalın APK'sı kurulur (imza); sonra yayındaki sürümün emülatör derlemesinde dil, palet, namaz kaydı ve kutu eklenip aynısı yapılır. Özette her kurulum `Success`, iki sürümde de `dünün sabahı  checked="true"`, `dil: Türkçe kaldı`, `karşılama ekranı: çıkmadı`, `uygulama: açık` olmalı; palet ve kutu görüntülerde (`hepsi.png`).
 - Başlamış bir tur için: `--run <run_id>`. Yalnız son sonuçları yeniden denetlemek için seçeneksiz çalıştır.
 - Çıktı klasörü `--out` ile değişir (varsayılan `$TMPDIR/duman-testi`). Kullanıcıya gösterilecek görüntüler için scratchpad klasörünü ver.
 

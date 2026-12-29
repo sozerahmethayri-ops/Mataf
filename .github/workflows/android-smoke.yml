@@ -47,6 +47,18 @@ jobs:
         if: inputs.derle != 'hayir'
         working-directory: android
         run: ./gradlew assembleRelease --no-daemon -PreactNativeArchitectures=x86_64 -Pandroid.enableMinifyInReleaseBuilds=false
+      # Güncelleme denemesi: yayındaki sürüm (main) emülatör için ayrıca derlenir
+      - name: Yayındaki sürüm (x86_64)
+        if: inputs.betik == 'guncelleme.sh'
+        run: |
+          cp android/app/build/outputs/apk/release/app-release.apk yeni.apk
+          rm -rf android/app/build
+          mkdir -p android/app/build/outputs/apk/release && mv yeni.apk android/app/build/outputs/apk/release/app-release.apk
+          git fetch --depth 1 origin main && git worktree add "$RUNNER_TEMP/eski" FETCH_HEAD
+          cd "$RUNNER_TEMP/eski" && npm ci && npx expo prebuild --platform android --no-install
+          cd android && ./gradlew assembleRelease --no-daemon -PreactNativeArchitectures=x86_64 -Pandroid.enableMinifyInReleaseBuilds=false
+          cp app/build/outputs/apk/release/app-release.apk "$GITHUB_WORKSPACE/eski.apk"
+          cd "$GITHUB_WORKSPACE" && rm -rf "$RUNNER_TEMP/eski"
       - name: KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
