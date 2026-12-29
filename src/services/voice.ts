@@ -40,7 +40,8 @@ let arabicFound = false;
  */
 async function voiceCode(lang: Lang): Promise<string | null> {
   if (Platform.OS === 'web') {
-    const codes = (window.speechSynthesis?.getVoices() ?? []).map((v) => v.lang.replace('_', '-'));
+    if (!('speechSynthesis' in window)) return null; // bazı uygulama içi tarayıcılarda okuma sesi yok
+    const codes = window.speechSynthesis.getVoices().map((v) => v.lang.replace('_', '-'));
     if (!codes.length || codes.includes(LOCALE[lang])) return LOCALE[lang];
     return codes.find((x) => x.startsWith(lang)) ?? (lang === 'ar' ? null : LOCALE[lang]);
   }
