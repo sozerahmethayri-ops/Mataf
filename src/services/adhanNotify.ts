@@ -11,6 +11,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Notifications from 'expo-notifications';
 import { Platform } from 'react-native';
 
+import { PALETTES, colorsFor, type PaletteId } from '../constants/theme';
 import { DEFAULT_NOTIF, SOUNDS, channelId, notifText, planExtras, planNotifications, renewReminder, type NotifPrefs } from './adhanPlan';
 import { knownPlace, refreshCoarse } from './location';
 import { getMethod } from './method';
@@ -120,6 +121,15 @@ async function resolvePlace(p: NotifPrefs, ask: boolean): Promise<{ lat: number;
   return fix ? { lat: fix.lat, lng: fix.lng, method: methodAt(fix.lat, fix.lng, await getMethod()) } : null;
 }
 
+/** Android: bildirimin simgesi ve "Kıldım" yazısı seçilen palette. Palet değişince plan uygulamanın sonraki açılışında yenilenir */
+async function tint(): Promise<{ color?: string }> {
+  if (!ANDROID) return {};
+  try {
+    const { palette } = JSON.parse((await AsyncStorage.getItem('theme:prefs')) ?? '{}') as { palette?: PaletteId };
+    return palette && PALETTES[palette] ? { color: colorsFor(false, palette).accent } : {};
+  } catch { return {}; }
+}
+
 export type ApplyResult = { ok: boolean; count: number; first?: Date; reason?: 'web' | 'permission' | 'location' | 'off' | 'error' };
 type Request = Notifications.NotificationRequestInput & { identifier: string };
 
@@ -171,9 +181,10 @@ async function build(prefs: NotifPrefs, lang: Lang, ask: boolean): Promise<Apply
   // Sınır dolarsa hatırlatmalar önce, ezanlar kalan yere
   const plan = prefs.enabled ? planNotifications(timesFor, now, prefs, { days: PLAN_DAYS, max: MAX_PENDING - extras.length - 1 }) : [];
   const renew = renewReminder(plan, lang);
+  const color = await tint();
   const wanted: Request[] = [...extras, ...(renew ? [renew] : [])].map((x) => ({
     identifier: x.id,
-    content: { title: x.title, body: x.body, sound: 'default', data: { kind: 'reminder', url: x.url } },
+    content: { title: x.title, body: x.body, sound: 'default', data: { kind: 'reminder', url: x.url }, ...color },
     trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: x.at, channelId: REMINDER_CHANNEL },
   }));
   const sound = SOUNDS.find((s) => s.id === prefs.sound) ?? SOUNDS[0];
@@ -191,6 +202,7 @@ async function build(prefs: NotifPrefs, lang: Lang, ask: boolean): Promise<Apply
         data: { kind: 'adhan', type: p.kind, prayer: p.prayer, day: dayKey(p.prayerAt), url: '/vakitler', ...(full ? { full } : {}) },
         ...(p.kind === 'at' && p.prayer !== 'sunrise' ? { categoryIdentifier: PRAYER_CATEGORY } : {}),
         ...(ANDROID ? { priority: Notifications.AndroidNotificationPriority.MAX } : {}),
+        ...color,
       },
       trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: p.at, channelId: full ? own : channelId(sound.id) },
     });
@@ -251,6 +263,7 @@ export async function sendTest(prefs: NotifPrefs, lang: Lang) {
       sound: own ? 'default' : sound.file ?? (sound.id === 'silent' ? false : 'default'),
       data: { kind: 'adhan', type: 'at', test: true, ...(own ? { full: true } : {}) },
       categoryIdentifier: PRAYER_CATEGORY,
+      ...(await tint()),
     },
     trigger: { type: Notifications.SchedulableTriggerInputTypes.TIME_INTERVAL, seconds: 5, channelId: own ?? channelId(sound.id) },
   });

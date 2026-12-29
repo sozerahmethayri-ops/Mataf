@@ -125,6 +125,10 @@ say "açılış ekranı (Gül, uygulamada Koyu, telefon açık): $(splash 99b-ac
 sleep 10; open ayarlar; sleep 6; shot "99c-koyu"; tap "Sistem"; sleep 5; shot "99d-sistem"
 say "açılış ekranı (yeniden Sistem): $(splash 99e-acilis-sistem)"
 sleep 10
+# Bildirimin rengi (simge ve "Kıldım" yazısı) paletten: Gül'de #C31259
+open "bildirimler?deneme=1"; sleep 12
+say "bildirim rengi (Gül): $(adb shell dumpsys notification --noredact | grep "pkg=$PKG" | grep -oE 'color=0x[0-9a-f]+' | sort -u | tr '\n' ' ')"
+adb shell cmd statusbar expand-notifications; sleep 3; shot "99f-bildirim"; adb shell cmd statusbar collapse
 if adb shell pidof "$PKG" >/dev/null; then say "uygulama: açık"; else say "uygulama: kapandı"; fi
 adb logcat -d > smoke/logcat.txt
 { cat smoke/status.txt; grep -h -n -A30 -E "Process: $PKG" smoke/logcat-eski.txt smoke/logcat.txt; } > smoke/crash.txt
