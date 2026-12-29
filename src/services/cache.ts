@@ -7,11 +7,11 @@ import { uaHeaders } from './ua';
 export type Cached<T> = { data: T; fetchedAt: number; fromCache: boolean };
 
 /** Önbelleksiz JSON isteği (zaman aşımıyla); rota ve arama gibi her seferinde değişen istekler için. */
-export async function getJson<T = unknown>(url: string, ms = 12000): Promise<T> {
+export async function getJson<T = unknown>(url: string, ms = 12000, headers?: Record<string, string>): Promise<T> {
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), ms);
   try {
-    const r = await fetch(url, { signal: ctrl.signal, headers: { Accept: 'application/json', ...uaHeaders() } });
+    const r = await fetch(url, { signal: ctrl.signal, headers: { Accept: 'application/json', ...uaHeaders(), ...headers } });
     if (!r.ok) throw new Error(`HTTP ${r.status}`);
     return (await r.json()) as T;
   } finally {

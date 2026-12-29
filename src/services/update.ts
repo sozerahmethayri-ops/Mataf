@@ -6,6 +6,7 @@ import Constants from 'expo-constants';
 import { useEffect, useState } from 'react';
 import { Platform } from 'react-native';
 
+import { getJson } from './cache';
 import { saveItem } from './storage';
 import { newer } from './version';
 
@@ -18,34 +19,30 @@ const K_DISMISSED = 'update:dismissed';
 
 export const localVersion = () => Constants.expoConfig?.version ?? '0';
 
-/** force: süreye bakmadan sunucuya sor (Ayarlar'daki "Güncellemeleri denetle"). */
+/** `force`: süreye bakmadan sunucuya sorar, ulaşılamazsa hata verir (Ayarlar'daki "Güncellemeleri denetle") */
 export async function checkUpdate(force = false): Promise<UpdateInfo | null> {
   if (Platform.OS !== 'android') return null;
   let info: UpdateInfo | null = null;
-  try {
-    const last = Number((await AsyncStorage.getItem(K_LAST)) || 0);
-    const stamp = Date.now();
-    if (force || stamp - last > 6 * 3600e3) {
-      const r = await fetch(VERSION_URL, { headers: { 'Cache-Control': 'no-cache' } });
-      if (r.ok) {
-        const j = (await r.json()) as Partial<UpdateInfo>;
-        if (typeof j.version === 'string' && typeof j.apk === 'string') {
-          info = { version: j.version, apk: j.apk };
-          await saveItem(K_LAST, String(stamp));
-          await saveItem(K_INFO, JSON.stringify(info));
-        }
+  const last = Number((await AsyncStorage.getItem(K_LAST).catch(() => null)) || 0);
+  if (force || Date.now() - last > 6 * 3600e3) {
+    try {
+      const j = await getJson<Partial<UpdateInfo>>(VERSION_URL, 15000, { 'Cache-Control': 'no-cache' });
+      if (typeof j.version === 'string' && typeof j.apk === 'string') {
+        info = { version: j.version, apk: j.apk };
+        await saveItem(K_LAST, String(Date.now()));
+        await saveItem(K_INFO, JSON.stringify(info));
       }
+    } catch (e) {
+      if (force) throw e;
     }
-    if (!info) {
-      const raw = await AsyncStorage.getItem(K_INFO);
-      info = raw ? (JSON.parse(raw) as UpdateInfo) : null;
-    }
+  }
+  try {
+    info ??= JSON.parse((await AsyncStorage.getItem(K_INFO)) ?? 'null') as UpdateInfo | null;
+    if (!info || !newer(info.version, localVersion())) return null;
+    return !force && (await AsyncStorage.getItem(K_DISMISSED)) === info.version ? null : info;
   } catch {
     return null;
   }
-  if (!info || !newer(info.version, localVersion())) return null;
-  if (!force && (await AsyncStorage.getItem(K_DISMISSED)) === info.version) return null;
-  return info;
 }
 
 /** Ana sayfa şeridi için: [yeni sürüm ya da null, "sonra" (bu sürümü gizle)] */

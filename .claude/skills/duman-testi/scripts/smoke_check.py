@@ -167,7 +167,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--start', metavar='REF')
     ap.add_argument('--run', type=int)
-    ap.add_argument('--betik', default='smoke.sh', help='scripts/ altındaki betik: guncelleme.sh (yayındaki sürümün üstüne kurma), yayindaki.sh (indirilen APK açılıyor mu)')
+    ap.add_argument('--betik', default='smoke.sh', help='scripts/ altındaki betik: guncelleme.sh (yayındaki sürümün üstüne kurma), yayindaki.sh (indirilen APK açılıyor mu), internetsiz.sh (uçak kipi ve yavaş ağ)')
     ap.add_argument('--out', default=os.path.join(tempfile.gettempdir(), 'duman-testi'))
     a = ap.parse_args()
     os.makedirs(a.out, exist_ok=True)

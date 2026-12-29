@@ -8,6 +8,7 @@ import * as Location from 'expo-location';
 import { useCallback, useEffect, useState } from 'react';
 import { AppState } from 'react-native';
 
+import { getJson } from './cache';
 import { cityLabel, type City } from './cities';
 import { deviceZone } from './country';
 import { cityNear, useCoarseLocation, type Fix } from './location';
@@ -16,7 +17,6 @@ import { PLACES, methodAt, type MethodId } from './prayer';
 import type { Lang } from '@/i18n/strings';
 import { saveItem } from './storage';
 import { otherScript } from './transport';
-import { uaHeaders } from './ua';
 import { usePersisted } from './usePersisted';
 
 export type PlaceId = 'auto' | 'makkah' | 'madinah' | 'city';
@@ -76,8 +76,7 @@ async function findName(f: Fix, lang: string): Promise<string> {
     if (readable(name, lang)) break;
     try {
       // Ad için ~100 m yeter: tam konum sunucuya gönderilmez
-      const r = await fetch(`https://photon.komoot.io/reverse?lat=${f.lat.toFixed(3)}&lon=${f.lng.toFixed(3)}&lang=${ask}`, { headers: uaHeaders() });
-      const j = (await r.json()) as { features?: { properties: Record<string, string | undefined> }[] };
+      const j = await getJson<{ features?: { properties: Record<string, string | undefined> }[] }>(`https://photon.komoot.io/reverse?lat=${f.lat.toFixed(3)}&lon=${f.lng.toFixed(3)}&lang=${ask}`);
       const p = j.features?.[0]?.properties;
       if (p) name = join(lang, p.district || p.locality, p.city || p.county || p.state);
     } catch { /* çevrimdışı */ }

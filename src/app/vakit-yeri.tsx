@@ -30,6 +30,7 @@ const L = {
   provinces: { tr: 'Türkiye’nin illeri', en: 'Provinces of Türkiye', ar: 'محافظات تركيا' },
   centre: { tr: 'İl merkezi', en: 'City centre', ar: 'مركز المحافظة' },
   none: { tr: '“{q}” bulunamadı. Yazımına bakın ya da bağlı olduğu ilin adını yazın.', en: 'No match for “{q}”. Check the spelling or type the nearest large city.', ar: 'لم يُعثر على «{q}». تحقّق من الكتابة أو اكتب أقرب مدينة كبيرة.' },
+  offline: { tr: '“{q}” telefondaki listede yok, internetten de aranamadı. Yazımına bakın ya da bağlı olduğu ilin adını yazın.', en: '“{q}” is not in the list on this phone and could not be searched online. Check the spelling or type the nearest large city.', ar: '«{q}» ليس في القائمة المحفوظة على الهاتف، وتعذّر البحث عنه عبر الإنترنت. تحقّق من الكتابة أو اكتب أقرب مدينة كبيرة.' },
   osm: { tr: 'Yer adları © OpenStreetMap katkıcıları', en: 'Place names © OpenStreetMap contributors', ar: 'أسماء الأماكن © مساهمو OpenStreetMap' },
 };
 
@@ -45,7 +46,7 @@ export default function ChooseCity() {
   const { place, city, setPlace, setCity } = useSavedPlace();
   const [q, setQ] = useState('');
   const [open, setOpen] = useState('');
-  const [online, setOnline] = useState<{ q: string; list: City[] }>({ q: '', list: [] });
+  const [online, setOnline] = useState<{ q: string; list: City[]; failed?: boolean }>({ q: '', list: [] });
   const query = q.trim();
   const found = useMemo(() => findCities(query, lang), [query, lang]);
   const ask = query.length >= 3 && found.length < ENOUGH;
@@ -61,9 +62,9 @@ export default function ChooseCity() {
     let alive = true;
     const id = setTimeout(() => {
       photonPlaces((x) => photonCityUrl(query, x), lang, getJson)
-        .then((r) => r.map((p) => cityFromPlace(p, lang)))
-        .catch((): City[] => []) // çevrimdışı: yalnız telefondaki liste
-        .then((list) => { if (alive) setOnline({ q: query, list }); });
+        .then((r) => ({ list: r.map((p) => cityFromPlace(p, lang)) }))
+        .catch(() => ({ list: [], failed: true })) // çevrimdışı: yalnız telefondaki liste
+        .then((r) => { if (alive) setOnline({ q: query, ...r }); });
     }, 600);
     return () => { alive = false; clearTimeout(id); };
   }, [waiting, query, lang]);
@@ -111,7 +112,7 @@ export default function ChooseCity() {
       </View>
       <FlatList data={rows} keyExtractor={(r) => r.key} keyboardShouldPersistTaps="handled" initialNumToRender={14}
         contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 24 + bottom }}
-        ListEmptyComponent={query && !waiting ? <Text style={[T.body, { paddingVertical: 12 }]}>{pick(L.none, lang).replace('{q}', query)}</Text> : undefined}
+        ListEmptyComponent={query && !waiting ? <Text style={[T.body, { paddingVertical: 12 }]}>{pick(ask && online.failed ? L.offline : L.none, lang).replace('{q}', query)}</Text> : undefined}
         ListFooterComponent={rows.length ? <Text style={[T.small, { paddingTop: 16 }]}>{pick(L.osm, lang)}</Text> : undefined}
         renderItem={({ item: r }) => {
           if (r.head) return <View style={{ paddingBottom: 2 }}><SectionTitle>{r.title}</SectionTitle></View>;
