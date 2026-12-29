@@ -17,6 +17,7 @@ import { BEFORE_CHOICES, DEFAULT_NOTIF, SOUNDS, prayerName, type NotifPrefs, typ
 import { NOTIF_KEY, PLAN_DAYS, applySchedule, askExactAlarm, exactAlarmGranted, mergeNotif, notificationsSupported, sendTest, type ApplyResult } from '@/services/adhanNotify';
 import { fixLocation } from '@/services/location';
 import { takeSound } from '@/services/oneSound';
+import { ownAdhanSupported } from '@/services/ownAdhan';
 import type { PrayerKey } from '@/services/prayer';
 import { feedFile, type FeedPlace } from '@/services/prayerFeed';
 import { APK_URL, WEB_URL } from '@/services/shareApp';
@@ -46,6 +47,11 @@ const L = {
     tr: 'Bildirim sesi en çok 30 saniye olabildiği için tam ezan bildirimle çalınamaz. Kendi ezan kaydınızı (mp3, m4a) seçerseniz vakit girdiğinde uygulama açıksa ya da bildirime dokunduğunuzda tamamı okunur.',
     en: 'Notification sounds are limited to 30 seconds, so a full adhan cannot play as the alert. Pick your own adhan recording (mp3, m4a) and it plays in full when the time comes while the app is open, or when you tap the notification.',
     ar: 'لا يتجاوز صوت الإشعار 30 ثانية، لذا لا يمكن تشغيل الأذان كاملًا كتنبيه. اختر تسجيل أذان (mp3، m4a) ليُرفع كاملًا عند دخول الوقت والتطبيق مفتوح، أو عند لمس الإشعار.',
+  },
+  adhanFull: {
+    tr: 'Kendi ezan kaydınızı (mp3, m4a) seçin: vakit girince, uygulama kapalı olsa da tamamı okunur. Durdurmak için bildirime dokunun. Telefon sessizdeyse okunmaz.',
+    en: 'Choose your own adhan recording (mp3, m4a). It plays in full at prayer time, even when the app is closed. Tap the notification to stop it. It does not play while the phone is on silent.',
+    ar: 'اختر تسجيل الأذان الخاص بك (mp3، m4a) ليُرفع كاملًا عند دخول الوقت حتى لو كان التطبيق مغلقًا. اضغط على الإشعار لإيقافه. ولا يُرفع والهاتف في الوضع الصامت.',
   },
   pick: { tr: 'Ezan kaydı seç', en: 'Choose adhan recording', ar: 'اختر تسجيل الأذان' },
   change: { tr: 'Değiştir', en: 'Change', ar: 'تغيير' },
@@ -327,7 +333,7 @@ function NotificationSettings() {
 
         <SectionTitle>{l('adhan')}</SectionTitle>
         <Card style={{ gap: 10 }}>
-          <Text style={T.small}>{l('adhanInfo')}</Text>
+          <Text style={T.small}>{l(ownAdhanSupported ? 'adhanFull' : 'adhanInfo')}</Text>
           {prefs.adhanUri ? (
             <>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>

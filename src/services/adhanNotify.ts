@@ -4,8 +4,9 @@
 //    (EAS / development build) duyulur; Expo Go'da telefonun varsayılan sesi çalar.
 //  • Plan Android'de 14, iOS'ta en çok 7 günlüktür (iOS 64 bekleyen bildirim tutar); uygulama her açıldığında, yer,
 //    yöntem ya da dil değişince yenilenir. Uygulama hiç açılmazsa plan bitmeden bir hatırlatma gelir.
-//  • Tam ezan kaydı bildirim sesi olamaz (iOS 30 sn sınırı, Android kanal sesi derlemeye gömülü olmalı);
-//    kullanıcının seçtiği ezan dosyası uygulama açıkken vakit girince ya da bildirime dokununca çalar.
+//  • Kullanıcının ezan kaydı Android'de "vakit girdi" bildiriminin sesidir (ownAdhan.android.ts), uygulama kapalıyken de
+//    tamamı okunur. Uygulama öndeyken bildirim sessiz gelir, ezanı AdhanHost çalar (ekranda "Durdur" düğmesi olsun diye).
+//    iOS'ta bildirim sesi 30 saniyeyi geçemez: kayıt uygulama açıkken ya da bildirime dokununca çalar.
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Notifications from 'expo-notifications';
 import { Platform } from 'react-native';
@@ -13,6 +14,7 @@ import { Platform } from 'react-native';
 import { DEFAULT_NOTIF, SOUNDS, channelId, notifText, planExtras, planNotifications, renewReminder, type NotifPrefs } from './adhanPlan';
 import { knownPlace, refreshCoarse } from './location';
 import { getMethod } from './method';
+import { ownAdhanChannel } from './ownAdhan';
 import { PRAYED_ACTION, registerPrayedTask } from './prayedTask';
 import { PLACES, fmtTime, methodAt, times, type MethodId } from './prayer';
 import { dayKey } from './prayerLog';
@@ -51,7 +53,7 @@ export function initNotifications() {
   if (!notificationsSupported || handlerSet) return;
   handlerSet = true;
   Notifications.setNotificationHandler({
-    handleNotification: async () => ({ shouldShowBanner: true, shouldShowList: true, shouldPlaySound: true, shouldSetBadge: false }),
+    handleNotification: async (n) => ({ shouldShowBanner: true, shouldShowList: true, shouldPlaySound: !n.request.content.data?.full, shouldSetBadge: false }),
   });
 }
 
@@ -84,6 +86,8 @@ async function ensureChannels(lang: Lang) {
     });
   }
 }
+
+const OWN_NAME = { tr: 'Ezan · kendi kaydınız', en: 'Adhan · your recording', ar: 'الأذان · تسجيلك' };
 
 export async function notifPermission(ask: boolean): Promise<boolean> {
   if (!notificationsSupported) return false;
@@ -173,7 +177,9 @@ async function build(prefs: NotifPrefs, lang: Lang, ask: boolean): Promise<Apply
     trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: x.at, channelId: REMINDER_CHANNEL },
   }));
   const sound = SOUNDS.find((s) => s.id === prefs.sound) ?? SOUNDS[0];
+  const own = await ownAdhanChannel(prefs, OWN_NAME[lang]);
   for (const p of plan) {
+    const full = !!own && p.kind === 'at' && p.prayer !== 'sunrise';
     const minutes = Math.round((p.prayerAt.getTime() - p.at.getTime()) / 60000);
     const { title, body } = notifText(p, lang, fmtTime(p.prayerAt, place.tz), minutes);
     wanted.push({
@@ -181,12 +187,12 @@ async function build(prefs: NotifPrefs, lang: Lang, ask: boolean): Promise<Apply
       content: {
         title,
         body,
-        sound: sound.file ?? (sound.id === 'silent' ? false : 'default'),
-        data: { kind: 'adhan', type: p.kind, prayer: p.prayer, day: dayKey(p.prayerAt), url: '/vakitler' },
+        sound: full ? 'default' : sound.file ?? (sound.id === 'silent' ? false : 'default'),
+        data: { kind: 'adhan', type: p.kind, prayer: p.prayer, day: dayKey(p.prayerAt), url: '/vakitler', ...(full ? { full } : {}) },
         ...(p.kind === 'at' && p.prayer !== 'sunrise' ? { categoryIdentifier: PRAYER_CATEGORY } : {}),
         ...(ANDROID ? { priority: Notifications.AndroidNotificationPriority.MAX } : {}),
       },
-      trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: p.at, channelId: channelId(sound.id) },
+      trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: p.at, channelId: full ? own : channelId(sound.id) },
     });
   }
   await sync(wanted, await exactAlarmGranted());
@@ -235,16 +241,18 @@ export async function sendTest(prefs: NotifPrefs, lang: Lang) {
   await ensureChannels(lang);
   await setPrayedCategory(lang);
   const sound = SOUNDS.find((s) => s.id === prefs.sound) ?? SOUNDS[0];
+  const own = await ownAdhanChannel(prefs, OWN_NAME[lang]);
+  const heard = own ? { tr: prefs.adhanName, en: prefs.adhanName, ar: prefs.adhanName } : sound.ml;
   await Notifications.scheduleNotificationAsync({
     identifier: TEST_ID,
     content: {
       title: { tr: 'Deneme: ezan hatırlatması', en: 'Test: adhan reminder', ar: 'تجربة: تذكير الأذان' }[lang],
-      body: { tr: `Ses: ${sound.ml.tr}`, en: `Sound: ${sound.ml.en}`, ar: `الصوت: ${sound.ml.ar}` }[lang],
-      sound: sound.file ?? (sound.id === 'silent' ? false : 'default'),
-      data: { kind: 'adhan', type: 'at', test: true },
+      body: { tr: `Ses: ${heard.tr}`, en: `Sound: ${heard.en}`, ar: `الصوت: ${heard.ar}` }[lang],
+      sound: own ? 'default' : sound.file ?? (sound.id === 'silent' ? false : 'default'),
+      data: { kind: 'adhan', type: 'at', test: true, ...(own ? { full: true } : {}) },
       categoryIdentifier: PRAYER_CATEGORY,
     },
-    trigger: { type: Notifications.SchedulableTriggerInputTypes.TIME_INTERVAL, seconds: 5, channelId: channelId(sound.id) },
+    trigger: { type: Notifications.SchedulableTriggerInputTypes.TIME_INTERVAL, seconds: 5, channelId: own ?? channelId(sound.id) },
   });
   return true;
 }

@@ -28,7 +28,7 @@ export type NotifPrefs = {
   prayers: Record<PrayerKey, boolean>;
   sound: SoundId;
   place: 'here' | 'makkah' | 'madinah';
-  /** Kullanıcının seçtiği tam ezan kaydı (uygulama açıkken / bildirime dokununca çalar). */
+  /** Kullanıcının seçtiği tam ezan kaydı (Android'de vakit bildiriminin sesi; uygulama açıkken uygulama çalar). */
   adhanUri: string;
   adhanName: string;
   playAdhan: boolean;
@@ -154,6 +154,10 @@ export function notifText(p: Planned, lang: 'tr' | 'en' | 'ar', time: string, mi
 
 /** Android'de kanal sesi kanal oluşturulduktan sonra değiştirilemez; her ses için ayrı kanal. */
 export const channelId = (s: SoundId) => `ezan-${s}-v1`;
+
+/** Kullanıcının ezan kaydını çalan kanalların ön eki (modules/mataf-adhan aynı ön ekle arar); her kaydın kanalı ayrı */
+export const OWN_CHANNEL = 'ezan-kendi-';
+export const ownChannelId = (uri: string) => `${OWN_CHANNEL}${uri.split('/').pop()!.replace(/\W+/g, '-')}`;
 
 /**
  * Teşrik tekbiri (Hanefî, tercih edilen görüş): Arefe (9 Zilhicce) sabah namazından bayramın 4. günü (13 Zilhicce)

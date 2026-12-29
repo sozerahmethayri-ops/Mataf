@@ -1,6 +1,7 @@
 // Ezan bildirimlerinin uygulama içi tarafı:
 //  • açılışta ve uygulama öne gelince bildirim planını yeniler,
-//  • vakit bildirimi uygulama açıkken gelirse ya da bildirime dokunulursa kullanıcının seçtiği ezanı çalar,
+//  • vakit bildirimi uygulama açıkken gelirse kullanıcının seçtiği ezanı çalar (kapalıyken Android'de bildirimin sesidir:
+//    services/ownAdhan; olamadığı yerde bildirime dokununca çalar),
 //  • çalarken üstte "Durdur" çubuğu gösterir.
 import { createAudioPlayer, setAudioModeAsync, type AudioPlayer } from 'expo-audio';
 import * as Notifications from 'expo-notifications';
@@ -50,7 +51,8 @@ export async function playAdhan(uri: string) {
   }
 }
 
-type AdhanData = { kind?: string; type?: string; test?: boolean; url?: string; prayer?: string; day?: string };
+/** `full`: bildirimin sesi ezanın kendisi */
+type AdhanData = { kind?: string; type?: string; test?: boolean; full?: boolean; url?: string; prayer?: string; day?: string };
 
 export function AdhanHost() {
   const { lang } = useI18n();
@@ -117,8 +119,8 @@ export function AdhanHost() {
       // Mübarek gün / hac hatırlatması: ilgili ekrana git
       if ((d.kind as string) === 'reminder') { if (d.url) router.push(d.url as never); return; }
       if (d.kind !== 'adhan') return;
-      // Vakit girdikten 15 dk sonra dokunulursa ezanı yeniden başlatma
-      if (Date.now() - r.notification.date < 15 * 60 * 1000) maybePlay(d);
+      // Vakit girdikten 15 dk sonra dokunulursa ezanı yeniden başlatma. Ezan bildirimin kendi sesiyse dokunmak onu keser.
+      if (!d.full && Date.now() - r.notification.date < 15 * 60 * 1000) maybePlay(d);
       if (!d.test) router.push('/vakitler');
     });
     return () => { recv.remove(); resp.remove(); };

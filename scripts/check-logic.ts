@@ -31,7 +31,7 @@ import { MEMBER_COLORS, colorFor, freshness, inviteText, isValidCode, makeCode, 
 import { AREFE_DUA, CEMRE_TEKBIR, HAC_NOTE, HAC_PILLARS, HAC_SOURCES, HAC_STEPS, HAC_TYPES, MESAR_AYAH, TESRIK_TEKBIR } from '../src/data/hac';
 import { CEMRE_IDS, arafatCheck, dayThrown, eidDayAt, emptyCount, hajjCalendar, hajjPhase, hajjSoon, haramCheck, insidePoly, pebblesTotal, throwPebble, throwWindow, undoPebble, windowState, type ThrowResult } from '../src/services/hac';
 import { CalculationMethod, Coordinates, PrayerTimes } from 'adhan';
-import { DEFAULT_NOTIF, isTesrik, notifText, planExtras, planNotifications, renewReminder } from '../src/services/adhanPlan';
+import { DEFAULT_NOTIF, OWN_CHANNEL, SOUNDS, channelId, isTesrik, notifText, ownChannelId, planExtras, planNotifications, renewReminder } from '../src/services/adhanPlan';
 import type { PrayerKey } from '../src/services/prayer';
 import { Cam } from '../src/scene/oblique';
 import { buildModel, convexPieces, decodeOsm3d, drawModel, findTowers, mergePrims, signedArea } from '../src/scene/osm3d';
@@ -1625,6 +1625,8 @@ function d0() { return new Date(2026, 11, 1, 12); }
   const fri = plan.find((p) => p.prayer === 'dhuhr' && p.kind === 'at' && p.prayerAt.getDay() === 5)!;
   const thu = plan.find((p) => p.prayer === 'dhuhr' && p.kind === 'at' && p.prayerAt.getDay() === 4)!;
   ok(notifText(fri, 'tr', '13:10', 0).title === 'Cuma ezanı vakti' && notifText(fri, 'ar', '13:10', 0).title === 'حان وقت أذان الجمعة' && notifText(thu, 'tr', '13:10', 0).title === 'Öğle ezanı vakti', 'bildirim: cuma günü öğlenin adı Cuma');
+  ok(ownChannelId('file:///data/user/0/app/files/adhan/ezan-1735467890.mp3') === `${OWN_CHANNEL}ezan-1735467890-mp3` && SOUNDS.every((s) => !channelId(s.id).startsWith(OWN_CHANNEL))
+    && readFileSync('modules/mataf-adhan/android/src/main/java/app/mataf/adhan/MatafAdhanModule.kt', 'utf8').includes(`OWN_CHANNEL = "${OWN_CHANNEL}"`), 'ezan kaydı: her kaydın kanalı ayrı, yerel kod aynı ön eki arar');
   const rn = renewReminder(plan, 'tr')!;
   const last = plan.at(-1)!.at;
   ok(!!rn && rn.at < last && last.getTime() - rn.at.getTime() < 12 * 36e5 && rn.at.getHours() >= 8 && rn.at.getHours() <= 21 && renewReminder([], 'tr') === null, `bildirim: plan bitmeden gündüz bir hatırlatma (${rn.at.toString().slice(0, 21)})`);
