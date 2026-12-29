@@ -41,6 +41,7 @@ curl -sSL -o status.txt https://github.com/sozerahmethayri-ops/Mataf/releases/do
 - `dinleme: PLAYING, ekran kapalı evet, PLAYING, sıradaki âyete geçti evet, hizmet 1, duraklat PAUSED, sürdür PLAYING, durunca hizmet 0`: sûre ekran kapalıyken ve pilde okunmaya devam etti, medya düğmesi durdurup sürdürdü (0.28.0). Bekleme 75 sn; `DINLE_SN` ile uzatılır.
 - `arapça ses: … başka dilde 0`: "Dinlet" Arapça metni telefonun kendi diliyle okutmadı (0.28.0). İstek sayısı 0 ise 49 numaralı görüntüde "Telefonda Arapça ses yok" satırı olmalı; ayrıntı `tts.txt`'te.
 - `aç/kapat satırı: önce true, dokununca false, yeniden true`: Ayarlar'daki Titreşim satırının yazısına dokununca anahtar değişti (0.28.0).
+- `zorla durdurulup açılınca vakit alarmı: 24`: Android'in "Zorla durdur"u alarmları siler; uygulama açılınca hepsi yeniden kuruldu (0.29.0).
 - `yeniden başlatma: açıldı evet, kalıcı bildirim 1, vakit alarmı 24`: telefon yeniden başlayınca bildirim ve alarmlar uygulama açılmadan geri geldi (0.28.0). `açıldı hayır` emülatörün dönmediğini gösterir; testi yeniden çalıştır.
 - `kıldım: süreç kapatıldı evet, bildirim önce 1, düğme 1, sonra 0, görev 1` (kalıcı vakit bildirimi ve sistemin grup özeti `ranker_group` bu sayıma girmez) — süreç kutu yenilemesi sürerken kapanmayabilir: betik `am kill`'i 15 kez dener
 - `kalıcı bildirim: 1`: bildirim panelindeki vakit kutusu (0.23.0)
@@ -57,7 +58,7 @@ Emülatör ekranı 320×640 dp; gerçek telefonlar daha geniş olduğu için yaz
 
 | No | Ekran |
 |---|---|
-| 01 | ilk açılış (Hoş geldiniz); `01b-ana-kalem` ana sayfa çizimi kalemle açılırken, `01c-ana` bittikten sonra |
+| 01 | ilk açılış (Hoş geldiniz); `01b-ana-kalem`, `01c-ana` hemen ardından ana sayfa (ilk konum gelene dek "Konum alınıyor…" yazabilir; çizim 76'da) |
 | 68–69 | telefon koyu temadayken uygulama; koyu açılış ekranı |
 | 02a–02c | Ulaşım haritasının açılışı (10/25/45 sn) |
 | 02–06 | alt sekmeler; 07–08 kaydırarak sekme geçişi |
@@ -77,6 +78,7 @@ Emülatör ekranı 320×640 dp; gerçek telefonlar daha geniş olduğu için yaz
 | 60–61 | "Kıldım" bildirimi ve dokunduktan sonra; aynı panelde kalıcı vakit bildirimi (dar ekranda üçerli iki satır) |
 | 34 | Ayarlar'da aç/kapat satırı |
 | 70–75 | telefonun yazı boyutu "en büyük" (1,3): ana sayfa, vakitler, namaz takibi, sûre, ayarlar, harita; hiçbir yazı kesilmemeli |
+| 76 | soğuk açılışta ana sayfa çiziminin kalemle açılması: arka arkaya 16 kare (birleşik `kalem.png`); birkaçında resim yarım ve kalem ucu görünmeli, son kareler tamam |
 | 62 | yeniden başlatmadan sonra bildirim paneli |
 | 63 | kalıcı bildirim 360 ve 411 dp genişlikte (ekran geçici büyütülür): kapalı görünümde "… vaktine kalan" ve tam sayaç |
 

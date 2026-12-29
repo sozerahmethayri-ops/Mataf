@@ -274,6 +274,13 @@ open "/"; step "67-ana-koyu" 6
 open ayarlar; sleep 5
 tapText "Açık|Light" || tap 200 230; sleep 3
 
+# Ana sayfadaki çizim açılışta bir kez kalemle çizilir (0.29.0, 1,7 sn): konum kayıtlıyken soğuk açılış; kareler
+# telefonun içinde arka arkaya alınır. Zorla durdurmak vakit alarmlarını da siler: açılınca yeniden kurulmalı (aşağıda sayılır)
+adb shell am force-stop "$PKG"; sleep 1
+adb shell monkey -p "$PKG" -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1
+adb shell 'for i in 01 02 03 04 05 06 07 08 09 10 11 12 13 14 15 16; do screencap -p /data/local/tmp/kalem-$i.png; sleep 0.3; done'
+for k in 01 02 03 04 05 06 07 08 09 10 11 12 13 14 15 16; do adb pull "/data/local/tmp/kalem-$k.png" "smoke/screen-76-kalem-$k.png" >/dev/null 2>&1 || true; done
+
 # Kaydırma akıcılığı (0.29.0): kalemle çizilen satırlar listeyi ağırlaştırmamalı. Emülatörün ekran kartı yazılımla
 # çalıştığı için sayılar yalnız kendi aralarında ve sonraki turlarla karşılaştırılır.
 for r in kuran menu ayarlar tecvid mushaf; do
@@ -284,6 +291,9 @@ for r in kuran menu ayarlar tecvid mushaf; do
   done
   echo "akıcılık $r: $(adb shell dumpsys gfxinfo "$PKG" | grep -E 'Total frames|Janky frames:|50th percentile|90th percentile' | head -4 | sed 's/^ *//' | tr -d '\r' | tr '\n' ' ')" >> smoke/status.txt
 done
+
+ticks() { adb shell dumpsys alarm 2>/dev/null | awk '/Removal history:/{exit} index($0, "tag=*alarm*:expo.modules.widgets.TICK"){n++} END{print n+0}'; }
+echo "zorla durdurulup açılınca vakit alarmı: $(ticks)" >> smoke/status.txt
 
 # Aç/kapat satırı (0.28.0): küçük anahtara değil satırın yazısına dokununca değişmeli, ikinci dokunuş geri almalı
 haptics="(Titreşim|Haptics)[^\"]*"
@@ -386,7 +396,7 @@ done
 if [ $boot = evet ]; then
   sleep 10; adb shell input keyevent 82 || true
   for i in $(seq 1 24); do bn=$(ongoing); [ "${bn:-0}" -ge 1 ] && break; sleep 5; done
-  bt=$(adb shell dumpsys alarm 2>/dev/null | awk '/Removal history:/{exit} index($0, "tag=*alarm*:expo.modules.widgets.TICK"){n++} END{print n+0}')
+  bt=$(ticks)
   adb shell cmd statusbar expand-notifications; sleep 3; shot "62-yeniden-baslatma"
   adb shell cmd statusbar collapse || true
   adb logcat -d > smoke/logcat-boot.txt
