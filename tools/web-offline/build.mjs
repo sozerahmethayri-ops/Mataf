@@ -15,7 +15,6 @@ if (!dist) {
 const root = `${base.replace(/\/$/, '')}/`;
 const walk = (dir) => readdirSync(dir, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(join(dir, e.name)) : [join(dir, e.name)]));
 
-copyFileSync('assets/images/icon.png', join(dist, 'icon.png'));
 const page = join(dist, 'index.html');
 const html = readFileSync(page, 'utf8');
 const ROOT = '<div id="root"></div>';
@@ -30,7 +29,7 @@ writeFileSync(page, html.replace(/<noscript>[^]*?<\/noscript>/, '<noscript>Taray
   start.head,
   `<link rel="manifest" href="${root}manifest.json">`,
   '<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="MATAF">',
-  `<link rel="apple-touch-icon" href="${root}icon.png">`,
+  `<link rel="apple-touch-icon" href="${root}icon-180.png">`,
   `<script>if('serviceWorker' in navigator)addEventListener('load',function(){navigator.serviceWorker.register('${root}sw.js').catch(function(){})})</script></head>`,
 ].join('')));
 copyFileSync(page, join(dist, '404.html'));

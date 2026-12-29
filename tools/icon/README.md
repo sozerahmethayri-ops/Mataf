@@ -14,4 +14,4 @@ cd ../.. && python3 -I tools/icon/compose.py tools/icon assets/images
 
 `shoot.js` sahnenin iki görüntüsünü alır: `out/full.png` (renkli, zeminli) ve `out/mono.png` (tek renk siluet).
 `compose.py` bunlardan `icon.png`, Android uyarlanabilir simge (ön, arka, tek renk), bildirim simgesi,
-açılış görseli ve `favicon.png` üretir. Uyarlanabilir simgede Kâbe güvenli alanın (%61 daire) içinde kalır.
+açılış görseli, `favicon.png` ve web simgelerini (`public/icon-180.png`, `icon-512.png`) üretir. Uyarlanabilir simgede Kâbe güvenli alanın (%61 daire) içinde kalır.

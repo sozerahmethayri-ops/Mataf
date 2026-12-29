@@ -54,4 +54,7 @@ place(N, 0.40, 0.52, white).save(f'{OUT}/android-icon-monochrome.png')
 nb = place(N, 0.6, 0.5, white).resize((96, 96), Image.LANCZOS); nb.save(f'{OUT}/notification-icon.png')
 place(N, 0.62, 0.5).resize((512, 512), Image.LANCZOS).save(f'{OUT}/splash-icon.png')
 icon.convert('RGB').resize((48, 48), Image.LANCZOS).save(f'{OUT}/favicon.png')
+# Web: iPhone ana ekran simgesi (180) ve manifest.json (512); 1024'lük dosya zayıf ağda geç iniyordu
+for k in (180, 512):
+    icon.convert('RGB').resize((k, k), Image.LANCZOS).save(f'public/icon-{k}.png', optimize=True)
 print('kaaba box', kb)

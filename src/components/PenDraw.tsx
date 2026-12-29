@@ -3,7 +3,7 @@
 // bir yana, içindeki resim öteki yana kayan bir şerittir. "Hareketleri azalt" açıksa çağıran taraf doğrudan `PenArt` çizer.
 import { Image } from 'expo-image';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Animated, Easing, StyleSheet, View } from 'react-native';
+import { Animated, Easing, Platform, StyleSheet, View } from 'react-native';
 import Svg, { Circle, G, Path } from 'react-native-svg';
 
 import { C } from '@/constants/theme';
@@ -12,10 +12,10 @@ type Size = { w: number; h: number };
 const fill = StyleSheet.absoluteFill;
 
 /** Üst üste konan saydam resimler (zemin lekesi, çizim, gece boyası) */
-export function PenArt({ w, h, layers, onLoad }: Size & { layers: number[]; onLoad?: () => void }) {
+export function PenArt({ w, h, layers, onLoad, onError }: Size & { layers: number[]; onLoad?: () => void; onError?: () => void }) {
   return (
     <View style={{ width: w, height: h }}>
-      {layers.map((src, i) => <Image key={i} source={src} style={fill} contentFit="fill" accessible={false} onLoad={i === layers.length - 1 ? onLoad : undefined} />)}
+      {layers.map((src, i) => <Image key={i} source={src} style={fill} contentFit="fill" accessible={false} onLoad={i === layers.length - 1 ? onLoad : undefined} onError={onError} />)}
     </View>
   );
 }
@@ -41,6 +41,8 @@ function Pen() {
   );
 }
 
+// Resim telefonda uygulamanın içinde: yükleme bildirimi gelmezse beklenmez. Web'de ağdan iner: kalem boş kâğıda çizmesin
+const GIVE_UP_MS = Platform.OS === 'web' ? 12000 : 700;
 const PASSES = 3;
 const PASS_MS = 430;
 const EXIT_MS = 420;
@@ -48,14 +50,14 @@ const EXIT_MS = 420;
 const END = (PASSES * PASS_MS) / (PASSES * PASS_MS + EXIT_MS);
 const at = (pass: number) => (END * pass) / PASSES;
 
-export function PenDraw({ w, h, layers, onDone }: Size & { layers: number[]; onDone: () => void }) {
+export function PenDraw({ w, h, layers, onDone, onError }: Size & { layers: number[]; onDone: () => void; onError?: () => void }) {
   const [t] = useState(() => new Animated.Value(0));
   const [go, setGo] = useState(false);
   // Çizilirken konum gelir ya da saat ilerlerse üst bileşen yeni `onDone` verir: kalem baştan başlamasın
   const done = useRef(onDone);
   useEffect(() => { done.current = onDone; }, [onDone]);
-  // Resim yüklenince başlar; yükleme bildirimi gelmezse beklemez
-  useEffect(() => { const id = setTimeout(() => setGo(true), 700); return () => clearTimeout(id); }, []);
+  // Resim yüklenince başlar
+  useEffect(() => { const id = setTimeout(() => setGo(true), GIVE_UP_MS); return () => clearTimeout(id); }, []);
   useEffect(() => {
     if (!go) return;
     const a = Animated.timing(t, { toValue: 1, duration: PASSES * PASS_MS + EXIT_MS, easing: Easing.linear, useNativeDriver: true });
@@ -83,7 +85,7 @@ export function PenDraw({ w, h, layers, onDone }: Size & { layers: number[]; onD
         return (
           <Animated.View key={i} style={{ position: 'absolute', left: 0, top: i * band, width: w, height: band + (i < PASSES - 1 ? 0.5 : 0), overflow: 'hidden', transform: [{ translateX: move(i, side * w) }] }}>
             <Animated.View style={{ position: 'absolute', left: 0, top: -i * band, transform: [{ translateX: move(i, -side * w) }] }}>
-              <PenArt w={w} h={h} layers={layers} onLoad={i ? undefined : () => setGo(true)} />
+              <PenArt w={w} h={h} layers={layers} onLoad={i ? undefined : () => setGo(true)} onError={i ? undefined : onError} />
             </Animated.View>
           </Animated.View>
         );

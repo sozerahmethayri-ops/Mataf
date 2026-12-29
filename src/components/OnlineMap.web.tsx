@@ -1,6 +1,7 @@
 // Web (iPhone ve bilgisayar): telefondaki gibi gerçek harita (MapLibre GL + OpenFreeMap), bir iframe içinde ve aynı
 // sayfa koduyla (onlineMapHtml). Kütüphane uygulamayla gelir (assets/maplibre), CDN gerekmez. Harita açılamazsa
-// (WebGL ya da internet yok) sade harita (PlainMap) gösterilir; 20 sn'de açılmazsa arada sade harita durur.
+// (WebGL ya da internet yok) sade harita (PlainMap) gösterilir; 20 sn'de açılmazsa (kütüphanenin inmesi dahil) arada
+// sade harita durur.
 import { createElement, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, View } from 'react-native';
 
@@ -82,10 +83,10 @@ export function OnlineMap(props: OnlineMapProps) {
     return () => window.removeEventListener('message', on);
   }, [id]);
   useEffect(() => {
-    if (ready || failed || !html) return;
+    if (ready || failed) return;
     const t = setTimeout(() => setSlow(true), 20000);
     return () => clearTimeout(t);
-  }, [ready, failed, html, attempt]);
+  }, [ready, failed, attempt]);
 
   const plain = (
     <PlainMap key={`p${props.recenterKey ?? 0}:${recenter}`} pins={pins} lines={lines} areas={areas} user={user} selectedId={selectedId}
@@ -95,18 +96,18 @@ export function OnlineMap(props: OnlineMapProps) {
     return (
       <View style={{ flex: 1 }}>
         {plain}
-        <MapNotice top={barTop} onRetry={() => { setFailed(false); setReady(false); setSlow(false); setAttempt((n) => n + 1); }} />
+        <MapNotice top={barTop} onRetry={() => { setFailed(false); setReady(false); setSlow(false); setLib(mapLibNow()); setAttempt((n) => n + 1); }} />
       </View>
     );
   }
-  if (!html) return <View style={{ flex: 1, backgroundColor: C.mapGround }} />;
 
   return (
     <View onLayout={(e) => setHeight(Math.round(e.nativeEvent.layout.height))} style={{ flex: 1, backgroundColor: C.mapGround }}>
       {createElement('iframe', {
-        key: attempt,
+        // Kütüphane gelince yeni öğe: aynı öğenin sayfasını değiştirmek geri düğmesine boş bir adım ekler
+        key: html ? attempt : -1,
         ref,
-        srcDoc: html,
+        srcDoc: html || undefined,
         title: pick(TITLE, lang),
         style: { border: 0, width: '100%', height: '100%', display: 'block', backgroundColor: C.mapGround },
       })}

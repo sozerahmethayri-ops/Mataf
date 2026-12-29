@@ -1,8 +1,9 @@
 // Ana sayfanın üstü: yakındaki İslam eserinin kalem ve suluboya çizimi (0.29.0, proje sahibinin isteği), gerçek
 // fotoğrafı ya da gökyüzü çizimi (Ayarlar → Ana sayfa → Üstteki görsel). Güneş batınca gece çizimi ya da fotoğrafı.
 // Çizimler ve Mekke, Medine fotoğrafları uygulamaya gömülü (data/landmarkAssets.ts); çizimi olmayan yapının fotoğrafı
-// ağdan gelir ve cihazda saklanır, gelmezse gökyüzü çizimi görünür. Dokununca yapının hikâyesi açılır (/yapi/[id]);
-// altta adı ve atıf (lisans şartı, kaldırılmaz). Görsel değişince bileşen anahtarıyla yeniden kurulur.
+// ağdan gelir ve cihazda saklanır. Görsel gelmezse (web'de çizim de ağdan iner) gökyüzü çizimi görünür. Dokununca
+// yapının hikâyesi açılır (/yapi/[id]); altta adı ve atıf (lisans şartı, kaldırılmaz). Görsel değişince bileşen
+// anahtarıyla yeniden kurulur.
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { useState } from 'react';
@@ -65,7 +66,7 @@ export function HomeHero({ mode, lm, shot, lang, now, lat, lng, kind, label }: P
       </View>
     );
   }
-  if (!lm || !shot || (!art && failed)) {
+  if (!lm || !shot || failed) {
     return (
       <View style={{ alignItems: 'center' }}>
         <GoldFrame w={w} h={h}><SkyScene now={now} lat={lat} lng={lng} kind={kind} height={h - 12} label={label} style={fill} /></GoldFrame>
@@ -79,7 +80,7 @@ export function HomeHero({ mode, lm, shot, lang, now, lat, lng, kind, label }: P
   return (
     <Pressable onPress={open} accessibilityRole="button" accessibilityLabel={`${name}, ${city}. ${pick(L.open, lang)}`} style={{ alignItems: 'center' }}>
       {art ? (
-        still || done ? <PenArt w={w} h={h} layers={layers} /> : <PenDraw w={w} h={h} layers={layers} onDone={finish} />
+        still || done ? <PenArt w={w} h={h} layers={layers} onError={() => setFailed(true)} /> : <PenDraw w={w} h={h} layers={layers} onDone={finish} onError={() => setFailed(true)} />
       ) : (
         <GoldFrame w={w} h={h}>
           <Image source={LANDMARK_ASSETS[shot.key] ?? { uri: shot.photo.url, headers: uaHeaders() }} style={fill} contentFit="cover" cachePolicy="disk" transition={350}

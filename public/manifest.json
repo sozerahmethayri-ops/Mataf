@@ -7,5 +7,5 @@
   "display": "standalone",
   "background_color": "#F8EDD7",
   "theme_color": "#F8EDD7",
-  "icons": [{ "src": "/Mataf/icon.png", "sizes": "1024x1024", "type": "image/png" }]
+  "icons": [{ "src": "/Mataf/icon-512.png", "sizes": "512x512", "type": "image/png" }]
 }
