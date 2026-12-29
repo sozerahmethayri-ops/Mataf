@@ -90,7 +90,7 @@ function Reader({ n, startAyah, b }: { n: number; startAyah: number; b?: string 
     router.replace({ pathname: '/mushaf', params: { p: String(pageOf(n, startAyah)), ...(b ? { b } : null) } });
   }, [pageView]); // eslint-disable-line react-hooks/exhaustive-deps
   // Hat (yazı stili): seçilen Kur'an yazı tipi; boyut ve satır yüksekliği yazıya göre (harekeler kesilmesin)
-  const { f: qf, fontFamily: qff } = useQuranFont(prefs.font);
+  const { f: qf, fontFamily: qff, ready: fontReady } = useQuranFont(prefs.font);
   const arSize = (base: number) => fsAr(base) * z * qf.size;
   const arLine = (size: number, base: number) => lineFor(qf, size, base);
 
@@ -220,7 +220,7 @@ function Reader({ n, startAyah, b }: { n: number; startAyah: number; b?: string 
           <Text style={T.body}>{t('hadith.error')}</Text>
           <Btn title={t('common.retry')} onPress={() => setAttempt((x) => x + 1)} />
         </View>
-      ) : !ayahs || pageView ? <ActivityIndicator style={{ marginTop: 32 }} color={C.accent} /> : (
+      ) : !ayahs || pageView || !fontReady ? <ActivityIndicator style={{ marginTop: 32 }} color={C.accent} /> : (
         <FlatList
           key={from}
           ref={list}

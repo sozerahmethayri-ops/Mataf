@@ -31,11 +31,11 @@ const L = {
 };
 
 /** Tecvid işaretli örneği renkli çizer */
-function Example({ text, dark, f, family }: { text: string; dark: boolean; f: QuranFont; family?: string }) {
+function Example({ text, dark, f, family, ready }: { text: string; dark: boolean; f: QuranFont; family?: string; ready: boolean }) {
   const size = fsAr(28) * f.size;
   return (
     <InkView style={{ backgroundColor: C.surface, borderRadius: 14, paddingVertical: 10, paddingHorizontal: 12 }}>
-      <Text style={[T.arabic, { fontFamily: family, fontSize: size, lineHeight: lineFor(f, size, fsAr(48)), textAlign: 'center' }]}>
+      <Text style={[T.arabic, { fontFamily: family, fontSize: size, lineHeight: lineFor(f, size, fsAr(48)), textAlign: 'center', opacity: ready ? 1 : 0 }]}>
         {parseTajweed(text).map((sg, k) => (sg.r ? <Text key={k} style={{ color: ruleColor(sg.r, dark) }}>{sg.t}</Text> : sg.t))}
       </Text>
     </InkView>
@@ -47,7 +47,7 @@ export default function Tecvid() {
   const dark = isDark();
   // Örnekler okuma ekranındaki hatla (yazı stiliyle) çizilir
   const { prefs } = useQuranPrefs();
-  const { f, fontFamily } = useQuranFont(prefs.font);
+  const { f, fontFamily, ready } = useQuranFont(prefs.font);
   return (
     <Screen>
       <Header back title={pick(L.title, lg)} subtitle={pick(L.sub, lg)} />
@@ -67,7 +67,7 @@ export default function Tecvid() {
               {pick(L.letters, lg)}: <Text style={{ fontSize: fsAr(19), color: C.ink }}>{r.letters}</Text>
             </Text>
           ) : null}
-          <Example text={r.example} dark={dark} f={f} family={fontFamily} />
+          <Example text={r.example} dark={dark} f={f} family={fontFamily} ready={ready} />
         </InkView>
       ))}
 
@@ -79,7 +79,7 @@ export default function Tecvid() {
             {lg !== 'ar' && <Text style={{ flexShrink: 1, fontSize: fsAr(17), color: C.muted }}>{r.name.ar}</Text>}
           </View>
           <Text style={T.body}>{pick(r.desc, lg)}</Text>
-          <Example text={r.example} dark={dark} f={f} family={fontFamily} />
+          <Example text={r.example} dark={dark} f={f} family={fontFamily} ready={ready} />
         </InkView>
       ))}
       <Text style={T.muted}>{pick(L.note, lg)}</Text>

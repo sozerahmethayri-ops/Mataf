@@ -65,7 +65,7 @@ export default function QuranSettings() {
   const tafCurrent = TAFSIRS.find((x) => x.id === prefs.tafsir)?.lang ?? lang;
   const [tafLang, setTafLang] = useState<string>(tafCurrent);
   // Hat önizlemesi: bütün yazı tipleri yüklenir (uygulamanın içinde, internet gerekmez)
-  const fontsReady = useAllQuranFonts();
+  const fonts = useAllQuranFonts();
   const fontNow = quranFont(prefs.font).id;
 
   return (
@@ -93,10 +93,11 @@ export default function QuranSettings() {
       {QURAN_FONTS.map((f) => {
         const on = fontNow === f.id;
         const size = fsAr(24) * f.size;
+        const loaded = f.family ? fonts[f.family] : false;
         return (
           <InkPressable key={f.id} onPress={() => setPrefs({ font: f.id })} {...a11y('radio', { selected: on })} accessibilityLabel={pick(f.name, lang)}
             style={({ pressed }) => ({ borderWidth: on ? 2 : 1, borderColor: on ? C.accent : C.border, borderRadius: 16, paddingVertical: 10, paddingHorizontal: 14, gap: 4, backgroundColor: on ? C.accentSoft : C.bg, opacity: pressed ? 0.8 : 1 })}>
-            <Text style={{ fontFamily: f.family && fontsReady.has(f.family) ? f.family : undefined, fontSize: size, lineHeight: lineFor(f, size, fsAr(42)), color: C.ink, textAlign: 'center', writingDirection: 'rtl' }}>{BESMELE}</Text>
+            <Text style={{ fontFamily: loaded ? f.family : undefined, opacity: loaded === undefined ? 0 : 1, fontSize: size, lineHeight: lineFor(f, size, fsAr(42)), color: C.ink, textAlign: 'center', writingDirection: 'rtl' }}>{BESMELE}</Text>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
               <View style={{ flex: 1, gap: 1 }}>
                 <Text style={{ ...hs(15), color: on ? C.accent : C.ink }}>{pick(f.name, lang)}</Text>

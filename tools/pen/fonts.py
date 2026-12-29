@@ -4,7 +4,7 @@ Aref Ruqaa'dan Latin harfleri çıkarılır: ğ, İ, ş'si yok, Arapça ekranda 
 Kullanım (kaynak dosyalar uygulamaya girmez, yalnız bu betik için indirilir):
   npm i --no-save @expo-google-fonts/charm @expo-google-fonts/aref-ruqaa
   python3 -I tools/pen/fonts.py [kaynak klasörü]   # fonttools gerekir → assets/fonts/MatafKalem.ttf, MatafRika.ttf
-Kaynak klasörü verilmezse node_modules/@expo-google-fonts."""
+Kaynak klasörü verilmezse node_modules/@expo-google-fonts. Ardından web kopyaları: tools/fonts/web.py."""
 import pathlib
 import sys
 from fontTools import subset

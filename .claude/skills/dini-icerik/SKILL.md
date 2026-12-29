@@ -46,7 +46,8 @@ Kullanıcılar bu uygulamayla ibadet ediyor. Yanlış bir dua metni, eksik bir h
 
 ## Kur'an hattı ve mushaf
 
-- **Varsayılan hat:** Medine Mushafı. DigitalKhatt New Madina'dan üretilmiş TrueType (`assets/fonts/MatafMadina.ttf`, OFL; üretim `tools/fonts/digitalkhatt_ttf.py`).
+- **Varsayılan hat:** Medine Mushafı. DigitalKhatt New Madina'dan üretilmiş TrueType (`assets/fonts/MatafMadina.ttf`, OFL; üretim `tools/fonts/digitalkhatt_ttf.py`, ardından web kopyası için `tools/fonts/web.py`).
+- **Hat gelmeden metin yok:** Kur'an metni `useQuranFont`'un `ready`'si gelince çizilir; cihazın yazısı bazı işaretleri boş kutu gösterir (web'de yavaş ağda görülüyordu, 0.29.0).
 - **Diğer hatlar:** Amiri Quran, Scheherazade New, Noto Naskh Arabic ve Lateef (OFL, `@expo-google-fonts`).
 - **İzinsiz kullanılmaz:** Diyanet'in mushaf hattı ve sayfaları ile KFGQPC (Kral Fahd) yazıları serbest lisanslı değil. Diyanet'ten (Mushafları İnceleme ve Kıraat Kurulu) izin gelirse eklenir.
 - **Yeni hat şartı:** Uthmani Kur'an işaretlerini (küçük elif, sıla, secde ve durak işaretleri) tam çizmeli. Kûfî, rik'a ve nestâlik bu yüzden eklenmedi.

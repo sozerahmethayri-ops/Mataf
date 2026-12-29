@@ -20,7 +20,9 @@ const page = join(dist, 'index.html');
 const html = readFileSync(page, 'utf8');
 const ROOT = '<div id="root"></div>';
 if (!html.includes('</head>') || !html.includes(ROOT) || html.includes('rel="manifest"')) throw new Error('index.html beklenen biçimde değil');
-const font = walk(dist).map((f) => relative(dist, f).split(sep).join('/')).find((f) => /\/MatafKalem\.[^/]*ttf$/.test(f));
+// Alt klasör dışa aktarırken de verilmeli (WEB_BASE_URL); yoksa kod bulunamaz, sayfa boş kalır
+if (!html.includes(`src="${root}_expo/`)) throw new Error(`kodun adresi ${root} ile başlamıyor: dışa aktarırken WEB_BASE_URL=${base} ver`);
+const font = walk(dist).map((f) => relative(dist, f).split(sep).join('/')).find((f) => /\/MatafKalem\.[^/]*woff2$/.test(f));
 if (!font) throw new Error('başlık hattı dist içinde yok');
 const start = splash(root + font);
 writeFileSync(page, html.replace(/<noscript>[^]*?<\/noscript>/, '<noscript>Tarayıcıda JavaScript kapalı. / JavaScript is turned off. / جافا سكريبت معطّل.</noscript>')

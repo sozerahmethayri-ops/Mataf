@@ -7,6 +7,7 @@ import { Platform } from 'react-native';
 
 import type { HeadFont } from '@/constants/theme';
 import type { Lang } from '@/i18n/strings';
+import { FONT_FILES } from '@/services/fontFiles';
 
 // Web'de verilmez: orada `numberOfLines`ın kırpmasını bozar, taşan kuyruk zaten görünür
 const over = Platform.OS === 'web' ? undefined : 'visible';
@@ -16,10 +17,7 @@ export const headFor = (lang: Lang) => (lang === 'ar' ? ARABIC : LATIN);
 // Web'de hatta olmayan harf (ör. Türkçe başlıkta Arapça ad) tarayıcının tırnaklı yazısına düşmesin
 const WEB = Object.fromEntries([LATIN, ARABIC].map((f) => [f.family, { ...f, family: `${f.family}, system-ui, -apple-system, Segoe UI, Roboto, sans-serif` }]));
 
-const FILES: Record<string, number> = {
-  [LATIN.family]: require('../../assets/fonts/MatafKalem.ttf'),
-  [ARABIC.family]: require('../../assets/fonts/MatafRika.ttf'),
-};
+const FILES: Record<string, number> = FONT_FILES;
 
 /** Dilin başlık hattı; `done` yükleme bitti (ya da olmadı) demektir */
 export function useHeadFont(lang: Lang): { font: HeadFont | null; done: boolean } {

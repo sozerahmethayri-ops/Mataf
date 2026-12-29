@@ -268,7 +268,7 @@ type PageProps = { page: number; width: number; z: number; font?: string; tajwee
 /** Tek mushaf sayfası, çerçevesiz: üstte ince cüz ve sûre satırı, sûre başlıkları ve besmele, âyetler */
 const MushafPage = memo(function MushafPage({ page, width, z, font, tajweed, dark, lang, onTap, onLong }: PageProps) {
   const { t } = useI18n();
-  const { f: qf, fontFamily: qff } = useQuranFont(font);
+  const { f: qf, fontFamily: qff, ready } = useQuranFont(font);
   const [attempt, setAttempt] = useState(0);
   const res = useAsync(() => getPageText(page, tajweed), [page, tajweed, attempt]);
   const d = (x: number) => (lang === 'ar' ? AR_DIGITS(x) : String(x));
@@ -302,7 +302,7 @@ const MushafPage = memo(function MushafPage({ page, width, z, font, tajweed, dar
               <Text style={T.body}>{pick(L.err, lang)}</Text>
               <Btn title={t('common.retry')} kind="secondary" onPress={() => setAttempt((n) => n + 1)} />
             </View>
-          ) : !res.data ? (
+          ) : !res.data || !ready ? (
             <ActivityIndicator style={{ marginVertical: 48 }} color={C.accent} />
           ) : (
             groups.map((g) => {

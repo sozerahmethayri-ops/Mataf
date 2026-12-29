@@ -1,4 +1,4 @@
-# Kullanım: python3 tools/fonts/digitalkhatt_ttf.py madina.otf assets/fonts/MatafMadina.ttf 2.6  (fonttools gerekir)
+# Kullanım: python3 tools/fonts/digitalkhatt_ttf.py madina.otf assets/fonts/MatafMadina.ttf 2.6  (fonttools gerekir; ardından web kopyası: tools/fonts/web.py)
 # DigitalKhatt New Madina (OFL-1.1, CFF2 değişken) → sabit TrueType: varsayılan örnek, ikinci dereceden eğriler,
 # boşluk biraz genişletilmiş (sade dizgide kelimeler birbirine yapışıyordu). Aile adı değiştirilir (değiştirilmiş sürüm).
 import sys

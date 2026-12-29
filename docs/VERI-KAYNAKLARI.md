@@ -96,6 +96,8 @@ Başlıklar (0.29.0; `tools/pen/fonts.py` ile yalnız gereken harflere küçült
 | MatafKalem: Charm Bold (© Cadson Demak); Türkçe ve İngilizce başlıklar, kısa çizgisi daraltıldı | `assets/fonts/MatafKalem.ttf` (+ `MatafKalem-OFL.txt`) | SIL Open Font License 1.1 |
 | MatafRika: Aref Ruqaa Bold (© Aref Ruqaa Project Authors); Arapça başlıklar, Latin harfleri çıkarıldı (ğ, İ, ş'si yok) | `assets/fonts/MatafRika.ttf` (+ `MatafRika-OFL.txt`) | SIL Open Font License 1.1 |
 
+Web sürümü üç gömülü yazının sıkıştırılmış hâlini (`.woff2`, `tools/fonts/web.py`) kullanır; yazı aynıdır.
+
 Kur'an metni:
 
 | Yazı tipi | Paket | Lisans |

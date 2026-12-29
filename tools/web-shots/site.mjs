@@ -5,7 +5,7 @@ import path from 'node:path';
 
 const APP = path.join(import.meta.dirname, '../../src/app');
 const SAMPLE = { 'kapi/[id]': 'kapi/mk-79', 'kuran/[sure]': 'kuran/2', 'dua/[kategori]': 'dua/tavaf', 'hadis/[kitap]': 'hadis/1', 'yapi/[id]': 'yapi/haram' };
-const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.css': 'text/css', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.ttf': 'font/ttf' };
+const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.css': 'text/css', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.ttf': 'font/ttf', '.woff2': 'font/woff2' };
 
 /** Bütün ekranların yolu, src/app'ten; yeni bir `[değişken]` yolu için SAMPLE'a örnek ekle */
 export const appRoutes = () => fs.readdirSync(APP, { recursive: true }).map(String).filter((f) => f.endsWith('.tsx') && !/(^|\/)[_+]/.test(f)).map((f) => {
