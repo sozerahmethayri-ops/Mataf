@@ -9,7 +9,7 @@ import { Dimensions, useWindowDimensions } from 'react-native';
 
 import { useI18n } from '@/i18n';
 import { dateText } from '@/i18n/format';
-import { loadNotifPrefs } from './adhanNotify';
+import { loadNotifPrefs, notifTint } from './adhanNotify';
 import type { Lang } from '@/i18n/strings';
 import { hijriText } from './hijri';
 import { PRAYERS, civilDay, dayStart, fmtTime, times } from './prayer';
@@ -120,7 +120,7 @@ export async function setOngoingPrayer(enabled: boolean) {
     }).catch(() => undefined);
     const { fontScale } = Dimensions.get('window');
     const screen = screenWidth();
-    await f.post({ ...lastProps, ...noticeCells(screen, fontScale), ...noticeHead(lastProps, screen, fontScale) }, { id: 'vakit', channelId: ONGOING_CHANNEL, ongoing: true, alertOnlyOnce: true, autoCancel: false, url: 'mataf://vakitler' });
+    await f.post({ ...lastProps, ...noticeCells(screen, fontScale), ...noticeHead(lastProps, screen, fontScale) }, { ...(await notifTint()), id: 'vakit', channelId: ONGOING_CHANNEL, ongoing: true, alertOnlyOnce: true, autoCancel: false, url: 'mataf://vakitler' });
   } catch (e) {
     console.warn('[bildirim] kalıcı vakit', e);
   }

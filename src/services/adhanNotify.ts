@@ -138,7 +138,7 @@ async function resolvePlace(p: NotifPrefs, ask: boolean): Promise<{ lat: number;
 }
 
 /** Android: bildirimin simgesi ve "Kıldım" yazısı seçilen palette. Palet değişince plan uygulamanın sonraki açılışında yenilenir */
-async function tint(): Promise<{ color?: string }> {
+export async function notifTint(): Promise<{ color?: string }> {
   if (!ANDROID) return {};
   try {
     const { palette } = JSON.parse((await AsyncStorage.getItem('theme:prefs')) ?? '{}') as { palette?: PaletteId };
@@ -197,7 +197,7 @@ async function build(prefs: NotifPrefs, lang: Lang, ask: boolean): Promise<Apply
   // Sınır dolarsa hatırlatmalar önce, ezanlar kalan yere
   const plan = prefs.enabled ? planNotifications(timesFor, now, prefs, { days: PLAN_DAYS, max: MAX_PENDING - extras.length - 1 }) : [];
   const renew = renewReminder(plan, lang);
-  const color = await tint();
+  const color = await notifTint();
   const wanted: Request[] = [...extras, ...(renew ? [renew] : [])].map((x) => ({
     identifier: x.id,
     content: { title: x.title, body: x.body, sound: 'default', data: { kind: 'reminder', url: x.url }, ...color },
@@ -279,7 +279,7 @@ export async function sendTest(prefs: NotifPrefs, lang: Lang) {
       sound: own ? 'default' : sound.file ?? (sound.id === 'silent' ? false : 'default'),
       data: { kind: 'adhan', type: 'at', test: true, ...(own ? { full: true } : {}) },
       categoryIdentifier: PRAYER_CATEGORY,
-      ...(await tint()),
+      ...(await notifTint()),
     },
     trigger: { type: Notifications.SchedulableTriggerInputTypes.TIME_INTERVAL, seconds: 5, channelId: own ?? channelId(sound.id) },
   });
