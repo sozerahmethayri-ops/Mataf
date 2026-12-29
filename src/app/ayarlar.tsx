@@ -19,6 +19,7 @@ import { confirm, inform, showDialog } from '@/services/dialog';
 import { clearErrors, errorReport, getErrors } from '@/services/errorLog';
 import { setMethod, useMethod } from '@/services/method';
 import { METHODS, type MethodId } from '@/services/prayer';
+import { useSavedPlace } from '@/services/prayerPlace';
 import { useReports } from '@/services/ReportsContext';
 import { restartApp } from '@/services/restart';
 import { shareText } from '@/services/share';
@@ -131,7 +132,8 @@ const L = {
 export default function Settings() {
   const { t, lang: lg, setLang } = useI18n();
   const { backend } = useReports();
-  const method = useMethod();
+  const { place, city } = useSavedPlace();
+  const method = useMethod(place === 'city' ? city?.cc : undefined); // elle seçilen şehirde ülkesinin yöntemi
   const [updMsg, setUpdMsg] = useState<string | null>(null);
   const [errCount, setErrCount] = useState(0);
   useFocusEffect(useCallback(() => { getErrors().then((x) => setErrCount(x.length)); }, []));

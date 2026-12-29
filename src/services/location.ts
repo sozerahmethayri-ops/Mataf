@@ -25,6 +25,9 @@ async function permission(ask: boolean): Promise<'yes' | 'no' | 'unasked'> {
   }
 }
 
+/** Konum izni verilmiş mi (sormadan) */
+export const locationAllowed = async () => (await permission(false)) === 'yes';
+
 /**
  * Canlı konum aboneliği (harita, yol tarifi, tavaf ve sa'y sayacı, aile konumu). İzni ister; verilmezse `denied(true)` der,
  * sonradan verilince kendiliğinden başlar. Dönen işlev aboneliği kapatır; konum beklenirken kapatılsa da açık kalmaz

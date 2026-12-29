@@ -16,12 +16,13 @@ import { HomeHero } from '@/components/HomeHero';
 import { NotifBlocked } from '@/components/NotifBlocked';
 import { TesrikNote, tesrikActive } from '@/components/TesrikNote';
 import { InkMark, InkPressable, InkRule, InkView, Medal } from '@/components/ink';
-import { Chip, a11y } from '@/components/ui';
+import { PlaceChips } from '@/components/PlaceChips';
+import { a11y } from '@/components/ui';
 import { ZikirCard } from '@/components/ZikirCard';
 import { C, fs, fsMax, fsShown, getPhoneScale, getTextScale, hs } from '@/constants/theme';
 import { LANDMARK_DRAWINGS } from '@/data/landmarkAssets';
 import { pick, useI18n } from '@/i18n';
-import { capital, count, dateText, inDays, percent } from '@/i18n/format';
+import { capital, count, dateText, duration, inDays, percent } from '@/i18n/format';
 import type { Lang } from '@/i18n/strings';
 import { askLocation } from '@/services/askLocation';
 import { hajjSoon, type HajjPhase } from '@/services/hac';
@@ -29,8 +30,9 @@ import { hijriText, nextSpecial, type Upcoming } from '@/services/hijri';
 import { NIGHT_ALT, landmarkFor, shotFor } from '@/services/landmarks';
 import { kmTo } from '@/services/location';
 import { useOnboarded } from '@/services/onboarding';
-import { PRAYERS, fmtTime, nextPrayer, shownDay, times, type PrayerKey } from '@/services/prayer';
-import { usePrayerPlace, type PlaceId } from '@/services/prayerPlace';
+import { PRAYERS, fmtTime, nextPrayer, placeDay, shownDay, times, type PrayerKey } from '@/services/prayer';
+import { usePrayerPlace } from '@/services/prayerPlace';
+import { fastWord, isRamadan, minutesToIftar } from '@/services/ramadan';
 import { altitudeText, directionText, moonPhaseName, skyNow } from '@/services/sky';
 import { sceneKind } from '@/services/skyScene';
 import { routeFor } from '@/services/tabs';
@@ -40,12 +42,19 @@ import { useAt, useNow } from '@/services/useNow';
 
 const L = {
   until: { tr: '{p} vaktine kalan', en: 'Until {p}', ar: 'المتبقي حتى {p}' },
+  // Ramazan'da (services/ramadan)
+  iftar: { tr: 'İftara kalan', en: 'Until iftar', ar: 'المتبقي على الإفطار' },
+  suhoor: { tr: 'Sahurun bitmesine kalan', en: 'Until suhoor ends', ar: 'المتبقي على نهاية السحور' },
+  iftarIn: { tr: 'İftara {d}', en: '{d} to iftar', ar: 'بقي {d} على الإفطار' },
+  timetable: { tr: 'Ramazan imsakiyesi', en: 'Ramadan timetable', ar: 'إمساكية رمضان' },
   here: { tr: 'Konumum', en: 'My location', ar: 'موقعي' },
   makkah: { tr: 'Mekke', en: 'Makkah', ar: 'مكة' },
   madinah: { tr: 'Medine', en: 'Madinah', ar: 'المدينة' },
   waiting: { tr: 'Konum alınıyor…', en: 'Getting location…', ar: 'جارٍ تحديد الموقع…' },
-  noPerm: { tr: 'Mekke vakitleri · Konuma izin ver', en: 'Makkah times · Allow location', ar: 'مواقيت مكة · اسمح بالموقع' },
-  off: { tr: 'Mekke vakitleri · Telefonun konumunu aç', en: 'Makkah times · Turn on location', ar: 'مواقيت مكة · شغّل الموقع' },
+  noPlace: { tr: 'Yeriniz bilinmiyor, Mekke vakitleri görünüyor.', en: 'Your place is unknown, so Makkah times are shown.', ar: 'مكانك غير معروف، لذا تظهر مواقيت مكة.' },
+  noPerm: { tr: 'Konuma izin ver', en: 'Allow location', ar: 'السماح بالموقع' },
+  off: { tr: 'Telefonun konumunu aç', en: 'Turn on location', ar: 'شغّل الموقع' },
+  city: { tr: 'Şehir seç', en: 'Choose a city', ar: 'اختر مدينة' },
   change: { tr: 'Yeri değiştir', en: 'Change place', ar: 'تغيير المكان' },
   tomorrowTimes: { tr: 'Yarının vakitleri', en: 'Tomorrow’s times', ar: 'مواقيت الغد' },
   tonight: { tr: 'Bu gece', en: 'Tonight', ar: 'الليلة' },
@@ -79,6 +88,8 @@ const L = {
   hajj13: { tr: 'Bayramın 4. günü: Mina’da kaldıysanız üç cemre', en: 'Eid day 4: all three Jamarat if you stayed at Mina', ar: 'رابع أيام العيد: الجمرات الثلاث لمن بقي في منى' },
 };
 
+const stripBtn = { maxWidth: '100%', minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 16, paddingVertical: 6, borderRadius: 22 } as const;
+
 /** Mübarek günün ne zaman olduğu; kandil o günün akşamı başlar ("Bu gece", "Yarın gece"). */
 function specialWhen(x: Upcoming, lg: Lang) {
   if (x.s.night && x.inDays <= 1) return pick(x.inDays === 0 ? L.tonight : L.tomorrowNight, lg);
@@ -100,13 +111,15 @@ export default function HomePrayer() {
   const { t, lang: lg } = useI18n();
   const insets = useSafeAreaInsets();
   // Konum izni karşılama ekranı bitince istenir; kutuları kökteki WidgetSyncHost eşitler
-  const { place, setPlace, loc, method, label, denied, off, waiting } = usePrayerPlace(lg, useOnboarded());
+  const { place, city, setPlace, loc, method, label, denied, off, waiting } = usePrayerPlace(lg, useOnboarded());
   const [now, tick] = useNow(20000);
 
   const tt = useMemo(() => times(loc.lat, loc.lng, method, now), [loc.lat, loc.lng, method, now]);
   const nx = nextPrayer(loc.lat, loc.lng, method, now);
   useAt(nx.at.getTime(), tick); // vakit girince kart sıradaki vakte hemen geçer
   const day = useMemo(() => shownDay(loc.lat, loc.lng, method, now, loc.tz), [loc.lat, loc.lng, loc.tz, method, now]);
+  const fast = fastWord(nx.key, placeDay(nx.at, loc.tz));
+  const toIftar = minutesToIftar(now, placeDay(now, loc.tz), tt);
   const nearMakkah = kmTo('makkah', loc) < 80;
   const pilgrim = nearMakkah || kmTo('madinah', loc) < 80;
   const dayKey = now.toDateString();
@@ -165,18 +178,22 @@ export default function HomePrayer() {
         </View>
       </View>
       {pickOpen && (
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
-          {(['auto', 'makkah', 'madinah'] as PlaceId[]).map((p) => (
-            <Chip key={p} label={pick(p === 'auto' ? L.here : L[p], lg)} active={p === place} onPress={() => { setPlace(p); setPickOpen(false); }} />
-          ))}
-        </View>
+        <PlaceChips value={place} city={city} onPick={(p) => { setPlace(p); setPickOpen(false); }} onOther={() => setPickOpen(false)} />
       )}
       {place === 'auto' && denied && (
-        <InkPressable onPress={allow} disabled={asking} accessibilityRole="button"
-          style={{ alignSelf: 'flex-start', minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 16, paddingVertical: 6, borderRadius: 22, backgroundColor: C.fill }}>
-          <Icon name="locate" size={15} color={C.onAccent} />
-          <Text style={{ ...hs(14.5), flexShrink: 1, color: C.onAccent }}>{pick(asking ? L.waiting : off ? L.off : L.noPerm, lg)}</Text>
-        </InkPressable>
+        <View style={{ gap: 8 }}>
+          <Text style={{ fontSize: fs(13.5), fontWeight: '600', color: C.ink2 }}>{pick(L.noPlace, lg)}</Text>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+            <InkPressable onPress={allow} disabled={asking} accessibilityRole="button" style={{ ...stripBtn, backgroundColor: C.fill }}>
+              <Icon name="locate" size={15} color={C.onAccent} />
+              <Text style={{ ...hs(14.5), flexShrink: 1, color: C.onAccent }}>{pick(asking ? L.waiting : off ? L.off : L.noPerm, lg)}</Text>
+            </InkPressable>
+            <InkPressable onPress={() => router.push('/vakit-yeri')} accessibilityRole="button" line={C.line} style={{ ...stripBtn, backgroundColor: C.card }}>
+              <Icon name="pin" size={15} color={C.accent} />
+              <Text style={{ ...hs(14.5), flexShrink: 1, color: C.ink }}>{pick(L.city, lg)}</Text>
+            </InkPressable>
+          </View>
+        </View>
       )}
       <NotifBlocked lang={lg} />
 
@@ -188,11 +205,14 @@ export default function HomePrayer() {
         style={{ borderRadius: 22, backgroundColor: C.card, paddingTop: 14, paddingBottom: 12, paddingHorizontal: 14, gap: 12 }}>
         <View style={{ flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', gap: 10, paddingHorizontal: 4 }}>
           <View style={{ flexShrink: 1 }}>
-            <Text style={{ ...hs(15), color: C.accent }}>{pick(L.until, lg).replace('{p}', names[nx.key])}</Text>
+            <Text style={{ ...hs(15), color: C.accent }}>{fast ? pick(L[fast], lg) : pick(L.until, lg).replace('{p}', names[nx.key])}</Text>
             <Countdown to={nx.at} size={36} maxWidth={countW} />
           </View>
           <Text style={{ fontSize: fs(26), color: C.accent, fontWeight: '800', fontVariant: ['tabular-nums'], paddingBottom: 4 }}>{fmtTime(nx.at, loc.tz)}</Text>
         </View>
+        {toIftar !== null && (
+          <Text style={{ fontSize: fs(13.5), fontWeight: '700', color: C.ink, paddingHorizontal: 4, marginTop: -4 }}>{pick(L.iftarIn, lg).replace('{d}', duration(toIftar, lg))}</Text>
+        )}
         {day.tomorrow && (
           <Text style={{ fontSize: fs(12), fontWeight: '700', color: C.muted, paddingHorizontal: 4, marginBottom: -6 }}>{pick(L.tomorrowTimes, lg)}</Text>
         )}
@@ -224,13 +244,7 @@ export default function HomePrayer() {
         </InkView>
       )}
 
-      {special && special.inDays <= 60 && (
-        <InkView style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 11, paddingHorizontal: 14, borderRadius: 16, backgroundColor: C.card }}>
-          <Icon name="moon" size={18} color={C.accent} />
-          <Text style={{ ...hs(15.5), flex: 1, color: C.ink }}>{pick(special.s.name, lg)}</Text>
-          <Text style={{ fontSize: fs(13), color: C.accent, fontWeight: '700' }}>{specialWhen(special, lg)}</Text>
-        </InkView>
-      )}
+      {special && special.inDays <= 60 && <SpecialCard x={special} timetable={isRamadan(now) || (special.s.m === 9 && special.s.d === 1)} lg={lg} />}
 
       {tesrikActive(tt, now, nx) && <TesrikNote lang={lg} />}
 
@@ -284,6 +298,23 @@ export function Countdown({ to, size = 40, maxWidth = Infinity }: { to: Date; si
   const s = Math.floor((left % 60e3) / 1000);
   const p = (n: number) => String(n).padStart(2, '0');
   return <Text numberOfLines={1} style={{ fontSize: fsMax(size, Math.floor(maxWidth / 4.4)), fontWeight: '700', color: C.ink, fontVariant: ['tabular-nums'], letterSpacing: -0.5 }}>{p(h)}:{p(m)}:{p(s)}</Text>;
+}
+
+/** Yaklaşan mübarek gün; Ramazan'a doğru ve Ramazan boyunca dokununca imsakiye açılır */
+function SpecialCard({ x, timetable, lg }: { x: Upcoming; timetable: boolean; lg: Lang }) {
+  const style = { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 11, paddingHorizontal: 14, borderRadius: 16, backgroundColor: C.card } as const;
+  const body = (
+    <>
+      <Icon name="moon" size={18} color={C.accent} />
+      <View style={{ flex: 1, gap: 2 }}>
+        <Text style={{ ...hs(15.5), color: C.ink }}>{pick(x.s.name, lg)}</Text>
+        {timetable && <Text style={{ fontSize: fs(12.5), color: C.accent, fontWeight: '700' }}>{pick(L.timetable, lg)} ›</Text>}
+      </View>
+      <Text style={{ fontSize: fs(13), color: C.accent, fontWeight: '700' }}>{specialWhen(x, lg)}</Text>
+    </>
+  );
+  if (!timetable) return <InkView style={style}>{body}</InkView>;
+  return <InkPressable onPress={() => router.push('/imsakiye?ramazan=1')} accessibilityRole="button" style={style}>{body}</InkPressable>;
 }
 
 /** Kısayol: simge ve ad yan yana, yarım genişlik. Renkli simge zemini yok (şablon gibi duruyordu, 0.13.5); yalnız Acil kırmızı. */

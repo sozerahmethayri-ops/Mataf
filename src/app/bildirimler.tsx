@@ -9,17 +9,19 @@ import { AppState, Linking, Platform, Pressable, Text, View } from 'react-native
 import { playAdhan, stopAdhan } from '@/components/AdhanHost';
 import { Icon } from '@/components/Icon';
 import { InkCheck, InkLine, InkPressable, InkView } from '@/components/ink';
-import { Btn, Card, Chip, Header, Screen, SectionTitle, Segmented, T, ToggleRow, a11y } from '@/components/ui';
+import { PlaceChips } from '@/components/PlaceChips';
+import { Btn, Card, Chip, Header, Screen, SectionTitle, T, ToggleRow, a11y } from '@/components/ui';
 import { C } from '@/constants/theme';
 import { pick, useI18n } from '@/i18n';
 import { count, dateText, duration } from '@/i18n/format';
 import { BEFORE_CHOICES, DEFAULT_NOTIF, SOUNDS, prayerName, type NotifPrefs, type SoundId } from '@/services/adhanPlan';
 import { NOTIF_KEY, PLAN_DAYS, applySchedule, askExactAlarm, exactAlarmGranted, loadNotifPrefs, mergeNotif, notifBlocked, notificationsSupported, sendTest, unblockNotif, type ApplyResult } from '@/services/adhanNotify';
-import { fixLocation } from '@/services/location';
+import { fixLocation, locationAllowed } from '@/services/location';
 import { takeSound } from '@/services/oneSound';
 import { ownAdhanSupported } from '@/services/ownAdhan';
 import type { PrayerKey } from '@/services/prayer';
 import { feedFile, type FeedPlace } from '@/services/prayerFeed';
+import { useSavedPlace } from '@/services/prayerPlace';
 import { APK_URL, WEB_URL } from '@/services/shareApp';
 import { usePersisted } from '@/services/usePersisted';
 import { refreshWidgetTicks, setOngoingPrayer } from '@/services/widgetSync';
@@ -31,9 +33,7 @@ const L = {
   ongoingSub: { tr: 'Sürekli duran kutu: sıradaki vakit, geri sayım ve günün vakitleri. Ses çıkarmaz.', en: 'A persistent box: next prayer, countdown and today’s times. Silent.', ar: 'مربع دائم: الصلاة التالية والعد التنازلي وأوقات اليوم. بلا صوت.' },
   enableSub: { tr: 'Telefon kilitliyken de gelir; internet gerekmez.', en: 'Works with the phone locked; no internet needed.', ar: 'يعمل والهاتف مقفل؛ دون حاجة للإنترنت.' },
   place: { tr: 'Vakitler', en: 'Prayer times for', ar: 'المواقيت حسب' },
-  here: { tr: 'Konumum', en: 'My location', ar: 'موقعي' },
-  makkah: { tr: 'Mekke', en: 'Makkah', ar: 'مكة' },
-  madinah: { tr: 'Medine', en: 'Madinah', ar: 'المدينة' },
+  byCity: { tr: 'Konum izni yok: bildirimler seçtiğiniz şehre göre gelir ({c}).', en: 'No location permission: notifications follow the city you chose ({c}).', ar: 'لا يوجد إذن للموقع: تأتي الإشعارات حسب المدينة التي اخترتها ({c}).' },
   before: { tr: 'Ne kadar önce?', en: 'How early?', ar: 'قبل كم؟' },
   none: { tr: 'Önceden yok', en: 'None', ar: 'لا' },
   atTime: { tr: 'Vakit girince de bildir', en: 'Also notify at adhan time', ar: 'نبّهني أيضًا عند الأذان' },
@@ -65,7 +65,7 @@ const L = {
   playAdhan: { tr: 'Vakit girince ezanı oku', en: 'Play adhan at prayer time', ar: 'ارفع الأذان عند دخول الوقت' },
   ok: { tr: 'Kuruldu. İlk bildirim: {t}.', en: 'All set. First notification: {t}.', ar: 'تم الضبط. أول إشعار: {t}.' },
   noPerm: { tr: 'Telefon bildirimlere izin vermiyor, ezan haber verilemiyor. Aşağıya basın; telefonun ayarı açılırsa bildirimleri açın.', en: 'The phone is blocking notifications, so the adhan cannot be announced. Tap below; if the phone’s settings open, turn notifications on.', ar: 'الهاتف يمنع الإشعارات، فلا يمكن التنبيه إلى الأذان. اضغط الزر أدناه، وإن فُتحت إعدادات الهاتف ففعّل الإشعارات.' },
-  noLoc: { tr: 'Konumunuz bilinmediği için kurulamadı. Konuma izin verin ya da aşağıdan Mekke veya Medine’yi seçin.', en: 'Could not be set because your location is unknown. Allow location, or choose Makkah or Madinah below.', ar: 'تعذّر الضبط لأن موقعك غير معروف. اسمح بالموقع أو اختر مكة أو المدينة أدناه.' },
+  noLoc: { tr: 'Konumunuz bilinmediği için kurulamadı. Konuma izin verin ya da aşağıdan bir yer seçin.', en: 'Could not be set because your location is unknown. Allow location, or choose a place below.', ar: 'تعذّر الضبط لأن موقعك غير معروف. اسمح بالموقع أو اختر مكانًا أدناه.' },
   working: { tr: 'Bildirimler kuruluyor…', en: 'Setting up the notifications…', ar: 'جارٍ ضبط الإشعارات…' },
   failed: { tr: 'Bildirimler kurulamadı. Anahtarı kapatıp yeniden açın.', en: 'The notifications could not be set up. Turn the switch off and on again.', ar: 'تعذّر ضبط الإشعارات. أوقف المفتاح ثم شغّله من جديد.' },
   allowLoc: { tr: 'Konuma izin ver', en: 'Allow location', ar: 'السماح بالموقع' },
@@ -216,10 +216,15 @@ function NotificationSettings() {
     return () => sub.remove();
   }, [blocked, lg]);
 
-  // Tam zamanlı alarm izni (Android 12+): ayarlardan dönünce yeniden bakılır
+  // Konum izni ve tam zamanlı alarm izni (Android 12+): ayarlardan dönünce yeniden bakılır
+  const { place, city } = useSavedPlace();
+  const [located, setLocated] = useState(true);
   const [exact, setExact] = useState(true);
   useEffect(() => {
-    const check = () => { exactAlarmGranted().then(setExact).catch(() => undefined); };
+    const check = () => {
+      exactAlarmGranted().then(setExact).catch(() => undefined);
+      locationAllowed().then(setLocated).catch(() => undefined);
+    };
     check();
     const sub = AppState.addEventListener('change', (s) => s === 'active' && check());
     return () => sub.remove();
@@ -310,8 +315,8 @@ function NotificationSettings() {
       {/* Soluk çizim tek katmanda: yoksa Android seçili düğmenin gölgesini düğmenin içinden gösterir */}
       <View needsOffscreenAlphaCompositing style={{ gap: 12, opacity: prefs.enabled ? 1 : 0.55 }}>
         <SectionTitle>{l('place')}</SectionTitle>
-        <Segmented value={prefs.place} onChange={(v) => setPrefs({ place: v })}
-          options={[{ value: 'here', label: l('here') }, { value: 'makkah', label: l('makkah') }, { value: 'madinah', label: l('madinah') }]} />
+        <PlaceChips value={prefs.place === 'here' ? 'auto' : prefs.place} city={city} forNotif onPick={(p) => setPrefs({ place: p === 'auto' ? 'here' : p })} />
+        {prefs.place === 'here' && place === 'city' && city && !located && <Text style={T.small}>{l('byCity').replace('{c}', city.name[lg])}</Text>}
 
         <SectionTitle>{l('before')}</SectionTitle>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>

@@ -14,12 +14,15 @@ import { Linking, Platform } from 'react-native';
 
 import { PALETTES, colorsFor, type PaletteId } from '../constants/theme';
 import { DEFAULT_NOTIF, SOUNDS, channelId, notifText, planExtras, planNotifications, renewReminder, type NotifPrefs } from './adhanPlan';
-import { knownPlace, refreshCoarse } from './location';
+import type { City } from './cities';
+import { knownPlace, locationAllowed, refreshCoarse } from './location';
 import { getMethod } from './method';
 import { ownAdhanChannel } from './ownAdhan';
 import { PRAYED_ACTION, registerPrayedTask } from './prayedTask';
 import { PLACES, fmtTime, methodAt, times, type MethodId } from './prayer';
 import { dayKey } from './prayerLog';
+import { savedPlace } from './prayerPlace';
+import { isRamadan, nextDays, ramadanDays } from './ramadan';
 import { patchPersisted } from './usePersisted';
 
 /** Vakit girdi bildirimindeki "Kıldım" düğmesinin kategorisi */
@@ -119,7 +122,7 @@ export async function askExactAlarm(): Promise<boolean> {
 export async function notifBlocked(): Promise<boolean> {
   if (!notificationsSupported) return false;
   const p = await loadNotifPrefs();
-  return (p.enabled || p.hajj || p.quran) && !(await notifPermission(false));
+  return (p.enabled || p.hajj || p.quran || p.sahur) && !(await notifPermission(false));
 }
 
 /** "İzin ver": sistem sorabiliyorsa sorar ve planı kurar; soramıyorsa (iki kez reddedilmiş) telefonun bildirim ayarını açar */
@@ -130,11 +133,23 @@ export async function unblockNotif(lang: Lang): Promise<ApplyResult> {
   return { ok: false, count: 0, reason: 'permission' };
 }
 
-/** Hangi konumun vakitleri? "Konumum" için eldeki yer; `ask` ise gerekirse izin istenir ve konum beklenir. */
-async function resolvePlace(p: NotifPrefs, ask: boolean): Promise<{ lat: number; lng: number; tz?: string; method: MethodId } | null> {
-  if (p.place !== 'here') return { ...PLACES[p.place], method: 'UmmAlQura' };
+type Spot = { lat: number; lng: number; tz?: string; method: MethodId };
+const holySpot = (id: 'makkah' | 'madinah'): Spot => ({ ...PLACES[id], method: 'UmmAlQura' });
+const citySpot = async (c: City): Promise<Spot> => ({ lat: c.lat, lng: c.lng, tz: c.tz, method: methodAt(c.lat, c.lng, await getMethod(c.cc)) });
+
+/**
+ * Hangi yerin vakitleri? "Konumum": bulunulan yer; konum izni yoksa Ana sayfada elle seçilen şehir (0.30.0: konum vermeyen
+ * de ezanı duysun), o da yoksa son bilinen yer, en son Ana sayfada seçili Mekke ya da Medine. `ask` ise izin istenir ve
+ * konum beklenir.
+ */
+async function resolvePlace(p: NotifPrefs, ask: boolean): Promise<Spot | null> {
+  if (p.place === 'makkah' || p.place === 'madinah') return holySpot(p.place);
+  const { place, city } = await savedPlace();
+  if (city && (p.place === 'city' || (place === 'city' && !(await locationAllowed())))) return citySpot(city);
   const fix = (await knownPlace()) ?? (ask ? await refreshCoarse(true) : null) ?? (p.lat != null && p.lng != null ? { lat: p.lat, lng: p.lng } : null);
-  return fix ? { lat: fix.lat, lng: fix.lng, method: methodAt(fix.lat, fix.lng, await getMethod()) } : null;
+  if (fix) return { lat: fix.lat, lng: fix.lng, method: methodAt(fix.lat, fix.lng, await getMethod()) };
+  if (place === 'city' && city) return citySpot(city); // izin var ama telefonun konumu kapalı
+  return place === 'makkah' || place === 'madinah' ? holySpot(place) : null;
 }
 
 /** Android: bildirimin simgesi seçilen palette (düğme yazısını Android 12+ sistemin renginde yazar). Palet değişince plan uygulamanın sonraki açılışında yenilenir */
@@ -176,14 +191,15 @@ async function sync(wanted: Request[], exact: boolean) {
 }
 
 async function build(prefs: NotifPrefs, lang: Lang, ask: boolean): Promise<ApplyResult> {
-  // Hac ve hatim hatırlatmaları ezan bildirimlerinden bağımsız açılabilir
-  if (!prefs.enabled && !prefs.hajj && !prefs.quran) {
+  // Hac, hatim ve sahur hatırlatmaları ezan bildirimlerinden bağımsız açılabilir
+  if (!prefs.enabled && !prefs.hajj && !prefs.quran && !prefs.sahur) {
     await sync([], false);
     return { ok: true, count: 0, reason: 'off' };
   }
   if (!(await notifPermission(ask))) return { ok: false, count: 0, reason: 'permission' };
-  const resolved = await resolvePlace(prefs, ask && prefs.enabled);
-  if (!resolved && prefs.enabled) return { ok: false, count: 0, reason: 'location' };
+  const exactPlace = prefs.enabled || prefs.sahur; // hac ve hatim için Mekke'nin vakti de yeter
+  const resolved = await resolvePlace(prefs, ask && exactPlace);
+  if (!resolved && exactPlace) return { ok: false, count: 0, reason: 'location' };
   const place = resolved ?? { ...PLACES.makkah, method: 'UmmAlQura' as MethodId };
   await ensureChannels(lang);
   await setPrayedCategory(lang);
@@ -191,19 +207,24 @@ async function build(prefs: NotifPrefs, lang: Lang, ask: boolean): Promise<Apply
   const timesFor = (day: Date) => times(place.lat, place.lng, place.method, day);
   const extras = planExtras({
     now, days: PLAN_DAYS, lang, special: prefs.enabled && prefs.special, hajj: prefs.hajj, friday: prefs.enabled && prefs.friday, quran: prefs.quran,
+    // Sahur bütün Ramazan için birden kurulur: uygulama o sırada haftalarca açılmasa da çalsın (iOS'ta yer yok, 7 gün)
+    ...(prefs.sahur ? { sahur: { days: ANDROID ? ramadanDays(now) : nextDays(now, PLAN_DAYS).filter(isRamadan), clock: (at: Date) => fmtTime(at, place.tz) } } : null),
     timesFor,
     timesAt: (lat, lng, day) => times(lat, lng, 'UmmAlQura', day),
-  }).slice(0, ANDROID ? 40 : 20);
+  }).slice(0, ANDROID ? 70 : 20);
   // Sınır dolarsa hatırlatmalar önce, ezanlar kalan yere
   const plan = prefs.enabled ? planNotifications(timesFor, now, prefs, { days: PLAN_DAYS, max: MAX_PENDING - extras.length - 1 }) : [];
   const renew = renewReminder(plan, lang);
   const color = await notifTint();
-  const wanted: Request[] = [...extras, ...(renew ? [renew] : [])].map((x) => ({
-    identifier: x.id,
-    content: { title: x.title, body: x.body, sound: 'default', data: { kind: 'reminder', url: x.url }, ...color },
-    trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: x.at, channelId: REMINDER_CHANNEL },
-  }));
   const sound = SOUNDS.find((s) => s.id === prefs.sound) ?? SOUNDS[0];
+  const wanted: Request[] = [...extras, ...(renew ? [renew] : [])].map((x) => {
+    const loud = x.wake && sound.id !== 'silent'; // sahur seçilen ezan sesiyle; ses "Sessiz"se telefonun bildirim sesiyle
+    return {
+      identifier: x.id,
+      content: { title: x.title, body: x.body, sound: (loud && sound.file) || 'default', data: { kind: 'reminder', url: x.url }, ...color },
+      trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: x.at, channelId: loud ? channelId(sound.id) : REMINDER_CHANNEL },
+    };
+  });
   const own = await ownAdhanChannel(prefs, OWN_NAME[lang]);
   for (const p of plan) {
     const full = !!own && p.kind === 'at' && p.prayer !== 'sunrise';

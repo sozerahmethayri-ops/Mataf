@@ -70,7 +70,9 @@ import { reading } from '../src/i18n/reading';
 import { cleanTafsir } from '../src/services/tafsir';
 import { capital, clockText, coords, count, dateText, distance, distanceWords, duration, inDays, latinDigits, ltrText, num, percent, rtlText } from '../src/i18n/format';
 import { HHR_STATIONS } from '../src/data/train';
-import { civilDay, dayStart, fmtTime, methodAt, nextPrayer, shownDay, times as prayerTimes } from '../src/services/prayer';
+import { civilDay, countryMethod, dayStart, fmtTime, methodAt, nextPrayer, shownDay, times as prayerTimes } from '../src/services/prayer';
+import { bigCities, cityFromPlace, cityLabel, findCities, provinces } from '../src/services/cities';
+import { CITY_COUNTRIES, CITY_ZONES, WORLD_CITIES } from '../src/data/cities';
 import { FEED_PLACES, prayerFeed } from '../src/services/prayerFeed';
 import { bodyPos, horizonGlow, sceneKind, scenePalette, textZone } from '../src/services/skyScene';
 import istanbulRail from '../src/data/istanbulRail.json';
@@ -78,6 +80,7 @@ import makkahBus from '../src/data/makkahBus.json';
 import { covers, inIstanbul, planRail, railNetwork, sails, shore, textOn, type RailData } from '../src/services/railRouter';
 import { alightText, boardText, tidyName, walkText } from '../src/services/transitText';
 import { nextSpecial, toHijri, upcomingSpecials } from '../src/services/hijri';
+import { fastWord, isRamadan, marksOn, minutesToIftar, nextDays, ramadanDays } from '../src/services/ramadan';
 import { SKIP, forThisPhone, parseBackup } from '../src/services/backupFormat';
 import { AREAS, GLYPH_RANGES, fontStacks, lat2tile, lon2tile, resolveMataf, rewriteStyle, spriteRoot, tilesFor } from '../src/services/offlineMath';
 import { daysToFinish, initialKaza, lastDays, markKaza, prayersLeft, remaining, setOwedDays, toDays } from '../src/services/kaza';
@@ -96,7 +99,7 @@ import { refText } from '../src/data/refs';
 import { RECITERS } from '../src/data/quranEditions';
 import { ACCESS_CARDS, ACCESS_NOTE } from '../src/data/access';
 import { githubFile } from '../src/services/cache';
-import { addressLine, decodePolyline, legKind, mapLink, osrmUrl, otherScript, parseMotis, parseOsrm, parsePhoton, photonPlaces, photonReverseUrl, planTransit, roughRoute, transitUserAgent, uberUrl, meters } from '../src/services/transport';
+import { addressLine, decodePolyline, legKind, mapLink, osrmUrl, otherScript, parseMotis, parseOsrm, parsePhoton, photonCityUrl, photonPlaces, photonReverseUrl, planTransit, roughRoute, transitUserAgent, uberUrl, meters } from '../src/services/transport';
 
 const now = Date.now();
 const r = (gateId: string, status: GateStatus, user: string, minsAgo: number, official = false): Report =>
@@ -1945,6 +1948,66 @@ function d0() { return new Date(2026, 11, 1, 12); }
     && tr.at('place_suburb').layout?.['text-transform'] === 'none', 'harita adları: en az 13 piksel, kullanıcının yazı boyuyla büyür, büyük harfe çevrilmez');
   const broken = run(false, 'kabe', 'tr', 1, { layers: [null] });
   ok(broken.logs.length === 1 && broken.res.layers.length === 1, 'harita boyası: beklenmeyen stilde harita kendi renkleriyle açılır');
+}
+
+// ── 0.30.0: vakit yeri olarak elle seçilen şehir ──
+{
+  const il = provinces();
+  const ilce = il.flatMap((p) => p.towns);
+  const inTr = (c: { lat: number; lng: number }) => c.lat > 35.8 && c.lat < 42.2 && c.lng > 25.6 && c.lng < 44.9;
+  // 973 ilçenin 51'i büyükşehir olmayan illerin merkezi: onlar ilin kendisi
+  ok(il.length === 81 && ilce.length === 922 && [...il.map((p) => p.city), ...ilce].every((c) => inTr(c) && c.name.tr && c.name.ar), `şehir: 81 il, ${ilce.length} ilçe, hepsi Türkiye'de`);
+  ok(il.every((p) => p.towns.every((t) => meters(p.city, t) < 200e3)), 'şehir: her ilçe kendi ilinin yakınında');
+  const zones = CITY_ZONES.split('|');
+  const rows = WORLD_CITIES.split('\n').map((l) => l.split(';'));
+  const codes = new Set(CITY_COUNTRIES.split('\n').map((l) => l.split(';')[0]));
+  ok(zones.every((z) => { try { return !!new Intl.DateTimeFormat('en', { timeZone: z }); } catch { return false; } }) && rows.every((r) => Number(r[1]) < zones.length && (!r[0] || codes.has(r[0]))),
+    'şehir: bütün saat dilimleri telefonun tanıdığı adlar, ülke kodları tabloda');
+  ok(rows.length > 3500 && rows.every((r) => r[4] && !/[_|`']/.test(r.join('')) && Math.abs(Number(r[2])) <= 90 && Math.abs(Number(r[3])) <= 180), `şehir: ${rows.length} dünya şehri, adı boş ya da bozuk olan yok`);
+  const first = (q: string, l: 'tr' | 'en' | 'ar' = 'tr') => { const c = findCities(q, l)[0]; return c ? cityLabel(c, l) : ''; };
+  ok(first('istanbul') === 'İstanbul' && first('kadıköy') === 'Kadıköy, İstanbul' && first('KADIKOY') === 'Kadıköy, İstanbul' && first('edremit van') === 'Edremit, Van' && first('hatay') === 'Hatay',
+    'şehir araması: il ve ilçe, büyük harf ve Türkçe harfsiz yazınca da; aynı adlı ilçe iliyle ayrılır');
+  ok(first('köln') === 'Köln, Almanya' && first('cologne') === 'Köln, Almanya' && first('cologne', 'en') === 'Cologne, Germany' && first('makkah', 'en') === 'Makkah, Saudi Arabia' && first('mecca', 'en') === 'Makkah, Saudi Arabia' && first('مكة', 'ar').startsWith('مكة'),
+    'şehir araması: üç dilde ve yerel adıyla');
+  ok(findCities('istanbul', 'tr', 60).length === 40 && findCities('almanya', 'tr').every((c) => c.cc === 'DE') && findCities('zzqx', 'tr').length === 0 && findCities('  ', 'tr').length === 0, 'şehir araması: il ya da ülke yazınca içindekiler, bulunmayanda boş');
+  ok(countryMethod('TR') === 'Turkey' && countryMethod('CY') === 'Turkey' && countryMethod('SA') === 'UmmAlQura' && countryMethod('US') === 'NorthAmerica' && countryMethod('DE') === 'MuslimWorldLeague', 'şehir: hesap yöntemi ülkesinden');
+  const berlin = findCities('berlin', 'tr')[0];
+  const riyad = bigCities('Asia/Riyadh');
+  ok(bigCities('Europe/Berlin')[0].name.tr === 'Berlin' && riyad.length > 5 && riyad.every((c) => c.cc === 'SA') && bigCities('Europe/Istanbul').length === 0 && bigCities('Olmayan/Yer').length === 0, 'şehir: arama yazılmadan telefonun diliminin büyük şehirleri');
+  // Berlin'in vakti Berlin saatiyle yazılır (telefon İstanbul saatindeyken de)
+  const june = prayerTimes(berlin.lat, berlin.lng, countryMethod(berlin.cc), new Date(2027, 5, 21, 12));
+  ok(berlin.tz === 'Europe/Berlin' && /^13:/.test(fmtTime(june.dhuhr, berlin.tz)), `şehir: vakitler şehrin kendi saatiyle (Berlin öğle ${fmtTime(june.dhuhr, berlin.tz)})`);
+  const [photon] = parsePhoton({ features: [{ geometry: { coordinates: [8.2275, 49.8988] }, properties: { osm_type: 'N', osm_id: 1, name: 'Nieder-Olm', county: 'Mainz-Bingen', state: 'Rheinland-Pfalz', country: 'Deutschland', countrycode: 'DE' } }] });
+  const village = cityFromPlace(photon, 'tr');
+  ok(village.tz === 'Europe/Berlin' && village.cc === 'DE' && cityLabel(village, 'tr') === 'Nieder-Olm, Rheinland-Pfalz, Deutschland', 'şehir: listede olmayan yer Photon’dan gelir, saat dilimi aynı ülkenin en yakın şehrinden');
+  ok(photonCityUrl('Bad Ems', 'tr') === 'https://photon.komoot.io/api/?q=Bad%20Ems&limit=8&layer=city&layer=district&layer=locality', 'şehir: internet araması yalnız yerleşim yerlerinde, konum gönderilmez');
+}
+
+// ── 0.30.0: Ramazan imsakiyesi, iftar ve sahur sözü, sahur bildirimi ──
+{
+  const day = (y: number, m: number, d: number) => new Date(y, m - 1, d, 12);
+  const span = (from: Date) => { const l = ramadanDays(from); return `${l[0].toDateString()} - ${l[l.length - 1].toDateString()} (${l.length})`; };
+  const r27 = 'Mon Feb 08 2027 - Mon Mar 08 2027 (29)';
+  // Diyanet'in 2027 takvimiyle aynı: 8 Şubat ilk oruç, 9 Mart bayram
+  ok(span(day(2026, 12, 29)) === r27 && span(day(2027, 2, 8)) === r27 && span(day(2027, 3, 8)) === r27 && span(day(2027, 2, 7)) === r27, `imsakiye: sıradaki ya da içinde bulunulan Ramazan (${span(day(2026, 12, 29))})`);
+  ok(span(day(2027, 3, 9)) === 'Fri Jan 28 2028 - Fri Feb 25 2028 (29)', `imsakiye: bayramda gelecek yılın Ramazan'ı (${span(day(2027, 3, 9))})`);
+  ok(Array.from({ length: 800 }, (_, i) => ramadanDays(new Date(2026, 0, 1 + i, 12))).every((l) => (l.length === 29 || l.length === 30) && toHijri(l[0]).d === 1 && l.every(isRamadan)), 'imsakiye: yılın hangi günü bakılırsa bakılsın Ramazan 29 ya da 30 gün, birinden başlar');
+  const marks = marksOn(ramadanDays(day(2027, 2, 8)));
+  ok([...marks.keys()].join() === 'Mon Feb 08 2027,Fri Mar 05 2027' && marks.get('Fri Mar 05 2027')?.[0].tr === 'Kadir Gecesi', 'imsakiye: Kadir Gecesi, gecesinin başladığı günde işaretli (5 Mart Cuma)');
+  ok(nextDays(day(2026, 12, 29), 30).length === 30 && nextDays(day(2026, 12, 29), 30)[29].toDateString() === 'Wed Jan 27 2027', 'çizelge: 30 gün');
+  ok(fastWord('maghrib', day(2027, 2, 8)) === 'iftar' && fastWord('fajr', day(2027, 2, 8)) === 'suhoor' && fastWord('fajr', day(2027, 3, 9)) === null && fastWord('dhuhr', day(2027, 2, 8)) === null && fastWord('maghrib', day(2027, 2, 7)) === null,
+    'Ramazan sözü: akşama iftar, imsaka sahur; bayram sabahı ve Ramazan dışında yazılmaz');
+  const ist = (d: Date) => prayerTimes(41.0082, 28.9784, 'Turkey', d);
+  const t8 = ist(day(2027, 2, 8));
+  const at = (k: 'fajr' | 'dhuhr' | 'asr' | 'maghrib', min: number) => new Date(t8[k].getTime() + min * 60e3);
+  ok(minutesToIftar(at('dhuhr', 0), day(2027, 2, 8), t8) === Math.round((t8.maghrib.getTime() - t8.dhuhr.getTime()) / 60e3) && minutesToIftar(at('fajr', -5), day(2027, 2, 8), t8) === null && minutesToIftar(at('asr', 1), day(2027, 2, 8), t8) === null && minutesToIftar(at('dhuhr', 0), day(2027, 2, 7), ist(day(2027, 2, 7))) === null,
+    'iftara kalan: imsaktan ikindiye kadar yazar; sonrasında sayaç zaten iftara sayar');
+  const plan = (now: Date, days = ramadanDays(now)) => planExtras({ now, days: 14, lang: 'tr', special: false, hajj: false, sahur: { days, clock: (d) => fmtTime(d, 'Europe/Istanbul') }, timesFor: ist, timesAt: () => ({}) as never });
+  const all = plan(day(2027, 1, 20));
+  ok(all.length === 29 && all.every((x, i) => x.wake && x.at.getTime() === ist(ramadanDays(day(2027, 1, 20))[i]).fajr.getTime() - 3600e3) && all[0].body === `Sahurun bitmesine 1 saat var. İmsak: ${fmtTime(t8.fajr, 'Europe/Istanbul')}.`,
+    `sahur bildirimi: Ramazan'ın 29 günü için imsaktan 1 saat önce, önceden kurulur ("${all[0]?.body}")`);
+  ok(plan(day(2027, 2, 20)).length === 16 && plan(day(2027, 2, 20))[0].id === 'sahur-20270221', 'sahur bildirimi: Ramazan içinde kalan günler');
+  ok(DEFAULT_NOTIF.sahur === false, 'sahur bildirimi: istenmeden açılmaz');
 }
 
 // ── 0.28.0: sesli rehberde şavt duyurusu kesilmez ──

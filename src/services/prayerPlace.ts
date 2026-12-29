@@ -1,21 +1,43 @@
-// Namaz vakti yeri: "Konumum" (varsayılan; konum yoksa Mekke), Mekke ya da Medine.
+// Namaz vakti yeri: "Konumum" (varsayılan; konum yoksa Mekke), Mekke, Medine ya da elle seçilen şehir (0.30.0, /vakit-yeri).
 // Konumun adı (ilçe, şehir) cihazın adres çözücüsünden, olmazsa Photon'dan alınır ve saklanır. Mekke ve Medine'nin adı
 // ağ gerekmeden arayüzün dilinde yazılır (telefonun dili başkaysa "Al Haram, Makkah" görünüyordu; 0.28.0).
-// Hesaplama yöntemi Ayarlar'dan (services/method); Mekke ve Medine çevresinde her zaman Ümmü'l-Kurâ (methodAt).
+// Hesaplama yöntemi Ayarlar'dan (services/method), seçilmediyse elle seçilen şehirde ülkesine göre; Mekke ve Medine
+// çevresinde her zaman Ümmü'l-Kurâ (methodAt).
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Location from 'expo-location';
 import { useEffect, useState } from 'react';
 
+import { cityLabel, type City } from './cities';
 import { cityNear, useCoarseLocation, type Fix } from './location';
 import { useMethod } from './method';
 import { PLACES, methodAt, type MethodId } from './prayer';
+import type { Lang } from '@/i18n/strings';
 import { saveItem } from './storage';
 import { otherScript } from './transport';
 import { uaHeaders } from './ua';
 import { usePersisted } from './usePersisted';
 
-export type PlaceId = 'auto' | 'makkah' | 'madinah';
+export type PlaceId = 'auto' | 'makkah' | 'madinah' | 'city';
 export type PrayerLoc = { lat: number; lng: number; tz?: string; here: boolean };
+/** `city`: elle seçilen son şehir; başka yere geçilse de saklanır (bir dokunuşla dönülsün) */
+type Saved = { place: PlaceId; city?: City };
+export const PLACE_KEY = 'prayer:place';
+const START: Saved = { place: 'auto' };
+
+/** Ana sayfada seçili yer, React dışından (bildirim planı). Bozuk kayıtta "Konumum" */
+export async function savedPlace(): Promise<Saved> {
+  try {
+    const v = { ...START, ...(JSON.parse((await AsyncStorage.getItem(PLACE_KEY)) ?? '{}') as Partial<Saved>) };
+    return v.city && Number.isFinite(v.city.lat) && Number.isFinite(v.city.lng) ? v : { place: v.place === 'city' ? 'auto' : v.place };
+  } catch {
+    return START;
+  }
+}
+/** Ana sayfada seçili yer, konum okunmadan: elle seçilen son şehir `city`de, vakitler ona göreyse `place` 'city' */
+export function useSavedPlace() {
+  const [st, setSt, ready] = usePersisted<Saved>(PLACE_KEY, START);
+  return { ...st, ready, setPlace: (p: PlaceId) => setSt({ place: p }), setCity: (c: City) => setSt({ place: 'city', city: c }) };
+}
 
 const nameKey = (f: Fix, lang: string) => `place:name:${f.lat.toFixed(2)},${f.lng.toFixed(2)}:${lang}`;
 /** Kullanıcının okuyabildiği yazıda mı? Türkçe ve İngilizce arayüzde Arap harfli ad gösterilmez. */
@@ -56,9 +78,10 @@ function placeName(f: Fix, lang: string) {
 
 /** `ask` false ise konum izni sorulmaz (kutu eşitlemesi; karşılama ekranı bitmeden Ana sayfa). */
 export function usePrayerPlace(lang: string, ask = true) {
-  const [st, setSt, ready] = usePersisted<{ place: PlaceId }>('prayer:place', { place: 'auto' });
+  const { ready, setPlace, setCity, ...st } = useSavedPlace();
   const { fix, denied, off } = useCoarseLocation(ready && st.place === 'auto', ask);
-  const chosen = useMethod();
+  const city = st.place === 'city' ? st.city : undefined;
+  const chosen = useMethod(city?.cc);
   const [named, setNamed] = useState({ key: '', name: '' });
   const key = fix ? nameKey(fix, lang) : '';
   const holy = fix ? cityNear(fix) : null;
@@ -71,12 +94,13 @@ export function usePrayerPlace(lang: string, ask = true) {
 
   const here = st.place === 'auto' && !!fix;
   const loc: PrayerLoc = here ? { lat: fix!.lat, lng: fix!.lng, here: true }
+    : city ? { lat: city.lat, lng: city.lng, tz: city.tz, here: false }
     : st.place === 'madinah' ? { ...PLACES.madinah, here: false } : { ...PLACES.makkah, here: false };
-  const method: MethodId = here ? methodAt(loc.lat, loc.lng, chosen) : 'UmmAlQura';
+  const method: MethodId = here || city ? methodAt(loc.lat, loc.lng, chosen) : 'UmmAlQura';
   // Ad yalnız bu yere aitse (çevrimdışı şehir değişince eski şehrin adı yeni vakitlerin üstünde kalmasın)
-  const label = here ? holy ?? (named.key === key ? named.name : '') : st.place === 'madinah' ? 'madinah' : 'makkah';
+  const label = here ? holy ?? (named.key === key ? named.name : '') : city ? cityLabel(city, lang as Lang) : st.place === 'madinah' ? 'madinah' : 'makkah';
   return {
-    place: st.place, setPlace: (p: PlaceId) => setSt({ place: p }), loc, method, label,
+    place: st.place, city: st.city, setPlace, setCity, loc, method, label,
     denied: st.place === 'auto' && denied && !fix, off, waiting: !ready || (st.place === 'auto' && !fix && !denied),
   };
 }

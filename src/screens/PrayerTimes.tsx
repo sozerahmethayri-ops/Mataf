@@ -7,18 +7,19 @@ import { getTimes } from 'suncalc';
 
 import { Icon, type IconName } from '@/components/Icon';
 import { GoldFrame } from '@/components/PenDraw';
+import { PlaceChips } from '@/components/PlaceChips';
 import { SkyScene } from '@/components/SkyScene';
 import { TesrikNote, tesrikActive } from '@/components/TesrikNote';
 import { WidgetPinRow } from '@/components/WidgetPinRow';
 import { InkLine, InkView } from '@/components/ink';
-import { Header, ListRow, Screen, SectionTitle, Segmented, T } from '@/components/ui';
+import { Header, ListRow, Screen, SectionTitle, T } from '@/components/ui';
 import { C, fs, hs } from '@/constants/theme';
 import { pick, useI18n } from '@/i18n';
 import { capital, dateText, duration, inDays, percent } from '@/i18n/format';
 import type { Lang } from '@/i18n/strings';
 import { HIJRI_MONTHS, hijriText, toHijri, upcomingSpecials } from '@/services/hijri';
 import { PRAYERS, fmtTime, methodLabel, nextPrayer, shownDay, times, type PrayerKey } from '@/services/prayer';
-import { usePrayerPlace, type PlaceId } from '@/services/prayerPlace';
+import { usePrayerPlace } from '@/services/prayerPlace';
 import { altitudeText, directionText, moonPhaseName, skyNow } from '@/services/sky';
 import { sceneKind } from '@/services/skyScene';
 import { useAt, useNow } from '@/services/useNow';
@@ -29,6 +30,8 @@ const L = {
   makkah: { tr: 'Mekke', en: 'Makkah', ar: 'مكة' },
   madinah: { tr: 'Medine', en: 'Madinah', ar: 'المدينة' },
   week: { tr: '7 günlük çizelge', en: 'Next 7 days', ar: 'الأيام السبعة القادمة' },
+  month: { tr: '30 günlük çizelge', en: 'Next 30 days', ar: 'جدول 30 يومًا' },
+  monthSub: { tr: 'Altı vakit bir arada; Ramazan imsakiyesi de burada', en: 'All six times together, and the Ramadan timetable', ar: 'المواقيت الستة معًا، وإمساكية رمضان أيضًا' },
   special: { tr: 'Mübarek gün ve geceler', en: 'Blessed days and nights', ar: 'الأيام والليالي المباركة' },
   night: { tr: 'akşamı', en: 'evening', ar: 'مساءً' },
   tonight: { tr: 'Bu gece', en: 'Tonight', ar: 'الليلة' },
@@ -61,7 +64,7 @@ function coordText(lat: number, lng: number, lg: Lang) {
 
 export default function PrayerTimes({ back = false }: { back?: boolean }) {
   const { t, lang: lg } = useI18n();
-  const { place, setPlace, loc, method, label, waiting } = usePrayerPlace(lg);
+  const { place, city, setPlace, loc, method, label, waiting } = usePrayerPlace(lg);
   const [now, tick] = useNow();
 
   const tt = useMemo(() => times(loc.lat, loc.lng, method, now), [loc.lat, loc.lng, method, now]);
@@ -90,9 +93,7 @@ export default function PrayerTimes({ back = false }: { back?: boolean }) {
   return (
     <Screen>
       <Header back={back} title={t('times.title')} subtitle={placeName || (waiting ? pick(L.waiting, lg) : undefined)} />
-      <Segmented<PlaceId> value={place} onChange={setPlace} options={[
-        { value: 'auto', label: pick(L.here, lg) }, { value: 'makkah', label: pick(L.makkah, lg) }, { value: 'madinah', label: pick(L.madinah, lg) },
-      ]} />
+      <PlaceChips value={place} city={city} onPick={setPlace} />
 
       {/* Gökyüzü ve sonraki vakit */}
       <GoldFrame h={204}>
@@ -158,6 +159,8 @@ export default function PrayerTimes({ back = false }: { back?: boolean }) {
           </View>
         ))}
       </InkView>
+
+      <ListRow title={pick(L.month, lg)} subtitle={pick(L.monthSub, lg)} onPress={() => router.push('/imsakiye')} left={<Icon name="list" color={C.accent} />} />
 
       {/* Mübarek günler */}
       <SectionTitle>{pick(L.special, lg)}</SectionTitle>

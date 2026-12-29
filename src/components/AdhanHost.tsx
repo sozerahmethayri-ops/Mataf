@@ -17,6 +17,7 @@ import { initNotifications, loadNotifPrefs, notificationsSupported, refreshSched
 import { useCoarseLocation } from '@/services/location';
 import { useMethod } from '@/services/method';
 import { takeSound } from '@/services/oneSound';
+import { useSavedPlace } from '@/services/prayerPlace';
 import { PRAYED_ACTION, prayedFromResponse, prayedInBackground } from '@/services/prayedTask';
 import { markPrayed } from '@/services/usePrayerLog';
 
@@ -68,7 +69,8 @@ export function AdhanHost() {
   // geldiğinde (en sık 20 dakikada bir). Konum burada istenmez, yalnız okunmuşsa kullanılır.
   const { fix } = useCoarseLocation(false);
   const method = useMethod();
-  const at = fix ? `${fix.lat.toFixed(2)},${fix.lng.toFixed(2)}` : '';
+  const { place, city } = useSavedPlace();
+  const at = [fix && `${fix.lat.toFixed(2)},${fix.lng.toFixed(2)}`, place, city && `${city.lat},${city.lng}`].join('|');
   useEffect(() => {
     if (!notificationsSupported) return;
     const run = () => {

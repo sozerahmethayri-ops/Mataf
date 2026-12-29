@@ -11,8 +11,8 @@
 export type LatLng = { lat: number; lng: number };
 export type Fetcher = (url: string, init?: { headers?: Record<string, string>; signal?: AbortSignal }) => Promise<{ ok: boolean; status: number; json: () => Promise<unknown> }>;
 
-/** `local`: yerel dildeki ad (ör. المسجد الحرام) — şoföre gösterilen kartta en büyük yazı. */
-export type Place = { id: string; name: string; sub: string; lat: number; lng: number; kind?: string; local?: string };
+/** `local`: yerel dildeki ad (ör. المسجد الحرام) — şoföre gösterilen kartta en büyük yazı. `cc`: ülke kodu ("TR"). */
+export type Place = { id: string; name: string; sub: string; lat: number; lng: number; kind?: string; local?: string; cc?: string };
 
 // ── Yer arama (Photon) ──
 type PhotonFeature = { geometry: { coordinates: [number, number] }; properties: Record<string, string | number | undefined> };
@@ -27,7 +27,7 @@ export function parsePhoton(json: PhotonJson): Place[] {
     const name = String(p.name ?? street ?? '') || street || String(p.city ?? '');
     if (!name) continue;
     const sub = [p.name ? street : '', p.district, p.city, p.state, p.country].filter((x) => x && x !== name).join(', ');
-    out.push({ id: `${p.osm_type ?? ''}${p.osm_id ?? out.length}`, name, sub, lat, lng, kind: p.osm_value ? String(p.osm_value) : undefined });
+    out.push({ id: `${p.osm_type ?? ''}${p.osm_id ?? out.length}`, name, sub, lat, lng, kind: p.osm_value ? String(p.osm_value) : undefined, ...(p.countrycode ? { cc: String(p.countrycode) } : null) });
   }
   return out;
 }
@@ -37,6 +37,9 @@ export function photonUrl(q: string, near: LatLng | null, lang: string) {
   const bias = near ? `&lat=${near.lat.toFixed(4)}&lon=${near.lng.toFixed(4)}` : '';
   return `https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&limit=8${bias}${photonLang(lang)}`;
 }
+
+/** Yalnız yerleşim yerleri (şehir, ilçe, köy): vakit yeri araması */
+export const photonCityUrl = (q: string, lang: string) => `https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&limit=8&layer=city&layer=district&layer=locality${photonLang(lang)}`;
 
 export const photonReverseUrl = (p: LatLng, lang: string) => `https://photon.komoot.io/reverse?lat=${p.lat.toFixed(6)}&lon=${p.lng.toFixed(6)}&limit=1${photonLang(lang)}`;
 export const placeLine = (p: Place) => [p.name, p.sub].filter(Boolean).join(', ');

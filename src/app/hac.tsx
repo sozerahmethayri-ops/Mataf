@@ -1,7 +1,7 @@
 // Hac rehberi: hac günlerinin tarihleri (Ümmü'l-Kurâ), hac türü seçimi, gün gün adımlar (yapılacaklar, dualar,
 // sık hatalar, dayanak), farz/vacip/sünnet listesi, ihram yasakları. İlerleme ve tür cihazda saklanır.
 import { router } from 'expo-router';
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -9,15 +9,14 @@ import { Collapse, GuideProgress, IhramRules, NotReviewed } from '@/components/G
 import { GuideStepCard } from '@/components/GuideStepCard';
 import { Icon, type IconName } from '@/components/Icon';
 import { InkPressable, InkView } from '@/components/ink';
-import { Card, Header, SectionTitle, Segmented, T, ToggleRow } from '@/components/ui';
+import { ReminderToggle } from '@/components/ReminderToggle';
+import { Card, Header, SectionTitle, Segmented, T } from '@/components/ui';
 import { C, fs, getTextScale, hs } from '@/constants/theme';
 import { HAC_NOTE, HAC_PILLARS, HAC_SOURCES, HAC_STEPS, HAC_TYPES, type HacStep, type HacType } from '@/data/hac';
 import { refText } from '@/data/refs';
 import type { T3 } from '@/data/umre';
 import { pick, useI18n } from '@/i18n';
 import { count, dateText } from '@/i18n/format';
-import type { Lang } from '@/i18n/strings';
-import { changeNotif, loadNotifPrefs, notificationsSupported } from '@/services/adhanNotify';
 import { hajjCalendar, hajjPhase } from '@/services/hac';
 import { useNow } from '@/services/useNow';
 import { usePersisted } from '@/services/usePersisted';
@@ -38,7 +37,6 @@ const L = {
   sources: { tr: 'Kaynaklar', en: 'Sources', ar: 'المصادر' },
   notif: { tr: 'Hac günleri hatırlatmaları', en: 'Hajj day reminders', ar: 'تذكيرات أيام الحج' },
   notifSub: { tr: 'Arafat vakfesinin başlaması, Müzdelife’ye hareket ve taşlama vakitleri için bildirim (Arafat ve Mina vakitlerine göre).', en: 'Alerts when the standing at Arafat begins, when to move to Muzdalifah and when stoning time starts (Arafat and Mina times).', ar: 'تنبيه عند بدء الوقوف بعرفة والنفرة إلى مزدلفة ودخول وقت الرمي (بحسب مواقيت عرفات ومنى).' },
-  notifPerm: { tr: 'Bildirim izni verilmedi; telefon ayarlarından açabilirsiniz.', en: 'Notification permission was not granted; you can turn it on in the phone settings.', ar: 'لم يُمنح إذن الإشعارات؛ يمكنك تفعيله من إعدادات الهاتف.' },
 } satisfies Record<string, T3>;
 
 const DAY_NAMES: Record<number, T3> = {
@@ -125,7 +123,7 @@ export default function HacScreen() {
         <Segmented<HacType> value={prog.type} options={HAC_TYPES.map((x) => ({ value: x.id, label: pick(x.title, lang) }))} onChange={(type) => setProg({ type, at: stamp() })} />
         <Text style={T.muted}>{pick(typeInfo.text, lang)}</Text>
 
-        <HajjReminders lg={lang} />
+        <ReminderToggle card id="hajj" title={pick(L.notif, lang)} sub={pick(L.notifSub, lang)} />
 
         <View style={{ flexDirection: 'row', gap: 8 }}>
           {TOOLS.map((x) => (
@@ -164,28 +162,5 @@ export default function HacScreen() {
         <NotReviewed />
       </ScrollView>
     </View>
-  );
-}
-
-/** Hac günleri hatırlatmaları: Arafat vakfesinin başlaması, Müzdelife'ye hareket, taşlama vakitleri (bildirim). */
-function HajjReminders({ lg }: { lg: Lang }) {
-  const [on, setOn] = useState(false);
-  const [msg, setMsg] = useState('');
-  useEffect(() => { loadNotifPrefs().then((p) => setOn(p.hajj)).catch(() => undefined); }, []);
-  if (!notificationsSupported) return null; // web'de bildirim yok
-  const change = async (v: boolean) => {
-    setOn(v);
-    setMsg('');
-    const r = await changeNotif({ hajj: v }, lg, { ask: v }).catch(() => null);
-    if (!v || r?.ok || r?.reason !== 'permission') return;
-    setOn(false);
-    setMsg(pick(L.notifPerm, lg));
-    changeNotif({ hajj: false }, lg, { ask: false }).catch(() => undefined);
-  };
-  return (
-    <Card style={{ gap: 6 }}>
-      <ToggleRow title={pick(L.notif, lg)} sub={pick(L.notifSub, lg)} value={on} onChange={change} left={<Icon name="bell" size={20} color={C.accent} />} />
-      {!!msg && <Text style={[T.muted, { color: C.limited }]}>{msg}</Text>}
-    </Card>
   );
 }

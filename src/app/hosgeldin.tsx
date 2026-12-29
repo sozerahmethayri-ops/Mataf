@@ -16,8 +16,10 @@ import { pick, useI18n } from '@/i18n';
 import { LANGS } from '@/i18n/strings';
 import { askExactAlarm, changeNotif, exactAlarmGranted, notificationsSupported } from '@/services/adhanNotify';
 import { askLocation } from '@/services/askLocation';
+import { cityLabel } from '@/services/cities';
 import { refreshCoarse } from '@/services/location';
 import { setOnboarded } from '@/services/onboarding';
+import { useSavedPlace } from '@/services/prayerPlace';
 import { APK_URL } from '@/services/shareApp';
 
 /** place: bildirim için konum gerekiyor; exact: kuruldu ama tam vaktinde gelmesi için izin eksik */
@@ -29,12 +31,16 @@ const L = {
   loc: { tr: 'Konum', en: 'Location', ar: 'الموقع' },
   locSub: { tr: 'Vakitler, kıble ve en yakın cami için. Konumunuz telefonda kalır.', en: 'For prayer times, qibla and the nearest mosque. Your location stays on the phone.', ar: 'للمواقيت والقبلة وأقرب مسجد. يبقى موقعك على الهاتف.' },
   locBtn: { tr: 'Konuma izin ver', en: 'Allow location', ar: 'السماح بالموقع' },
-  locNo: { tr: 'İzin verilmedi: Mekke vakitleri görünür. İsterseniz yeniden deneyin.', en: 'Not allowed: Makkah times are shown. You can try again.', ar: 'لم يُسمح: ستظهر مواقيت مكة. يمكنك المحاولة مجددًا.' },
+  locNo: { tr: 'İzin verilmedi. Şehrinizi seçin ya da yeniden deneyin; yoksa Mekke vakitleri görünür.', en: 'Not allowed. Choose your city or try again; otherwise Makkah times are shown.', ar: 'لم يُسمح. اختر مدينتك أو أعد المحاولة، وإلا فستظهر مواقيت مكة.' },
+  cityBtn: { tr: 'Şehir seç', en: 'Choose a city', ar: 'اختر مدينة' },
+  citySub: { tr: 'Vakitler seçtiğiniz yere göre gösterilir. Ana sayfadan değiştirebilirsiniz.', en: 'Times are shown for the place you chose. You can change it on the home screen.', ar: 'تُعرض المواقيت حسب المكان الذي اخترته. يمكنك تغييره من الصفحة الرئيسية.' },
+  makkah: { tr: 'Mekke', en: 'Makkah', ar: 'مكة' },
+  madinah: { tr: 'Medine', en: 'Madinah', ar: 'المدينة' },
   notif: { tr: 'Ezan bildirimi', en: 'Adhan reminder', ar: 'تنبيه الأذان' },
   notifSub: { tr: 'Vakit girince ve 10 dakika önce haber verir. Sonra değiştirebilirsiniz.', en: 'At prayer time and 10 minutes before. You can change it later.', ar: 'عند دخول الوقت وقبله بعشر دقائق. يمكنك تغييره لاحقًا.' },
   notifBtn: { tr: 'Bildirimleri aç', en: 'Turn on reminders', ar: 'تشغيل التنبيهات' },
   notifNo: { tr: 'Bildirim izni kapalı. Telefon ayarlarında MATAF için açabilirsiniz.', en: 'Notifications are not allowed. You can allow them for MATAF in phone settings.', ar: 'الإشعارات غير مسموحة. يمكنك السماح بها لتطبيق MATAF من إعدادات الهاتف.' },
-  notifPlace: { tr: 'Ezan saati bulunduğunuz yere göre kurulur: önce konuma izin verin.', en: 'Adhan times depend on where you are: allow location first.', ar: 'تُضبط أوقات الأذان حسب مكانك: اسمح بالموقع أولًا.' },
+  notifPlace: { tr: 'Ezan saati yerinize göre kurulur: konuma izin verin ya da şehrinizi seçin.', en: 'Adhan times depend on your place: allow location or choose your city.', ar: 'تُضبط أوقات الأذان حسب مكانك: اسمح بالموقع أو اختر مدينتك.' },
   notifExact: { tr: 'Açıldı. Tam vaktinde gelsin diye “Alarmlar ve hatırlatıcılar” iznini de verin.', en: 'On. Also allow “Alarms & reminders” so they arrive exactly on time.', ar: 'تم التشغيل. فعّل أيضًا إذن «المنبهات والتذكيرات» لتصل في وقتها تمامًا.' },
   exactBtn: { tr: 'İzni aç', en: 'Allow', ar: 'السماح' },
   settings: { tr: 'Ayarları aç', en: 'Open settings', ar: 'فتح الإعدادات' },
@@ -52,6 +58,9 @@ export default function Welcome() {
   const { bitti } = useLocalSearchParams<{ bitti?: string }>();
   const [loc, setLoc] = useState<St>('idle');
   const [notif, setNotif] = useState<St>('idle');
+  // Konum yerine elle seçilen yer (/vakit-yeri)
+  const { place, city } = useSavedPlace();
+  const chosen = place === 'city' && city ? cityLabel(city, lg) : place === 'makkah' ? pick(L.makkah, lg) : place === 'madinah' ? pick(L.madinah, lg) : '';
 
   // Yığında birden çok karşılama ekranı olabilir (açılış + derin bağlantı): hepsini kapatıp ana sayfaya dön
   const finish = () => { setOnboarded().then(() => (router.canDismiss() ? router.dismissAll() : router.replace('/'))); };
@@ -83,6 +92,13 @@ export default function Welcome() {
     setLoc(ok ? 'ok' : 'no');
     if (ok && notif === 'place') askNotif(); // bildirim konumu bekliyordu
   };
+  // Bildirim yeri bekliyordu, şehir seçildi
+  useEffect(() => {
+    if (!chosen || notif !== 'place') return;
+    const id = setTimeout(askNotif, 0);
+    return () => clearTimeout(id);
+  }, [chosen]); // eslint-disable-line react-hooks/exhaustive-deps
+  const chooseCity = { label: pick(L.cityBtn, lg), onPress: () => router.push('/vakit-yeri') };
   const allowExact = () => { askExactAlarm().then((ok) => { if (ok) { setNotif('ok'); changeNotif({}, lg); } }).catch(() => undefined); };
 
   return (
@@ -98,11 +114,12 @@ export default function Welcome() {
           options={LANGS.map((x) => ({ value: x.code, label: x.label }))} />
       </View>
 
-      <Step icon="locate" title={pick(L.loc, lg)} sub={pick(loc === 'no' ? L.locNo : L.locSub, lg)} st={loc}
-        btn={loc === 'no' ? t('common.retry') : pick(L.locBtn, lg)} doneLabel={pick(L.done, lg)} onPress={askLoc} />
+      <Step icon="locate" title={pick(L.loc, lg)} sub={pick(chosen ? L.citySub : loc === 'no' ? L.locNo : L.locSub, lg)} st={chosen ? 'ok' : loc}
+        btn={loc === 'no' ? t('common.retry') : pick(L.locBtn, lg)} doneLabel={chosen || pick(L.done, lg)} onPress={askLoc} alt={chooseCity} />
       {notificationsSupported && (
         <Step icon="bell" title={pick(L.notif, lg)} sub={pick(notif === 'no' ? L.notifNo : notif === 'place' ? L.notifPlace : notif === 'exact' ? L.notifExact : L.notifSub, lg)} st={notif}
           btn={pick(notif === 'no' ? L.settings : notif === 'place' ? L.locBtn : notif === 'exact' ? L.exactBtn : L.notifBtn, lg)} doneLabel={pick(L.done, lg)}
+          alt={notif === 'place' ? chooseCity : undefined}
           onPress={notif === 'no' ? () => { setNotif('idle'); Linking.openSettings().catch(() => undefined); } : notif === 'place' ? askLoc : notif === 'exact' ? allowExact : askNotif} />
       )}
 
@@ -153,7 +170,8 @@ const webDevice: 'ios' | 'android' | null = (() => {
   return null;
 })();
 
-function Step({ icon, title, sub, st, btn = '', doneLabel, onPress, info }: { icon: IconName; title: string; sub: string; st: St; btn?: string; doneLabel: string; onPress?: () => void; info?: boolean }) {
+/** `alt`: ikinci yol (ör. konum yerine şehir seçmek) */
+function Step({ icon, title, sub, st, btn = '', doneLabel, onPress, alt, info }: { icon: IconName; title: string; sub: string; st: St; btn?: string; doneLabel: string; onPress?: () => void; alt?: { label: string; onPress: () => void }; info?: boolean }) {
   return (
     <InkView style={{ flexDirection: 'row', gap: 12, padding: 16, borderRadius: 20, backgroundColor: C.surface }}>
       <View style={{ paddingTop: 1 }}>
@@ -168,10 +186,18 @@ function Step({ icon, title, sub, st, btn = '', doneLabel, onPress, info }: { ic
             <Text style={{ ...hs(14), color: C.greenText }}>{doneLabel}</Text>
           </View>
         ) : st === 'busy' ? <ActivityIndicator color={C.accent} style={{ alignSelf: 'flex-start', minHeight: 44 }} /> : (
-          <InkPressable onPress={onPress} accessibilityRole="button"
-            style={({ pressed }) => ({ alignSelf: 'flex-start', minHeight: 44, paddingHorizontal: 18, paddingVertical: 8, borderRadius: 22, backgroundColor: C.fill, justifyContent: 'center', opacity: pressed ? 0.85 : 1 })}>
-            <Text style={{ ...hs(15), color: C.onAccent }}>{btn}</Text>
-          </InkPressable>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+            <InkPressable onPress={onPress} accessibilityRole="button"
+              style={({ pressed }) => ({ minHeight: 44, paddingHorizontal: 18, paddingVertical: 8, borderRadius: 22, backgroundColor: C.fill, justifyContent: 'center', opacity: pressed ? 0.85 : 1 })}>
+              <Text style={{ ...hs(15), color: C.onAccent }}>{btn}</Text>
+            </InkPressable>
+            {alt && (
+              <InkPressable onPress={alt.onPress} accessibilityRole="button" line={C.line}
+                style={({ pressed }) => ({ minHeight: 44, paddingHorizontal: 18, paddingVertical: 8, borderRadius: 22, backgroundColor: C.card, justifyContent: 'center', opacity: pressed ? 0.85 : 1 })}>
+                <Text style={{ ...hs(15), color: C.ink }}>{alt.label}</Text>
+              </InkPressable>
+            )}
+          </View>
         )}
       </View>
     </InkView>

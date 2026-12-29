@@ -5,7 +5,7 @@ import { Text } from 'react-native';
 import { C, fs, hs } from '@/constants/theme';
 import { pick } from '@/i18n';
 import type { Lang } from '@/i18n/strings';
-import { civilDay, fmtTime } from '@/services/prayer';
+import { fmtTime, placeDay } from '@/services/prayer';
 import { InkPressable, InkView } from './ink';
 import { Icon } from './Icon';
 
@@ -19,8 +19,7 @@ const HOUR = 3600e3;
 
 /** Cuma günü akşama kadar; cuma vakti yalnız namaz geçene kadar yazar (öğleden bir saat sonrasına dek) */
 export function FridayCard({ now, dhuhr, maghrib, tz, lg }: { now: Date; dhuhr: Date; maghrib: Date; tz?: string; lg: Lang }) {
-  const [y, m, d] = civilDay(now, tz).split('-').map(Number);
-  if (new Date(y, m - 1, d, 12).getDay() !== 5 || now >= maghrib) return null;
+  if (placeDay(now, tz).getDay() !== 5 || now >= maghrib) return null;
   return (
     <InkView style={{ borderRadius: 18, padding: 14, gap: 8, backgroundColor: C.accentSoft, borderWidth: 1, borderColor: C.accentTint }}>
       <Text style={{ ...hs(16.5), color: C.accent }}>{pick(L.title, lg)}</Text>

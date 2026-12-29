@@ -1,12 +1,13 @@
 // Hatim planı: kaç günde bitireceğinizi seçin; her günün bölümü Hatim ayracının yerinden hesaplanır.
 // Okurken ayraç kendiliğinden ilerler (kuran/[sure] ayraçla açılınca görünen ilk âyet kaydedilir).
 import { router } from 'expo-router';
-import { useEffect, useState } from 'react';
-import { Platform, Text, View } from 'react-native';
+import { useState } from 'react';
+import { Text, View } from 'react-native';
 
 import { HL, pageRange, place, portionText } from '@/components/HatimCard';
 import { InkBar, InkView } from '@/components/ink';
-import { Btn, Chip, Header, Screen, SectionTitle, Segmented, T, ToggleRow } from '@/components/ui';
+import { ReminderToggle } from '@/components/ReminderToggle';
+import { Btn, Chip, Header, Screen, SectionTitle, Segmented, T } from '@/components/ui';
 import { C, fs, hs } from '@/constants/theme';
 import { pick, useI18n } from '@/i18n';
 import { count, percent } from '@/i18n/format';
@@ -51,15 +52,6 @@ export default function HatimScreen() {
   const [now] = useState(() => new Date());
   const [days, setDays] = useState<number>(30);
   const [fresh, setFresh] = useState<'here' | 'start'>('here');
-  const [remind, setRemind] = useState(false);
-  useEffect(() => {
-    if (Platform.OS === 'web') return;
-    loadNotifPrefs().then((p) => setRemind(p.quran)).catch(() => undefined);
-  }, []);
-  const setReminder = (v: boolean) => {
-    setRemind(v);
-    changeNotif({ quran: v }, lg, { ask: v }).catch(() => undefined);
-  };
   const begin = (from: number) => setPlan({ start: dayKey(new Date()), days, from });
   const startNew = () => {
     if (fresh === 'start' && hb) saveBookmark({ ...hb, surah: 1, ayah: 1 });
@@ -72,7 +64,7 @@ export default function HatimScreen() {
   };
   const stop = () => {
     setPlan(null);
-    if (remind) setReminder(false);
+    loadNotifPrefs().then((p) => (p.quran ? changeNotif({ quran: false }, lg, { ask: false }) : null)).catch(() => undefined);
   };
   const openReader = () => hb && router.push({ pathname: '/kuran/[sure]', params: { sure: String(hb.surah), b: hb.id, a: String(hb.ayah) } });
   // Seçilen süreyle günlük bölümün büyüklüğü (cüz ve sayfa)
@@ -137,9 +129,7 @@ export default function HatimScreen() {
               <Btn title={pick(L.replan, lg)} kind="secondary" onPress={() => begin(read)} />
             </>
           )}
-          {Platform.OS !== 'web' && (
-            <ToggleRow title={pick(L.remind, lg)} sub={pick(L.remindSub, lg)} value={remind} onChange={setReminder} />
-          )}
+          <ReminderToggle id="quran" title={pick(L.remind, lg)} sub={pick(L.remindSub, lg)} />
           <Btn title={pick(L.stop, lg)} kind="secondary" onPress={() => confirm(t, pick(L.stop, lg), { message: pick(L.sure, lg), yes: pick(L.yes, lg), danger: true, onYes: stop })} />
         </>
       )}

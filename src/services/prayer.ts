@@ -71,6 +71,12 @@ export function civilDay(d: Date, tz?: string) {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
 
+/** O anın verilen saat dilimindeki günü, öğle saatiyle (hicrî gün ve haftanın günü bununla sorulur) */
+export function placeDay(at: Date, tz?: string) {
+  const [y, m, d] = civilDay(at, tz).split('-').map(Number);
+  return new Date(y, m - 1, d, 12);
+}
+
 /** `day`in (cihazın gün/ay/yılı) verilen saat dilimindeki gece yarısı, ms. Dilim yoksa telefonunki. */
 export function dayStart(day: Date, tz?: string) {
   const local = new Date(day.getFullYear(), day.getMonth(), day.getDate()).getTime();
@@ -108,16 +114,27 @@ export function shownDay(lat: number, lng: number, method: MethodId, now = new D
 
 export const qiblaDeg = (lat: number, lng: number) => Qibla(new Coordinates(lat, lng));
 
+/** Telefonun saat dilimine göre yöntem */
 export function guessMethod(): MethodId {
   let tz = '';
   try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone ?? ''; } catch { /* yok */ }
-  if (tz === 'Europe/Istanbul') return 'Turkey';
+  if (tz === 'Europe/Istanbul' || tz === 'Asia/Famagusta' || tz === 'Asia/Nicosia') return 'Turkey'; // Kıbrıs'ta da Diyanet'in vakitleri okunur
   if (tz === 'Asia/Riyadh' || tz === 'Asia/Aden' || tz === 'Asia/Qatar' || tz === 'Asia/Bahrain' || tz === 'Asia/Kuwait') return 'UmmAlQura';
   if (tz === 'Asia/Dubai' || tz === 'Asia/Muscat') return 'Dubai';
   if (tz.startsWith('America/')) return 'NorthAmerica';
   if (tz === 'Asia/Karachi' || tz === 'Asia/Kolkata' || tz === 'Asia/Dhaka') return 'Karachi';
   if (tz === 'Africa/Cairo') return 'Egyptian';
   return 'MuslimWorldLeague';
+}
+
+/** Elle seçilen şehrin ülkesinde yaygın yöntem (`cc`: "TR") */
+export function countryMethod(cc: string): MethodId {
+  if (cc === 'TR' || cc === 'CY') return 'Turkey';
+  if (['SA', 'YE', 'QA', 'BH', 'KW'].includes(cc)) return 'UmmAlQura';
+  if (cc === 'AE' || cc === 'OM') return 'Dubai';
+  if (cc === 'US' || cc === 'CA') return 'NorthAmerica';
+  if (['PK', 'IN', 'BD'].includes(cc)) return 'Karachi';
+  return cc === 'EG' ? 'Egyptian' : 'MuslimWorldLeague';
 }
 
 /** Mekke ve Medine'nin 80 km çevresi: ezanlar Ümmü'l-Kurâ takvimiyle okunur. */

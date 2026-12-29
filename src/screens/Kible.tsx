@@ -15,9 +15,11 @@ import { inform } from '@/services/dialog';
 import { roughPath } from '@/services/ink';
 import { askCompass, compassNeedsTap, kmTo, useCoarseLocation, useHeading } from '@/services/location';
 import { qiblaDeg } from '@/services/prayer';
+import { useSavedPlace } from '@/services/prayerPlace';
 import { useTheme } from '@/services/ThemeContext';
 
 const L = {
+  byCity: { tr: '{c} için kıble yönü: {d}° (kuzeyden)', en: 'Qibla for {c}: {d}° from north', ar: 'القبلة من {c}: {d}° من الشمال' },
   perm: { tr: 'Kıble yönü için konum gerekli', en: 'Location is needed for the qibla', ar: 'يلزم الموقع لتحديد القبلة' },
   allow: { tr: 'Konuma izin ver', en: 'Allow location', ar: 'اسمح بالموقع' },
   locating: { tr: 'Konum alınıyor…', en: 'Getting location…', ar: 'جارٍ تحديد الموقع…' },
@@ -50,7 +52,10 @@ export default function Qibla({ back = true }: { back?: boolean } = {}) {
   const { prefs, still } = useTheme();
   const { width } = useWindowDimensions();
   const size = Math.min(320, width - 48);
-  const { fix, denied } = useCoarseLocation();
+  const { fix: here, denied } = useCoarseLocation();
+  // Konum izni yoksa elle seçilen şehrin yönü: şehir içinde fark bir dereceyi bulmaz
+  const { place, city } = useSavedPlace();
+  const fix = here ?? (denied && place === 'city' && city ? city : null);
   // iPhone'da (web) pusula izni yalnız dokunuşla istenebilir; izin verilince yön okuması yeniden başlar
   const [tries, setTries] = useState(0);
   const [needsTap, setNeedsTap] = useState(compassNeedsTap);
@@ -106,8 +111,8 @@ export default function Qibla({ back = true }: { back?: boolean } = {}) {
 
   return (
     <Screen>
-      <Header back={back} title={t('qibla.title')} subtitle={q != null ? t('qibla.dir', { d: Math.round(q) }) : pick(denied ? L.perm : L.locating, lang)} />
-      {denied && !fix && <Btn title={pick(L.allow, lang)} icon="locate" onPress={() => { askLocation(t, lang).catch(() => undefined); }} />}
+      <Header back={back} title={t('qibla.title')} subtitle={q != null ? (here ? t('qibla.dir', { d: Math.round(q) }) : pick(L.byCity, lang).replace('{c}', city!.name[lang]).replace('{d}', String(Math.round(q)))) : pick(denied ? L.perm : L.locating, lang)} />
+      {denied && !here && <Btn title={pick(L.allow, lang)} icon="locate" onPress={() => { askLocation(t, lang).catch(() => undefined); }} />}
       <View style={{ alignItems: 'center', marginTop: 24 }}>
         <View style={{ width: size, height: size }}>
           <Animated.View style={{ width: size, height: size, transform: [{ rotate: spin }] }}>{dial}</Animated.View>

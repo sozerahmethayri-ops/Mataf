@@ -27,7 +27,8 @@ export type NotifPrefs = {
   atTime: boolean;
   prayers: Record<PrayerKey, boolean>;
   sound: SoundId;
-  place: 'here' | 'makkah' | 'madinah';
+  /** `city`: elle seçilen şehir (prayer:place kaydındaki) */
+  place: 'here' | 'makkah' | 'madinah' | 'city';
   /** Kullanıcının seçtiği tam ezan kaydı (Android'de vakit bildiriminin sesi; uygulama açıkken uygulama çalar). */
   adhanUri: string;
   adhanName: string;
@@ -40,6 +41,8 @@ export type NotifPrefs = {
   friday: boolean;
   /** Hatim planı: her gün yatsıdan 30 dk sonra hatırlatma (ezan bildirimlerinden bağımsız). */
   quran: boolean;
+  /** Ramazan'da imsaktan 1 saat önce sahur bildirimi, ezan bildirimi için seçilen sesle (ezan bildirimlerinden bağımsız). */
+  sahur: boolean;
   /** Bildirim panelinde kalıcı vakit kutusu (Android): sıradaki vakit, geri sayım, günün vakitleri. */
   ongoing: boolean;
   /** "Konumum" için son bilinen konum. */
@@ -61,6 +64,7 @@ export const DEFAULT_NOTIF: NotifPrefs = {
   hajj: false,
   friday: true,
   quran: false,
+  sahur: false,
   ongoing: true,
 };
 
@@ -170,8 +174,8 @@ export function isTesrik(k: PrayerKey, at: Date) {
   return h.d < 13 || k === 'fajr' || k === 'dhuhr' || k === 'asr';
 }
 
-/** Ezan dışındaki hatırlatmalar (mübarek günler, hac günleri). */
-export type Extra = { id: string; at: Date; title: string; body: string; url: string };
+/** Ezan dışındaki hatırlatmalar (mübarek günler, hac günleri, sahur). `wake`: ezan bildiriminin sesiyle çalar */
+export type Extra = { id: string; at: Date; title: string; body: string; url: string; wake?: boolean };
 type L3 = 'tr' | 'en' | 'ar';
 type TimesAt = (lat: number, lng: number, day: Date) => Record<PrayerKey, Date>;
 const ARAFAT = { lat: 21.3549, lng: 39.9841 };
@@ -207,6 +211,10 @@ export function renewReminder(plan: Planned[], lang: L3): Extra | null {
   if (!day) return null;
   return { id: 'plan-bitiyor', at: new Date(day.prayerAt.getTime() + 15 * 60e3), title: RENEW_TEXT.title[lang], body: RENEW_TEXT.body[lang], url: '/' };
 }
+const SAHUR_TEXT = {
+  title: { tr: 'Sahur vakti', en: 'Suhoor time', ar: 'وقت السحور' },
+  body: { tr: 'Sahurun bitmesine 1 saat var. İmsak: {t}.', en: 'One hour left for suhoor. Fajr is at {t}.', ar: 'بقيت ساعة على نهاية السحور. الفجر الساعة {t}.' },
+};
 const QURAN_TEXT = {
   title: { tr: 'Hatim planı', en: 'Khatm plan', ar: 'خطة الختمة' },
   body: { tr: 'Bugünkü bölümünüzü okumak için dokunun.', en: 'Tap to read today’s portion.', ar: 'اضغط لقراءة ورد اليوم.' },
@@ -222,6 +230,8 @@ export function planExtras(opts: {
   friday?: boolean;
   /** Hatim planı (yatsıdan 30 dk sonra) */
   quran?: boolean;
+  /** Sahur: bu günlerde imsaktan 1 saat önce. `clock` imsakı yerin saatiyle yazar */
+  sahur?: { days: Date[]; clock: (at: Date) => string };
   timesFor: (day: Date) => Record<PrayerKey, Date>;
   timesAt: TimesAt;
   minLeadMs?: number;
@@ -229,10 +239,14 @@ export function planExtras(opts: {
   const { now, days, lang, timesFor, timesAt } = opts;
   const lead = opts.minLeadMs ?? 5000;
   const out: Extra[] = [];
-  const add = (id: string, at: Date | undefined, title: string, body: string, url: string) => {
+  const add = (id: string, at: Date | undefined, title: string, body: string, url: string, wake = false) => {
     if (!(at instanceof Date) || Number.isNaN(at.getTime()) || at.getTime() - now.getTime() < lead) return;
-    out.push({ id, at, title, body, url });
+    out.push({ id, at, title, body, url, ...(wake ? { wake } : null) });
   };
+  for (const day of opts.sahur?.days ?? []) {
+    const { fajr } = timesFor(day);
+    add(`sahur-${ymd(day)}`, new Date(fajr.getTime() - 60 * 60e3), SAHUR_TEXT.title[lang], SAHUR_TEXT.body[lang].replace('{t}', opts.sahur!.clock(fajr)), '/imsakiye', true);
+  }
   for (let i = 0; i <= days; i++) {
     const day = new Date(now.getFullYear(), now.getMonth(), now.getDate() + i, 12);
     const next = new Date(day.getFullYear(), day.getMonth(), day.getDate() + 1, 12);
@@ -243,7 +257,7 @@ export function planExtras(opts: {
       if (sp) {
         const kind = sp.night ? 'night' : hn.m === 9 && hn.d === 1 ? 'ramadan' : hn.m === 12 && hn.d === 9 ? 'arefe' : (hn.m === 10 && hn.d === 1) || (hn.m === 12 && hn.d === 10) ? 'eid' : 'day';
         const tx = SPECIAL_TEXT[kind];
-        add(`ozel-${tag}`, timesFor(day).maghrib, tx.title[lang].replace('{n}', sp.name[lang]), tx.body[lang].replace('{k}', CALENDAR_NOTE[lang]), '/vakitler');
+        add(`ozel-${tag}`, timesFor(day).maghrib, tx.title[lang].replace('{n}', sp.name[lang]), tx.body[lang].replace('{k}', CALENDAR_NOTE[lang]), kind === 'ramadan' ? '/imsakiye' : '/vakitler');
       }
     }
     if (opts.friday && day.getDay() === 5) {
