@@ -44,11 +44,13 @@ export function Header({ title, subtitle, back, right }: { title: string; subtit
   const { t, rtl } = useI18n();
   // Arapça bir ad (ör. "الروضة الشريفة") Türkçe başlığın altında öbür kenara kaçmasın: ikisi de arayüzün yönüne yaslanır
   const { textAlign } = textDir(rtl);
-  // En uzun kelime satıra sığmıyorsa (çok büyük yazı, dar ekran: "Mümtehine") başlık küçülür; kelime ortadan bölünmesin
+  // En uzun kelime satıra sığmıyorsa (çok büyük yazı, dar ekran: "Mümtehine") başlık küçülür; kelime ortadan bölünmesin.
+  // Kısa çizgi kelimeyi bölmez: Android "Al-Mumtahana"yı çizgiden değil, sığmadığı harften kırıyor
   const [room, setRoom] = useState(0);
   const head = hs(back ? 20 : 25);
-  const longest = Math.max(...title.split(/[\s-]+/).map((x) => x.length));
-  const k = room ? Math.min(1, room / (longest * head.fontSize * getPhoneScale() * 0.56)) : 1;
+  const longest = Math.max(...title.split(/\s+/).map((x) => x.length));
+  const wide = 'fontFamily' in head ? 0.58 : 0.74; // harf başına en, en geniş adlardan ("Muhammad"): kalem hattı, düz kalın yazı
+  const k = room ? Math.min(1, room / (longest * head.fontSize * getPhoneScale() * wide)) : 1;
   return (
     <View style={{ gap: S.sm, paddingTop: S.sm }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: S.md }}>

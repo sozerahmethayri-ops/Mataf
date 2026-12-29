@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import { Animated, Easing, PanResponder, Platform, Pressable, Text, View, type ViewStyle } from 'react-native';
 import Svg, { G, Path } from 'react-native-svg';
 import { useIsFocused } from 'expo-router';
@@ -25,11 +25,12 @@ const BASE_K: Record<City, number> = { makkah: 0.6, madinah: 0.56 };
 
 /** Son kurulan sahneler (şehir, ölçek adımı, açı): geri dönüşlerde anında. */
 const sceneCache = new Map<string, ReturnType<typeof buildMakkah>>();
-function sceneFor(city: City, kq: number, rotDeg: number, ground: string) {
+/** `build` yanlışsa yalnız hazır olanı verir */
+function sceneFor(city: City, kq: number, rotDeg: number, ground: string, build: boolean) {
   // Zemin rengi anahtarda: şehir dokusu temaya göre çizilir
   const key = `${city}|${kq.toFixed(4)}|${rotDeg}|${ground}`;
   let s = sceneCache.get(key);
-  if (!s) {
+  if (!s && build) {
     const cam = new Cam(kq, 0, 0, rotDeg);
     s = city === 'makkah' ? buildMakkah(cam) : buildMadinah(cam);
     // Döndürme (45°'lik 8 açı) ve birkaç ölçek adımı önbellekte kalsın
@@ -120,7 +121,9 @@ export function HaramScene(props: SceneProps) {
   // (önceden %6'lık adımlarla her basışta binlerce şekil yeniden hesaplanıyordu).
   const kq = Math.pow(1.2, Math.round(Math.log(k) / Math.log(1.2)));
   const ground = C.mapGround;
-  const scene = useMemo(() => sceneFor(city, kq, rotDeg, ground), [city, kq, rotDeg, ground]);
+  // Binaların kurulması eski telefonda yarım saniyeyi bulur: ekran önce yol ve kapılarla açılır, binalar hemen ardından gelir
+  const build = useDeferredValue(true, false);
+  const scene = useMemo(() => sceneFor(city, kq, rotDeg, ground, build), [city, kq, rotDeg, ground, build]);
   const sceneTf = `translate(${cam.ox.toFixed(2)} ${cam.oy.toFixed(2)}) scale(${(k / kq).toFixed(4)})`;
 
   // Kaydırma (tek parmak) ve iki parmakla büyütme/döndürme. Hareket sırasında görüntü 2D dönüşümle
@@ -248,15 +251,17 @@ export function HaramScene(props: SceneProps) {
       {/* direction: Android sağdan sola düzende `left`i çevirir; Arapçada kapı ve konum işaretleri çizimin ters tarafına düşüyordu */}
       <Animated.View style={{ position: 'absolute', left: 0, top: 0, width, height, direction: 'ltr', transform: [...pan.getTranslateTransform(), { scale: pinch }, { rotate: twistDeg }] }}>
         <Svg width={width} height={height} accessibilityLabel={pick(VIEW[city], lang)}>
-          <G transform={sceneTf}>
-            <Prims prims={scene.below} ink />
-            <Prims prims={scene.above} ink />
-            {scene.ghost.length > 0 && (
-              <G opacity={xray ? 0.3 : 1}>
-                <Prims prims={scene.ghost} />
-              </G>
-            )}
-          </G>
+          {scene && (
+            <G transform={sceneTf}>
+              <Prims prims={scene.below} ink />
+              <Prims prims={scene.above} ink />
+              {scene.ghost.length > 0 && (
+                <G opacity={xray ? 0.3 : 1}>
+                  <Prims prims={scene.ghost} />
+                </G>
+              )}
+            </G>
+          )}
           {doneD && <Path d={doneD} stroke="#B8BCC4" strokeWidth={7} strokeLinecap="round" fill="none" />}
           {routeD && (
             <G>

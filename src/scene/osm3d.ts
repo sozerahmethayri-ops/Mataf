@@ -102,6 +102,27 @@ export function pointInPoly(p: Pt, poly: Pt[]) {
   return c;
 }
 
+/** Saran dikdörtgen: en küçük x, y; en büyük x, y */
+export type BB = [number, number, number, number];
+export const hit = (a: BB, b: BB) => a[0] <= b[2] && b[0] <= a[2] && a[1] <= b[3] && b[1] <= a[3];
+
+const boxes = new WeakMap<Pt[], BB>();
+/** Çokgeni saran dikdörtgen; bir kez hesaplanıp saklanır (çokgenler kurulduktan sonra değişmez). */
+export function boxOf(poly: Pt[]): BB {
+  let b = boxes.get(poly);
+  if (!b) {
+    b = [Infinity, Infinity, -Infinity, -Infinity];
+    for (const [x, y] of poly) b = [Math.min(b[0], x), Math.min(b[1], y), Math.max(b[2], x), Math.max(b[3], y)];
+    boxes.set(poly, b);
+  }
+  return b;
+}
+/** `pointInPoly`, önce dikdörtgene bakarak: aynı çok köşeli halka (bina dış hattı) binlerce noktaya sorulurken */
+export function inRing(p: Pt, ring: Pt[]) {
+  const b = boxOf(ring);
+  return p[0] >= b[0] && p[0] <= b[2] && p[1] >= b[1] && p[1] <= b[3] && pointInPoly(p, ring);
+}
+
 const cross = (o: Pt, a: Pt, b: Pt) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
 
 /** Ardışık tekrarları ve neredeyse doğrusal köşeleri ayıklar; yönü pozitif alana çevirir. */
@@ -294,7 +315,6 @@ function polyPath(cam: Cam, pts: Pt[], hs: number | number[]) {
   }).join(' ') + ' Z';
 }
 
-type BB = [number, number, number, number];
 const ALL: BB = [-Infinity, -Infinity, Infinity, Infinity];
 
 /** Çizimin ekrandaki sınır kutusu (yay ve eğriler için güvenli tarafta). Çözülemezse her şeyle örtüşür. */
@@ -325,8 +345,6 @@ function bboxOf(p: Prim): BB {
   const w = (p.stroke ? (p.sw ?? 1) : 0) + 0.5;
   return [x0 - w, y0 - w, x1 + w, y1 + w];
 }
-const hit = (a: BB, b: BB) => a[0] <= b[2] && b[0] <= a[2] && a[1] <= b[3] && b[1] <= a[3];
-
 type SP = [number, number][];
 /** Yalnız düz çizgili şekillerin ekran çokgenleri (yay/eğri içerenler için null: kutu testi yeter). */
 function polysOf(p: Prim): SP[] | null {
@@ -804,7 +822,7 @@ export type Model = {
   orders: Map<number, { main: number[]; court: number[] }>;
 };
 
-const inMass = (m: Mass, p: Pt) => m.outer.some((o) => pointInPoly(p, o)) && !m.holes.some((h) => pointInPoly(p, h));
+const inMass = (m: Mass, p: Pt) => m.outer.some((o) => inRing(p, o)) && !m.holes.some((h) => inRing(p, h));
 export const insideMass = inMass;
 
 export type BuildOpts = {

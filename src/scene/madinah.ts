@@ -6,7 +6,7 @@ import type { Pt } from '@/data/sites';
 import { BAQI, NABAWI_3D } from '@/data/osm/nabawi3d';
 import { Cam, line, type Prim } from './oblique';
 import { contextPrims } from './context';
-import { arcades, buildModel, cylinder, decodeOsm3d, domeCap, drawModel, hull, pointInPoly, signedArea, type Item, type Model, type Paint, type Part } from './osm3d';
+import { arcades, buildModel, cylinder, decodeOsm3d, domeCap, drawModel, hull, inRing, pointInPoly, signedArea, type Item, type Model, type Paint, type Part } from './osm3d';
 
 const f = (v: number) => v.toFixed(1);
 const GREEN_DOME: Pt = [4.7, -7.6];
@@ -77,7 +77,7 @@ function getModel(): Model {
     if (!pointInPoly([x, y], plaza) || pointInPoly([x, y], BAQI)) return false;
     for (const [dx, dy] of [[0, 0], [14, 0], [-14, 0], [0, 14], [0, -14], [10, 10], [-10, 10], [10, -10], [-10, -10]]) {
       const q: Pt = [x + dx, y + dy];
-      if (pointInPoly(q, main.pts) || others.some((p) => pointInPoly(q, p.pts))) return false;
+      if (inRing(q, main.pts) || others.some((p) => inRing(q, p.pts))) return false;
     }
     return true;
   };

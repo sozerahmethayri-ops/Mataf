@@ -3,7 +3,7 @@
 import { HARAM_3D } from '@/data/osm/haram3d';
 import { NABAWI_3D } from '@/data/osm/nabawi3d';
 import { DESTINATIONS, GATES, dist, type City, type Destination, type Gate, type Pt } from '@/data/sites';
-import { decodeOsm3d, pointInPoly, signedArea } from '@/scene/osm3d';
+import { boxOf, decodeOsm3d, hit, inRing, signedArea, type BB } from '@/scene/osm3d';
 import { polylineLength } from '@/scene/oblique';
 import type { GateStatus } from './reports';
 
@@ -11,8 +11,8 @@ export type Plan = { points: Pt[]; gate?: Gate; lengthM: number; minutes: number
 
 const BLOCKED: GateStatus[] = ['closed', 'exitOnly'];
 
-/** Yürüme ağı: bina halkaları (engel) ve köşelerin 10 m dışındaki düğümler; düğümler arası görünürlük. */
-type Net = { rings: Pt[][]; nodes: Pt[]; seen: boolean[][] };
+/** Yürüme ağı: bina halkaları (engel) ve köşelerin 10 m dışındaki düğümler; `seen[i]` düğüm i'nin gördükleri, ilk sorulunca hesaplanır */
+type Net = { rings: Pt[][]; nodes: Pt[]; seen: number[][] };
 const nets: Partial<Record<City, Net>> = {};
 
 /** Kapalı halkayı Douglas–Peucker ile sadeleştirir. */
@@ -42,13 +42,23 @@ function crosses(a: Pt, b: Pt, c: Pt, d: Pt) {
   return ((d1 > 1e-9 && d2 < -1e-9) || (d1 < -1e-9 && d2 > 1e-9)) && ((d3 > 1e-9 && d4 < -1e-9) || (d3 < -1e-9 && d4 > 1e-9));
 }
 
-function clearLine(rings: Pt[][], a: Pt, b: Pt) {
+/** İki nokta arasında duvar yok mu? Halkaların ve kenarların çoğu uzaktadır: önce dikdörtgenlere bakılır */
+function noWall(rings: Pt[][], a: Pt, b: Pt) {
+  const [x0, y0, x1, y1]: BB = [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[0], b[0]), Math.max(a[1], b[1])];
   for (const r of rings) {
-    for (let i = 0; i < r.length; i++) if (crosses(a, b, r[i], r[(i + 1) % r.length])) return false;
-    for (const t of [0.25, 0.5, 0.75]) if (pointInPoly([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t], r)) return false;
+    if (!hit([x0, y0, x1, y1], boxOf(r))) continue;
+    let c = r[r.length - 1];
+    for (const d of r) {
+      const away = (c[0] < x0 && d[0] < x0) || (c[0] > x1 && d[0] > x1) || (c[1] < y0 && d[1] < y0) || (c[1] > y1 && d[1] > y1);
+      if (!away && crosses(a, b, c, d)) return false;
+      c = d;
+    }
   }
   return true;
 }
+/** Duvar yok ve arası bina içi değil. Bir ucu düğümse `noWall` yeter: düğümler dışarıdadır, duvar geçilmeden içeri girilmez. */
+const clearLine = (rings: Pt[][], a: Pt, b: Pt) => noWall(rings, a, b)
+  && ![0.25, 0.5, 0.75].some((t) => rings.some((r) => inRing([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t], r)));
 
 function ringsOf(city: City): Pt[][] {
   if (city === 'makkah') return decodeOsm3d(HARAM_3D).outer;
@@ -75,55 +85,63 @@ function netOf(city: City): Net {
       const n2 = norm([(c[1] - b[1]) * s, -(c[0] - b[0]) * s]);
       const m = norm([n1[0] + n2[0], n1[1] + n2[1]]);
       const p: Pt = [b[0] + m[0] * 10, b[1] + m[1] * 10];
-      if (rings.some((q) => pointInPoly(p, q))) continue;
+      if (rings.some((q) => inRing(p, q))) continue;
       nodes.push(p);
     }
   }
-  const seen = nodes.map((a, i) => nodes.map((b, j) => i !== j && clearLine(rings, a, b)));
-  const net = { rings, nodes, seen };
+  const net: Net = { rings, nodes, seen: [] };
   nets[city] = net;
   return net;
 }
 const norm = (v: Pt): Pt => { const L = Math.hypot(v[0], v[1]) || 1; return [v[0] / L, v[1] / L]; };
 
+/** Bir noktadan bütün düğümlere en kısa yol: uzaklık ve geldiği düğüm (−1: doğrudan). */
+type Tree = { from: Pt; far: number[]; prev: number[] };
+const trees: Partial<Record<City, Tree>> = {};
+
+/** Dijkstra, konum başına bir kez: rota seksenden çok kapıya sorulur, hepsinin başlangıcı aynıdır. */
+function treeOf(city: City, net: Net, from: Pt): Tree {
+  const have = trees[city];
+  if (have && have.from[0] === from[0] && have.from[1] === from[1]) return have;
+  const { nodes, rings, seen } = net;
+  const far = nodes.map((q) => (noWall(rings, from, q) ? dist(from, q) : Infinity));
+  const prev = nodes.map(() => -1);
+  const done = nodes.map(() => false);
+  for (;;) {
+    let u = -1;
+    for (let i = 0; i < nodes.length; i++) if (!done[i] && far[i] < Infinity && (u < 0 || far[i] < far[u])) u = i;
+    if (u < 0) break;
+    done[u] = true;
+    // Görünürlük karşılıklıdır: karşı düğümün listesi varsa ona bakılır
+    const mine = (seen[u] ??= nodes.flatMap((q, j) => (j !== u && (seen[j] ? seen[j].includes(u) : noWall(rings, nodes[u], q)) ? [j] : [])));
+    for (const v of mine) {
+      const w = far[u] + dist(nodes[u], nodes[v]);
+      if (w < far[v]) { far[v] = w; prev[v] = u; }
+    }
+  }
+  return (trees[city] = { from: [from[0], from[1]], far, prev });
+}
+
 /** Binaların içinden geçmeyen en kısa yürüme yolu (görünürlük ağı + Dijkstra). */
 export function walkPath(city: City, a: Pt, b: Pt): Pt[] {
   const net = netOf(city);
   if (clearLine(net.rings, a, b)) return [a, b];
-  const n = net.nodes.length;
-  const S = n;
-  const T = n + 1;
-  const pos = (i: number) => (i === S ? a : i === T ? b : net.nodes[i]);
-  const fromA = net.nodes.map((q) => clearLine(net.rings, a, q));
-  const toB = net.nodes.map((q) => clearLine(net.rings, q, b));
-  const D = new Array(n + 2).fill(Infinity);
-  const prev = new Array(n + 2).fill(-1);
-  const done = new Array(n + 2).fill(false);
-  D[S] = 0;
-  for (;;) {
-    let u = -1;
-    for (let i = 0; i < n + 2; i++) if (!done[i] && D[i] < Infinity && (u < 0 || D[i] < D[u])) u = i;
-    if (u < 0 || u === T) break;
-    done[u] = true;
-    const relax = (v: number) => {
-      const w = D[u] + dist(pos(u), pos(v));
-      if (w < D[v]) { D[v] = w; prev[v] = u; }
-    };
-    if (u === S) net.nodes.forEach((_, j) => fromA[j] && relax(j));
-    else {
-      for (let j = 0; j < n; j++) if (net.seen[u][j]) relax(j);
-      if (toB[u]) relax(T);
-    }
-  }
-  if (D[T] === Infinity) return [a, b];
-  const path: Pt[] = [];
-  for (let v = T; v >= 0; v = prev[v]) path.unshift(pos(v));
-  return path;
+  const { far, prev } = treeOf(city, net, a);
+  let last = -1;
+  let best = Infinity;
+  net.nodes.forEach((q, i) => {
+    const w = far[i] + dist(q, b);
+    if (w < best && noWall(net.rings, q, b)) { best = w; last = i; }
+  });
+  if (last < 0) return [a, b];
+  const path: Pt[] = [b];
+  for (let v = last; v >= 0; v = prev[v]) path.unshift(net.nodes[v]);
+  return [a, ...path];
 }
 
 /** Nokta bir mescit binasının (Mekke'de Mataf avlusu dahil) içinde mi? */
 export function isInsideBuilding(city: City, p: Pt) {
-  return netOf(city).rings.some((r) => pointInPoly(p, r));
+  return netOf(city).rings.some((r) => inRing(p, r));
 }
 
 function finish(points: Pt[], gate?: Gate): Plan {

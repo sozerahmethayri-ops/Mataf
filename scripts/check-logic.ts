@@ -144,6 +144,13 @@ ok(!!p2.gate && p2.gate.id !== 'mk-62', `62 kapalı → yeni kapı ${p2.gate?.id
   const around = planRoute('makkah', [150, -450], 'mataf', all)!;
   ok(around.gate?.id === 'mk-45' || around.gate?.id === 'mk-100', `kuzeyden gelen kuzey kapısına yönlenir (${around.gate?.id}, ${Math.round(around.lengthM)} m)`);
 }
+{
+  // Yürürken her konumda yeniden hesaplanır; kapı başına ağın baştan taranması telefonu saniyelerce kilitliyordu (0.29.0)
+  const t0 = performance.now();
+  for (let i = 0; i < 5; i++) planRoute('makkah', [-300 + 3 * i, 420], 'mataf', all);
+  const ms = (performance.now() - t0) / 5;
+  ok(ms < 150, `Mekke rotası yürürken hızlı yenilenir (konum başına ${Math.round(ms)} ms)`);
+}
 const p3 = planRoute('madinah', DEMO_START.madinah, 'rawdah', all)!;
 ok(p3.lengthM > 300 && p3.lengthM < 1500, `Medine kuzeyden Ravza girişine ${Math.round(p3.lengthM)} m`);
 
