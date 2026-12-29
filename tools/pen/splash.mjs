@@ -93,7 +93,7 @@ const round = (r, squash) => Array.from({ length: 9 }, (_, i) => [258 + r * Math
 const blot = wash(round(240, 0.92), '#D9C08C', { rough: 20, inset: -6, gap: 90 }) + wash(round(232, 0.9), '#F0E0BC', { rough: 22, inset: 2, gap: 90 });
 await render(svg.replace(/(<svg[^>]*>)([^]*)(<\/svg>)/, `$1${blot}<g transform="translate(36 38) scale(0.86)">$2</g>$3`), 'assets/images/splash-icon-dark.png');
 const png = await render(svg, 'assets/images/splash-icon.png');
-// Web sürümünün açılış sayfasına gömülen küçük kopya ve koyu temadaki lekesi (tools/web-offline/splash.mjs)
+// Küçük kopya: web'in açılış sayfası (tools/web-offline/splash.mjs) ve karşılama ekranı (src/app/hosgeldin.tsx). Lekesi web içindir
 const webp = await page.evaluate(async (src) => {
   const img = new Image();
   img.src = src;
