@@ -142,6 +142,7 @@ EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY=sb_publishable_...
 | Yürüme / araç rotası | [FOSSGIS OSRM](https://routing.openstreetmap.de) | Makul kullanım; ulaşılamazsa kaba tahmin gösterilir |
 | Toplu taşıma (otobüs, metro, tren) | [Transitous](https://transitous.org) (MOTIS 2, dünya geneli açık GTFS verisi) | **Yalnız açık kaynak + ticari olmayan projeler**, günde ~720 istek altı, uygulamayı tanıtan User-Agent, [kaynak listesine](https://transitous.org/sources/) bağlantı |
 | İstanbul metro, tramvay, Marmaray, füniküler | OpenStreetMap hat ilişkileri → `src/data/istanbulRail.json` (`scripts/ist_rail.py`) | ODbL atfı; tarif telefonda, internetsiz hesaplanır (süreler yaklaşık) |
+| İstanbul'un sık işleyen vapurları | OpenStreetMap vapur yolları → aynı dosya (`scripts/ist_ferry.py`) | ODbL atfı; internetsiz, yaklaşık |
 | Mekke otobüsleri (Makkah Bus) | OpenStreetMap hat ilişkileri → `src/data/makkahBus.json` (`scripts/makkah_bus.py`) | ODbL atfı; tarif telefonda, internetsiz (süreler yaklaşık, canlı saat yok) |
 
 Depo MIT lisanslıdır; Transitous GitHub derlemelerinde açıktır (`EXPO_PUBLIC_TRANSITOUS_CONTACT` iş akışlarında depo adresi). Yerelde açmak için `.env` içine yazın:
@@ -150,7 +151,7 @@ Depo MIT lisanslıdır; Transitous GitHub derlemelerinde açıktır (`EXPO_PUBLI
 EXPO_PUBLIC_TRANSITOUS_CONTACT=https://github.com/sozerahmethayri-ops/Mataf
 ```
 
-Uygulama her isteğe `User-Agent: MATAF/<sürüm> (<iletişim>)` ekler. Transitous'ta İstanbul için yalnız İETT otobüsleri var (metro/tramvay yok); bu yüzden İstanbul'da raylı sistem tarifi OpenStreetMap verisiyle uygulamanın içinde yapılır ("M1B metrosuna binin, Kirazlı yönü · Bağcılar Meydan istasyonunda inin") ve otobüs seçenekleriyle birlikte gösterilir. Suudi Arabistan için Transitous'ta veri yok: Mekke'de otobüs tarifi OpenStreetMap'teki Makkah Bus hatlarından uygulamanın içinde yapılır, Medine için veri yok, uygulama araç seçeneğini önerir. Kullanıcı sayısı artınca günlük istek sınırı için Transitous ile görüşülmeli. Ticari yayında kendi [MOTIS](https://github.com/motis-project/motis) sunucunuzu kurun ya da ticari bir tarif servisi kullanın. Mekke–Medine arası Haremeyn treni ve şehir otobüsleri, ilgili açık veri yayımlandığı ölçüde görünür.
+Uygulama her isteğe `User-Agent: MATAF/<sürüm> (<iletişim>)` ekler. Transitous'ta İstanbul için yalnız İETT otobüsleri var (metro/tramvay yok); bu yüzden İstanbul'da raylı sistem ve vapur tarifi OpenStreetMap verisiyle uygulamanın içinde yapılır ("M1B metrosuna binin, Kirazlı yönü · Bağcılar Meydan istasyonunda inin") ve otobüs seçenekleriyle birlikte gösterilir. Suudi Arabistan için Transitous'ta veri yok: Mekke'de otobüs tarifi OpenStreetMap'teki Makkah Bus hatlarından uygulamanın içinde yapılır, Medine için veri yok, uygulama araç seçeneğini önerir. Kullanıcı sayısı artınca günlük istek sınırı için Transitous ile görüşülmeli. Ticari yayında kendi [MOTIS](https://github.com/motis-project/motis) sunucunuzu kurun ya da ticari bir tarif servisi kullanın. Mekke–Medine arası Haremeyn treni ve şehir otobüsleri, ilgili açık veri yayımlandığı ölçüde görünür.
 
 ## Ezan bildirimleri
 
@@ -203,7 +204,7 @@ npm run lint
 ## Veri ve lisans notları
 
 - Harita ve 3D binalar (Mescid-i Haram, Mescid-i Nebevî, Saat Kulesi, çevre): © OpenStreetMap katkıcıları (ODbL) — haritada ve Ayarlar'da atıf gösterilir; veri `src/data/osm/` altında, güncelleme adımları `scripts/osm-3d.md`. Yaya/araç rotası: FOSSGIS OSRM. Yer arama: Photon.
-- Toplu taşıma: Transitous ve [veri kaynakları](https://transitous.org/sources/) — uygulamada bağlantı gösterilir. İstanbul raylı sistem ve Mekke otobüs hatları: © OpenStreetMap katkıcıları (ODbL).
+- Toplu taşıma: Transitous ve [veri kaynakları](https://transitous.org/sources/) — uygulamada bağlantı gösterilir. İstanbul raylı sistem ve vapur hatları, Mekke otobüs hatları: © OpenStreetMap katkıcıları (ODbL).
 - Bildirim sesleri: bu projede sentezlendi (`scripts/make-sounds.py`).
 - Kur'an metni ve meal: alquran.cloud (Tanzil). Meal hakları sahiplerine aittir; mağazaya yüklemeden önce kullanılan mealin lisansını kontrol edin.
 - Hadis: fawazahmed0/hadith-api (açık veri). Çevirileri yayından önce bir ilahiyatçıya kontrol ettirin.

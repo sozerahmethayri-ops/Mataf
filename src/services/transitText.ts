@@ -13,7 +13,7 @@ const BOARD: Record<LegKind, { tr: string; en: string; ar: string }> = {
   tram: { tr: '{l} tramvayına binin', en: 'Take tram {l}', ar: 'اركب الترام {l}' },
   train: { tr: '{l} trenine binin', en: 'Take train {l}', ar: 'اركب القطار {l}' },
   bus: { tr: '{l} otobüsüne binin', en: 'Take bus {l}', ar: 'اركب الحافلة {l}' },
-  ferry: { tr: '{l} vapuruna binin', en: 'Take ferry {l}', ar: 'اركب العبّارة {l}' },
+  ferry: { tr: '{l} vapuruna binin', en: 'Take the {l} ferry', ar: 'اركب عبّارة {l}' },
   other: { tr: '{l} hattına binin', en: 'Take line {l}', ar: 'اركب الخط {l}' },
   walk: { tr: 'Yürüyün', en: 'Walk', ar: 'امشِ' },
 };

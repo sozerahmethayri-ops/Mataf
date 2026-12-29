@@ -18,7 +18,8 @@ import { NOTIF_KEY, PLAN_DAYS, applySchedule, askExactAlarm, exactAlarmGranted, 
 import { fixLocation } from '@/services/location';
 import { takeSound } from '@/services/oneSound';
 import type { PrayerKey } from '@/services/prayer';
-import { APK_URL } from '@/services/shareApp';
+import { feedFile, type FeedPlace } from '@/services/prayerFeed';
+import { APK_URL, WEB_URL } from '@/services/shareApp';
 import { usePersisted } from '@/services/usePersisted';
 import { refreshWidgetTicks, setOngoingPrayer } from '@/services/widgetSync';
 
@@ -64,9 +65,27 @@ const L = {
   exactNote: { tr: 'Bildirimler birkaç dakika gecikebilir. Ezan bildirimi ve ana ekran kutusu tam vaktinde gelsin diye “Alarmlar ve hatırlatıcılar” iznini açın.', en: 'Alerts may arrive a few minutes late. Allow “Alarms & reminders” so the adhan alert and the home screen widget change exactly on time.', ar: 'قد تتأخر التنبيهات بضع دقائق. فعّل إذن «المنبهات والتذكيرات» ليصل تنبيه الأذان وتتغير أداة الشاشة الرئيسية في الوقت تمامًا.' },
   exactBtn: { tr: 'İzni aç', en: 'Allow', ar: 'السماح' },
   web: {
-    tr: 'Ezan bildirimi yalnız Android uygulamasında var; bu web sürümü bildirim gönderemez. iPhone’da vakitlere bakıp telefonunuzun kendi alarmını kurabilirsiniz.',
-    en: 'Adhan notifications exist only in the Android app; this web version cannot send notifications. On an iPhone you can check the times and set the phone’s own alarm.',
-    ar: 'إشعارات الأذان متاحة في تطبيق أندرويد فقط، ولا تستطيع نسخة الويب هذه إرسال إشعارات. على الآيفون يمكنك الاطلاع على المواقيت وضبط منبّه الهاتف.',
+    tr: 'Ezan bildirimi yalnız Android uygulamasında var; bu web sürümü bildirim gönderemez.',
+    en: 'Adhan notifications exist only in the Android app; this web version cannot send notifications.',
+    ar: 'إشعارات الأذان متاحة في تطبيق أندرويد فقط، ولا تستطيع نسخة الويب هذه إرسال إشعارات.',
+  },
+  feedTitle: { tr: 'Takviminiz haber versin', en: 'Let your calendar remind you', ar: 'دع تقويمك يذكّرك' },
+  feed: {
+    tr: 'Mekke ya da Medine’deyseniz vakitleri telefonunuzun Takvim uygulamasına ekleyin. Her ezan vaktinde telefonunuz uyarır.',
+    en: 'If you are in Makkah or Madinah, add the times to your phone’s Calendar app. Your phone alerts you at every adhan.',
+    ar: 'إن كنت في مكة أو المدينة فأضف المواقيت إلى تطبيق التقويم في هاتفك، فينبّهك الهاتف عند كل أذان.',
+  },
+  feedMakkah: { tr: 'Mekke vakitlerini ekle', en: 'Add Makkah times', ar: 'أضف مواقيت مكة' },
+  feedMadinah: { tr: 'Medine vakitlerini ekle', en: 'Add Madinah times', ar: 'أضف مواقيت المدينة' },
+  feedHow: {
+    tr: 'Açılan pencerede abone olmayı onaylayın. Uyarı gelmezse Takvim’de bu takvimin etkinlik uyarılarını açın. Artık istemezseniz takvimi silin, hepsi kalkar.',
+    en: 'Confirm the subscription in the window that opens. If no alert comes, turn on event alerts for this calendar in Calendar. When you no longer need it, delete the calendar and everything is gone.',
+    ar: 'أكّد الاشتراك في النافذة التي تظهر. إن لم يصلك تنبيه ففعّل تنبيهات الأحداث لهذا التقويم في تطبيق التقويم. وإذا لم تعد تحتاجه فاحذف التقويم ليزول كل شيء.',
+  },
+  feedElse: {
+    tr: 'Başka yerde vakitlere bakıp telefonunuzun kendi alarmını kurabilirsiniz.',
+    en: 'Elsewhere, check the times and set your phone’s own alarm.',
+    ar: 'وفي غيرهما اطّلع على المواقيت واضبط منبّه الهاتف.',
   },
   apk: { tr: 'Android uygulamasını indir', en: 'Download the Android app', ar: 'نزّل تطبيق أندرويد' },
   notes: {
@@ -107,7 +126,11 @@ export default function NotificationsScreen() {
 /** Web sürümünde bildirim yok: işe yaramayan ayarlar yerine açıklama ve gidilecek yer */
 function WebNotice() {
   const { t, lang } = useI18n();
-  const android = typeof navigator !== 'undefined' && /Android/i.test(navigator.userAgent || '');
+  const ua = typeof navigator !== 'undefined' ? navigator.userAgent || '' : '';
+  const android = /Android/i.test(ua);
+  // Takvime abonelik (webcal:) iPhone, iPad ve Mac'in Takvim uygulamasında açılır
+  const apple = /iPhone|iPad|iPod|Macintosh/.test(ua);
+  const subscribe = (place: FeedPlace) => window.location.assign(WEB_URL.replace(/^https/, 'webcal') + feedFile(place, lang));
   return (
     <Screen>
       <Header back title={pick(L.title, lang)} />
@@ -116,7 +139,17 @@ function WebNotice() {
         <Text style={[T.body, { flex: 1 }]}>{pick(L.web, lang)}</Text>
       </Card>
       {android && <Btn title={pick(L.apk, lang)} icon="phone" onPress={() => Linking.openURL(APK_URL)} />}
-      <Btn title={t('times.title')} icon="clock" kind={android ? 'secondary' : 'primary'} onPress={() => router.push('/vakitler')} />
+      {apple && (
+        <Card style={{ gap: 12 }}>
+          <Text style={T.h2} accessibilityRole="header">{pick(L.feedTitle, lang)}</Text>
+          <Text style={T.body}>{pick(L.feed, lang)}</Text>
+          <Btn title={pick(L.feedMakkah, lang)} icon="bell" onPress={() => subscribe('makkah')} />
+          <Btn title={pick(L.feedMadinah, lang)} icon="bell" onPress={() => subscribe('madinah')} />
+          <Text style={T.muted}>{pick(L.feedHow, lang)}</Text>
+          <Text style={T.muted}>{pick(L.feedElse, lang)}</Text>
+        </Card>
+      )}
+      <Btn title={t('times.title')} icon="clock" kind={android || apple ? 'secondary' : 'primary'} onPress={() => router.push('/vakitler')} />
     </Screen>
   );
 }

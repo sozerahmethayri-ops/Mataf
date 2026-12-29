@@ -1,7 +1,9 @@
 // Sahîh-i Buhârî: fawazahmed0/hadith-api (açık veri; jsDelivr, olmazsa GitHub) üzerinden indirilir ve saklanır.
 // Bölüm adları gömülü (src/data/bukhari.ts).
+import { DAILY_HADITHS } from '@/data/hadiths';
 import type { Lang } from '@/i18n/strings';
 import { cachedJson, githubFile } from './cache';
+import { dailyIndex } from './daily';
 
 const DAY = 24 * 3600 * 1000;
 const EDITION: Record<Lang, string> = { tr: 'tur-bukhari', en: 'eng-bukhari', ar: 'ara-bukhari' };
@@ -20,18 +22,5 @@ export async function bukhariSection(no: number, lang: Lang): Promise<Hadith[]> 
   return r.data.hadiths.filter((h) => h.text?.trim()).map((h) => ({ number: h.hadithnumber, text: cleanHadith(h.text) }));
 }
 
-// Günün hadisi için çevrimdışı seçki (Arapça kısa metin + Türkçe anlam). Kaynak numaraları Fethu'l-Bârî numaralamasıdır.
-export const DAILY: { ar: string; tr: string; en: string; ref: string }[] = [
-  { ar: 'إِنَّمَا الأَعْمَالُ بِالنِّيَّاتِ', tr: 'Ameller ancak niyetlere göredir. Herkese ancak niyet ettiği şey vardır.', en: 'Actions are judged only by intentions, and everyone gets what they intended.', ref: 'Buhârî, 1' },
-  { ar: 'الْمُسْلِمُ مَنْ سَلِمَ الْمُسْلِمُونَ مِنْ لِسَانِهِ وَيَدِهِ', tr: 'Müslüman, dilinden ve elinden Müslümanların emin olduğu kimsedir.', en: 'A Muslim is one from whose tongue and hand the Muslims are safe.', ref: 'Buhârî, 10' },
-  { ar: 'لاَ يُؤْمِنُ أَحَدُكُمْ حَتَّى يُحِبَّ لأَخِيهِ مَا يُحِبُّ لِنَفْسِهِ', tr: 'Sizden biriniz, kendisi için istediğini kardeşi için de istemedikçe (gerçek) iman etmiş olmaz.', en: 'None of you truly believes until he loves for his brother what he loves for himself.', ref: 'Buhârî, 13' },
-  { ar: 'يَسِّرُوا وَلاَ تُعَسِّرُوا، وَبَشِّرُوا وَلاَ تُنَفِّرُوا', tr: 'Kolaylaştırın, zorlaştırmayın; müjdeleyin, nefret ettirmeyin.', en: 'Make things easy, not difficult; give good news, do not drive people away.', ref: 'Buhârî, 69' },
-  { ar: 'مَا بَيْنَ بَيْتِي وَمِنْبَرِي رَوْضَةٌ مِنْ رِيَاضِ الْجَنَّةِ', tr: 'Evimle minberimin arası cennet bahçelerinden bir bahçedir.', en: 'Between my house and my pulpit is a garden of the gardens of Paradise.', ref: 'Buhârî, 1196' },
-  { ar: 'أَحَبُّ الأَعْمَالِ إِلَى اللَّهِ أَدْوَمُهَا وَإِنْ قَلَّ', tr: 'Allah katında amellerin en sevimlisi, az da olsa devamlı olanıdır.', en: 'The most beloved deeds to Allah are the most constant, even if small.', ref: 'Buhârî, 6464' },
-];
-
 /** Günün hadisi; telefonun saatiyle gece yarısı değişir (önceden Türkiye'de 03.00'te değişiyordu). */
-export function dailyHadith(d = new Date()) {
-  const day = Math.floor((d.getTime() - d.getTimezoneOffset() * 60e3) / DAY);
-  return DAILY[day % DAILY.length];
-}
+export const dailyHadith = (d = new Date()) => DAILY_HADITHS[dailyIndex(d, DAILY_HADITHS.length)];

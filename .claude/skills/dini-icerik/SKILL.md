@@ -28,6 +28,7 @@ Kullanıcılar bu uygulamayla ibadet ediyor. Yanlış bir dua metni, eksik bir h
 | Âyet metni, meal, ses, tefsir | API'den gelir, gömülü değil: `services/quran.ts`, `data/quranEditions.ts` | alquran.cloud; varsayılan meal `tr.diyanet`, kâri `ar.alafasy`, meal sesi `tr.vakfi-audio`, tefsir `turkish-mokhtasar` |
 | Tecvid renkleri ve kurallar | `services/tajweed.ts`, `data/tajweed.ts`, `app/tecvid.tsx` | alquran.cloud `quran-tajweed` işaretlemesi |
 | Hadis duaları | `data/duas.ts` (`ar`, okunuş `tr`, anlam `mean`, kaynak `ref`) | Buhârî, Müslim, Ebû Dâvûd, Tirmizî |
+| Günün hadisi (kırk kısa hadis) | `data/hadiths.ts` (`ar`, `tr`, `en`, `ref`) | Buhârî, Müslim; Arapçanın alındığı paket ve denetimi `docs/VERI-KAYNAKLARI.md`'de |
 | Kaynakların üç dildeki adı | `data/refs.ts` (`refText`); yeni `ref` yazınca oradaki tabloya da ekle, test eksikleri yakalar | |
 | Okunuşun İngilizce yazımı | `i18n/reading.ts`: Türkçe okunuştan harf çevrimi, ayrı metin yok | |
 | Zikirler ve namaz tesbihatı | `data/zikir.ts` | Müslim, 597 (33-33-33, yüzüncüde kelime-i tevhid) |

@@ -116,13 +116,20 @@ export const prayerName = (k: PrayerKey, lang: 'tr' | 'en' | 'ar') => NAMES[k][l
 
 /** Bildirimlerde cuma günü öğlenin adı "Cuma" (o gün okunan ezan cuma ezanıdır). */
 const FRIDAY_NAME: ML = { tr: 'Cuma', en: 'Jumu‘ah', ar: 'الجمعة' };
+const calledName = (k: PrayerKey, day: Date, lang: 'tr' | 'en' | 'ar') => (k === 'dhuhr' && day.getDay() === 5 ? FRIDAY_NAME : NAMES[k])[lang];
+
+/** iPhone takvimindeki etkinliğin adı (prayerFeed) */
+export function atTitle(k: PrayerKey, day: Date, lang: 'tr' | 'en' | 'ar') {
+  const n = calledName(k, day, lang);
+  return { tr: `${n} ezanı`, en: `${n} adhan`, ar: `أذان ${n}` }[lang];
+}
 
 /** Bildirim başlığı ve metni. `time` hazır biçimlenmiş saat (ör. "12:21"). */
 export function notifText(p: Planned, lang: 'tr' | 'en' | 'ar', time: string, minutes: number) {
   const tesrik = p.kind === 'at' && isTesrik(p.prayer, p.prayerAt)
     ? { tr: ' Farzdan sonra teşrik tekbiri.', en: ' Takbir al-tashriq after the fard.', ar: ' تكبير التشريق بعد الفريضة.' }[lang]
     : '';
-  const n = (p.prayer === 'dhuhr' && p.prayerAt.getDay() === 5 ? FRIDAY_NAME : NAMES[p.prayer])[lang];
+  const n = calledName(p.prayer, p.prayerAt, lang);
   const left = count(minutes, 'minute', lang);
   if (p.prayer === 'sunrise') {
     return {

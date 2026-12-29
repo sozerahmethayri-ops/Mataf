@@ -1,10 +1,12 @@
 // Web sürümünü yayına hazırlar: açılış sayfası (splash.mjs), uygulama gibi açılma (PWA) etiketleri, internetsiz açılma
-// (sw.js) ve sayfa yenilemede yönlendirme (404.html). `npx expo export -p web` çıktısında çalışır.
+// (sw.js), sayfa yenilemede yönlendirme (404.html) ve iPhone için vakit takvimleri (takvim/*.ics). `npx expo export -p web`
+// çıktısında çalışır.
 // Kullanım: npx tsx tools/web-offline/build.mjs <dist klasörü> [alt klasör, ör. /Mataf]
 import { createHash } from 'node:crypto';
-import { copyFileSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { copyFileSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
 
+import { FEED_PLACES, feedFile, prayerFeed } from '../../src/services/prayerFeed.ts';
 import { splash } from './splash.mjs';
 
 const [dist, base = ''] = process.argv.slice(2);
@@ -34,6 +36,11 @@ writeFileSync(page, html.replace(/<noscript>[^]*?<\/noscript>/, '<noscript>Taray
 ].join('')));
 copyFileSync(page, join(dist, '404.html'));
 writeFileSync(join(dist, '.nojekyll'), '');
+
+// Vakit takvimleri: dünden başlayarak 13 ay. Yayın her ay kendiliğinden yenilenir (web-pages.yml), abone olan telefon yenisini alır.
+const start0 = new Date(Date.now() - 86400e3);
+mkdirSync(join(dist, 'takvim'), { recursive: true });
+for (const place of FEED_PLACES) for (const lang of ['tr', 'en', 'ar']) writeFileSync(join(dist, feedFile(place, lang)), prayerFeed(place, lang, start0, 396));
 
 // Baştan inenler: sayfa, bütün kodlar, varsayılan Kur'an hattı, başlık hatları, kâğıt dokusu, harita kütüphanesi. Diğer
 // yazı tipleri, çizimler, fotoğraflar ve sesler ilk kullanımda saklanır (ilk açılışta gereksiz veri harcanmasın).

@@ -54,6 +54,7 @@ const P = {
   pharmacy: 'M10 4h4v6h6v4h-6v6h-4v-6H4v-4h6z',
   bus: 'M5 4h14v12H5zM5 11h14M7 16v3M17 16v3',
   taxi: 'M5 13l2-5h10l2 5v5H5zM7 18v2M17 18v2M8 13h8',
+  ferry: 'M2.5 13.5h19l-3 6H5.5zM6.5 13.5V8.5h8l3.5 5M10.5 8.5V4.5M3 22.5h18',
   hospital: 'M4 4h16v16H4zM12 8v8M8 12h8',
   walk: 'M13 7l-3 4 3 3v6M10 11l-3 2M13 14l-3 6M13 9l3 3h3',
   train: 'M6 3h12a2 2 0 0 1 2 2v10a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3V5a2 2 0 0 1 2-2zM4 11h16M8 18l-2 3M16 18l2 3M12 3v8',

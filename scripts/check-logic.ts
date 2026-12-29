@@ -21,7 +21,8 @@ import { AFTER, COUNT_NOTE, FREE_NOTE, NIYET_NOTE, PREP, TAWAF_DHIKR, TAWAF_TYPE
 import { OVERPASS_ENDPOINTS, bearingDeg, distanceM, findMosques, parseOverpass, parsePhotonMosques, pickMosques, type El, type Fetcher } from '../src/services/mosques';
 import { PALETTES, applyHeadFont, applyTheme, colorsFor, contrast, headFont, hs, type PaletteId } from '../src/constants/theme';
 import { CROSS, LINES, TICK, framePath, hash, inkStroke, markPath, parsePath, ringPath, roughPath, samplePath, washPath } from '../src/services/ink';
-import { cleanHadith } from '../src/services/hadith';
+import { cleanHadith, dailyHadith } from '../src/services/hadith';
+import { DAILY_HADITHS } from '../src/data/hadiths';
 import { WIDGET_DAYS, buildLogWidgetProps, buildWidgetProps, noticeCells, noticeHead, widgetMode, widgetNext, withAlpha, widgetPlace, widgetTicks } from '../src/services/widgetProps';
 import { ariaState } from '../src/services/ariaState';
 import { hijriText } from '../src/services/hijri';
@@ -69,10 +70,11 @@ import { cleanTafsir } from '../src/services/tafsir';
 import { capital, clockText, coords, count, dateText, distance, distanceWords, duration, inDays, latinDigits, ltrText, num, percent, rtlText } from '../src/i18n/format';
 import { HHR_STATIONS } from '../src/data/train';
 import { civilDay, dayStart, fmtTime, methodAt, nextPrayer, shownDay, times as prayerTimes } from '../src/services/prayer';
+import { FEED_PLACES, prayerFeed } from '../src/services/prayerFeed';
 import { bodyPos, horizonGlow, sceneKind, scenePalette, textZone } from '../src/services/skyScene';
 import istanbulRail from '../src/data/istanbulRail.json';
 import makkahBus from '../src/data/makkahBus.json';
-import { covers, inIstanbul, planRail, railNetwork, textOn, type RailData } from '../src/services/railRouter';
+import { covers, inIstanbul, planRail, railNetwork, sails, shore, textOn, type RailData } from '../src/services/railRouter';
 import { alightText, boardText, tidyName, walkText } from '../src/services/transitText';
 import { nextSpecial, toHijri, upcomingSpecials } from '../src/services/hijri';
 import { SKIP, forThisPhone, parseBackup } from '../src/services/backupFormat';
@@ -1003,7 +1005,33 @@ ok(guessKind('Çadırım') === 'tent' && guessKind('Mina çadırı 34/B') === 't
   ok(!!best && best.minutes > 20 && best.minutes < 60 && best.approx === true, 'tarif: süre makul ve "yaklaşık" işaretli');
   const r2 = planRail(net, { lat: 41.0369, lng: 28.985 }, { lat: 40.991, lng: 29.026 });
   const lines2 = r2.itineraries[0]?.legs.filter((g) => g.kind !== 'walk').map((g) => g.line) ?? [];
-  ok(lines2.includes('B1') || lines2.includes('M4') || lines2.includes('M5'), `tarif: Taksim → Kadıköy kıta geçişi raylı (${lines2.join(' → ')})`);
+  const byRail = r2.itineraries.some((x) => x.legs.some((g) => ['B1', 'M4', 'M5'].includes(g.line)));
+  ok(lines2.length > 0 && byRail, `tarif: Taksim → Kadıköy kıta geçişi; raylı yol da listede (${lines2.join(' → ')})`);
+  // Vapurlar: iskeleden iskeleye, yol denizden (çizilmiş yol), durak adı iskele diye
+  const EMI = { lat: 41.0176, lng: 28.9735 }, KAD = { lat: 40.9915, lng: 29.0235 };
+  const v = planRail(net, EMI, KAD).itineraries.find((x) => x.legs.some((g) => g.kind === 'ferry'));
+  const vg = v?.legs.find((g) => g.kind === 'ferry');
+  ok(!!v && !!vg && v.transfers === 0 && vg.from.name === 'Eminönü' && boardText(vg, 'tr').head === 'Kadıköy vapuruna binin' && boardText(vg, 'tr').dir === '' && boardText(vg, 'en').head === 'Take the Kadıköy ferry' && alightText(vg, 'tr') === 'Kadıköy iskelesinde inin',
+    `vapur: Eminönü → Kadıköy doğrudan, ≈${v?.minutes} dk (${v?.legs.map((g) => g.line || g.kind).join(' → ')})`);
+  const sail = (g?: { coords: { lat: number; lng: number }[] }) => (g?.coords ?? []).reduce((m, p, i, all) => (i ? m + distanceM(all[i - 1], p) : 0), 0);
+  const back = planRail(net, KAD, EMI).itineraries.flatMap((x) => x.legs).find((g) => g.kind === 'ferry');
+  ok(sail(vg) > 5800 && Math.abs(sail(vg) - sail(back)) < 1 && back?.line === 'Eminönü', `vapur: yol Sarayburnu'nun çevresinden (${Math.round(sail(vg))} m), dönüşte aynı yol ters`);
+  const b3 = planRail(net, { lat: 41.0425, lng: 29.0075 }, { lat: 41.0268, lng: 29.0155 }).itineraries[0];
+  ok(b3?.legs.some((g) => g.kind === 'ferry' && g.from.name === 'Beşiktaş' && g.to.name === 'Üsküdar') === true && b3.minutes < 30, `vapur: Beşiktaş → Üsküdar motoru (≈${b3?.minutes} dk)`);
+  const EU = [[41.0176, 28.9735], [41.0425, 29.0075], [41.0473, 29.0257], [41.0763, 29.0445], [41.0881, 29.0569], [41.1133, 29.0612], [41.1217, 29.0712], [41.1663, 29.0576], [41.1816, 29.0752], [40.9733, 28.8784], [41.0036, 28.9824]];
+  const AS = [[41.0281, 29.0156], [41.037, 29.0296], [41.045, 29.0446], [41.051, 29.0514], [41.0746, 29.0581], [41.0832, 29.0666], [41.1003, 29.0652], [41.1074, 29.0805], [41.1343, 29.0902], [41.1734, 29.0879], [40.9925, 29.0222], [40.9518, 29.0929], [40.8761, 29.1278]];
+  ok(EU.every(([lat, lng]) => shore({ lat, lng }) === 'europe') && AS.every(([lat, lng]) => shore({ lat, lng }) === 'asia') && shore({ lat: 21.4225, lng: 39.8262 }) === '', 'tarif: iskeleler doğru yakada (Avrupa 11, Anadolu 13)');
+  const over = (x: { legs: { kind: string; coords: { lat: number; lng: number }[] }[] }) => x.legs.some((g) => g.kind === 'walk' && shore(g.coords[0]) !== shore(g.coords[g.coords.length - 1]));
+  const spots = [...EU, ...AS].map(([lat, lng]) => ({ lat, lng }));
+  const plans = spots.flatMap((a) => spots.map((b) => planRail(net, a, b)));
+  ok(plans.some((r) => r.itineraries.length) && !plans.some((r) => r.itineraries.some(over)) && planRail(net, spots[3], spots[15]).walkOnly === Infinity, 'tarif: yürüme bacağı Boğaz’ı geçmez, Bebek → Kandilli için "yürüyün" denmez');
+  const dry = planRail(net, { lat: 41.0345, lng: 28.9925 }, KAD).itineraries;
+  ok(dry.some(sails) && !dry.every(sails), `vapur: yanında vapursuz yol da var (Kabataş → Kadıköy: ${dry.map((x) => x.legs.filter((g) => g.kind !== 'walk').map((g) => g.line).join('+') + ' ' + x.minutes).join(', ')} dk)`);
+  const ferries = data.l.filter((l) => l.m === 'ferry');
+  ok(ferries.length === 7 && ferries.every((l) => l.w?.length === l.p[0].length - 1 && l.w.every((w, i) => {
+    const [a, b] = [data.s[l.p[0][i]], data.s[l.p[0][i + 1]]];
+    return a[1] === w[0][0] && a[2] === w[0][1] && b[1] === w[w.length - 1][0] && b[2] === w[w.length - 1][1];
+  })), `vapur: ${ferries.length} hattın yolu iskelelerinde başlar ve biter`);
   const r3 = planRail(net, { lat: 41.0054, lng: 28.9768 }, { lat: 41.0078, lng: 28.9800 });
   ok(r3.itineraries.length === 0 && r3.walkOnly < 10, 'tarif: kısa mesafede yürümek önerilir (toplu taşıma yok)');
   ok(!inIstanbul({ lat: 21.4225, lng: 39.8262 }) && inIstanbul({ lat: 41.0369, lng: 28.985 }), 'tarif: İstanbul sınırı (Mekke dışarıda)');
@@ -1097,6 +1125,12 @@ ok(guessKind('Çadırım') === 'tent' && guessKind('Mina çadırı 34/B') === 't
   ok(n >= 30 && i >= 0 && i < n && dailyIndex(b, n) === i && dailyIndex(c, n) === (i + 1) % n && dailyIndex(a, 0) === -1,
     `günün duası: ${n} kısa dua; aynı gün aynı, ertesi gün sıradaki`);
   ok(allTextDuas().every((x) => !!x.d.ref), 'günün duası: her duanın kaynağı yazılı');
+  const H = DAILY_HADITHS;
+  // Yalnız harekeli Arapça ve noktalama: kopyada yön işareti, Latin harf ya da tırnak kalmasın
+  const arabicOnly = (s: string) => /^[\u0621-\u064a\u064b-\u0652\u0670 ،؟:.«»]+$/.test(s) && /[\u064b-\u0652]/.test(s);
+  ok(H.length === 40 && new Set(H.map((h) => h.ref)).size === 40 && H.every((h) => arabicOnly(h.ar) && h.ar.length <= 240 && h.tr.length > 10 && h.en.length > 10 && /^(Buhârî|Müslim), \d+$/.test(h.ref) && !/[âîûşığ]/.test(refText(h.ref, 'en') + refText(h.ref, 'ar'))),
+    'günün hadisi: kırk hadis, hepsi harekeli, anlamlı ve kaynaklı');
+  ok(dailyHadith(a) === dailyHadith(b) && dailyHadith(c) === H[(dailyIndex(a, 40) + 1) % 40], 'günün hadisi: gece yarısı değişir, sırayla gelir');
 }
 
 // ── Hatim planı ──
@@ -1561,6 +1595,23 @@ async function storageChecks() {
   ok(far.length === 0, `vakit: telefon hangi saat diliminde olursa olsun Mekke’nin sıradaki vakti ve günü doğru${far.length ? ` (yanlış: ${far.slice(0, 4).join(', ')})` : ''}`);
 }
 function d0() { return new Date(2026, 11, 1, 12); }
+
+// ── 0.30.0: iPhone için vakit takvimi (abone olunan .ics) ──
+{
+  const from = new Date(2027, 1, 1, 12);
+  const feeds = FEED_PLACES.flatMap((p) => (['tr', 'en', 'ar'] as const).map((l) => ({ p, l, s: prayerFeed(p, l, from, 60) })));
+  const field = (s: string, name: string) => [...s.matchAll(new RegExp(`^${name}:(.*)\r$`, 'gm'))].map((m) => m[1]);
+  const stamp = (d: Date) => `${d.toISOString().slice(0, 19).replace(/[-:]/g, '')}Z`;
+  ok(feeds.every(({ s }) => s.endsWith('END:VCALENDAR\r\n') && !/[^\r]\n/.test(s) && s.split('\r\n').every((x) => new TextEncoder().encode(x).length <= 75)
+    && ['VEVENT', 'VALARM'].every((k) => s.split(`BEGIN:${k}`).length === 301 && s.split(`END:${k}`).length === 301)
+    && new Set(field(s, 'UID')).size === 300 && field(s, 'DTSTART').every((x, i) => x < field(s, 'DTEND')[i]) && !/undefined|NaN/.test(s)), 'takvim: dosya kurallara uygun, 60 günde 300 vakit, hepsi uyarılı');
+  const t = [0, 1, 2, 3, 4].map((i) => prayerTimes(24.4672, 39.6111, 'UmmAlQura', new Date(2027, 1, 1 + i, 12)));
+  const med = feeds.find((f) => f.p === 'madinah' && f.l === 'tr')!.s;
+  const want = t.flatMap((x) => [x.fajr, x.dhuhr, x.asr, x.maghrib, x.isha].map(stamp));
+  ok(want.every((x, i) => field(med, 'DTSTART')[i] === x), 'takvim: saatler ekrandaki vakitlerle aynı');
+  const names = (l: string) => field(feeds.find((f) => f.p === 'makkah' && f.l === l)!.s, 'SUMMARY').slice(0, 25);
+  ok(names('tr')[0] === 'Sabah ezanı · Mekke' && names('tr')[21] === 'Cuma ezanı · Mekke' && names('en')[21] === 'Jumu‘ah adhan · Makkah' && names('ar').every((x) => !/[a-z]/i.test(x)), 'takvim: adlar üç dilde, cuma günü öğlenin adı Cuma');
+}
 
 // ── 0.28.0: mübarek günlerin takvimi ve hatırlatmalar ──
 {

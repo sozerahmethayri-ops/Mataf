@@ -7,7 +7,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Linking, Pressable, ScrollView, Text, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { DailyDuaCard } from '@/components/DailyDuaCard';
+import { DailyCard } from '@/components/DailyCard';
 import { FridayCard } from '@/components/FridayCard';
 import { HatimCard } from '@/components/HatimCard';
 import { Icon, type IconName } from '@/components/Icon';
@@ -253,12 +253,12 @@ export default function HomePrayer() {
         {pilgrim && !nearMakkah && <Shortcut icon="star" label={pick(L.rawdah, lg)} onPress={() => router.push('/ravza')} />}
         {pilgrim && !nearMakkah && <Shortcut icon="map" label={pick(L.map, lg)} onPress={() => router.push(routeFor('harita', theme.tabs) as never)} />}
       </View>
-      {/* Her gün dönülen yerler: cuma (yalnız cuma), bugünkü namazlar, hatim planı (varsa), zikir hedefi (zikir yapılıyorsa), günün duası */}
+      {/* Her gün dönülen yerler: cuma (yalnız cuma), bugünkü namazlar, hatim planı (varsa), zikir hedefi (zikir yapılıyorsa), günün duası ya da hadisi */}
       <FridayCard now={now} dhuhr={tt.dhuhr} maghrib={tt.maghrib} tz={loc.tz} lg={lg} />
       <PrayerLogCard times={tt} now={now} lg={lg} />
       <HatimCard now={now} lg={lg} />
       <ZikirCard lg={lg} />
-      <DailyDuaCard now={now} lg={lg} />
+      <DailyCard now={now} lg={lg} />
       <Pressable onPress={() => router.push('/vakitler')} accessibilityRole="link" style={{ alignSelf: 'center', minHeight: 44, paddingHorizontal: 16, justifyContent: 'center' }}>
         <Text style={{ ...hs(14.5), color: C.accent }}>{pick(L.all, lg)} ›</Text>
       </Pressable>

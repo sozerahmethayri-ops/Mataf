@@ -41,7 +41,7 @@ export const SOURCES: Source[] = [
   { id: 'places', title: { tr: 'Otel, adres ve cami araması', en: 'Hotel, address and mosque search', ar: 'البحث عن الفنادق والعناوين والمساجد' },
     meta: { tr: 'Photon (OpenStreetMap)', en: 'Photon (OpenStreetMap)', ar: 'Photon (OpenStreetMap)' } },
   { id: 'routes', title: { tr: 'Yol tarifi ve toplu taşıma', en: 'Directions and public transport', ar: 'الاتجاهات والنقل العام' },
-    meta: { tr: 'Yürüme ve araç: OSRM. Toplu taşıma: Transitous; Mekke otobüsleri ve İstanbul raylı sistemi OpenStreetMap’ten', en: 'Walking and driving: OSRM. Public transport: Transitous; Makkah buses and Istanbul rail from OpenStreetMap', ar: 'المشي والسيارة: OSRM. النقل العام: Transitous؛ وحافلات مكة وقطارات إسطنبول من OpenStreetMap' } },
+    meta: { tr: 'Yürüme ve araç: OSRM. Toplu taşıma: Transitous; Mekke otobüsleri, İstanbul raylı sistemi ve vapurları OpenStreetMap’ten', en: 'Walking and driving: OSRM. Public transport: Transitous; Makkah buses, Istanbul rail and ferries from OpenStreetMap', ar: 'المشي والسيارة: OSRM. النقل العام: Transitous؛ وحافلات مكة وقطارات إسطنبول وعبّاراتها من OpenStreetMap' } },
   { id: 'prayer', title: { tr: 'Namaz vakitleri', en: 'Prayer times', ar: 'مواقيت الصلاة' },
     meta: { tr: 'Telefonda hesaplanır; hesap yöntemi Ayarlar’da yazar', en: 'Calculated on the phone; the method is shown in Settings', ar: 'تُحسب على الهاتف؛ وطريقة الحساب مذكورة في الإعدادات' } },
   { id: 'quran', title: { tr: 'Kur’an metni, mealler ve ses', en: 'Quran text, translations and audio', ar: 'نص القرآن والترجمات والتلاوات' },

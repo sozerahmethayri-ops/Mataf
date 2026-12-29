@@ -88,8 +88,20 @@ rel["type"="route"]["route"~"^(subway|light_rail|tram|train|funicular|monorail|f
 
 Sonra `python3 scripts/ist_rail.py out.json src/data/istanbulRail.json`. Betik `ref`'i olan hatları alır (trenlerden yalnız
 B1 Marmaray, B2 ve T6), durak rolündeki düğümleri sırasıyla istasyona çevirir; aynı adlı ve 450 m'den yakın duraklar tek
-istasyon olur. Vapur ilişkilerinde durak üyeleri eksik olduğu için vapurlar şimdilik yok. Yeni hat açılınca sorguyu
-yeniden çalıştırın.
+istasyon olur. Yeni hat açılınca sorguyu yeniden çalıştırın, ardından vapurları da yeniden ekleyin (dosya baştan yazılır).
+
+### İstanbul vapurları (aynı dosya, 0.30.0)
+
+```
+[out:json][timeout:240];rel[route=ferry](40.78,28.35,41.35,29.55);out geom;
+nwr[amenity=ferry_terminal](40.78,28.35,41.35,29.55);out tags center;way[route=ferry](40.78,28.35,41.35,29.55);out tags geom;
+```
+
+Sonra `python3 -I scripts/ist_ferry.py out.json src/data/istanbulRail.json`. İlişkilerin çoğunda durak üyesi yok: hat, iskeleden
+iskeleye çizilmiş yoldan (OSM kimliğiyle) okunur ve yolun kendisi de saklanır (harita denizden çizer, süre gerçek uzunluktan).
+Yalnız gün boyu 10–30 dakikada bir kalkan hatlar alınır; Adalar, Boğaz ve Haliç hatları seyrek olduğu için yok (tarifte sefer
+saati yok, ortalama bekleme yanıltırdı). Kalkış sıklığı üçüncü taraf tarife sayfalarından (Aralık 2026): Kabataş–Kadıköy yarım
+saatte bir (günde ~28), diğerleri daha sık. Hat değişirse OSM kimliğini betikteki `LINES`'ta güncelleyin.
 
 ## Mekke otobüsleri (src/data/makkahBus.json)
 
@@ -101,7 +113,8 @@ Makkah Bus (حافلات مكة) hatları. Sorgu (osm-fetch iş akışı):
 
 Sonra `python3 scripts/makkah_bus.py out.json src/data/makkahBus.json`. Durak (stop) ve bekleme yeri (platform) düğümleri
 aynı adla ve 150 m'den yakınsa tek durak olur; adlar `[Arapça, enlem, boylam, İngilizce]`. Renk yazılmamış hatta aynı
-numaralı öbür yönün rengi kullanılır. Kasım 2026'da OSM'de 7 numaralı hat yoktu (7A var); Medine'de otobüs hattı yok.
+numaralı öbür yönün rengi kullanılır. Kasım 2026'da OSM'de 7 numaralı hat yoktu (7A var). Medine'de otobüs hattı yok
+(29 Aralık 2026'da yeniden bakıldı: hiç hat ilişkisi yok, yalnız 18 durak, çoğu gezi otobüsünün).
 
 ## Kapılar (src/data/gatesExtra.ts, 0.23.0)
 

@@ -31,7 +31,7 @@ import {
   addressLine, mapLink, meters, osrmUrl, parseOsrm, photonPlaces, photonReverseUrl, photonUrl, placeLine, planTransit, roughRoute,
   uberUrl, type Itinerary, type LatLng, type LegKind, type Place, type StreetRoute, type Travel,
 } from '@/services/transport';
-import { covers, planRail, railNetwork, type RailData, type RailNet } from '@/services/railRouter';
+import { covers, planRail, railNetwork, sails, type RailData, type RailNet } from '@/services/railRouter';
 import { alightText, boardText, lineName, tidyName, walkText } from '@/services/transitText';
 import { usePersisted } from '@/services/usePersisted';
 
@@ -76,7 +76,8 @@ const L = {
   direct: { tr: 'aktarmasız', en: 'direct', ar: 'مباشر' },
   sources: { tr: 'Toplu taşıma verisi: Transitous ve açık veri kaynakları', en: 'Transit data: Transitous and open data sources', ar: 'بيانات النقل: Transitous ومصادر البيانات المفتوحة' },
   busSrc: { tr: 'Mekke otobüs hatları (Makkah Bus): © OpenStreetMap katkıcıları. Süreler yaklaşıktır; canlı varış saatleri Makkah Bus uygulamasında. Bilet uygulamadan ya da duraktaki makineden alınır. Hac ve Ramazan’da güzergâhlar değişebilir.', en: 'Makkah Bus routes: © OpenStreetMap contributors. Times are estimates; live arrivals are in the Makkah Bus app. Buy tickets in the app or from the machine at the stop. Routes may change during Hajj and Ramadan.', ar: 'خطوط حافلات مكة: © مساهمو OpenStreetMap. المدد تقديرية، ومواعيد الوصول الحية في تطبيق حافلات مكة. التذاكر من التطبيق أو من الجهاز في الموقف. قد تتغير المسارات في الحج ورمضان.' },
-  railSrc: { tr: 'Metro, tramvay ve Marmaray hatları: © OpenStreetMap katkıcıları. Süreler yaklaşıktır; sefer saati içermez.', en: 'Metro, tram and Marmaray lines: © OpenStreetMap contributors. Times are estimates, not timetables.', ar: 'خطوط المترو والترام ومرمراي: © مساهمو OpenStreetMap. المدد تقديرية دون جداول.' },
+  railSrc: { tr: 'Metro, tramvay, Marmaray ve sık işleyen vapur hatları: © OpenStreetMap katkıcıları. Süreler yaklaşıktır; sefer saati içermez.', en: 'Metro, tram, Marmaray and frequent ferry lines: © OpenStreetMap contributors. Times are estimates, not timetables.', ar: 'خطوط المترو والترام ومرمراي والعبّارات كثيرة الرحلات: © مساهمو OpenStreetMap. المدد تقديرية دون جداول.' },
+  ferryNote: { tr: 'Vapur seferleri fırtınada ve siste iptal olabilir. Geceleri çoğu hat çalışmaz.', en: 'Ferries may be cancelled in storms and fog. Most lines do not run at night.', ar: 'قد تُلغى رحلات العبّارات في العواصف والضباب، ومعظم الخطوط لا تعمل ليلًا.' },
   approxTime: { tr: 'yaklaşık süre', en: 'estimated time', ar: 'مدة تقديرية' },
   busSearch: { tr: 'Otobüs seferleri aranıyor…', en: 'Looking for buses…', ar: 'جارٍ البحث عن الحافلات…' },
   walkBetter: { tr: 'Yürüyerek yaklaşık {n}; toplu taşıma gerekmiyor.', en: 'About {n} on foot; no transit needed.', ar: 'نحو {n} مشيًا؛ لا حاجة للنقل العام.' },
@@ -89,12 +90,12 @@ const KIND: Record<LegKind, { icon: IconName; color: string; ml: { tr: string; e
   metro: { icon: 'train', color: '#1D4ED8', ml: { tr: 'Metro', en: 'Metro', ar: 'مترو' } },
   tram: { icon: 'train', color: '#7C3AED', ml: { tr: 'Tramvay', en: 'Tram', ar: 'ترام' } },
   train: { icon: 'train', color: '#B42318', ml: { tr: 'Tren', en: 'Train', ar: 'قطار' } },
-  ferry: { icon: 'water', color: '#0F766E', ml: { tr: 'Vapur', en: 'Ferry', ar: 'عبّارة' } },
+  ferry: { icon: 'ferry', color: '#0F766E', ml: { tr: 'Vapur', en: 'Ferry', ar: 'عبّارة' } },
   other: { icon: 'bus', color: '#4B5563', ml: { tr: 'Hat', en: 'Line', ar: 'خط' } },
 };
 
 const CONTACT = process.env.EXPO_PUBLIC_TRANSITOUS_CONTACT ?? '';
-// Çevrimdışı ağlar: İstanbul raylı sistem ve Mekke otobüsleri (ilk kullanımda bir kez kurulur)
+// Çevrimdışı ağlar: İstanbul raylı sistem ve vapurlar, Mekke otobüsleri (ilk kullanımda bir kez kurulur)
 type NetId = 'ist' | 'mkk';
 const NET_DATA: Record<NetId, RailData> = { ist: istanbulRail as unknown as RailData, mkk: makkahBus as unknown as RailData };
 const NETS: Partial<Record<NetId, RailNet>> = {};
@@ -444,6 +445,7 @@ export default function TransportScreen({ back = false }: { back?: boolean } = {
                     {!all.length && (!remote || Array.isArray(itins)) && !(rail && rail.walkOnly < 30) && <Text style={T.muted}>{l('transitNone')}</Text>}
                   </>
                 )}
+                {all.some(sails) && <Text style={T.muted}>{l('ferryNote')}</Text>}
                 {all.length > 0 && <Btn title={l('goTransit')} icon="nav" onPress={() => open('transit')} />}
                 {rail && <Text style={T.small}>{l(railId === 'mkk' ? 'busSrc' : 'railSrc')}</Text>}
                 {remote && (
@@ -528,7 +530,7 @@ function ItinCard({ it, lang, active, onPress, l, names }: { it: Itinerary; lang
                   ) : (
                     <>
                       <Text style={[T.body, { fontWeight: '700' }]}>{b?.head}{b?.dir ? <Text style={{ fontWeight: '500', color: C.muted }}> ({b.dir})</Text> : null}</Text>
-                      <Text style={T.small}>{tidyName(nm(g.from.name), lang)} → {tidyName(nm(g.to.name), lang)} · {count(g.stops + 1, 'stop', lang)} · {it.approx ? '≈\u00a0' : ''}{duration(g.minutes, lang)}{g.agency ? ` · ${g.agency}` : ''}</Text>
+                      <Text style={T.small}>{tidyName(nm(g.from.name), lang)} → {tidyName(nm(g.to.name), lang)} · {g.kind === 'ferry' && !g.stops ? '' : `${count(g.stops + 1, 'stop', lang)} · `}{it.approx ? '≈\u00a0' : ''}{duration(g.minutes, lang)}{g.agency ? ` · ${g.agency}` : ''}</Text>
                       <Text style={[T.small, { color: C.ink2, fontWeight: '600' }]}>{alightText(g, lang)}</Text>
                     </>
                   )}

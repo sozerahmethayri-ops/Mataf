@@ -74,6 +74,7 @@
 | Güneş ve ayın konumu, ay evresi | Resimli gökyüzü sahnesi, Vakitler ayrıntısı | suncalc 2 (V. Agafonkin, BSD-2), telefonda hesap |
 | Haremeyn treni (`src/data/train.ts`) | İstasyon yerleri; yaklaşık süreler | © OpenStreetMap katkıcıları, ODbL (26 Kasım 2026); süreler Suudi Basın Ajansı haberleri (Mayıs 2026); bilet ve sefer: sar.hhr.sa |
 | İstanbul raylı sistem (`src/data/istanbulRail.json`) | M1A–M11, T1–T6, Marmaray (B1), B2, füniküler hatları ve istasyonları; çevrimdışı tarif | © OpenStreetMap katkıcıları, ODbL (26 Kasım 2026; `scripts/ist_rail.py`). Sefer saati yok: süreler ortalama hız ve bekleme süresinden yaklaşık |
+| İstanbul vapurları (aynı dosya) | Sık işleyen 7 hat: Eminönü–Kadıköy, Karaköy–Kadıköy, Beşiktaş–Kadıköy, Kabataş–Kadıköy, Beşiktaş–Üsküdar, Kabataş–Üsküdar, Karaköy–Eminönü–Üsküdar | © OpenStreetMap katkıcıları, ODbL (29 Aralık 2026; `scripts/ist_ferry.py`). Sefer saati yok: ~9 deniz mili ve 8–15 dk ortalama bekleme varsayılır; fırtınada, siste ve gece çalışmayabilir (ekranda yazar, yanında vapursuz yol da gösterilir) |
 | Mekke otobüsleri (`src/data/makkahBus.json`) | Makkah Bus (حافلات مكة) 12 hat (1–12, 7A), 392 durak, Arapça ve İngilizce adlar; çevrimdışı tarif | © OpenStreetMap katkıcıları, ODbL (26 Kasım 2026; `scripts/makkah_bus.py`). Sefer saati yok: durakta bekleme 5–7 dk (Saudipedia), ortalama 20 km/sa varsayılır. Canlı varış saatleri Makkah Bus uygulamasında |
 | Otobüs ve diğer şehirlerin toplu taşıması | Ulaşım → Toplu taşıma | Transitous (MOTIS, açık GTFS); koşul: açık kaynak (MIT) ve ticari olmayan kullanım, User-Agent'ta depo adresi, kaynak listesine bağlantı. Türkiye: İETT otobüsleri, Ankara, İzmir, Konya ve başka şehirler, TCDD; Suudi Arabistan için veri yok (Mekke ve Medine çevresinde istek gönderilmez) |
 | Hac günlerinin tarihi | Ümmü’l-Kurâ takvimi (cihazda, Intl) | Suudi Arabistan’ın ilanıyla bir gün kayabilir |
@@ -85,6 +86,7 @@
 - Fıkıh: Diyanet İşleri Başkanlığı Hac İlmihali (istilam, Rükn-i Yemânî, remel/ıztıba, tavaf namazı). Başlangıçtaki yeşil ışıklar: Suudi Hac ve Umre Bakanlığı (haj.gov.sa).
 - Tavaf hadisleri sunnah.com ile karşılaştırıldı: Buhârî 1604 (remel), 1609 (iki Yemânî rükün), 1613 (tekbir), 1637 (Zemzem); Ebû Dâvûd 1892 (iki rükün arası dua); Müslim 1218 (Makam, iki rekât, sa'y).
 - Dua kütüphanesindeki hadis numaraları sunnah.com numaralandırmasıdır. Yayından önce bir ilahiyatçıya kontrol ettirin.
+- Günün hadisi (0.30.0, `src/data/hadiths.ts`): Buhârî'den 31, Müslim'den 9 kısa hadis. Arapça metin npm `hadith` 1.3.0 paketinden (MIT, sunnah.com numaraları) aynen; `sahih-al-bukhari` ve `sahih-muslim` paketleriyle karşılaştırıldı, 39'u harfi harfine aynı (Buhârî 12'de yalnız sorunun başı farklı). Uzun hadislerin yalnız ilgili cümlesi alındı. Türkçe ve İngilizce anlamlar bu Arapçadan kendi çevirimiz.
 - Cihaz sesi (metin okuma) bir hafız tilaveti değildir; ayetler her zaman kâri kaydıyla çalınır, bağlantı yoksa cihaz sesine düşer.
 
 ## Uygulamaya gömülü yazı tipleri

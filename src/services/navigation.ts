@@ -130,7 +130,7 @@ export function legText(legs: TransitLeg[], i: number, lang: Lang, clock: (iso: 
   const b = boardText(g, lang);
   return {
     head: `${tidyName(g.from.name, lang)}: ${b.head}${b.dir ? ` (${b.dir})` : ''}`,
-    sub: `${count(g.stops + 1, 'stop', lang)} · ${alightText(g, lang)} (${clock(g.to.time)})`,
+    sub: `${g.kind === 'ferry' && !g.stops ? '' : `${count(g.stops + 1, 'stop', lang)} · `}${alightText(g, lang)} (${clock(g.to.time)})`,
   };
 }
 

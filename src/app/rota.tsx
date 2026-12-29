@@ -65,7 +65,7 @@ const turnIcon = (s: NavStep | null): IconName => {
   if (s.modifier?.includes('right')) return 'right';
   return 'up';
 };
-const legIcon = (kind: string): IconName => (kind === 'walk' ? 'walk' : kind === 'train' || kind === 'metro' || kind === 'tram' ? 'train' : kind === 'ferry' ? 'water' : 'bus');
+const legIcon = (kind: string): IconName => (kind === 'walk' ? 'walk' : kind === 'train' || kind === 'metro' || kind === 'tram' ? 'train' : kind === 'ferry' ? 'ferry' : 'bus');
 
 export default function RouteNav() {
   const params = useLocalSearchParams<{ to?: string; name?: string; mode?: Mode }>();

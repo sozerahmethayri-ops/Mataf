@@ -5,6 +5,9 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+  # Ayda bir: iPhone için yayınlanan vakit takvimleri (takvim/*.ics, 13 aylık) ileri kaysın
+  schedule:
+    - cron: '17 3 2 * *'
 
 permissions:
   contents: write

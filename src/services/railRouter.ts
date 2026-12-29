@@ -1,25 +1,29 @@
-// Çevrimdışı toplu taşıma tarifi: İstanbul raylı sistem (metro, tramvay, Marmaray, füniküler) ve Mekke
-// otobüsleri (Makkah Bus). Veri: src/data/istanbulRail.json, src/data/makkahBus.json (OpenStreetMap,
-// scripts/ist_rail.py, scripts/makkah_bus.py). Sefer saati yok; süreler ortalama
+// Çevrimdışı toplu taşıma tarifi: İstanbul raylı sistem (metro, tramvay, Marmaray, füniküler) ile sık işleyen vapurlar
+// ve Mekke otobüsleri (Makkah Bus). Veri: src/data/istanbulRail.json, src/data/makkahBus.json (OpenStreetMap,
+// scripts/ist_rail.py, scripts/ist_ferry.py, scripts/makkah_bus.py). Sefer saati yok; süreler ortalama
 // hız ve bekleme süresinden yaklaşık hesaplanır. Yöntem RAPTOR benzeri tur taraması: her turda bir binişe
 // daha izin verilir, istasyonlar arası yürüyerek aktarma yapılabilir. Saf TypeScript, testlerde de çalışır.
 import type { Itinerary, LatLng, LegKind, TransitLeg } from './transport';
 
-type Mode = 'metro' | 'tram' | 'train' | 'funicular' | 'bus';
-/** s: durak [ad, enlem, boylam, İngilizce ad?]; l: hat [ad, tür, renk, desenler (durak sıraları)] */
-export type RailData = { v: number; src: string; s: [string, number, number, string?][]; l: { r: string; m: Mode; c: string; p: number[][] }[] };
+type Mode = 'metro' | 'tram' | 'train' | 'funicular' | 'bus' | 'ferry';
+/** s: durak [ad, enlem, boylam, İngilizce ad?]; l: hat [ad, tür, renk, desenler (durak sıraları), ilk desenin duraktan durağa yolu (vapur)] */
+export type RailData = { v: number; src: string; s: [string, number, number, string?][]; l: { r: string; m: Mode; c: string; p: number[][]; w?: [number, number][][] }[] };
 
 // Ortalama hız (km/sa, duraklar dahil değil), ortalama bekleme (dk; sefer aralığının yarısı)
-const MODE: Record<Mode, { kmh: number; wait: number; kind: LegKind }> = {
+const MODE: Record<Mode, { kmh: number; wait: number; kind: LegKind; dwell?: number }> = {
   metro: { kmh: 36, wait: 2.5, kind: 'metro' },
   tram: { kmh: 18, wait: 3.5, kind: 'tram' },
   train: { kmh: 48, wait: 5, kind: 'train' },
   funicular: { kmh: 12, wait: 2.5, kind: 'tram' },
   // Mekke otobüsleri: durakta bekleme 5–7 dk (Saudipedia), şehir içi trafikte ortalama hız
   bus: { kmh: 20, wait: 6, kind: 'bus' },
+  // Şehir içi vapur ~9 deniz mili; yanaşma ve inip binme dahil. Kalkış 10–30 dakikada bir
+  ferry: { kmh: 17, wait: 8, kind: 'ferry', dwell: 3 },
 };
 // Hatta özel ortalama hız (km/sa): M11 hızlı metro, Marmaray banliyö treni
 const LINE_KMH: Record<string, number> = { M11: 68, B1: 52, B2: 45, M1A: 34, M1B: 34, T6: 35, F1: 10, F4: 10, F3: 20 };
+// Daha seyrek kalkan vapurlar: yarım saatte bir
+const LINE_WAIT: Record<string, number> = { 'Kabataş–Kadıköy': 15, 'Beşiktaş–Kadıköy': 12 };
 const DWELL = 0.5; // durak başına dk
 const WALK_M_PER_MIN = 72; // 1,2 m/sn
 const DETOUR = 1.3; // kuş uçuşu → yürüme yolu
@@ -37,25 +41,50 @@ function meters(a: LatLng, b: LatLng) {
 }
 export const walkMinutes = (m: number) => (m * DETOUR) / WALK_M_PER_MIN;
 
+// Boğaz'ın orta çizgisi [enlem, boylam], kuzeyden güneye. Köprüler yayaya kapalı: yürüme bacağı karşı yakaya geçemez.
+const STRAIT: [number, number][] = [
+  [41.225, 29.13], [41.178, 29.082], [41.155, 29.068], [41.135, 29.075], [41.1217, 29.082], [41.112, 29.072], [41.103, 29.061], [41.0845, 29.0615],
+  [41.0763, 29.052], [41.0668, 29.0495], [41.055, 29.044], [41.046, 29.034], [41.0395, 29.021], [41.033, 29.006], [41.024, 28.995], [41.012, 28.9985], [40.999, 29.0], [40.97, 28.98],
+];
+/** İstanbul'da hangi yaka (başka yerde boş) */
+export function shore(p: LatLng): 'europe' | 'asia' | '' {
+  if (!inIstanbul(p)) return '';
+  const i = STRAIT.findIndex(([lat]) => p.lat >= lat);
+  const [a, b] = i < 0 ? [STRAIT[STRAIT.length - 1], STRAIT[STRAIT.length - 1]] : i === 0 ? [STRAIT[0], STRAIT[0]] : [STRAIT[i - 1], STRAIT[i]];
+  const mid = a === b ? a[1] : b[1] + ((p.lat - b[0]) / (a[0] - b[0])) * (a[1] - b[1]);
+  return p.lng < mid ? 'europe' : 'asia';
+}
+/** İki nokta arası doğrudan yürüme (dk); arada Boğaz varsa sonsuz */
+const walkDirect = (a: LatLng, b: LatLng) => (shore(a) === shore(b) ? walkMinutes(meters(a, b)) : Infinity);
+
 type Pattern = { line: number; stops: number[]; cum: number[]; wait: number };
 export type RailNet = {
   data: RailData;
   pos: LatLng[];
   patterns: Pattern[];
   foot: { to: number; min: number }[][];
+  /** Duraktan durağa çizilmiş yol ("a-b"): vapur karadan geçmesin */
+  way: Map<string, LatLng[]>;
 };
 
 /** Ağı hazırla: yönler (desenler), birikimli yolculuk süreleri, yürüyerek aktarma komşulukları. */
 export function railNetwork(data: RailData): RailNet {
   const pos = data.s.map(([, lat, lng]) => ({ lat, lng }));
   const patterns: Pattern[] = [];
+  const way = new Map<string, LatLng[]>();
   data.l.forEach((ln, li) => {
+    ln.w?.forEach((pts, i) => {
+      const path = pts.map(([lat, lng]) => ({ lat, lng }));
+      way.set(`${ln.p[0][i]}-${ln.p[0][i + 1]}`, path);
+      way.set(`${ln.p[0][i + 1]}-${ln.p[0][i]}`, [...path].reverse());
+    });
+    const length = (a: number, b: number) => (way.get(`${a}-${b}`) ?? [pos[a], pos[b]]).reduce((m, p, i, all) => (i ? m + meters(all[i - 1], p) : 0), 0);
     const md = MODE[ln.m];
     const kmh = LINE_KMH[ln.r] ?? md.kmh;
     for (const stops of ln.p) {
       const cum = [0];
-      for (let i = 1; i < stops.length; i++) cum.push(cum[i - 1] + (meters(pos[stops[i - 1]], pos[stops[i]]) / 1000 / kmh) * 60 + DWELL);
-      patterns.push({ line: li, stops, cum, wait: md.wait });
+      for (let i = 1; i < stops.length; i++) cum.push(cum[i - 1] + (length(stops[i - 1], stops[i]) / 1000 / kmh) * 60 + (md.dwell ?? DWELL));
+      patterns.push({ line: li, stops, cum, wait: LINE_WAIT[ln.r] ?? md.wait });
     }
   });
   const foot = pos.map((p, i) => {
@@ -67,7 +96,7 @@ export function railNetwork(data: RailData): RailNet {
     });
     return out;
   });
-  return { data, pos, patterns, foot };
+  return { data, pos, patterns, foot, way };
 }
 
 /** Ağın kapsadığı yerde mi (en yakın istasyon erişim mesafesi içinde)? */
@@ -101,7 +130,8 @@ const stopName = (net: RailNet, i: number, lang: string) => {
 
 /** Erişim/varış durakları: en yakın 12 durak ve her desenin (hat yönünün) en yakın durağı. */
 function nearStops(net: RailNet, p: LatLng) {
-  const d = net.pos.map((q) => meters(p, q));
+  const side = shore(p);
+  const d = net.pos.map((q) => (shore(q) === side ? meters(p, q) : Infinity));
   const pick = new Map<number, number>();
   d.map((m, i) => ({ i, m })).filter((x) => x.m <= ACCESS_M).sort((a, b) => a.m - b.m).slice(0, 12).forEach((x) => pick.set(x.i, x.m));
   for (const pat of net.patterns) {
@@ -117,10 +147,20 @@ type Foot = { from: number };
 
 export type RailResult = { itineraries: Itinerary[]; walkOnly: number };
 
-/** İki nokta arası raylı sistem tarifleri (en çok 3, en hızlıdan). walkOnly: doğrudan yürüme süresi (dk). */
+/** İki nokta arası tarifler (en çok 3, en hızlıdan). walkOnly: doğrudan yürüme süresi (dk; yürünemiyorsa sonsuz). */
 export function planRail(net: RailNet, from: LatLng, to: LatLng, now = new Date(), lang = 'tr'): RailResult {
+  const all = plan(net, from, to, now, lang);
+  // Vapur fırtınada, siste ve gece çalışmayabilir: hepsi vapurluysa yanında vapursuz bir yol da dursun
+  if (!all.itineraries.length || !all.itineraries.every(sails)) return all;
+  const dry = plan(dryNet(net), from, to, now, lang).itineraries[0];
+  return dry ? { ...all, itineraries: [...all.itineraries.slice(0, 2), dry].sort((a, b) => a.minutes - b.minutes) } : all;
+}
+export const sails = (it: Itinerary) => it.legs.some((g) => g.kind === 'ferry');
+const dryNet = (net: RailNet): RailNet => ({ ...net, patterns: net.patterns.filter((p) => net.data.l[p.line].m !== 'ferry') });
+
+function plan(net: RailNet, from: LatLng, to: LatLng, now: Date, lang: string): RailResult {
   const n = net.pos.length;
-  const direct = walkMinutes(meters(from, to));
+  const direct = walkDirect(from, to);
   const access = nearStops(net, from);
   const egress = nearStops(net, to);
   if (!access.length || !egress.length) return { itineraries: [], walkOnly: direct };
@@ -241,11 +281,13 @@ function build(net: RailNet, k: number, e: number, from: LatLng, to: LatLng, arr
       t += wait;
       const ride = p.cum[sg.to] - p.cum[sg.from];
       const stops = p.stops.slice(sg.from, sg.to + 1);
+      const last = stopName(net, p.stops[p.stops.length - 1], lang);
       legs.push({
-        kind: md.kind, mode: ln.m.toUpperCase(), line: ln.r, headsign: stopName(net, p.stops[p.stops.length - 1], lang),
+        // Vapurun numarası yok, gittiği yerle anılır: "Kadıköy vapuru"
+        kind: md.kind, mode: ln.m.toUpperCase(), ...(ln.m === 'ferry' ? { line: last } : { line: ln.r, headsign: last }),
         from: { name: stopName(net, stops[0], lang), time: iso(t) }, to: { name: stopName(net, stops[stops.length - 1], lang), time: iso(t + ride) },
         minutes: Math.max(1, Math.round(ride)), stops: stops.length - 2, color: ln.c, textColor: textOn(ln.c),
-        coords: stops.map((s) => net.pos[s]),
+        coords: stops.flatMap((s, i) => (i ? (net.way.get(`${stops[i - 1]}-${s}`) ?? [net.pos[s]]) : [net.pos[s]])),
       });
       t += ride;
       rides++;
