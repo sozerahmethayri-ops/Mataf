@@ -12,11 +12,13 @@ import { C } from '@/constants/theme';
 type Size = { w: number; h: number };
 const fill = StyleSheet.absoluteFill;
 
-/** Üst üste konan saydam resimler (zemin lekesi, çizim, gece boyası) */
+/** Üst üste konan saydam resimler (zemin lekesi, çizim, gece boyası); `onLoad` hepsi gelince çağrılır */
 export function PenArt({ w, h, layers, onLoad, onError }: Size & { layers: number[]; onLoad?: () => void; onError?: () => void }) {
+  const came = useRef(0);
+  const one = () => { came.current += 1; if (came.current === layers.length) onLoad?.(); };
   return (
     <View style={{ width: w, height: h }}>
-      {layers.map((src, i) => <Image key={i} source={src} style={fill} contentFit="fill" accessible={false} onLoad={i === layers.length - 1 ? onLoad : undefined} onError={onError} />)}
+      {layers.map((src, i) => <Image key={i} source={src} style={fill} contentFit="fill" accessible={false} onLoad={one} onError={onError} />)}
     </View>
   );
 }

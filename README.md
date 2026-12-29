@@ -104,7 +104,7 @@ Telefonda dosyayı açın; "bilinmeyen kaynaklardan yükleme" izni istenirse ver
 Actions → *Android APK* → *Run workflow*.
 
 - APK, Expo şablonunun hata ayıklama anahtarıyla imzalıdır: yan yükleme için yeterli, Play Store için kendi anahtarınızla imzalayın.
-- Google Haritalar anahtarı isteğe bağlıdır (depo **Settings → Secrets → GOOGLE_MAPS_API_KEY**). Anahtar yoksa ulaşım, şehir ve cami ekranları uygulamanın kendi sade haritasını gösterir; 3D Haram/Nebevî haritası anahtar gerektirmez.
+- Harita için anahtar gerekmez: bütün haritalar OpenStreetMap verisiyle uygulamanın içinde çizilir. Android'de ulaşım, şehir ve cami ekranlarında Google Haritalar isterseniz anahtarınızı depo **Settings → Secrets → GOOGLE_MAPS_API_KEY** alanına girin.
 
 **Expo'nun bulut derleme hizmetiyle** (ücretsiz katman yeterli; bilgisayarda terminal gerekir):
 
@@ -185,7 +185,7 @@ tools/            Geliştirme araçları: web ekran görüntüsü (web-shots), w
 
 ```bash
 npm run typecheck   # TypeScript kontrolü
-npm run check       # mantık testleri (440'ı aşkın): kapı kuralları, rota, tavaf sayacı, harita döndürme,
+npm run check       # mantık testleri (470'i aşkın): kapı kuralları, rota, tavaf sayacı, harita döndürme,
                     # tema kontrastı, ezan bildirim planı, ulaşım (Photon/OSRM/MOTIS) ayrıştırma
 npm run lint
 ```

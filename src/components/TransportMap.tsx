@@ -1,4 +1,5 @@
-// Ulaşım haritası (iOS: Apple Haritalar, Android: Google Haritalar — react-native-maps; anahtarsız Android'de sade harita).
+// Ulaşım haritası (iOS: Apple Haritalar, Android: Google Haritalar — react-native-maps; anahtarsız Android'de
+// uygulama içi online harita).
 // İki parmakla büyütme, döndürme ve eğme açık; pusulaya dokununca kuzey yukarı döner.
 import { useEffect, useRef } from 'react';
 import MapView, { Marker, Polyline, type LongPressEvent } from 'react-native-maps';

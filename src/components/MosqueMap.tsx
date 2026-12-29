@@ -1,4 +1,5 @@
-// En yakın cami haritası (iOS: Apple Haritalar, Android: Google Haritalar — react-native-maps; anahtarsız Android'de sade harita).
+// En yakın cami haritası (iOS: Apple Haritalar, Android: Google Haritalar — react-native-maps; anahtarsız Android'de
+// uygulama içi online harita).
 import { useEffect, useRef } from 'react';
 import MapView, { Marker, Polyline } from 'react-native-maps';
 
