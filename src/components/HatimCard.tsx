@@ -22,8 +22,8 @@ export const HL = {
   read: { tr: 'Okumaya devam', en: 'Continue reading', ar: 'متابعة القراءة' },
   juz: { tr: '≈\u00a0{j} cüz ({p})', en: '≈\u00a0{j} juz ({p})', ar: '≈\u00a0{j} جزء ({p})' },
   pages: { tr: '≈\u00a0{p}', en: '≈\u00a0{p}', ar: '≈\u00a0{p}' },
-  range: { tr: 's. {a}–{b}', en: 'p. {a}–{b}', ar: 'ص {a}–{b}' },
-  one: { tr: 's. {a}', en: 'p. {a}', ar: 'ص {a}' },
+  range: { tr: 's.\u00a0{a}–{b}', en: 'p.\u00a0{a}–{b}', ar: 'ص\u00a0{a}–{b}' },
+  one: { tr: 's.\u00a0{a}', en: 'p.\u00a0{a}', ar: 'ص\u00a0{a}' },
 };
 
 /** Sûre ve âyet: "Bakara 142" */

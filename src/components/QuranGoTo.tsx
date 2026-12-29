@@ -31,8 +31,8 @@ const L = {
   pageHint: { tr: 'Sayfa numarası (1–604)', en: 'Page number (1–604)', ar: 'رقم الصفحة (1–604)' },
   go: { tr: 'Git', en: 'Go', ar: 'اذهب' },
   noMarks: { tr: 'Henüz ayraç yok. Okurken bir âyete dokunup ayraç koyabilirsiniz.', en: 'No bookmarks yet. Tap a verse while reading to add one.', ar: 'لا توجد علامات بعد. المس آية أثناء القراءة لوضع علامة عليها.' },
-  ayahs: { tr: '{n} âyet · s. {p}', en: '{n} verses · p. {p}', ar: 'آياتها {n} · ص {p}' },
-  pageNo: { tr: 's. {p}', en: 'p. {p}', ar: 'ص {p}' },
+  ayahs: { tr: '{n} âyet · s.\u00a0{p}', en: '{n} verses · p.\u00a0{p}', ar: 'آياتها {n} · ص\u00a0{p}' },
+  pageNo: { tr: 's.\u00a0{p}', en: 'p.\u00a0{p}', ar: 'ص\u00a0{p}' },
 } satisfies Record<string, ML>;
 
 const SURAHS = SURAH_TR.map((_, i) => i + 1);

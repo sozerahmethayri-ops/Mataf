@@ -265,7 +265,7 @@ export default function TawafScreen() {
         {(demo || (phase === 'prep' && (away || denied))) && <PreviewBtn on={demo} onPress={preview} style={{ position: 'absolute', start: 10, bottom: 10 }} />}
         {phase === 'active' && (
           <InkView style={[{ position: 'absolute', end: 10, bottom: 10, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 12, backgroundColor: C.overlay }]}>
-            <Text style={T.small}>{pick(L.lapLen, lang)} {distance(lapLength(ringR), lang)}</Text>
+            <Text style={T.small}>{`${pick(L.lapLen, lang)}\u00a0${distance(lapLength(ringR), lang)}`}</Text>
           </InkView>
         )}
       </View>

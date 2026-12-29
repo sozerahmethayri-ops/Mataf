@@ -29,12 +29,12 @@ export function num(n: number, lang: Lang): string {
 /** Yüzde: Türkçede "%12", İngilizcede "12%", Arapçada "12٪" */
 export const percent = (n: number, lang: Lang) => (lang === 'tr' ? `%${Math.round(n)}` : `${Math.round(n)}${lang === 'ar' ? '٪' : '%'}`);
 
-/** Uzaklık (metreden): "40 m", "850 m", "1,3 km", "2.407 km" */
+/** Uzaklık (metreden): "40 m", "850 m", "1,3 km", "2.407 km". Sayı ile birimi satır sonunda ayrılmaz. */
 export function distance(m: number, lang: Lang): string {
   const [unitM, unitKm] = lang === 'ar' ? ['م', 'كم'] : ['m', 'km'];
-  if (m < 995) return `${m < 100 ? Math.max(5, Math.round(m / 5) * 5) : Math.round(m / 10) * 10} ${unitM}`;
+  if (m < 995) return `${m < 100 ? Math.max(5, Math.round(m / 5) * 5) : Math.round(m / 10) * 10}\u00a0${unitM}`;
   const km = m / 1000;
-  return `${num(km < 9.95 ? Math.round(km * 10) / 10 : Math.round(km), lang)} ${unitKm}`;
+  return `${num(km < 9.95 ? Math.round(km * 10) / 10 : Math.round(km), lang)}\u00a0${unitKm}`;
 }
 
 // ── Sayılan adlar ──
@@ -73,8 +73,8 @@ function arabic(n: number, f: Forms['ar']) {
 /** "3 gün" / "3 days" / "3 أيام" */
 export function count(n: number, unit: Unit, lang: Lang): string {
   const f: Forms = UNITS[unit];
-  if (lang === 'ar') return arabic(n, f.ar);
-  return `${num(n, lang)} ${lang === 'en' ? f.en[n === 1 ? 0 : 1] : f.tr}`;
+  const s = lang === 'ar' ? arabic(n, f.ar) : `${num(n, lang)} ${lang === 'en' ? f.en[n === 1 ? 0 : 1] : f.tr}`;
+  return unit === 'minute' ? s.replace(' ', '\u00a0') : s;
 }
 
 /** Kaç gün sonra: "bugün", "yarın", "3 gün sonra" */
@@ -90,7 +90,7 @@ export function duration(min: number, lang: Lang): string {
   if (m < 60) return count(m, 'minute', lang);
   const h = Math.floor(m / 60);
   const r = m % 60;
-  const hours = lang === 'ar' ? count(h, 'hour', 'ar') : `${h} ${lang === 'en' ? 'h' : 'sa'}`;
+  const hours = lang === 'ar' ? count(h, 'hour', 'ar') : `${h}\u00a0${lang === 'en' ? 'h' : 'sa'}`;
   return r ? `${hours} ${lang === 'ar' ? 'و' : ''}${count(r, 'minute', lang)}` : hours;
 }
 

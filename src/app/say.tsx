@@ -347,7 +347,7 @@ function MasaBar({ width, s, toward, lg }: { width: number; s?: number; toward?:
       })}
       <SvgText x={x0} y={y + 34} fontSize={13} fontWeight="700" fill={C.ink} textAnchor="middle" fontFamily={SVG_FONT}>{pick(L.safa, lg)}</SvgText>
       <SvgText x={x1} y={y + 34} fontSize={13} fontWeight="700" fill={C.ink} textAnchor="middle" fontFamily={SVG_FONT}>{pick(L.marwa, lg)}</SvgText>
-      <SvgText x={(x0 + x1) / 2} y={y + 34} fontSize={11} fill={C.muted} textAnchor="middle" fontFamily={SVG_FONT}>{`≈${distance(MASA_LENGTH, lg)}`}</SvgText>
+      <SvgText x={(x0 + x1) / 2} y={y + 34} fontSize={11} fill={C.muted} textAnchor="middle" fontFamily={SVG_FONT}>{`≈\u00a0${distance(MASA_LENGTH, lg)}`}</SvgText>
       {pos !== undefined && (
         <G>
           {toward && (

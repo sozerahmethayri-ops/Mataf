@@ -50,7 +50,7 @@ const L = {
   noMeal: { tr: 'Meal yüklenemedi, yalnız Arapça metin gösteriliyor. İnternete bağlanınca yeniden deneyin.', en: 'The translation could not be loaded; only the Arabic text is shown. Try again when you are online.', ar: 'تعذّر تحميل الترجمة، ويظهر النص العربي فقط. أعد المحاولة عند الاتصال بالإنترنت.' },
   audioErr: { tr: 'Ses yüklenemedi. İnternetinizi kontrol edip yeniden dokunun.', en: 'Audio could not be loaded. Check your internet and tap again.', ar: 'تعذّر تحميل الصوت. تحقق من الإنترنت ثم اضغط مجددًا.' },
   sajdah: { tr: 'Secde âyeti', en: 'Verse of prostration', ar: 'آية سجدة' },
-  sub: { tr: '{n}. sûre · s. {p}', en: 'Surah {n} · p. {p}', ar: 'السورة {n} · ص {p}' },
+  sub: { tr: '{n}. sûre · s.\u00a0{p}', en: 'Surah {n} · p.\u00a0{p}', ar: 'السورة {n} · ص\u00a0{p}' },
   mark: { tr: 'Ayraç', en: 'Bookmark', ar: 'علامة' },
   reading: { tr: 'ayracıyla okuyorsunuz · yeriniz kendiliğinden kaydediliyor', en: 'reading with this bookmark · your place is saved automatically', ar: 'تقرأ بهذه العلامة · يُحفظ موضعك تلقائيًا' },
 } satisfies Record<string, ML>;

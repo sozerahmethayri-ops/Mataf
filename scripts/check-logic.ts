@@ -750,7 +750,7 @@ for (const dark of [false, true]) for (const p of Object.keys(PALETTES) as Palet
   const nan = planNotifications((d) => ({ ...fake(d), isha: new Date(NaN) }), now0, on, { days: 2 });
   ok(!nan.some((x) => x.prayer === 'isha'), 'hesaplanamayan vakit (kutup) atlanır');
   const tx = notifText(b, 'tr', '15:30', 10);
-  ok(/10 dk/.test(tx.title) && /15:30/.test(tx.body), `bildirim metni: "${tx.title}" / "${tx.body}"`);
+  ok(/10\sdk/.test(tx.title) && /15:30/.test(tx.body), `bildirim metni: "${tx.title}" / "${tx.body}"`);
   const fx = notifText({ ...p[0], prayer: 'fajr', kind: 'at' }, 'en', '05:00', 0);
   ok(/better than sleep/.test(fx.body), 'sabah ezanı metni');
 }
@@ -1455,7 +1455,7 @@ mosqueChecks().then(transitChecks).then(addressChecks).then(storageChecks).then(
   const walkLeg = { ...leg, kind: 'walk' as const, mode: 'WALK', line: '', from: { name: 'START', time: '' }, to: { name: 'Ecyad', time: '' }, minutes: 4, meters: 310 };
   const lt = legText([walkLeg, leg], 1, 'tr', () => '10:20');
   const lw = legText([walkLeg, leg], 0, 'tr', () => '');
-  ok(lw.head === 'Ecyad durağına yürüyün' && lw.sub === '310 m · ≈\u00a04 dk', `navigasyon: durağa yürüme (${lw.head}, ${lw.sub})`);
+  ok(lw.head === 'Ecyad durağına yürüyün' && lw.sub === '310\u00a0m · ≈\u00a04\u00a0dk', `navigasyon: durağa yürüme (${lw.head}, ${lw.sub})`);
   const le = legText([leg, { ...walkLeg, to: { name: 'END', time: '' } }], 1, 'tr', () => '');
   ok(le.head === 'Varış noktasına yürüyün', `navigasyon: son yürüme, MOTIS'in END adı yazılmaz (${le.head})`);
   ok(lt.head === 'Ecyad: 7A otobüsüne binin (Harem yönü)' && lt.sub === '5 durak · Harem durağında inin (10:20)', 'navigasyon: toplu taşıma talimatı');
@@ -1466,10 +1466,10 @@ mosqueChecks().then(transitChecks).then(addressChecks).then(storageChecks).then(
   ok(count(3, 'day', 'tr') === '3 gün' && count(1, 'day', 'en') === '1 day' && count(2, 'day', 'en') === '2 days', 'yazım: Türkçe ve İngilizce sayılan ad');
   const ar = [1, 2, 3, 10, 11, 99, 100, 102, 103, 111].map((n) => count(n, 'day', 'ar'));
   ok(ar.join('|') === 'يوم واحد|يومان|3 أيام|10 أيام|11 يومًا|99 يومًا|100 يوم|102 يوم|103 أيام|111 يومًا', `yazım: Arapça sayı kuralı (${ar.join(', ')})`);
-  ok(distance(3, 'tr') === '5 m' && distance(846, 'tr') === '850 m' && distance(1310, 'tr') === '1,3 km' && distance(1310, 'en') === '1.3 km' && distance(1310, 'ar') === '1.3 كم' && distance(2407400, 'tr') === '2.407 km' && distance(998, 'en') === '1 km',
+  ok(distance(3, 'tr') === '5\u00a0m' && distance(846, 'tr') === '850\u00a0m' && distance(1310, 'tr') === '1,3\u00a0km' && distance(1310, 'en') === '1.3\u00a0km' && distance(1310, 'ar') === '1.3\u00a0كم' && distance(2407400, 'tr') === '2.407\u00a0km' && distance(998, 'en') === '1\u00a0km',
     'yazım: uzaklık (yakında 5 m, sonra 10 m, 1 km üstünde ondalık; ayırıcı dile göre)');
   ok(distanceWords(152, 'tr') === '150 metre' && distanceWords(1300, 'en') === '1.3 kilometres' && distanceWords(1000, 'ar') === 'كيلومتر واحد', 'yazım: sesli uzaklık');
-  ok(duration(12, 'tr') === '12 dk' && duration(65, 'tr') === '1 sa 5 dk' && duration(120, 'en') === '2 h' && duration(65, 'ar') === 'ساعة و5 دقائق', `yazım: süre (${duration(65, 'ar')})`);
+  ok(duration(12, 'tr') === '12\u00a0dk' && duration(65, 'tr') === '1\u00a0sa 5\u00a0dk' && duration(120, 'en') === '2\u00a0h' && duration(65, 'ar') === 'ساعة و5\u00a0دقائق', `yazım: süre (${duration(65, 'ar')})`);
   ok(percent(49.6, 'tr') === '%50' && percent(12, 'en') === '12%' && percent(12, 'ar') === '12٪' && num(1240, 'tr') === '1.240' && num(1240, 'ar') === '1,240', 'yazım: yüzde ve binlik');
   ok(inDays(0, 'tr') === 'bugün' && inDays(1, 'ar') === 'غدًا' && inDays(2, 'ar') === 'بعد يومين' && inDays(5, 'en') === 'in 5 days', 'yazım: kaç gün sonra');
   const d = new Date(2026, 11, 8, 14, 5);
