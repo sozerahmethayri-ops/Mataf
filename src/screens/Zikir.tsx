@@ -11,7 +11,7 @@ import { Icon } from '@/components/Icon';
 import { Rosette, InkLine, InkView } from '@/components/ink';
 import { Btn, Chip, ChipRow, Header, IconBtn, InkInput, NO_OUTLINE, Screen, SectionTitle, Segmented, T, TextBtn, inputFs, textDir } from '@/components/ui';
 import { ZIKIR_GOALS, useZikirGoal } from '@/components/ZikirCard';
-import { C, fs, fsAr, hs } from '@/constants/theme';
+import { C, fs, fsAr, fsMax, hs } from '@/constants/theme';
 import { TAHLIL, TAHLIL_MEAN, TAHLIL_TR } from '@/data/duas';
 import { refText } from '@/data/refs';
 import type { ML } from '@/data/sites';
@@ -87,7 +87,7 @@ const INNER = roughPath('M40 150A110 110 0 1 1 260 150A110 110 0 1 1 40 150Z', 0
 
 export default function Zikir({ back = true }: { back?: boolean } = {}) {
   const { t, lang, rtl } = useI18n();
-  const { prefs } = useTheme();
+  const { prefs, still } = useTheme();
   const [now] = useNow(60_000);
   const [st, setSt, stReady] = usePersisted<State>('zikir:state', { current: 'subhanallah', counts: {}, targets: {}, custom: [], tesbihat: false });
   const [log, setLog, logReady] = usePersisted<{ items: ZikirEntry[] }>('zikir:log', { items: [] });
@@ -223,7 +223,7 @@ export default function Zikir({ back = true }: { back?: boolean } = {}) {
 
       {/* Sayaç: dairenin her yerine dokunulabilir */}
       <Pressable onPress={() => bump(1)} accessibilityRole="button" accessibilityLabel={`${nameText || arText}, ${total}`} accessibilityHint={pick(L.tap, lang)}
-        style={({ pressed }) => ({ alignSelf: 'center', width: size, height: size, alignItems: 'center', justifyContent: 'center', transform: [{ scale: pressed && !prefs.reduceMotion ? 0.985 : 1 }] })}>
+        style={({ pressed }) => ({ alignSelf: 'center', width: size, height: size, alignItems: 'center', justifyContent: 'center', transform: [{ scale: pressed && !still ? 0.985 : 1 }] })}>
         <Svg width={size} height={size} viewBox="0 0 300 300" style={{ position: 'absolute' }}>
           <Rosette />
           <Circle cx={150} cy={150} r={R} fill="none" stroke={C.accentTint} strokeWidth={11} />
@@ -231,8 +231,9 @@ export default function Zikir({ back = true }: { back?: boolean } = {}) {
             strokeDasharray={`${circ * Math.min(1, inRound / target)} ${circ}`} rotation={-90} origin="150, 150" />}
           <Path d={INNER} fill="none" stroke={C.line} strokeWidth={1.1} />
         </Svg>
-        <Text style={{ fontSize: fs(64), fontWeight: '700', color: C.ink, fontVariant: ['tabular-nums'] }}>{num(inRound, lang)}</Text>
-        <Text style={[T.muted, { maxWidth: 156, textAlign: 'center' }]}>{target && total ? `/ ${num(target, lang)}` : pick(L.tap, lang)}</Text>
+        {/* Halkanın içinde kalsın: çok basamaklı sayı ve büyük yazı küçülür */}
+        <Text style={{ fontSize: fsMax(64, Math.min(90, (size * 1.1) / num(inRound, lang).length)), fontWeight: '700', color: C.ink, fontVariant: ['tabular-nums'] }}>{num(inRound, lang)}</Text>
+        <Text style={[T.muted, { maxWidth: 156, fontSize: fsMax(13, 18), textAlign: 'center' }]}>{target && total ? `/ ${num(target, lang)}` : pick(L.tap, lang)}</Text>
         {full && !st.tesbihat && <Text style={{ ...hs(15), color: C.open, marginTop: 4 }}>{rounds > 1 ? pick(L.round, lang).replace('{n}', num(rounds, lang)) : pick(L.done, lang)}</Text>}
         {!full && rounds > 0 && <Text style={[T.muted, { marginTop: 4 }]}>{pick(L.round, lang).replace('{n}', num(rounds, lang))}</Text>}
       </Pressable>

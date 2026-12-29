@@ -237,7 +237,7 @@ export default function QuranList({ back = false }: { back?: boolean } = {}) {
                 <Text style={{ ...hs(16), color: C.ink }}>{surahName(n, lang)}</Text>
                 <Text style={T.small}>{pick(isMedinan(n) ? REV.medinan : REV.meccan, lang)} · {pick(L.ayahs, lang).replace('{n}', d(AYAH_COUNTS[n - 1], lang))} · {pageText(pageOf(n, 1), lang)}</Text>
               </View>
-              {lang !== 'ar' && <Text style={{ fontSize: fsAr(20), color: C.ink }}>{SURAH_AR[n - 1]}</Text>}
+              {lang !== 'ar' && <Text maxFontSizeMultiplier={1.15} style={{ fontSize: fsAr(20), color: C.ink }}>{SURAH_AR[n - 1]}</Text>}
               <InkLine at="bottom" />
             </Pressable>
           )}

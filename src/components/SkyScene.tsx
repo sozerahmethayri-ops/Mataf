@@ -67,7 +67,7 @@ const CROWD = (() => {
 const STEPS = 24;
 
 export function SkyScene({ now, lat, lng, kind, height, style, label }: Props) {
-  const { prefs } = useTheme();
+  const { still } = useTheme();
   const uid = useId().replace(/[^a-zA-Z0-9]/g, '');
   const minute = Math.floor(now.getTime() / 60e3);
   const sky = useMemo(() => skyNow(new Date(minute * 60e3), lat, lng), [minute, lat, lng]);
@@ -89,7 +89,6 @@ export function SkyScene({ now, lat, lng, kind, height, style, label }: Props) {
   const focused = useIsFocused();
   const [fg, setFg] = useState(AppState.currentState !== 'background');
   useEffect(() => { const sub = AppState.addEventListener('change', (st) => setFg(st === 'active')); return () => sub.remove(); }, []);
-  const still = prefs.reduceMotion;
   const active = focused && fg && !still;
   const [v] = useState(() => ({
     intro: new Animated.Value(0),

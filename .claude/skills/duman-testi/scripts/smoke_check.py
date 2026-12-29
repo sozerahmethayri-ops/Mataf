@@ -40,6 +40,7 @@ SHEETS = {
     'dinle.png': ['screen-58-kuran-dinle', 'screen-59-kuran-bildirim', 'screen-49-arapca-dinlet'],
     'arapca.png': ['screen-53-arapca-ayarlar', 'screen-54-arapca-vakitler', 'screen-55-arapca-harita', 'screen-56-arapca-kuran', 'screen-64-arapca-mushaf', 'screen-57-turkceye-donus'],
     'kildim.png': ['screen-60-kildim-bildirim', 'screen-61-kildim-sonra', 'screen-62-yeniden-baslatma'],
+    'buyuk-yazi.png': ['screen-70-buyuk-yazi-ana', 'screen-71-buyuk-yazi-vakitler', 'screen-72-buyuk-yazi-takip', 'screen-73-buyuk-yazi-kuran', 'screen-74-buyuk-yazi-ayarlar', 'screen-75-buyuk-yazi-harita'],
     'bildirim.png': ['screen-63-bildirim-360', 'screen-63-bildirim-411'],
 }
 WAIT_LIMIT_S = 75 * 60

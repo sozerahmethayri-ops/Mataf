@@ -176,15 +176,15 @@ export function HaramScene(props: SceneProps) {
   // Bu yüzden yalnız ekran öndeyken, rota varken ve "hareketi azalt" kapalıyken akar; arka plandaki sekme
   // (ör. Harita açık kalıp Kur'an'a geçince) uygulamanın geri kalanını yavaşlatmaz.
   const focused = useIsFocused();
-  const { prefs } = useTheme();
+  const { still } = useTheme();
   const hasRoute = !!route && route.length > 1;
   const [dash] = useState(() => new Animated.Value(0));
   useEffect(() => {
-    if (!focused || !hasRoute || prefs.reduceMotion) return;
+    if (!focused || !hasRoute || still) return;
     const loop = Animated.loop(Animated.timing(dash, { toValue: -30, duration: 1400, easing: Easing.linear, useNativeDriver: false }));
     loop.start();
     return () => loop.stop();
-  }, [dash, focused, hasRoute, prefs.reduceMotion]);
+  }, [dash, focused, hasRoute, still]);
 
   const routeD = route && route.length > 1 ? pathD(cam, route) : undefined;
   const doneD = traveled && traveled.length > 1 ? pathD(cam, traveled) : undefined;

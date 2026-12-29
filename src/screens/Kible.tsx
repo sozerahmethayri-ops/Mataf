@@ -47,7 +47,7 @@ const NEEDLE = {
 
 export default function Qibla({ back = true }: { back?: boolean } = {}) {
   const { t, lang } = useI18n();
-  const { prefs } = useTheme();
+  const { prefs, still } = useTheme();
   const { width } = useWindowDimensions();
   const size = Math.min(320, width - 48);
   const { fix, denied } = useCoarseLocation();
@@ -74,8 +74,8 @@ export default function Qibla({ back = true }: { back?: boolean } = {}) {
     const prev = cont.current ?? target;
     const next = prev + ((((target - prev) % 360) + 540) % 360) - 180;
     cont.current = next;
-    Animated.timing(rot, { toValue: next, duration: prefs.reduceMotion ? 0 : 140, easing: Easing.out(Easing.quad), useNativeDriver: true }).start();
-  }, [heading, rot, prefs.reduceMotion]);
+    Animated.timing(rot, { toValue: next, duration: still ? 0 : 140, easing: Easing.out(Easing.quad), useNativeDriver: true }).start();
+  }, [heading, rot, still]);
   const spin = rot.interpolate({ inputRange: [-36000, 36000], outputRange: ['-36000deg', '36000deg'] });
 
   const wasAligned = useRef(false);

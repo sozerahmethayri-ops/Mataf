@@ -2,7 +2,7 @@
 // Arapçada günler sağdan sola dizilir.
 import Svg, { G, Line, Rect, Text as SvgText } from 'react-native-svg';
 
-import { C, fs } from '@/constants/theme';
+import { C, fsShown } from '@/constants/theme';
 import { useI18n } from '@/i18n';
 import { num } from '@/i18n/format';
 import type { Lang } from '@/i18n/strings';
@@ -13,7 +13,8 @@ const short = (n: number, lang: Lang) => (n < 10000 ? num(n, lang) : `${num(Math
 
 export function BarChart({ data, width, height = 150, color = C.accent, label }: { data: { label: string; value: number }[]; width: number; height?: number; color?: string; label: string }) {
   const { lang, rtl } = useI18n();
-  const size = Math.min(fs(11.5), 14);
+  // Çizimdeki yazıyı telefonun yazı ayarı büyütmez, burada katılır
+  const size = Math.min(fsShown(11.5), 14);
   const top = size + 8;
   const bottom = size + 11;
   const h = height - top - bottom;

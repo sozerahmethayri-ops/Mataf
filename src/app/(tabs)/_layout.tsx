@@ -66,7 +66,7 @@ export const unstable_settings = { initialRouteName: 'index' };
 
 export default function TabLayout() {
   const { t, lang, rtl } = useI18n();
-  const { prefs } = useTheme();
+  const { prefs, still } = useTheme();
   const webRtl = Platform.OS === 'web' && rtl;
   const home = lang === 'ar' ? 'الرئيسية' : lang === 'en' ? 'Home' : 'Ana sayfa';
   const menu = lang === 'ar' ? 'القائمة' : lang === 'en' ? 'Menu' : 'Menü';
@@ -79,7 +79,7 @@ export default function TabLayout() {
       tabBarPosition="bottom"
       style={webRtl ? { direction: 'ltr' } : undefined}
       tabBar={(p) => <BottomBar {...p} webRtl={webRtl} icons={icons} />}
-      screenOptions={{ swipeEnabled: prefs.swipeTabs && !webRtl, lazy: true, animationEnabled: !prefs.reduceMotion, sceneStyle: { backgroundColor: 'transparent', direction: webRtl ? 'rtl' : undefined } }}>
+      screenOptions={{ swipeEnabled: prefs.swipeTabs && !webRtl, lazy: true, animationEnabled: !still, sceneStyle: { backgroundColor: 'transparent', direction: webRtl ? 'rtl' : undefined } }}>
       <TopTabs.Screen name="s1" options={opts(slots[0])} />
       <TopTabs.Screen name="s2" options={opts(slots[1])} />
       <TopTabs.Screen name="index" options={{ title: home }} />

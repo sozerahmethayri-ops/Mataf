@@ -148,15 +148,26 @@ export const shadow = {
 // ── Yazı ölçeği (Ayarlar → Görünüm): fs(n) temel boyutu ölçekler; değişince ekranlar yeniden kurulur ──
 let textScale = 1;
 let arabicScale = 1;
+/** Telefonun kendi yazı boyutu ayarı (Android "Yazı tipi boyutu", iPhone "Metin Puntosu"); web'de 1 */
+let phoneScale = 1;
+export const getPhoneScale = () => phoneScale;
 /** Yazı boyutu: temel piksel değerini kullanıcının seçtiği ölçekle çarpar. */
 export const fs = (n: number) => Math.round(n * textScale * 2) / 2;
 /** Arapça (Kur'an, dua) yazı boyutu: ayrı ölçek. */
 export const fsAr = (n: number) => Math.round(n * arabicScale * 2) / 2;
-/** Seçili yazı ölçeği (1 = normal, 1.3 = çok büyük); düzeni büyük yazıya göre değiştirmek için */
-export const getTextScale = () => textScale;
-export function applyTextScale(text: number, arabic: number) {
+/**
+ * `fs(n)`'nin ekranda görünen boyu. React Native yazıyı telefonun yazı ayarıyla bir kez daha büyütür: yazıya yer ayıran
+ * genişlik ve yükseklik hesabı bununla yapılır (stildeki `fontSize`'a verilmez).
+ */
+export const fsShown = (n: number) => fs(n) * phoneScale;
+/** Dar kaptaki yazı: ekranda en çok `max` px görünür */
+export const fsMax = (n: number, max: number) => Math.min(fs(n), max / phoneScale);
+/** Yazı ölçeği, telefonunki dahil (1 = normal, 1,35 = çok büyük); düzeni büyük yazıya göre değiştirmek için */
+export const getTextScale = () => textScale * phoneScale;
+export function applyTextScale(text: number, arabic: number, phone = 1) {
   textScale = text;
   arabicScale = arabic;
+  phoneScale = phone;
   for (const fn of listeners) fn();
 }
 

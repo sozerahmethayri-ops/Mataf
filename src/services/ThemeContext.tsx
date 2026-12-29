@@ -3,8 +3,8 @@
 // içeriği yeniden kurulur (ScreenRemount) — kullanıcı bulunduğu ekranda kalır, uygulama yeniden başlamaz.
 import { DarkTheme, DefaultTheme, ThemeProvider as NavThemeProvider } from 'expo-router';
 import * as SystemUI from 'expo-system-ui';
-import { createContext, useContext, useEffect, useMemo, type ReactNode } from 'react';
-import { Appearance, Platform, useColorScheme, View } from 'react-native';
+import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { AccessibilityInfo, Appearance, Platform, useColorScheme, useWindowDimensions, View } from 'react-native';
 
 import { PaperView } from '@/components/ink';
 import { C, applyHeadFont, applyMotion, applyTextScale, applyTheme, type PaletteId, type ThemeMode } from '@/constants/theme';
@@ -44,23 +44,45 @@ export type ThemePrefs = {
   plainHead?: boolean;
 };
 const DEFAULTS: ThemePrefs = { mode: 'system', palette: 'kabe', text: 1, arabic: 1, home: 'vakit', map3d: true, reduceMotion: false, haptics: true, swipeTabs: true, widget: 'dark', widgetClear: 40 };
-type Ctx = { prefs: ThemePrefs; dark: boolean; key: string; setTheme: (p: Partial<ThemePrefs>) => void };
+type Ctx = {
+  prefs: ThemePrefs;
+  dark: boolean;
+  /** Hareketler oynamaz: kullanıcı burada (`reduceMotion`) ya da telefonunun ayarında kapatmış */
+  still: boolean;
+  key: string;
+  setTheme: (p: Partial<ThemePrefs>) => void;
+};
 const ThemeCtx = createContext<Ctx | null>(null);
+
+/** Telefonun kendi ayarı: Android'de "Animasyonları kaldır", iPhone'da "Hareketi Azalt" */
+function useSystemStill() {
+  const [on, setOn] = useState(false);
+  useEffect(() => {
+    let alive = true;
+    AccessibilityInfo.isReduceMotionEnabled().then((v) => { if (alive) setOn(v); }, () => undefined);
+    const sub = AccessibilityInfo.addEventListener('reduceMotionChanged', setOn);
+    return () => { alive = false; sub?.remove(); };
+  }, []);
+  return on;
+}
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
   const system = useColorScheme();
   const [prefs, setPrefs, ready] = usePersisted<ThemePrefs>('theme:prefs', DEFAULTS);
   const dark = prefs.mode === 'dark' || (prefs.mode === 'system' && system === 'dark');
+  const still = useSystemStill() || prefs.reduceMotion;
   const { font: pen, done } = useHeadFont(useI18n().lang);
   const font = prefs.plainHead ? null : pen;
+  // Telefonun kendi yazı ayarı: uygulama açıkken değişirse yeni değer ekran kurulduktan sonra gelir, ekranlar yeniden kurulur
+  const { fontScale: phone } = useWindowDimensions();
   // Renkleri ve yazı ölçeğini çizimden önce uygula; anahtar değişince ekranlar yeniden kurulur.
   const key = useMemo(() => {
     applyTheme(dark, prefs.palette);
-    applyTextScale(prefs.text, prefs.arabic);
+    applyTextScale(prefs.text, prefs.arabic, phone);
     applyHeadFont(font);
-    return `${dark ? 'dark' : 'light'}-${prefs.palette}-${prefs.text}-${prefs.arabic}-${font?.family ?? 'sistem'}`;
-  }, [dark, prefs.palette, prefs.text, prefs.arabic, font]);
-  applyMotion(prefs.reduceMotion);
+    return `${dark ? 'dark' : 'light'}-${prefs.palette}-${prefs.text}-${prefs.arabic}-${phone}-${font?.family ?? 'sistem'}`;
+  }, [dark, prefs.palette, prefs.text, prefs.arabic, phone, font]);
+  applyMotion(still);
   useEffect(() => { SystemUI.setBackgroundColorAsync(C.bg).catch(() => undefined); }, [key]);
   // Telefonun kendi parçaları (uyarı penceresi, klavye, sistem düğmeleri) da uygulamada seçilen temada görünür
   useEffect(() => { if (ready && Platform.OS !== 'web') Appearance.setColorScheme(prefs.mode === 'system' ? 'unspecified' : prefs.mode); }, [ready, prefs.mode]);
@@ -70,7 +92,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     return { ...base, dark, colors: { ...base.colors, primary: C.accent, background: C.bg, card: C.bg, text: C.ink, border: C.border, notification: C.closed } };
   }, [dark, key]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const value = useMemo<Ctx>(() => ({ prefs, dark, key, setTheme: setPrefs }), [prefs, dark, key, setPrefs]);
+  const value = useMemo<Ctx>(() => ({ prefs, dark, still, key, setTheme: setPrefs }), [prefs, dark, still, key, setPrefs]);
 
   // Kayıtlı tema okunana ve (telefonda) başlık hattı yüklenene kadar, birkaç ms, açılış ekranı kalır
   if (!ready || (!done && Platform.OS !== 'web')) return null;

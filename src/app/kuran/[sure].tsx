@@ -2,7 +2,7 @@
 // yer", ayraç, "2:255"): uzun sûrede yüzlerce satır ölçülmeden doğru yer görünür; öncekiler düğmeyle sayfa sayfa eklenir.
 import { router, useLocalSearchParams } from 'expo-router';
 import { memo, useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, FlatList, Platform, Pressable, Text, View, useWindowDimensions } from 'react-native';
+import { ActivityIndicator, FlatList, Platform, Pressable, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Icon, type IconName } from '@/components/Icon';
@@ -11,7 +11,7 @@ import { ModeSheet, isPageMode, openReading } from '@/components/QuranModes';
 import { AR_DIGITS, MarkSheet, PageMark } from '@/components/QuranParts';
 import { InkLine, InkPressable, InkView, Medal } from '@/components/ink';
 import { Btn, Card, Header, IconBtn, T, textDir } from '@/components/ui';
-import { C, fs, fsAr, hs, shadow } from '@/constants/theme';
+import { C, fs, fsAr, fsShown, hs, shadow } from '@/constants/theme';
 import { MEAL_AUDIO, RECITERS, TAFSIRS, TRANSLIT, type QuranView } from '@/data/quranEditions';
 import { SAJDAH_NOTE, SAJDAH_SIGN, isSajdah, stripSajdahSign, surahHasSajdah } from '@/data/sajdah';
 import { lineFor } from '@/data/quranFonts';
@@ -75,7 +75,6 @@ function Reader({ n, startAyah, b }: { n: number; startAyah: number; b?: string 
   const active = bookmarks.find((x) => x.id === b);
   const [markFor, setMarkFor] = useState<number | null>(null);
   const [sheet, setSheet] = useState<'goto' | 'view' | null>(null);
-  const { fontScale } = useWindowDimensions();
   const [attempt, setAttempt] = useState(0);
   const translit = prefs.translit ? TRANSLIT[lang === 'en' ? 'en' : 'tr'] : null;
   const res = useAsync(() => getSurahText(n, prefs.translation, translit), [n, prefs.translation, translit, attempt]);
@@ -267,7 +266,7 @@ function Reader({ n, startAyah, b }: { n: number; startAyah: number; b?: string 
         <InkView style={[{ position: 'absolute', left: 8, right: 8, bottom: 16, borderRadius: 20, backgroundColor: C.ink, padding: 8, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center' }, shadow]}>
           {/* Dar ekranda ve büyük yazıda düğmeler alt satıra iner: okunan âyetin adı kesilmesin. `flexBasis` ile olmaz:
               telefonda (Yoga) satırın esneyen tek çocuğunda 0 sayılır, satır hiç bölünmez */}
-          <View style={{ flex: 1, minWidth: 44 + fs(108) * fontScale, flexDirection: 'row', alignItems: 'center' }}>
+          <View style={{ flex: 1, minWidth: 44 + fsShown(108), flexDirection: 'row', alignItems: 'center' }}>
             <InkPressable onPress={toggle} accessibilityRole="button" accessibilityLabel={pick(L.toggle, lang)} style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: C.route, alignItems: 'center', justifyContent: 'center' }}>
               <Icon name={audio.paused || audioErr ? 'play' : 'pause'} size={18} color="#FFFFFF" fill="#FFFFFF" />
             </InkPressable>

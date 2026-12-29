@@ -17,7 +17,7 @@ import { TesrikNote, tesrikActive } from '@/components/TesrikNote';
 import { InkMark, InkPressable, InkRule, InkView, Medal } from '@/components/ink';
 import { Chip, a11y } from '@/components/ui';
 import { ZikirCard } from '@/components/ZikirCard';
-import { C, fs, getTextScale, hs } from '@/constants/theme';
+import { C, fs, fsMax, fsShown, getTextScale, hs } from '@/constants/theme';
 import { LANDMARK_DRAWINGS } from '@/data/landmarkAssets';
 import { pick, useI18n } from '@/i18n';
 import { capital, count, dateText, inDays, percent } from '@/i18n/format';
@@ -121,12 +121,12 @@ export default function HomePrayer() {
   const [asking, setAsking] = useState(false);
   const allow = useCallback(() => { setAsking(true); askLocation(t, lg).finally(() => setAsking(false)); }, [t, lg]);
   const [upd, later] = useUpdate();
-  const { width: winW, fontScale } = useWindowDimensions();
+  const { width: winW } = useWindowDimensions();
   // Büyük yazıda ve dar ekranda ("görüntü boyutu" büyütülmüş telefon ≈ 320 dp) altı vakit iki satıra (3 + 3) iner;
   // tek satırda saatler kesiliyordu ("02:…")
-  const twoRows = getTextScale() > 1.1 || (winW - 62) / 6 - 4 < fs(15) * fontScale * 2.8;
+  const twoRows = getTextScale() > 1.1 || (winW - 62) / 6 - 4 < fsShown(15) * 2.8;
   // Geri sayıma kalan genişlik: ekran − kenarlar − yandaki saat (çok büyük yazıda "00:33:1 / 0" diye bölünüyordu)
-  const countW = winW - 78 - fs(26) * 2.9;
+  const countW = winW - 78 - fsShown(26) * 2.9;
   // Üstteki görsel: konum alınırken gösterilmez (önce Mekke, sonra asıl yer gelip görsel iki kez değişmesin)
   const hero = theme.hero ?? 'pen';
   const heroReady = hero !== 'art' && !(place === 'auto' && waiting);
@@ -273,7 +273,7 @@ export function Countdown({ to, size = 40, maxWidth = Infinity }: { to: Date; si
   const m = Math.floor((left % 3600e3) / 60e3);
   const s = Math.floor((left % 60e3) / 1000);
   const p = (n: number) => String(n).padStart(2, '0');
-  return <Text numberOfLines={1} style={{ fontSize: Math.min(fs(size), Math.floor(maxWidth / 4.4)), fontWeight: '700', color: C.ink, fontVariant: ['tabular-nums'], letterSpacing: -0.5 }}>{p(h)}:{p(m)}:{p(s)}</Text>;
+  return <Text numberOfLines={1} style={{ fontSize: fsMax(size, Math.floor(maxWidth / 4.4)), fontWeight: '700', color: C.ink, fontVariant: ['tabular-nums'], letterSpacing: -0.5 }}>{p(h)}:{p(m)}:{p(s)}</Text>;
 }
 
 /** Kısayol: simge ve ad yan yana, yarım genişlik. Renkli simge zemini yok (şablon gibi duruyordu, 0.13.5); yalnız Acil kırmızı. */

@@ -15,7 +15,7 @@ Uygulama eski bir el yazması defter gibi durur: parşömen üstünde mürekkep,
 - **Kutu ve düğme:** `View`/`Pressable` yerine `InkView`/`InkPressable`; zemin, kenar ve köşeyi stilden okur, `line={false}` çizgiyi kaldırır. Yazı alanı `InkInput`.
 - **Seçili öğe:** ilk çocuk olarak `InkMark` (fosforlu leke + yeşil halka), üstündeki yazı `C.ink`. Tik `Tick`, işaret kutusu `InkCheck`, anahtar `InkSwitch`, ilerleme `InkBar`.
 - **Ayırıcı ve süs:** satır arası `InkLine`, bölüm arası `InkRule` (altın cetvel), numara `Medal`, büyük yuvarlak `Rosette` (kıble, zikirmatik), haritanın üst ve alt kenarı `GoldEdges`, fotoğraf çerçevesi `GoldFrame`. Süslerde yazı yok: hat uydurulmaz.
-- **Hareket:** seçim lekesi ve ana sayfadaki kalem yerel sürücüyle oynar; "Hareketleri azalt" açıksa (`isStill()`) hiç oynamaz.
+- **Hareket:** seçim lekesi ve ana sayfadaki kalem yerel sürücüyle oynar; Ayarlar'da "Hareketleri azalt" ya da telefonun kendi hareket ayarı açıksa (`useTheme().still`, bileşen dışında `isStill()`) hiç oynamaz.
 - **Android:** her `<Svg>` kendi boyunda bir bitmap tutar. Ekran boyu çerçeve `ink.tsx`'te dört ince şeritle çizilir; tam ekran `<Svg>` koyma.
 - **Yeniden üretme:** çizimler `tools/pen/draw.py`, kâğıt `paper.py`, başlık yazıları `fonts.py`, açılış resmi `splash.mjs`; kullanım dosyaların başında.
 
@@ -49,7 +49,7 @@ Renkleri `C` nesnesinden çizim anında oku. Tema değişince `applyTheme` aynı
 - **Başlık yazısı:** Başlık, düğme, liste adı ve kart başlığı `hs(n)` ile (`T.h1`…`T.label` içinde hazır): Türkçe ve İngilizcede Charm, Arapçada Aref Ruqaa (`services/headFont.ts`). `n`, sistem yazısındaki karşılığıdır. Üstüne `fontWeight` ya da `fontSize` yazma (telefon yapay kalınlaştırır); `numberOfLines` verme (web'de ş ve f'nin kuyruğu kesilir). Kullanıcı Ayarlar'dan kapatabilir (`theme:prefs.plainHead`); `hs` o zaman kalın sistem yazısı döner, düzeni iki hâlde de dene.
 - **Sistem yazısı:** Uzun metin, sayı, saat, çip ve alt sekme adı `fs(n)` ile sistem yazısında kalır: yaşlı göz küçük boyda hat yazısını seçemiyor. Dinî Arapça metin başlık hattıyla yazılmaz; Kur'an hatları için `dini-icerik` skilline bak.
 - **Ölçek:** Ortak stiller `T`: `h1` 25, `h2` 18, `h3` 16, `label` 15, `section` 15,5 (vurgu renginde, cümle düzeninde) kalem yazısıyla; `body` 15 (satır 22), `muted` 13, `small` 12 sistem yazısıyla; `arabic` 24 (satır 40, sağa yaslı).
-- **Büyütme:** Hepsi kullanıcının yazı ölçeğiyle büyür. Yeni boyları `fs(n)`, Arapça boyları `fsAr(n)` ile yaz. Düzeni "Çok büyük" yazı boyunda ve 320 px genişlikte de dene (Android'de "görüntü boyutu: en büyük" 411 dp'lik telefonu ~330 dp yapar); sığmayan yazı alt satıra inmeli, kesilmemeli. `Segmented` büyük yazıda uzun ada daha çok yer verir; dört-beş seçenekli satırda adlar kısa olsun.
+- **Büyütme:** Hepsi kullanıcının yazı ölçeğiyle büyür. Yeni boyları `fs(n)`, Arapça boyları `fsAr(n)` ile yaz. Telefonda React Native bunu telefonun kendi yazı ayarıyla bir kez daha çarpar: yazıya yer ayıran genişliği `fsShown(n)`, dar kaptaki yazının üst sınırını `fsMax(n, max)` ile ver, düzeni `getTextScale()` ile değiştir (üçü de telefonun ayarını katar). Düzeni "Çok büyük" yazı boyunda ve 320 px genişlikte de dene (Android'de "görüntü boyutu: en büyük" 411 dp'lik telefonu ~330 dp yapar); sığmayan yazı alt satıra inmeli, kesilmemeli. `Segmented` büyük yazıda uzun ada daha çok yer verir; dört-beş seçenekli satırda adlar kısa olsun.
 - **SVG içindeki yazı:** `fontFamily={SVG_FONT}` ver (`components/SvgPrims.tsx`); yoksa web'de tırnaklı yazı tipine düşer.
 - **Büyük harf:** Büyük harf dönüşümü yok; Türkçe "i" harfi "I" oluyordu.
 
@@ -72,7 +72,7 @@ Renkleri `C` nesnesinden çizim anında oku. Tema değişince `applyTheme` aynı
   - Menü gruplu liste, ana sayfa kısayolları iki sütun.
 - **Ana sayfa:** Üstte yakındaki İslam eserinin kalem ve suluboya çizimi (0.29.0; `components/HomeHero.tsx`): her açılışta bir kez kalemle açılır, güneş batınca gece çizimi; altında adı (dokununca hikâyesi) ve atıf ("Çizim · fotoğraf: çeken · lisans"). Atıf hiç kaldırılmaz (lisans şartı). Çizimi olmayan yapıda altın çerçeveli fotoğraf (`GoldFrame`). Ayarlar'dan fotoğraf ya da gökyüzü seçilir; fotoğraf gelmezse gökyüzü: Mekke'de Kâbe, Saat Kulesi ve tavaf eden kalabalık; Medine'de Yeşil Kubbe; başka yerde cami.
   - Gökyüzünün rengi güneşin yüksekliğine göre değişir; güneş ve ay gerçek yerinde durur.
-  - Animasyon yerel sürücüyle çalışır; yalnız ekran öndeyken ve "Hareketleri azalt" kapalıyken oynar.
+  - Animasyon yerel sürücüyle çalışır; yalnız ekran öndeyken ve `still` değilken oynar.
 - **Harita:**
   - Karolar kâğıt tonuna `onlineMapHtml.ts`'te boyanır (`onPaper`); 3B sahnenin yolu ve yapısı `scene/context.ts`'te, mürekkep kenarı `Prims`'in `ink` seçeneğinde.
   - Etiketler çakışmaz; yer yoksa gizlenir, hedef etiketi hep görünür.

@@ -8,7 +8,7 @@ import { Icon, type IconName } from '@/components/Icon';
 import { LOG_NAMES } from '@/components/PrayerLogCard';
 import { InkCheck, InkLine, InkView } from '@/components/ink';
 import { Header, ListRow, Screen, SectionTitle, T, ToggleRow, a11y } from '@/components/ui';
-import { C, fs, hs } from '@/constants/theme';
+import { C, fs, fsMax, fsShown, hs } from '@/constants/theme';
 import type { ML } from '@/data/sites';
 import { pick, useI18n } from '@/i18n';
 import { count, dateText, num, percent } from '@/i18n/format';
@@ -72,7 +72,7 @@ export default function PrayerLogScreen() {
   // Sütun başlıkları beş kutuya sığsın: en büyük yazıda ve dar ekranda da kesilmez ("Akş…" oluyordu)
   const { width } = useWindowDimensions();
   // Dar ekranda büyük yazıyla da kutucuklar en az 44 px kalır; gün adının boyu sütuna göre sınırlanır
-  const labelW = Math.min(Math.round(fs(lg === 'ar' ? 72 : 56)), width - 42 - LOG_PRAYERS.length * 44);
+  const labelW = Math.min(Math.round(fsShown(lg === 'ar' ? 72 : 56)), width - 42 - LOG_PRAYERS.length * 44);
   const longest = Math.max(...LOG_PRAYERS.map((p) => pick(LOG_NAMES[p], lg).length));
   const headSize = Math.min(fs(11.5), 13, (width - 42 - labelW) / LOG_PRAYERS.length / (longest * 0.62));
 
@@ -116,7 +116,7 @@ export default function PrayerLogScreen() {
           return (
             <View key={d} style={{ flexDirection: 'row', alignItems: 'center', minHeight: 48 }}>
               <InkLine at="top" />
-              <Text style={{ width: labelW, fontSize: Math.min(fs(13), labelW / 4), fontWeight: isToday ? '700' : '500', color: isToday ? C.ink : C.ink2, paddingStart: 4 }}>{label}</Text>
+              <Text style={{ width: labelW, fontSize: fsMax(13, labelW / 4), fontWeight: isToday ? '700' : '500', color: isToday ? C.ink : C.ink2, paddingStart: 4 }}>{label}</Text>
               {LOG_PRAYERS.map((p) => {
                 const due = !isToday || tt[p] <= now;
                 const on = isDone(log, d, p);

@@ -49,14 +49,14 @@ type Props = {
 
 export function HomeHero({ mode, lm, shot, lang, now, lat, lng, kind, label }: Props) {
   const { width, height } = useWindowDimensions();
-  const { prefs } = useTheme();
+  const { still } = useTheme();
   // Alçak ekranda ve büyük yazıda resim küçülür: sıradaki vakit ilk bakışta görünsün
   const w = Math.round(Math.min(width - 32, (height * 0.36 * RATIO) / getTextScale()));
   const h = Math.round(w / RATIO);
   const art = mode === 'pen' && shot ? LANDMARK_DRAWINGS[shot.key] : undefined;
   const [failed, setFailed] = useState(false);
-  const [still, setStill] = useState(() => prefs.reduceMotion || !shot || drawn.has(shot.key));
-  const finish = () => { if (shot) drawn.add(shot.key); setStill(true); };
+  const [done, setDone] = useState(() => !shot || drawn.has(shot.key));
+  const finish = () => { if (shot) drawn.add(shot.key); setDone(true); };
 
   if (mode !== 'art' && (!lm || !shot)) {
     return (
@@ -79,7 +79,7 @@ export function HomeHero({ mode, lm, shot, lang, now, lat, lng, kind, label }: P
   return (
     <Pressable onPress={open} accessibilityRole="button" accessibilityLabel={`${name}, ${city}. ${pick(L.open, lang)}`} style={{ alignItems: 'center' }}>
       {art ? (
-        still ? <PenArt w={w} h={h} layers={layers} /> : <PenDraw w={w} h={h} layers={layers} onDone={finish} />
+        still || done ? <PenArt w={w} h={h} layers={layers} /> : <PenDraw w={w} h={h} layers={layers} onDone={finish} />
       ) : (
         <GoldFrame w={w} h={h}>
           <Image source={LANDMARK_ASSETS[shot.key] ?? { uri: shot.photo.url, headers: uaHeaders() }} style={fill} contentFit="cover" cachePolicy="disk" transition={350}

@@ -22,8 +22,11 @@ function collect() {
     if (css.visibility === 'hidden' || !b || b.width < 3 || b.height < 5 || b.left < 0 || b.top < 0 || b.right > innerWidth || b.bottom > innerHeight) continue;
     const svg = el.closest('svg');
     const own = (e) => el.contains(e) || e.contains(el) || (svg && svg === e.closest('svg'));
-    const top = document.elementsFromPoint((b.left + b.right) / 2, (b.top + b.bottom) / 2).find((e) => own(e) || painted(e));
-    if (!top || !own(top)) continue; // başka bir şeyin altında kalmış
+    // Ortasından ya da iki ucundan biri başka bir şeyin altında kalmış
+    if (![0.1, 0.5, 0.9].every((k) => {
+      const top = document.elementsFromPoint(b.left + b.width * k, b.top + b.height * k).find((e) => own(e) || painted(e));
+      return top && own(top);
+    })) continue;
     let alpha = 1;
     for (let p = el; p; p = p.parentElement) alpha *= Number(getComputedStyle(p).opacity);
     out.push({ text: node.textContent.trim().slice(0, 40), color: svg ? css.fill : css.color, alpha, size: parseFloat(css.fontSize), bold: Number(css.fontWeight) >= 700, box: [b.left, b.top, b.width, b.height] });

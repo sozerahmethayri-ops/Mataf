@@ -1,14 +1,14 @@
 import Constants from 'expo-constants';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { Linking, Platform, Pressable, Text, View, useWindowDimensions } from 'react-native';
+import { Linking, Platform, Pressable, Text, View } from 'react-native';
 
 import type { HeroMode } from '@/components/HomeHero';
 import { Icon } from '@/components/Icon';
 import { InkPressable, InkView } from '@/components/ink';
 import { Card, Header, ListRow, Screen, SectionTitle, Segmented, SelectRow, T, ToggleRow, a11y } from '@/components/ui';
 import { WidgetPinRow } from '@/components/WidgetPinRow';
-import { C, PALETTES, colorsFor, fs, hs, type PaletteId, type ThemeMode } from '@/constants/theme';
+import { C, PALETTES, colorsFor, fs, fsShown, hs, type PaletteId, type ThemeMode } from '@/constants/theme';
 import { pick, useI18n } from '@/i18n';
 import { count, dateText, duration, num } from '@/i18n/format';
 import { LANGS } from '@/i18n/strings';
@@ -105,7 +105,8 @@ const L = {
   map3dSub: { tr: 'Kapalıysa 2D plan görünümüyle açılır; haritadaki 2D/3D düğmesiyle her an değişir.', en: 'Off: opens in 2D plan view; switch any time with the 2D/3D button.', ar: 'إذا أُوقف تُفتح بعرض مسطح.' },
   swipe: { tr: 'Sekmeler arasında kaydırarak geç', en: 'Swipe between tabs', ar: 'التنقل بين التبويبات بالسحب' },
   motion: { tr: 'Hareketleri azalt', en: 'Reduce motion', ar: 'تقليل الحركة' },
-  motionSub: { tr: 'Geçiş ve pusula animasyonları kapanır.', en: 'Turns off transitions and compass animation.', ar: 'إيقاف الحركات الانتقالية.' },
+  motionSub: { tr: 'Kalem, geçiş ve pusula animasyonları kapanır.', en: 'Turns off the pen, transition and compass animations.', ar: 'إيقاف حركة القلم والانتقال والبوصلة.' },
+  motionPhone: { tr: 'Telefonunuzun ayarında kapalı, uygulama da ona uyar.', en: 'Turned off in your phone’s settings, and the app follows them.', ar: 'متوقفة في إعدادات هاتفك، والتطبيق يتبعها.' },
   haptics: { tr: 'Titreşim', en: 'Haptics', ar: 'الاهتزاز' },
   hapticsSub: { tr: 'Zikir sayacı, kıble ve tavafta kısa titreşim.', en: 'Short vibration in dhikr counter, qibla and tawaf.', ar: 'اهتزاز قصير في المسبحة والقبلة والطواف.' },
   data: { tr: 'Veriler', en: 'Data', ar: 'البيانات' },
@@ -134,8 +135,7 @@ export default function Settings() {
   const [updMsg, setUpdMsg] = useState<string | null>(null);
   const [errCount, setErrCount] = useState(0);
   useFocusEffect(useCallback(() => { getErrors().then((x) => setErrCount(x.length)); }, []));
-  const { prefs: theme, dark, setTheme } = useTheme();
-  const { fontScale } = useWindowDimensions();
+  const { prefs: theme, dark, still, setTheme } = useTheme();
   const [notif, setNotif] = useState<NotifPrefs | null>(null);
   const l = (k: keyof typeof L) => pick(L[k], lg);
   useFocusEffect(useCallback(() => { loadNotifPrefs().then(setNotif); }, []));
@@ -174,7 +174,7 @@ export default function Settings() {
           return (
             <InkPressable key={id} onPress={() => setTheme({ palette: id })} {...a11y('radio', { selected: on })}
               accessibilityLabel={pick(PALETTES[id].name, lg)}
-              style={({ pressed }) => ({ width: '31%', minWidth: fs(90) * fontScale, padding: 8, gap: 6, borderRadius: 14, borderWidth: on ? 2 : 1, borderColor: on ? C.accent : C.border, backgroundColor: c.bg, opacity: pressed ? 0.8 : 1 })}>
+              style={({ pressed }) => ({ width: '31%', minWidth: fsShown(90), padding: 8, gap: 6, borderRadius: 14, borderWidth: on ? 2 : 1, borderColor: on ? C.accent : C.border, backgroundColor: c.bg, opacity: pressed ? 0.8 : 1 })}>
               <View style={{ flexDirection: 'row', gap: 4 }}>
                 <InkView style={{ flex: 2, height: 22, borderRadius: 6, backgroundColor: c.accent, alignItems: 'center', justifyContent: 'center' }}>
                   {on && <Icon name="check" color={c.onAccent} size={14} width={3} />}
@@ -231,7 +231,7 @@ export default function Settings() {
       <SectionTitle>{l('behaviour')}</SectionTitle>
       <ToggleRow line title={l('map3d')} sub={l('map3dSub')} value={theme.map3d} onChange={(v) => setTheme({ map3d: v })} />
       <ToggleRow line title={l('swipe')} value={theme.swipeTabs} onChange={(v) => setTheme({ swipeTabs: v })} />
-      <ToggleRow line title={l('motion')} sub={l('motionSub')} value={theme.reduceMotion} onChange={(v) => setTheme({ reduceMotion: v })} />
+      <ToggleRow line title={l('motion')} sub={l(still && !theme.reduceMotion ? 'motionPhone' : 'motionSub')} value={still} onChange={(v) => setTheme({ reduceMotion: v })} />
       <ToggleRow line title={l('haptics')} sub={l('hapticsSub')} value={theme.haptics} onChange={(v) => setTheme({ haptics: v })} />
 
       <SectionTitle>{l('data')}</SectionTitle>

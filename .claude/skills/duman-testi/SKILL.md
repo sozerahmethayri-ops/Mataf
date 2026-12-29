@@ -5,7 +5,7 @@ description: MATAF'ın Android emülatör duman testini (android-smoke.yml, scri
 
 # Duman testi (Android emülatör)
 
-GitHub Actions'ta API 34 emülatörü kurulur, APK yüklenir, `scripts/smoke.sh` uygulamayı gezer: sekmeler, 25 ekran, beş kutunun eklenmesi, vakit alarmları, mushafta sayfa çevirme, ekran kapalıyken Kur'an dinleme, Arapça ses, aç/kapat satırı, Arapçaya geçiş, bildirimdeki "Kıldım", kalıcı bildirim geniş ekranda, en sonda telefonu yeniden başlatma. Bir tur yaklaşık 30–35 dakika sürer. Sonuçlar "smoke-latest" sürüm sayfasına yüklenir; her tur öncekinin üstüne yazar.
+GitHub Actions'ta API 34 emülatörü kurulur, APK yüklenir, `scripts/smoke.sh` uygulamayı gezer: sekmeler, 25 ekran, beş kutunun eklenmesi, vakit alarmları, mushafta sayfa çevirme, ekran kapalıyken Kur'an dinleme, Arapça ses, aç/kapat satırı, telefonun büyük yazı ayarı, Arapçaya geçiş, bildirimdeki "Kıldım", kalıcı bildirim geniş ekranda, en sonda telefonu yeniden başlatma. Bir tur yaklaşık 30–35 dakika sürer. Sonuçlar "smoke-latest" sürüm sayfasına yüklenir; her tur öncekinin üstüne yazar.
 
 Gerçek telefon denemesi henüz yok; yerel davranışın tek kanıtı bu test. Bu yüzden kutu, bildirim, alarm, yama, izin ya da derin bağlantı değiştiyse "bitti" demeden önce çalıştır.
 
@@ -76,6 +76,7 @@ Emülatör ekranı 320×640 dp; gerçek telefonlar daha geniş olduğu için yaz
 | 48-ana-ekran-0…4 | bütün kutular eklendikten sonra ana ekranın sayfaları |
 | 60–61 | "Kıldım" bildirimi ve dokunduktan sonra; aynı panelde kalıcı vakit bildirimi (dar ekranda üçerli iki satır) |
 | 34 | Ayarlar'da aç/kapat satırı |
+| 70–75 | telefonun yazı boyutu "en büyük" (1,3): ana sayfa, vakitler, namaz takibi, sûre, ayarlar, harita; hiçbir yazı kesilmemeli |
 | 62 | yeniden başlatmadan sonra bildirim paneli |
 | 63 | kalıcı bildirim 360 ve 411 dp genişlikte (ekran geçici büyütülür): kapalı görünümde "… vaktine kalan" ve tam sayaç |
 

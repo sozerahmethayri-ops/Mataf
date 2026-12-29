@@ -3,7 +3,7 @@
 import { router } from 'expo-router';
 import { Pressable, Text, View } from 'react-native';
 
-import { C, fs, hs } from '@/constants/theme';
+import { C, fs, fsMax, hs } from '@/constants/theme';
 import { pick } from '@/i18n';
 import type { PrayerKey } from '@/services/prayer';
 import { LOG_PRAYERS, countDay, dayKey, isDone, type LogPrayer } from '@/services/prayerLog';
@@ -52,7 +52,7 @@ export function PrayerLogCard({ times, now, lg }: { times: Record<PrayerKey, Dat
               // Eşit değil içeriğe göre sütun: dar ekranda ve büyük yazıda "Akşam" kesilmesin, boş yer yine eşit paylaşılır
               style={({ pressed }) => ({ flexGrow: 1, flexShrink: 1, flexBasis: 'auto', minHeight: 64, alignItems: 'center', justifyContent: 'center', gap: 4, opacity: pressed ? 0.7 : 1 })}>
               <View style={{ opacity: due ? 1 : 0.4 }}><InkCheck on={on} size={40} /></View>
-              <Text style={{ fontSize: fs(12), fontWeight: due ? '600' : '400', color: on ? C.ink : due ? C.ink2 : C.muted }} numberOfLines={1}>{name}</Text>
+              <Text style={{ fontSize: fsMax(12, 17), fontWeight: due ? '600' : '400', color: on ? C.ink : due ? C.ink2 : C.muted }} numberOfLines={1}>{name}</Text>
             </Pressable>
           );
         })}

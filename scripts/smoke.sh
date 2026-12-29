@@ -10,6 +10,8 @@ mkdir -p smoke
 sleep 60
 adb install -r -g "$APK" || { echo "kurulamadı" > smoke/crash.txt; exit 0; }
 adb emu geo fix 39.82625 21.42295 || true
+# Uygulama telefonun "animasyonları kaldır" ayarına uyar, emülatörde bu ayar açık geliyor: kalem çizimi denensin diye kapatılır
+adb shell settings put global transition_animation_scale 1
 adb logcat -c
 adb shell monkey -p "$PKG" -c android.intent.category.LAUNCHER 1
 sleep 12
@@ -294,6 +296,17 @@ if at=$(seekText "$haptics"); then
   c2=$(switchOn); shot "34-ac-kapat"
 fi
 echo "aç/kapat satırı: önce ${c0:-yok}, dokununca ${c1:-yok}, yeniden ${c2:-yok}" >> smoke/status.txt
+
+# Telefonun kendi yazı boyutu (0.29.0): uygulama açıkken "en büyük" (1,3) yapılır. Geri sayım, başlık ve satırlar
+# kesilmemeli (görüntüde bakılır); web'deki karşılığı tools/web-shots/phone-font.mjs
+open "/"; sleep 4
+adb shell settings put system font_scale 1.3; sleep 8; step "70-buyuk-yazi-ana" 1
+open vakitler; step "71-buyuk-yazi-vakitler" 5
+open namaz-takibi; step "72-buyuk-yazi-takip" 5
+open "kuran/60"; step "73-buyuk-yazi-kuran" 8
+open ayarlar; step "74-buyuk-yazi-ayarlar" 5
+open harita; step "75-buyuk-yazi-harita" 8
+adb shell settings put system font_scale 1.0; sleep 6
 
 # Dil Arapça olunca uygulama kendini yeniden başlatır ve düzen sağdan sola döner (0.28.0). Yön, dil seçicideki
 # "Türkçe"nin yerinden anlaşılır: soldan sağa düzende solda, sağdan sola düzende sağda durur.

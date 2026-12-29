@@ -6,7 +6,7 @@ import { DuaBlock } from '@/components/DuaBlock';
 import { Icon } from '@/components/Icon';
 import { InkPressable } from '@/components/ink';
 import { Card, Header, IconBtn, ListRow, Screen, SearchBox, SectionTitle, T } from '@/components/ui';
-import { C, fs, fsAr, hs } from '@/constants/theme';
+import { C, fs, fsAr, getTextScale, hs } from '@/constants/theme';
 import { BUKHARI_BOOKS } from '@/data/bukhari';
 import { DUA_LIB, allTextDuas } from '@/data/duas';
 import { refText } from '@/data/refs';
@@ -43,7 +43,7 @@ export default function HadithDua({ back = false }: { back?: boolean }) {
   const want = fold(q);
   const hits = want.length < 2 ? null : index.filter((x) => x.text.includes(want)).slice(0, 25);
   // Çok büyük yazıda üç sütuna uzun adlar sığmıyor
-  const tile = fs(10) > 12.5 ? '48.5%' : '31%';
+  const tile = getTextScale() > 1.25 ? '48.5%' : '31%';
 
   return (
     <Screen>

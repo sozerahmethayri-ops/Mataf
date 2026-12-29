@@ -59,7 +59,7 @@ export default function Tecvid() {
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
             <View style={{ width: 18, height: 18, borderRadius: 9, backgroundColor: dark ? r.dark : r.light }} />
             <Text style={{ ...hs(16), flex: 1, color: C.ink }} accessibilityRole="header">{i + 1}. {pick(r.name, lg)}</Text>
-            {lg !== 'ar' && <Text style={{ fontSize: fsAr(17), color: C.muted }}>{r.name.ar}</Text>}
+            {lg !== 'ar' && <Text style={{ flexShrink: 1, fontSize: fsAr(17), color: C.muted }}>{r.name.ar}</Text>}
           </View>
           <Text style={T.body}>{pick(r.desc, lg)}</Text>
           {r.letters ? (
@@ -76,7 +76,7 @@ export default function Tecvid() {
         <InkView key={r.name.tr} style={{ borderWidth: 1, borderColor: C.border, borderRadius: 18, padding: 14, gap: 8 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
             <Text style={{ ...hs(16), flex: 1, color: C.ink }} accessibilityRole="header">{pick(r.name, lg)}</Text>
-            {lg !== 'ar' && <Text style={{ fontSize: fsAr(17), color: C.muted }}>{r.name.ar}</Text>}
+            {lg !== 'ar' && <Text style={{ flexShrink: 1, fontSize: fsAr(17), color: C.muted }}>{r.name.ar}</Text>}
           </View>
           <Text style={T.body}>{pick(r.desc, lg)}</Text>
           <Example text={r.example} dark={dark} f={f} family={fontFamily} />

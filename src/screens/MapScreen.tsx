@@ -10,7 +10,7 @@ import { Icon } from '@/components/Icon';
 import { LayersPanel, useMapLayers } from '@/components/MapLayers';
 import { InkLine, InkPressable, InkView } from '@/components/ink';
 import { Btn, Chip, ChipRow, IconBtn, STATUS_TONE, T, a11y } from '@/components/ui';
-import { C, shadow, fs } from '@/constants/theme';
+import { C, shadow, fs, fsMax } from '@/constants/theme';
 import { ANCHORS, DESTINATIONS, GATES, dist, gateLabel, toLatLng, type City, type Pt } from '@/data/sites';
 import { pick, useI18n, useLayoutRtl } from '@/i18n';
 import { count, distance, duration } from '@/i18n/format';
@@ -175,12 +175,12 @@ export default function MapScreen({ back = false }: { back?: boolean } = {}) {
         <InkView style={[{ flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 52, paddingStart: back ? 4 : 16, paddingEnd: 4, borderRadius: 26, backgroundColor: C.bg }, shadow]}>
           {back ? <IconBtn name="back" label={t('common.back')} tint={C.bg} onPress={goBack} /> : <Icon name="search" color={C.muted} />}
           <Pressable style={{ flex: 1, minHeight: 44, justifyContent: 'center' }} onPress={() => router.push('/arama')} accessibilityRole="search">
-            <Text style={{ fontSize: Math.min(fs(15), 17), color: C.muted }} numberOfLines={1}>{t('map.search')}</Text>
+            <Text style={{ fontSize: fsMax(15, 17), color: C.muted }} numberOfLines={1}>{t('map.search')}</Text>
           </Pressable>
           <InkPressable onPress={() => router.push('/cami')} accessibilityRole="button" accessibilityLabel={pick(L.nearest, lang)}
             style={{ flexDirection: 'row', alignItems: 'center', gap: 5, minHeight: 44, paddingHorizontal: 13, borderRadius: 22, backgroundColor: C.green }}>
             <Icon name="pin" size={16} color="#FFFFFF" />
-            <Text style={{ fontSize: Math.min(fs(13), 15.5), fontWeight: '700', color: '#FFFFFF' }}>{pick(L.mosque, lang)}</Text>
+            <Text style={{ fontSize: fsMax(13, 15.5), fontWeight: '700', color: '#FFFFFF' }}>{pick(L.mosque, lang)}</Text>
           </InkPressable>
           <IconBtn name="settings" label={t('settings.title')} tint={C.accentTint} color={C.accent} onPress={() => router.push('/ayarlar')} />
         </InkView>
