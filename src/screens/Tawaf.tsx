@@ -82,8 +82,9 @@ function lapAnnouncement(completed: number, lang: Lang): string {
 }
 /** Sayım sürerken kilit ekranında ve bildirimlerde (Android) */
 function noteOf(lap: LapState, lang: Lang) {
+  if (lap.laps >= LAPS_TOTAL) return { title: pick(L.done, lang), body: pick(L.accept, lang) };
   if (!lap.started) return { title: pick(L.title, lang), body: pick(L.waiting, lang) };
-  const n = Math.min(LAPS_TOTAL, lap.laps + 1);
+  const n = lap.laps + 1;
   return {
     title: lang === 'tr' ? `Tavaf: ${n}. şavt` : lang === 'ar' ? `الطواف: الشوط ${ORD.ar[n - 1]}` : `Tawaf: round ${n}`,
     body: `${lap.laps}/7 ${pick(L.of, lang)}`,

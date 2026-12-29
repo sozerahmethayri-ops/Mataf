@@ -274,6 +274,39 @@ open "/"; step "67-ana-koyu" 6
 open ayarlar; sleep 5
 tapText "Açık|Light" || tap 200 230; sleep 3
 
+# Tavaf sayacı ekran kapalıyken (0.30.0): altı şavt düğmeyle işaretlenir, ekran kapanır, konum Kâbe'nin çevresinde bir tur
+# yürütülür (40 m yarıçap, Hacerü'l-Esved hizası 0°, adım başına 8°). Yedinci şavt ekran kapalıyken sayılmalı, kilit
+# ekranının yazısı "tamamlandı" olmalı, uygulamaya dönünce konum hizmeti kapanmalı.
+walk() { # $1'den $2 dereceye
+  python3 -c "
+import math
+for a in range($1, $2 + 1, 8):
+    t = math.radians(110.38 - a)
+    print('%.7f %.7f' % (39.826182 + 40 * math.sin(t) / (111320 * math.cos(math.radians(21.4225165))), 21.4225165 + 40 * math.cos(t) / 111320))" |
+  while read -r lng lat; do adb emu geo fix "$lng" "$lat" >/dev/null 2>&1 </dev/null; sleep 0.9; done
+}
+counting() { adb shell dumpsys activity services "$PKG" | grep -A25 LocationForegroundService | grep -c 'isForeground=true' || true; }
+countNote() { adb shell dumpsys notification --noredact | tr -d '\r' | awk '/NotificationRecord\(.*expo.location.next/{f=1} f&&/android.title=/{print; exit}' | sed 's/^[^(]*(//; s/)$//'; }
+plusOne="\+1 · (Şavtı tamamladım|Round completed|أتممت الشوط)"
+h0=yok; h1=yok; off=hayır; note=yok
+walk -60 -52
+open tavaf; sleep 8
+if at=$(seekText "Tavafa başla|Start tawaf|ابدأ الطواف"); then
+  adb shell input tap $at; sleep 4; h0=$(counting)
+  if at=$(seekText "$plusOne"); then
+    for k in 1 2 3 4 5 6; do adb shell input tap $at; sleep 2; p=$(centerOf "$plusOne") && at=$p; done
+  fi
+  shot "78-sayac-alti"
+  adb shell dumpsys battery unplug; adb shell input keyevent KEYCODE_SLEEP; sleep 1
+  walk -52 400
+  adb shell dumpsys power | grep -qE 'mWakefulness=(Asleep|Dozing)' && off=evet
+  note=$(countNote)
+  adb shell input keyevent KEYCODE_WAKEUP; sleep 1; adb shell wm dismiss-keyguard; sleep 4; adb shell dumpsys battery reset
+  h1=$(counting); shot "79-sayac-bitti"
+fi
+echo "sayaç: hizmet $h0, ekran kapalı $off, yazı ${note:-yok}, dönünce hizmet $h1" >> smoke/status.txt
+adb emu geo fix 39.82625 21.42295 || true; sleep 2
+
 # Ana sayfadaki çizim açılışta bir kez kalemle çizilir, sonra boyanır (0.29.0, 2,6 sn): konum kayıtlıyken soğuk açılış; kareler
 # telefonun içinde arka arkaya alınır. Zorla durdurmak vakit alarmlarını da siler: açılınca yeniden kurulmalı (aşağıda sayılır)
 adb shell am force-stop "$PKG"; sleep 1

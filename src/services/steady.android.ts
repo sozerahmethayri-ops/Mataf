@@ -18,6 +18,8 @@ const LAST_WORDS_MS = 120e3;
 
 /** Sayan ekranlar (tavaf açıkken sa'y da açılabilir); bildirimin yazısı sonuncusunundur */
 const counting: object[] = [];
+/** Sayımı arka planda az önce biten ekran: bildirim kapanana dek "6/7" demesin, son yazısını o verir */
+let ended: object | null = null;
 let running = false;
 let clock: SteadyClock = { since: 0, awaySince: 0, endBy: 0 };
 // Başlat ve durdur sırayla işler: kapanmakta olan hizmet yeniden başlatılamaz
@@ -32,6 +34,7 @@ const post = (n: SteadyNote) => Location.ensureBackgroundSessionStarted({
 });
 function end() {
   clock.endBy = 0;
+  ended = null;
   inTurn(async () => { running = false; await Location.stopBackgroundSession(); }).catch(() => undefined);
 }
 // Arka planda biten sayımın hizmeti uygulamaya dönünce beklemeden kapanır
@@ -41,6 +44,7 @@ AppState.addEventListener('change', (st) => { if (st === 'active' && clock.endBy
 export function startSteady(me: object, note: SteadyNote): Promise<boolean> {
   if (!counting.includes(me)) counting.push(me);
   clock.endBy = 0;
+  ended = null;
   return inTurn(async () => {
     for (let i = 0; counting.includes(me); i++) {
       try {
@@ -61,9 +65,9 @@ export function startSteady(me: object, note: SteadyNote): Promise<boolean> {
   });
 }
 
-/** Bildirimin yazısını yeniler (şavt sayısı) */
+/** Bildirimin yazısını yeniler (şavt sayısı, bitince "tamamlandı") */
 export function noteSteady(me: object, note: SteadyNote) {
-  if (running && counting[counting.length - 1] === me) inTurn(() => post(note)).catch(() => undefined);
+  if (running && (counting.length ? counting[counting.length - 1] : ended) === me) inTurn(() => post(note)).catch(() => undefined);
 }
 
 /** Sayım bitti ya da ekrandan çıkıldı. Uygulama görünmüyorsa sesli rehber sözünü bitirsin diye hemen kapanmaz. */
@@ -72,8 +76,10 @@ export function stopSteady(me: object) {
   if (i < 0) return;
   counting.splice(i, 1);
   if (counting.length) return;
-  if (running && AppState.currentState !== 'active') clock.endBy = Date.now() + LAST_WORDS_MS;
-  else end();
+  if (running && AppState.currentState !== 'active') {
+    clock.endBy = Date.now() + LAST_WORDS_MS;
+    ended = me;
+  } else end();
 }
 
 /** Her konum ölçümünde. `here`: kullanıcı hâlâ sayaç yerinde. Arka planda gereksiz kalan hizmeti kapatır. */

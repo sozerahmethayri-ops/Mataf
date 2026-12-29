@@ -96,8 +96,9 @@ const routeText = (toMarwa: boolean, lg: Lang) => {
 };
 /** Sayım sürerken kilit ekranında ve bildirimlerde (Android) */
 function noteOf(st: SayState, lg: Lang) {
+  if (st.laps >= SAY_TOTAL) return { title: pick(L.done, lg), body: pick(L.accept, lg) };
   if (!st.started) return { title: pick(L.title, lg), body: pick(L.waiting, lg) };
-  const n = Math.min(SAY_TOTAL, st.laps + 1);
+  const n = st.laps + 1;
   const way = routeText(lapDirection(st.laps) === 'toMarwa', lg);
   return {
     title: lg === 'tr' ? `Sa’y: ${n}. şavt, ${way}` : lg === 'ar' ? `السعي: الشوط ${ORD.ar[n - 1]}، ${way}` : `Sa‘y: trip ${n}, ${way}`,

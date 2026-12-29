@@ -32,6 +32,7 @@ KILDIM = 'kıldım: süreç kapatıldı evet, bildirim önce 1, düğme 1, sonra
 ARAPCA = 'arapça: uygulama açık evet, düzen sağdan-sola'
 SATIR = 'aç/kapat satırı: önce true, dokununca false, yeniden true'
 MUSHAF = ['mushaf: 2 3 4 3', 'mushaf (Arapça): 2 3 4 3']
+SAYAC = r'^sayaç: hizmet 1, ekran kapalı evet, yazı .*(tamamlandı|is complete|تمّ طوافك), dönünce hizmet 0$'
 DINLEME = 'dinleme: PLAYING, ekran kapalı evet, PLAYING, sıradaki âyete geçti evet, hizmet 1, duraklat PAUSED, sürdür PLAYING, durunca hizmet 0'
 BOOT = 'yeniden başlatma: açıldı evet, kalıcı bildirim 1, vakit alarmı 24'
 ZORLA = 'zorla durdurulup açılınca vakit alarmı: 24'
@@ -46,6 +47,7 @@ SHEETS = {
     'kildim.png': ['screen-60-kildim-bildirim', 'screen-61-kildim-sonra', 'screen-62-yeniden-baslatma'],
     'buyuk-yazi.png': ['screen-70-buyuk-yazi-ana', 'screen-71-buyuk-yazi-vakitler', 'screen-72-buyuk-yazi-takip', 'screen-73-buyuk-yazi-kuran', 'screen-74-buyuk-yazi-ayarlar', 'screen-75-buyuk-yazi-harita'],
     'bildirim.png': ['screen-63-bildirim-360', 'screen-63-bildirim-411'],
+    'sayac.png': ['screen-78-sayac-alti', 'screen-79-sayac-bitti'],
 }
 WAIT_LIMIT_S = 75 * 60
 
@@ -235,6 +237,8 @@ def main():
         ok(m in lines, name + ': sayfa çevirme (iki ileri, bir geri)', next((x for x in lines if x.startswith(name + ':')), 'satır yok'))
     dinle = next((x for x in lines if x.startswith('dinleme')), 'satır yok')
     ok(dinle.startswith(DINLEME), "Kur'an ekran kapalıyken okunmaya devam ediyor", dinle)
+    sayac = next((x for x in lines if x.startswith('sayaç')), 'satır yok')
+    ok(re.search(SAYAC, sayac), 'tavaf sayacı ekran kapalıyken sayıyor, bitince hizmeti kapanıyor', sayac)
     ses = next((x for x in lines if x.startswith('arapça ses')), 'satır yok')
     ok(ses.endswith('başka dilde 0'), 'Arapça metin başka dilin sesiyle okunmuyor', ses)
     boot = next((x for x in lines if x.startswith('yeniden başlatma')), 'satır yok')
