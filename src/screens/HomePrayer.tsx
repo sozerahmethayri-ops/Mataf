@@ -178,6 +178,7 @@ export default function HomePrayer() {
           <Text style={{ ...hs(14.5), flexShrink: 1, color: C.onAccent }}>{pick(asking ? L.waiting : off ? L.off : L.noPerm, lg)}</Text>
         </InkPressable>
       )}
+      <NotifBlocked lang={lg} />
 
       <HomeHero key={`${hero}-${shot?.key ?? 'sky'}`} mode={hero} lm={lm} shot={shot} lang={lg} now={now} lat={loc.lat} lng={loc.lng} kind={sceneKind(loc.lat, loc.lng)} label={skyLabel} />
       <InkRule />
@@ -209,8 +210,6 @@ export default function HomePrayer() {
           })}
         </View>
       </InkPressable>
-
-      <NotifBlocked lang={lg} />
 
       {upd && (
         <InkView style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 8, paddingStart: 14, paddingEnd: 4, borderRadius: 16, backgroundColor: C.accentTint }}>

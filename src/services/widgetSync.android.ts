@@ -5,11 +5,11 @@
 import { requireOptionalNativeModule } from 'expo';
 import * as Notifications from 'expo-notifications';
 import { useEffect } from 'react';
-import { Dimensions, useWindowDimensions } from 'react-native';
+import { AppState, Dimensions, useWindowDimensions } from 'react-native';
 
 import { useI18n } from '@/i18n';
 import { dateText } from '@/i18n/format';
-import { loadNotifPrefs, notifTint } from './adhanNotify';
+import { loadNotifPrefs, notifPermission, notifTint } from './adhanNotify';
 import type { Lang } from '@/i18n/strings';
 import { hijriText } from './hijri';
 import { PRAYERS, civilDay, dayStart, fmtTime, times } from './prayer';
@@ -89,12 +89,27 @@ export function usePrayerWidgetSync({ loc, method, label, waiting }: WidgetSyncI
     }, 1200);
     return () => clearTimeout(id);
   }, [waiting, loc.lat, loc.lng, loc.tz, method, place, lg, names, prefs.palette, prefs.mode, prefs.widget, prefs.widgetClear, win.width, win.height, win.fontScale]);
+
+  // Bildirim izni sonradan verilirse (karşılama, ana sayfadaki uyarı, telefonun ayarı) kalıcı kutu hemen konur; önceden
+  // ancak uygulama yeniden açılınca geliyordu
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', (s) => {
+      if (s !== 'active') return;
+      notifPermission(false).then(async (ok) => {
+        if (!ok) ongoingWaits = true;
+        else if (ongoingWaits) await setOngoingPrayer((await loadNotifPrefs()).ongoing);
+      }).catch(() => undefined);
+    });
+    return () => sub.remove();
+  }, []);
 }
 
 // ── Kalıcı vakit bildirimi (bildirim panelinde MATAF kutusu; src/widgets/PrayerNotification.tsx) ──
 type Ongoing = { post(props: object, options: object): Promise<unknown>; cancelAll(): Promise<void> };
 let ongoing: Promise<Ongoing | null> | null = null;
 let ongoingLang: Lang = 'tr';
+/** Kutu açık ama bildirim izni yok: izin gelince konacak */
+let ongoingWaits = false;
 /** Bildirim paneli bütün ekranı kullanır: bölünmüş ekranda uygulama penceresinin eni yanıltır */
 const screenWidth = () => { const s = Dimensions.get('screen'); return Math.min(s.width, s.height); };
 const ONGOING_CHANNEL = 'mataf-vakit';
@@ -107,8 +122,10 @@ export async function setOngoingPrayer(enabled: boolean) {
   const f = await loadOngoing();
   if (!f) return;
   try {
-    if (!enabled) { await f.cancelAll(); return; }
+    if (!enabled) { ongoingWaits = false; await f.cancelAll(); return; }
     if (!lastProps) return;
+    ongoingWaits = !(await notifPermission(false));
+    if (ongoingWaits) return;
     // Sessiz, rozetsiz kanal: kalıcı kutu ses çıkarmaz, titremez
     await Notifications.setNotificationChannelAsync(ONGOING_CHANNEL, {
       name: { tr: 'Vakit kutusu (kalıcı)', en: 'Prayer times (persistent)', ar: 'أوقات الصلاة (دائم)' }[ongoingLang],

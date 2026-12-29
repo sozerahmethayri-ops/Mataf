@@ -1,6 +1,7 @@
 // Bildirim açık seçilmiş ama telefonun izni kapalıysa ezan sessizce gelmez (yeni telefon, kayıtların yedekten dönmesi,
 // Android'in uzun süre açılmayan uygulamadan izni geri alması). Önceden yalnız Ezan bildirimleri ekranı söylüyordu; ana
-// sayfada vakit kartının altında çıkar (0.30.0). İzin gelince plan hemen kurulur ve satır kalkar.
+// sayfada, konum izni düğmesi gibi görselin üstünde çıkar: küçük ekranda ve büyük yazıda da kaydırmadan görünür (0.30.0).
+// İzin gelince plan hemen kurulur ve satır kalkar.
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
 import { AppState, Pressable, Text, View } from 'react-native';

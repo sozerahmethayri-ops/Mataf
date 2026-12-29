@@ -445,10 +445,10 @@ index dd001ee..48e80f8 100644
          pending.keys.filter { it.first == name }.map { it.second }
 diff --git a/node_modules/expo-widgets/android/src/main/java/expo/modules/widgets/notifications/OngoingNotification.kt b/node_modules/expo-widgets/android/src/main/java/expo/modules/widgets/notifications/OngoingNotification.kt
 new file mode 100644
-index 0000000..b6b9dbb
+index 0000000..240a87c
 --- /dev/null
 +++ b/node_modules/expo-widgets/android/src/main/java/expo/modules/widgets/notifications/OngoingNotification.kt
-@@ -0,0 +1,51 @@
+@@ -0,0 +1,53 @@
 +package expo.modules.widgets.notifications
 +
 +import android.content.Context
@@ -473,7 +473,8 @@ index 0000000..b6b9dbb
 +        "id" to state.id,
 +        "props" to state.props,
 +        "channelId" to state.options.channelId,
-+        "url" to state.options.url
++        "url" to state.options.url,
++        "color" to state.options.color
 +      )
 +    )
 +  }
@@ -491,6 +492,7 @@ index 0000000..b6b9dbb
 +    val options = CustomNotificationOptions(
 +      channelId = saved["channelId"] as? String,
 +      url = saved["url"] as? String,
++      color = saved["color"] as? String,
 +      ongoing = true,
 +      autoCancel = false,
 +      alertOnlyOnce = true

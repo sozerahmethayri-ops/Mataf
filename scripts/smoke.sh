@@ -474,6 +474,34 @@ if at=$(seekText "Ezan kaydı seç|Choose adhan recording"); then
 fi
 echo "ezan kaydı: plan $ep, seçildi $es, arka planda $en sn, panel açılınca sustu $ek" >> smoke/status.txt
 
+# Bildirim izni sonradan kapanırsa (0.30.0; yeni telefon, uzun süre açılmayan uygulama): ana sayfa uyarmalı, "İzin ver" sormalı;
+# izin gelince ezanlar ve paneldeki vakit kutusu hemen dönmeli, uyarı kalkmalı. Ana sayfada geri sayım her saniye değiştiği için
+# uiautomator orada okuyamaz ("could not get idle state"): uyarı renginden bulunur (açık temada #FFE7B0); ekrandaysa ortası "x y"
+uyari() {
+  adb exec-out screencap > smoke/ham.bin 2>/dev/null
+  python3 -c "
+import struct
+b = open('smoke/ham.bin', 'rb').read()
+w, h = struct.unpack('<II', b[:8])
+p = b[len(b) - w * h * 4:]
+tint = (0xFF, 0xE7, 0xB0)
+row = lambda y: sum(all(abs(p[(y * w + x) * 4 + k] - c) < 4 for k, c in enumerate(tint)) for x in range(0, w, 4))
+ys = [y for y in range(h) if row(y) > w / 4 * 0.4]
+if len(ys) > 20: print(w * 2 // 5, (ys[0] + ys[-1]) // 2)"
+  rm -f smoke/ham.bin
+}
+i0=yok; i1=yok; a0=$(ezanlar)
+adb shell pm revoke "$PKG" android.permission.POST_NOTIFICATIONS || true; adb shell am force-stop "$PKG"; sleep 3
+open "/"; sleep 14; shot "89a-izin-uyarisi"; a1=$(ezanlar); k1=$(ongoing)
+if at=$(uyari) && [ -n "$at" ]; then
+  i0=var; adb shell input tap $at; sleep 5; shot "89b-izin-sorusu"
+  for i in 1 2 3; do tapText "Allow|İzin ver" && break; sleep 3; done
+  sleep 14; [ -n "$(uyari)" ] && i1=var
+  shot "89c-izin-verildi"
+fi
+echo "bildirim izni: açıkken $a0 ezan; kapatılınca $a1 ezan, uyarı $i0, kutu $k1; izin verince $(ezanlar) ezan, uyarı $i1, kutu $(ongoing)" >> smoke/status.txt
+adb shell pm grant "$PKG" android.permission.POST_NOTIFICATIONS || true
+
 # Uygulama simgesi başlatıcının uygulama listesinde
 adb shell input swipe $(( W / 2 )) $(( H * 85 / 100 )) $(( W / 2 )) $(( H * 25 / 100 )) 300; sleep 3; shot "77-uygulamalar"
 adb shell input keyevent KEYCODE_HOME; sleep 1
@@ -483,7 +511,9 @@ adb logcat -d > smoke/logcat.txt
 # Telefon yeniden başlayınca (0.28.0): sistem vakit alarmlarını ve bildirimleri siler; uygulama açılmadan geri gelmeli.
 # En sonda durur: emülatör geri gelmezse buraya kadarki sonuçlar kaybolmaz.
 bootId() { timeout 10 adb shell cat /proc/sys/kernel/random/boot_id 2>/dev/null | tr -d '\r'; }
-id0=$(bootId); boot=hayır; bn=0; bt=0; be=0
+# Kalıcı bildirimin simge rengi (paletten); yeniden başlatınca app.json'daki Kiremit'e dönmemeli
+tone() { adb shell dumpsys notification | grep -E "NotificationRecord\(.*pkg=$PKG.*expo_widgets_notification:PrayerNotification" | grep -oE 'color=0x[0-9a-f]+' | head -1; }
+id0=$(bootId); boot=hayır; bn=0; bt=0; be=0; bc0=$(tone); bc1=
 timeout 30 adb reboot || true
 sleep 20
 for i in $(seq 1 40); do
@@ -494,13 +524,16 @@ done
 if [ $boot = evet ]; then
   sleep 10; adb shell input keyevent 82 || true
   for i in $(seq 1 24); do bn=$(ongoing); [ "${bn:-0}" -ge 1 ] && break; sleep 5; done
-  bt=$(ticks); be=$(ezanlar)
+  bt=$(ticks); bc1=$(tone)
+  # Ezan alarmlarını expo-notifications kurar; sistem açılış haberini uygulamalara sırayla dağıttığı için birkaç on saniye sürebilir
+  for i in $(seq 1 24); do be=$(ezanlar); [ "${be:-0}" -ge $(( ${ep:-0} > 4 ? ep - 3 : 1 )) ] && break; sleep 5; done
   adb shell cmd statusbar expand-notifications; sleep 3; shot "62-yeniden-baslatma"
   adb shell cmd statusbar collapse || true
   adb logcat -d > smoke/logcat-boot.txt
 fi
 echo "yeniden başlatma: açıldı $boot, kalıcı bildirim $bn, vakit alarmı $bt" >> smoke/status.txt
 echo "yeniden başlatınca ezan alarmı: $be" >> smoke/status.txt
+echo "yeniden başlatınca bildirim rengi: önce ${bc0:-yok}, sonra ${bc1:-yok}" >> smoke/status.txt
 [ -f smoke/logcat-boot.txt ] || echo "yeniden başlatma günlüğü yok" > smoke/logcat-boot.txt
 
 # Telefonun kendi yedeği (0.30.0): Android, verisi 25 MB'ı aşan uygulamayı hiç yedeklemez. İnternetsiz paketin yerine 40 MB'lık

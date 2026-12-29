@@ -37,6 +37,7 @@ EZAN = r'^ezan kaydı: plan (\d+), seçildi evet, arka planda (\d+) sn, panel a�
 SAYAC = r'^sayaç: hizmet 1, ekran kapalı evet, yazı .*(tamamlandı|is complete|تمّ طوافك), dönünce hizmet 0$'
 DINLEME = 'dinleme: PLAYING, ekran kapalı evet, PLAYING, sıradaki âyete geçti evet, hizmet 1, duraklat PAUSED, sürdür PLAYING, durunca hizmet 0'
 BOOT = 'yeniden başlatma: açıldı evet, kalıcı bildirim 1, vakit alarmı 24'
+IZIN = r'açıkken (\d+) ezan; kapatılınca 0 ezan, uyarı var, kutu 0; izin verince (\d+) ezan, uyarı yok, kutu 1$'
 YEDEK = 'telefonun yedeği: alındı evet, silip kurunca kayıtlar geldi evet, internetsiz paket yedekte hayır'
 ZORLA = 'zorla durdurulup açılınca vakit alarmı: 24'
 SHEETS = {
@@ -53,7 +54,7 @@ SHEETS = {
     'sayac.png': ['screen-78a-sayac-basladi', 'screen-78-sayac-alti', 'screen-79-sayac-bitti'],
     'sokak.png': ['screen-15-cami-2', 'screen-16-sehir-2', 'screen-25-otel', 'screen-85-cami-koyu', 'screen-86-sehir-arapca', 'screen-87-sehir-turkce'],
     'pencere.png': ['screen-83-onay-penceresi', 'screen-84-arama'],
-    'ezan.png': ['screen-80-ezan-acik', 'screen-81-ezan-kaydi', 'screen-82-ezan-bildirimi'],
+    'ezan.png': ['screen-80-ezan-acik', 'screen-81-ezan-kaydi', 'screen-82-ezan-bildirimi', 'screen-89a-izin-uyarisi', 'screen-89b-izin-sorusu', 'screen-89c-izin-verildi'],
 }
 WAIT_LIMIT_S = 75 * 60
 
@@ -250,6 +251,9 @@ def main():
     ezan = next((x for x in lines if x.startswith('ezan kaydı')), 'satır yok')
     m = re.search(EZAN, ezan)
     ok(m and int(m.group(1)) >= 70 and int(m.group(2)) >= 35, 'ezan planı telefonda, kendi ezan kaydı uygulama arkadayken sonuna dek okunuyor', ezan)
+    izin = next((x for x in lines if x.startswith('bildirim izni')), 'satır yok')
+    v = re.search(IZIN, izin)
+    ok(v and int(v.group(1)) >= 70 and int(v.group(2)) >= 70, 'bildirim izni kapanınca ana sayfa uyarıyor, izin gelince ezanlar ve vakit kutusu dönüyor', izin)
     ses = next((x for x in lines if x.startswith('arapça ses')), 'satır yok')
     ok(ses.endswith('başka dilde 0'), 'Arapça metin başka dilin sesiyle okunmuyor', ses)
     boot = next((x for x in lines if x.startswith('yeniden başlatma')), 'satır yok')
@@ -259,6 +263,8 @@ def main():
     donus = next((x for x in lines if x.startswith('yeniden başlatınca ezan')), 'satır yok')
     n = re.search(r': (\d+)$', donus)
     ok(m and n and int(n.group(1)) >= int(m.group(1)) - 3, 'telefon yeniden başlayınca ezan alarmları da geri geliyor', donus)
+    renk = next((x for x in lines if x.startswith('yeniden başlatınca bildirim rengi')), 'satır yok')
+    ok(re.search(r'önce (color=0x[0-9a-f]+), sonra \1$', renk), 'yeniden başlayınca vakit kutusunun simgesi seçilen renkte kalıyor', renk)
     yedek = next((x for x in lines if x.startswith('telefonun yedeği')), 'satır yok')
     ok(YEDEK in lines, 'telefonun kendi yedeği kayıtları taşıyor, internetsiz paketi almıyor', yedek)
     dead = [x for x in lines if x.startswith('NOT RUNNING')]

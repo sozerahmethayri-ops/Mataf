@@ -129,37 +129,6 @@ sleep 10
 open "bildirimler?deneme=1"; sleep 12
 say "bildirim rengi (Gül): $(adb shell dumpsys notification --noredact | grep "pkg=$PKG" | grep -oE 'color=0x[0-9a-f]+' | sort -u | tr '\n' ' ')"
 adb shell cmd statusbar expand-notifications; sleep 3; shot "99f-bildirim"; adb shell cmd statusbar collapse
-# Bildirim izni sonradan kapanırsa (0.30.0; yeni telefon, uzun süre açılmayan uygulama): ana sayfa söylemeli, "İzin ver"
-# sormalı, izin gelince ezanlar yeniden kurulmalı ve satır kalkmalı
-ezanlar() { adb shell dumpsys alarm 2>/dev/null | awk '/Removal history:/{exit} /tag=.*expo.modules.notifications/{n++} END{print n+0}'; }
-# Ana sayfada geri sayım her saniye değiştiği için uiautomator orada hiç okuyamaz ("could not get idle state"): satır
-# renginden bulunur (uyarı zemini açık temada #FFE7B0); ekrandaysa ortası "x y"
-satir() {
-  adb exec-out screencap > smoke/ham.bin 2>/dev/null
-  python3 -c "
-import struct
-b = open('smoke/ham.bin', 'rb').read()
-w, h = struct.unpack('<II', b[:8])
-p = b[len(b) - w * h * 4:]
-tint = (0xFF, 0xE7, 0xB0)
-row = lambda y: sum(all(abs(p[(y * w + x) * 4 + k] - c) < 4 for k, c in enumerate(tint)) for x in range(0, w, 4))
-ys = [y for y in range(h) if row(y) > w / 4 * 0.4]
-if len(ys) > 20: print(w * 2 // 5, (ys[0] + ys[-1]) // 2)"
-  rm -f smoke/ham.bin
-}
-sleep 3; open bildirimler; sleep 6; tap "Ezan yaklaşınca bildir"; sleep 15; e0=$(ezanlar)
-[ "$e0" -gt 0 ] || { tap "Mekke"; sleep 10; e0=$(ezanlar); }
-adb shell pm revoke "$PKG" android.permission.POST_NOTIFICATIONS; adb shell am force-stop "$PKG"; sleep 3
-start; sleep 14; shot "99g-ana-izinsiz"; e1=$(ezanlar); s0=yok; s1=yok
-for _ in 1 2 3 4; do
-  at=$(satir); [ -n "$at" ] && break
-  adb shell input swipe $(( W / 2 )) $(( H * 65 / 100 )) $(( W / 2 )) $(( H * 45 / 100 )) 500; sleep 2
-done
-if [ -n "$at" ]; then
-  s0=var; shot "99h-izin-satiri"; adb shell input tap $at; sleep 5; shot "99i-izin-sorusu"
-  tap "Allow|İzin ver"; sleep 14; [ -n "$(satir)" ] && s1=var; shot "99j-izin-verildi"
-fi
-say "bildirim izni: açıkken $e0 ezan; kapatılınca $e1 ezan, satır $s0; İzin ver'den sonra $(ezanlar) ezan, satır $s1"
 if adb shell pidof "$PKG" >/dev/null; then say "uygulama: açık"; else say "uygulama: kapandı"; fi
 adb logcat -d > smoke/logcat.txt
 { cat smoke/status.txt; grep -h -n -A30 -E "Process: $PKG" smoke/logcat-eski.txt smoke/logcat.txt; } > smoke/crash.txt
