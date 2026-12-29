@@ -1,5 +1,5 @@
 # Android emülatöründe açılış denemesi: APK'yı (x86_64) derler, emülatöre kurar, açar, 45 sn bekler;
-# çalışıyor mu, ekran görüntüsü ve logcat'i "smoke-latest" sürüm sayfasına koyar.
+# çalışıyor mu, ekran görüntülerini ve logcat'i (`smoke.zip`) "smoke-latest" sürüm sayfasına koyar.
 name: Android smoke
 
 on:
@@ -57,6 +57,10 @@ jobs:
         run: |
           grep -E "FATAL EXCEPTION|AndroidRuntime|ReactNativeJS|Error:|Exception|Caused by" smoke/logcat.txt | head -80 || true
           if [ -f smoke/crash.txt ]; then while IFS= read -r line; do echo "::error::$line"; done < <(head -12 smoke/crash.txt); fi
+      # Doksan küsur dosya tek tek yüklenince GitHub istek sınırına takılıyor ("secondary rate limit"): hepsi tek arşivde
+      - name: Sonuçları topla
+        if: always()
+        run: cd smoke && shopt -s nullglob && zip -q smoke.zip *.png *.txt *.xml && ls -la smoke.zip
       - uses: softprops/action-gh-release@v2
         if: always()
         with:
@@ -64,17 +68,6 @@ jobs:
           name: Emülatör denemesi (son)
           prerelease: true
           files: |
-            smoke/logcat.txt
-            smoke/logcat-boot.txt
-            smoke/crash.txt
-            smoke/screen-*.png
+            smoke/smoke.zip
             smoke/status.txt
-            smoke/map-log.txt
-            smoke/media.txt
-            smoke/tts.txt
-            smoke/widget.txt
-            smoke/widget-log.txt
-            smoke/alarm.txt
-            smoke/alarm-all.txt
-            smoke/alarm-sections.txt
-            smoke/ui.xml
+            smoke/crash.txt

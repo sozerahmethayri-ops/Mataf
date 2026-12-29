@@ -20,6 +20,7 @@ import subprocess
 import sys
 import tempfile
 import time
+import zipfile
 
 REPO = 'sozerahmethayri-ops/Mataf'
 WORKFLOW = 'android-smoke.yml'
@@ -107,6 +108,21 @@ def fetch(name, out):
     return path if r.returncode == 0 and os.path.exists(path) else None
 
 
+def unpack(out):
+    """smoke.zip'i `out` klasörüne açar; yalnız düz dosya adları (arşivdeki yol dışarı çıkamasın)"""
+    path = fetch('smoke.zip', out)
+    if not path:
+        return []
+    names = []
+    with zipfile.ZipFile(path) as z:
+        for n in z.namelist():
+            if re.fullmatch(r'[\w.-]+\.(png|txt|xml)', n):
+                with open(os.path.join(out, n), 'wb') as f:
+                    f.write(z.read(n))
+                names.append(n)
+    return names
+
+
 def read(path):
     with open(path, encoding='utf-8', errors='replace') as f:
         return f.read()
@@ -151,21 +167,21 @@ def main():
             print('SONUÇ: İŞ AKIŞI BAŞARISIZ. İşler: gh api repos/%s/actions/runs/%d/jobs; günlük: gh api repos/%s/actions/jobs/<iş>/logs' % (REPO, run_id, REPO))
             return 2
 
-    stamps = assets()
-    if 'status.txt' not in stamps:
-        print('SONUÇ: smoke-latest sayfasında status.txt yok')
+    stamp = assets().get('smoke.zip')
+    if not stamp:
+        print('SONUÇ: smoke-latest sayfasında smoke.zip yok')
         return 2
-    if since and stamps['status.txt'] < since:
-        print('SONUÇ: status.txt bu turdan eski (%s < %s); yükleme adımı başarısız olmuş olabilir'
-              % (stamps['status.txt'].isoformat(), since.isoformat()))
+    if since and stamp < since:
+        print('SONUÇ: smoke.zip bu turdan eski (%s < %s); yükleme adımı başarısız olmuş olabilir'
+              % (stamp.isoformat(), since.isoformat()))
         return 2
-    print('sonuç dosyaları: %s (status.txt yüklenme anı)' % stamps['status.txt'].isoformat())
+    print('sonuç dosyaları: %s (smoke.zip yüklenme anı)' % stamp.isoformat())
 
-    crash_p, status_p = fetch('crash.txt', a.out), fetch('status.txt', a.out)
-    if not crash_p or not status_p:
-        print('SONUÇ: crash.txt ya da status.txt indirilemedi')
+    names = unpack(a.out)
+    if 'crash.txt' not in names or 'status.txt' not in names:
+        print('SONUÇ: smoke.zip indirilemedi ya da içinde crash.txt ve status.txt yok')
         return 2
-    crash, status = read(crash_p), read(status_p)
+    crash, status = read(os.path.join(a.out, 'crash.txt')), read(os.path.join(a.out, 'status.txt'))
     lines = [x.strip() for x in status.splitlines()]
 
     results = []
@@ -221,7 +237,7 @@ def main():
 
     print('görüntüler (%s):' % a.out)
     for name, shots in SHEETS.items():
-        files = [fetch(s + '.png', a.out) for s in shots if (s + '.png') in stamps]
+        files = [os.path.join(a.out, s + '.png') for s in shots if (s + '.png') in names]
         p = sheet(a.out, name, files)
         print('  ' + (p or name + ': birleştirilemedi (Pillow yok ya da görüntü yok)'))
     print('Görüntülere bak: ölçütler geçse de kesilen yazı ve boş çizim yalnız görüntüde görünür.')

@@ -5,7 +5,7 @@ description: MATAF'ın Android emülatör duman testini (android-smoke.yml, scri
 
 # Duman testi (Android emülatör)
 
-GitHub Actions'ta API 34 emülatörü kurulur, APK yüklenir, `scripts/smoke.sh` uygulamayı gezer: sekmeler, 25 ekran, beş kutunun eklenmesi, vakit alarmları, mushafta sayfa çevirme, ekran kapalıyken Kur'an dinleme, Arapça ses, aç/kapat satırı, telefonun büyük yazı ayarı, Arapçaya geçiş, bildirimdeki "Kıldım", kalıcı bildirim geniş ekranda, en sonda telefonu yeniden başlatma. Bir tur yaklaşık 30–35 dakika sürer. Sonuçlar "smoke-latest" sürüm sayfasına yüklenir; her tur öncekinin üstüne yazar.
+GitHub Actions'ta API 34 emülatörü kurulur, APK yüklenir, `scripts/smoke.sh` uygulamayı gezer: sekmeler, 25 ekran, beş kutunun eklenmesi, vakit alarmları, mushafta sayfa çevirme, ekran kapalıyken Kur'an dinleme, Arapça ses, aç/kapat satırı, telefonun büyük yazı ayarı, Arapçaya geçiş, bildirimdeki "Kıldım", kalıcı bildirim geniş ekranda, en sonda telefonu yeniden başlatma. Bir tur yaklaşık 30–35 dakika sürer. Sonuçlar "smoke-latest" sürüm sayfasına yüklenir (`smoke.zip`: bütün görüntüler ve günlükler; ayrıca `status.txt`, `crash.txt`); her tur öncekinin üstüne yazar. O sayfadaki tek tek `screen-*.png` dosyaları 29.12.2026'dan kalma, bayattır.
 
 Gerçek telefon denemesi henüz yok; yerel davranışın tek kanıtı bu test. Bu yüzden kutu, bildirim, alarm, yama, izin ya da derin bağlantı değiştiyse "bitti" demeden önce çalıştır.
 
@@ -21,7 +21,7 @@ python3 -I .claude/skills/duman-testi/scripts/smoke_check.py --start main
 - Başlamış bir tur için: `--run <run_id>`. Yalnız son sonuçları yeniden denetlemek için seçeneksiz çalıştır.
 - Çıktı klasörü `--out` ile değişir (varsayılan `$TMPDIR/duman-testi`). Kullanıcıya gösterilecek görüntüler için scratchpad klasörünü ver.
 
-Betik sonuçları indirir. Yüklenen dosyaların bu turdan olduğunu tarihleriyle doğrular. Her ölçüt için `OK` ya da `HATA` yazar ve kutu, Kur'an, Kıldım görüntülerinden birleşik resimler üretir. Çıkış kodları: 0 temiz, 1 ölçüt tutmadı, 2 iş akışı başarısız ya da sonuç bulunamadı.
+Betik `smoke.zip`'i indirip çıktı klasörüne açar, bu turdan olduğunu tarihiyle doğrular. Her ölçüt için `OK` ya da `HATA` yazar ve kutu, Kur'an, Kıldım görüntülerinden birleşik resimler üretir. Çıkış kodları: 0 temiz, 1 ölçüt tutmadı, 2 iş akışı başarısız ya da sonuç bulunamadı.
 
 Elle yapmak gerekirse:
 
@@ -82,7 +82,7 @@ Emülatör ekranı 320×640 dp; gerçek telefonlar daha geniş olduğu için yaz
 | 62 | yeniden başlatmadan sonra bildirim paneli |
 | 63 | kalıcı bildirim 360 ve 411 dp genişlikte (ekran geçici büyütülür): kapalı görünümde "… vaktine kalan" ve tam sayaç |
 
-`logcat.txt`, `media.txt` (medya oturumu), `tts.txt` (cihaz sesi istekleri), `widget-log.txt` (Glance/kutu günlüğü), `alarm.txt`, `alarm-all.txt`, `alarm-sections.txt` (AlarmManager dökümü) ve `map-log.txt` de aynı sayfada.
+`logcat.txt`, `media.txt` (medya oturumu), `tts.txt` (cihaz sesi istekleri), `widget-log.txt` (Glance/kutu günlüğü), `alarm.txt`, `alarm-all.txt`, `alarm-sections.txt` (AlarmManager dökümü) ve `map-log.txt` de `smoke.zip`'te.
 
 ## Bilinen aksaklıklar
 
