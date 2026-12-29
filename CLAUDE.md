@@ -30,7 +30,7 @@ Projenin kararları ve çalışma kuralları burada; bir karar değişince bu do
 - Her değişiklikten sonra üçü de temiz olmalı: `npm run typecheck`, `npm run lint`, `npm run check` (474 test, her satır `OK`). CI typecheck ve check çalıştırır.
 - `npx expo start`: Expo Go'da kutular, özel ezan sesleri ve tam zamanlı alarm yok; yerel davranışı APK ya da duman testinde gör.
 - Web görüntüsü: `web-goruntu` skilli (`npx expo export -p web`, `tools/web-shots/shoot.py` + spec).
-- Emülatör duman testi (~35 dk): `duman-testi` skilli. Tek komut, arka planda: `python3 -I .claude/skills/duman-testi/scripts/smoke_check.py --start main` (başlatır, bekler, ölçütleri denetler, görüntüleri birleştirir).
+- Emülatör duman testi (~35 dk), yayındaki sürümün üstüne güncelleme denemesi ve yayındaki APK'nın açılış denemesi: `duman-testi` skilli. Tek komut, arka planda: `python3 -I .claude/skills/duman-testi/scripts/smoke_check.py --start main` (başlatır, bekler, ölçütleri denetler, görüntüleri birleştirir).
 - Supabase şeması: `tools/supabase-test/` (yerel Postgres 16'da şema iki kez, sonra yetki denemeleri; `docs/SUPABASE.md`).
 - OSM verisi: `gh workflow run osm-fetch.yml -R sozerahmethayri-ops/Mataf --ref main -f query='…'`. Sonuç "osm-data" sürümünde `out.json`; `scripts/*.py` uygulama verisine çevirir. Sorgular `scripts/osm-3d.md`'de.
 
@@ -57,7 +57,7 @@ Projenin kararları ve çalışma kuralları burada; bir karar değişince bu do
 | `src/widgets/` | Ana ekran kutuları ve kalıcı vakit bildirimi (`PrayerNotification`; her biri `'widget'` yönergeli, ayrı JS ortamı) |
 | `src/i18n/` | `strings.ts` (ortak metinler, `t('…')`), `format.ts` (sayı, uzaklık, süre, tarih), `reading.ts` (okunuşun İngilizce yazımı), dil seçimi ve RTL |
 | `src/constants/theme.ts` | Renkler, paletler, yazı ölçeği, aralıklar |
-| `scripts/` | `check-logic.ts` (testler), `smoke.sh` (emülatör), OSM dönüştürücüleri (`ist_rail.py`, `makkah_bus.py`, `hac_sites.py`, `services_osm.py`, `osm3d_encode.py`), `make-sounds.py` |
+| `scripts/` | `check-logic.ts` (testler), `smoke.sh`, `guncelleme.sh`, `yayindaki.sh` (emülatör), OSM dönüştürücüleri (`ist_rail.py`, `makkah_bus.py`, `hac_sites.py`, `services_osm.py`, `osm3d_encode.py`), `make-sounds.py` |
 | `modules/` | Yerel Expo modülleri: `mataf-translate` (ML Kit çeviri; `isReady`, `prepare`, `translate`; web'de ve Expo Go'da `null`) |
 | `tools/` | `web-shots/` (web ekran görüntüsü; `crawl.mjs` bütün ekranları hata, taşma, dil ve kontrast için tarar, `press.mjs` her düğmeye basıp hata arar, `webkit.mjs` iPhone'un motorunda tarar), `web-offline/` (web sürümünü yayına hazırlar: açılış sayfası, internetsiz açılma `public/sw.js`), `maplibre/` (gömülü harita sayfası), `icon/` (simge: three.js ile işlenmiş Kâbe), `pen/` (fotoğraftan çizim, kâğıt dokusu, başlık yazıları, açılış resmi), `fonts/` (Kur'an hattı, web için WOFF2), `supabase-test/` (RLS kurallarını yerel Postgres'te deneme) |
 | `supabase/schema.sql`, `docs/` | Veritabanı şeması; `MIMARI.md` (katmanlar, kapı durumu kuralları), `SUPABASE.md` (kurulum), `VERI-KAYNAKLARI.md` (her verinin kaynağı ve lisansı), `OZELLIKLER.md` (özellik envanteri ve dosya yerleri) |
@@ -125,6 +125,7 @@ Envanter, dosya yerleri ve özellik başına kararlar `docs/OZELLIKLER.md`'de; b
   - Mantık: 474 test. Supabase şeması ve yetkileri yerel Postgres 16'da (0.28.0; o zamandan beri değişmedi).
   - Web: 57 ekran üç dilde, açık ve koyu temada, beş palette, 320 px'te ve en büyük yazıyla, telefonun kendi yazı büyütmesi 1,3 ve 1,5 katken; üç dilde bütün düğmelere basıldı; yayındaki düzenle ağ kesikken 57 ekran açılıyor; 0.27.0'ın kayıtları eksiksiz okunuyor. Safari'nin motorunda (WebKit 2.44) ve iOS 15.4 düzeyindeki işlevlerle de temiz.
   - Emülatör (API 34): çökme yok; beş kutu ve sayaçları; 24 vakit alarmı sormadan tam zamanlı, zorla durdurulup açılınca ve telefon yeniden başlayınca geri geliyor; "Kıldım" uygulama kapalıyken işliyor; Kur'an ekran kapalıyken okunuyor; kalemle açılma, telefonu izleyen koyu tema, Arapçada yeniden açılış; mushafta sayfa çevirme; telefon yazısı 1,3 katken ekranlar; Mekke otobüs tarifi (7A). Canlı hutbede dil modeli iniyor ve dinleme başlıyor; Google hesabı olmadığı için tanıma sonucu görülmedi.
+  - Güncelleme (emülatör): dalın APK'sı yayındaki 0.27.0'ın üstüne kuruluyor (aynı imza); 0.27.0'da girilen dil, palet ve namaz kaydı duruyor, karşılama ekranı yeniden çıkmıyor. Yayındaki 0.27.0'ın telefon (arm64) derlemesi emülatörde açılıyor.
   - Hız yalnız benzetimle (JIT'siz Node, altı kat yavaşlatılmış Chromium): Mekke rotası konum başına ~50 ms, harita ~0,6 sn'de açılıyor.
 - Doğrulanmadı: gerçek telefon, Mekke ve Medine'de saha, Samsung ve Xiaomi başlatıcıları.
 - Proje sahibinden beklenenler: Supabase URL ve Publishable key (GitHub secrets'a), sahada deneme, hoca kontrolü (gözden geçirme belgesi: https://claude.ai/artifact/BZSU1wpF6vLspLDwDCGiGc), dağıtım izni olan bir ezan kaydı.

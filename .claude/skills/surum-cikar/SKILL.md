@@ -37,6 +37,7 @@ description: MATAF'ın yeni sürümünü çıkarıp main'e gönderir. Denetimler
    ```bash
    curl -sSL https://github.com/sozerahmethayri-ops/Mataf/releases/download/apk-latest/version.json
    ```
+   Ardından indirilen APK'nın açıldığını gör: `duman-testi` skillindeki `yayindaki.sh` (~5 dk, arka planda).
 10. **Duman testi:** Yerel davranış değiştiyse çalıştır: kutular, bildirim, alarm, yama, izin, derin bağlantı, yazı tipi. Bunun için `duman-testi` skillini kullan, sonucu CLAUDE.md "Doğrulandı" satırına yaz.
 11. **Özet:** Proje sahibine kısa Türkçe yaz. Ne değişti (kullanıcının diliyle), bağlantılar (APK, web), neyle doğrulandı (test, web görüntüsü, emülatör), ondan ne bekleniyor. Gerçek telefonda denenmediyse bunu söyle.
 
@@ -49,7 +50,7 @@ Yerel kod ve yama gibi büyük ya da riskli işi önce bir dalda yap:
    git checkout -b <dal>
    git push -u origin <dal>
    ```
-2. Duman testini dalda çalıştır: `--start <dal>`.
+2. Duman testini dalda çalıştır: `--start <dal>`. Kayıt, yama ya da paket değiştiyse güncelleme denemesini de: `--start <dal> --betik guncelleme.sh`.
 3. Temizse dalı `main`'e tek commit olarak al:
    ```bash
    git checkout main && git pull --ff-only origin main
