@@ -66,6 +66,8 @@ const L = {
   ok: { tr: 'Kuruldu. İlk bildirim: {t}.', en: 'All set. First notification: {t}.', ar: 'تم الضبط. أول إشعار: {t}.' },
   noPerm: { tr: 'Bildirim izni kapalı. Telefon ayarlarından MATAF için bildirimlere izin verin.', en: 'Notifications are not allowed. Enable them for MATAF in phone settings.', ar: 'الإشعارات غير مسموحة. فعّلها لـ MATAF من إعدادات الهاتف.' },
   noLoc: { tr: 'Konumunuz bilinmediği için kurulamadı. Konuma izin verin ya da aşağıdan Mekke veya Medine’yi seçin.', en: 'Could not be set because your location is unknown. Allow location, or choose Makkah or Madinah below.', ar: 'تعذّر الضبط لأن موقعك غير معروف. اسمح بالموقع أو اختر مكة أو المدينة أدناه.' },
+  working: { tr: 'Bildirimler kuruluyor…', en: 'Setting up the notifications…', ar: 'جارٍ ضبط الإشعارات…' },
+  failed: { tr: 'Bildirimler kurulamadı. Anahtarı kapatıp yeniden açın.', en: 'The notifications could not be set up. Turn the switch off and on again.', ar: 'تعذّر ضبط الإشعارات. أوقف المفتاح ثم شغّله من جديد.' },
   allowLoc: { tr: 'Konuma izin ver', en: 'Allow location', ar: 'السماح بالموقع' },
   openSettings: { tr: 'Ayarları aç', en: 'Open settings', ar: 'افتح الإعدادات' },
   exactNote: { tr: 'Bildirimler birkaç dakika gecikebilir. Ezan bildirimi ve ana ekran kutusu tam vaktinde gelsin diye “Alarmlar ve hatırlatıcılar” iznini açın.', en: 'Alerts may arrive a few minutes late. Allow “Alarms & reminders” so the adhan alert and the home screen widget change exactly on time.', ar: 'قد تتأخر التنبيهات بضع دقائق. فعّل إذن «المنبهات والتذكيرات» ليصل تنبيه الأذان وتتغير أداة الشاشة الرئيسية في الوقت تمامًا.' },
@@ -166,6 +168,7 @@ function NotificationSettings() {
   const [raw, setPrefs, ready] = usePersisted<NotifPrefs>(NOTIF_KEY, DEFAULT_NOTIF);
   const prefs = mergeNotif(raw);
   const [status, setStatus] = useState<ApplyResult | null>(null);
+  const [busy, setBusy] = useState(false);
   const [testMsg, setTestMsg] = useState(false);
   const [preview, setPreview] = useState<string | null>(null);
   const previewPlayer = useRef<AudioPlayer | null>(null);
@@ -177,7 +180,9 @@ function NotificationSettings() {
     if (first.current) { first.current = false; return; }
     let alive = true;
     const timer = setTimeout(() => {
-      applySchedule(mergeNotif(raw), lg, { ask: true }).then((r) => alive && setStatus(r)).catch(() => undefined);
+      setBusy(true); // konum bekleniyorsa yarım dakikayı bulabilir
+      applySchedule(mergeNotif(raw), lg, { ask: true }).catch((): ApplyResult => ({ ok: false, count: 0, reason: 'error' }))
+        .then((r) => { if (alive) { setStatus(r); setBusy(false); } });
     }, 600);
     return () => { alive = false; clearTimeout(timer); };
   }, [raw, ready]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -260,13 +265,15 @@ function NotificationSettings() {
           <ToggleRow title={l('ongoing')} sub={l('ongoingSub')} value={prefs.ongoing} onChange={(v) => { setPrefs({ ongoing: v }); void setOngoingPrayer(v); }}
             left={<Icon name="clock" color={prefs.ongoing ? C.accent : C.muted} />} />
         )}
-        {status && !status.ok && status.reason === 'permission' && (
+        {busy && prefs.enabled && <Text style={T.small}>{l('working')}</Text>}
+        {!busy && status?.reason === 'error' && <Text style={[T.small, { color: C.closed }]}>{l('failed')}</Text>}
+        {!busy && status && !status.ok && status.reason === 'permission' && (
           <View style={{ gap: 8 }}>
             <Text style={[T.small, { color: C.closed }]}>{l('noPerm')}</Text>
             <Btn title={l('openSettings')} kind="secondary" onPress={() => Linking.openSettings()} />
           </View>
         )}
-        {status && !status.ok && status.reason === 'location' && (
+        {!busy && status && !status.ok && status.reason === 'location' && (
           <View style={{ gap: 8 }}>
             <Text style={[T.small, { color: C.closed }]}>{l('noLoc')}</Text>
             <Btn title={l('allowLoc')} kind="secondary" icon="locate" onPress={allowPlace} />
@@ -278,7 +285,7 @@ function NotificationSettings() {
             <Btn title={l('exactBtn')} kind="secondary" icon="clock" onPress={allowExact} />
           </View>
         )}
-        {okText ? <Text style={[T.small, { color: C.greenText }]}>{okText}</Text> : null}
+        {!busy && okText ? <Text style={[T.small, { color: C.greenText }]}>{okText}</Text> : null}
       </Card>
 
       {/* Soluk çizim tek katmanda: yoksa Android seçili düğmenin gölgesini düğmenin içinden gösterir */}

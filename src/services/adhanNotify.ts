@@ -120,7 +120,7 @@ async function resolvePlace(p: NotifPrefs, ask: boolean): Promise<{ lat: number;
   return fix ? { lat: fix.lat, lng: fix.lng, method: methodAt(fix.lat, fix.lng, await getMethod()) } : null;
 }
 
-export type ApplyResult = { ok: boolean; count: number; first?: Date; reason?: 'web' | 'permission' | 'location' | 'off' };
+export type ApplyResult = { ok: boolean; count: number; first?: Date; reason?: 'web' | 'permission' | 'location' | 'off' | 'error' };
 type Request = Notifications.NotificationRequestInput & { identifier: string };
 
 /** Bu açılışta telefona kurulan bildirimler (kimlik → içerik): aynısı ikinci kez kurulmaz. */

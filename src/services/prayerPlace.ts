@@ -20,7 +20,7 @@ export type PrayerLoc = { lat: number; lng: number; tz?: string; here: boolean }
 const nameKey = (f: Fix, lang: string) => `place:name:${f.lat.toFixed(2)},${f.lng.toFixed(2)}:${lang}`;
 /** Kullanıcının okuyabildiği yazıda mı? Türkçe ve İngilizce arayüzde Arap harfli ad gösterilmez. */
 const readable = (name: string, lang: string) => !!name && (lang === 'ar' || !otherScript(name));
-const join = (...parts: (string | null | undefined)[]) => parts.filter(Boolean).filter((v, i, arr) => arr.indexOf(v) === i).join(', ');
+const join = (lang: string, ...parts: (string | null | undefined)[]) => parts.filter(Boolean).filter((v, i, arr) => arr.indexOf(v) === i).join(lang === 'ar' ? '، ' : ', ');
 
 async function findName(f: Fix, lang: string): Promise<string> {
   const key = nameKey(f, lang);
@@ -29,7 +29,7 @@ async function findName(f: Fix, lang: string): Promise<string> {
   let name = '';
   try {
     const [a] = await Location.reverseGeocodeAsync({ latitude: f.lat, longitude: f.lng });
-    if (a) name = join(a.district || a.subregion, a.city || a.region);
+    if (a) name = join(lang, a.district || a.subregion, a.city || a.region);
   } catch { /* web ya da servis yok */ }
   // Photon Türkçe bilmez, yerel adı verir; okunmayan yazıdaysa İngilizcesi istenir
   for (const ask of lang === 'en' ? ['en'] : lang === 'ar' ? ['default'] : ['default', 'en']) {
@@ -39,7 +39,7 @@ async function findName(f: Fix, lang: string): Promise<string> {
       const r = await fetch(`https://photon.komoot.io/reverse?lat=${f.lat.toFixed(3)}&lon=${f.lng.toFixed(3)}&lang=${ask}`, { headers: uaHeaders() });
       const j = (await r.json()) as { features?: { properties: Record<string, string | undefined> }[] };
       const p = j.features?.[0]?.properties;
-      if (p) name = join(p.district || p.locality, p.city || p.county || p.state);
+      if (p) name = join(lang, p.district || p.locality, p.city || p.county || p.state);
     } catch { /* çevrimdışı */ }
   }
   if (name) saveItem(key, name);

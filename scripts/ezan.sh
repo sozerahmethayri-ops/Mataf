@@ -37,19 +37,29 @@ dinle() {
   done
   [ -n "$ilk" ] && echo "$(( son - ilk )) sn çaldı (başlayana dek $ilk sn)" || echo "hiç çalmadı"
 }
-kanal() { adb shell dumpsys notification | tr -d '\r' | grep -oE "mId='ezan-kendi[^}]*" | grep -oE "mId='[^']*'|mImportance=[0-9]|mSound=[^,]*" | sort -u | tr '\n' ' '; }
+kanal() { adb shell dumpsys notification | tr -d '\r' | grep -F 'ezan-kendi' | grep -oE "ezan-kendi-[^',]*|mImportance=[0-9]|mSound=[^,]*" | sort -u | head -6 | tr '\n' ' '; }
+# Kurulan plan: kütüphanenin kayıt dosyasındaki istekler ve bekleyen alarmlar
+STORE=/data/data/$PKG/shared_prefs/expo.modules.notifications.SharedPreferencesNotificationsStore.xml
+plan() { adb shell cat "$STORE" 2>/dev/null | grep -oE 'notification_request-[^"]*' | sed 's/notification_request-//' | sort > smoke/plan.txt
+  adb shell dumpsys alarm | tr -d '\r' | awk '/Removal history:/{exit} /tag=.*expo.modules.notifications/{n++} END{print n+0}' > smoke/alarm-sayi.txt
+  echo "kayıtlı $(wc -l < smoke/plan.txt), alarm $(cat smoke/alarm-sayi.txt), ilk: $(head -4 smoke/plan.txt | tr '\n' ' ')"; }
+# Ekrandaki sonuç yazısı (en çok 45 sn beklenir)
+sonuc() { local k t; for k in $(seq 1 15); do ui; t=$(grep -oE 'text="(All set|Could not be set|Notifications are not|The notifications could)[^"]*"' smoke/ui.xml | head -1); [ -n "$t" ] && { echo "$t (~$(( k * 3 )) sn)"; return; }; sleep 1; done; echo "yazı yok: $(grep -oE 'text="Setting up[^"]*"' smoke/ui.xml | head -1)"; }
+kayitlar() { adb logcat -d -b all | grep -E "expo-notifications|ReactNativeJS|NotificationPlayer|RingtonePlayer|notification_enqueue|SecurityException|am_proc_start.*mataf|am_kill.*mataf|Location(Manager|Provider)|expo.modules.loc|AndroidRuntime" | grep -v "Skipping profile" | cut -c1-300 | tail -1500 > "smoke/log-$1.txt"; }
 sonraki() { # telefonun saatine göre Mekke'de sıradaki vakit: ad ve an
   node -e '
-const {CalculationMethod:M,Coordinates:C,PrayerTimes:P}=require("adhan");const n=Number(process.argv[1])*1000,c=new C(21.4225,39.8262);
-for(let i=0;i<3;i++){const t=new P(c,new Date(n+i*864e5),M.UmmAlQura());for(const k of ["fajr","dhuhr","asr","maghrib","isha"])if(t[k]-n>9e5){console.log(k,Math.floor(t[k]/1000));process.exit()}}' "$(adb shell date +%s | tr -d '\r')"
+const {CalculationMethod:M,Coordinates:C,PrayerTimes:P}=require("adhan");const n=Math.max(Number(process.argv[1]),Number(process.argv[2]))*1000,c=new C(21.4225,39.8262);
+for(let i=0;i<3;i++){const t=new P(c,new Date(n+i*864e5),M.UmmAlQura());for(const k of ["fajr","dhuhr","asr","maghrib","isha"])if(t[k]-n>9e5){console.log(k,Math.floor(t[k]/1000));process.exit()}}' "$(adb shell date +%s | tr -d '\r')" "$son"
 }
 oldur() { local i; for i in $(seq 1 20); do adb shell am kill "$PKG"; sleep 1; adb shell pidof "$PKG" >/dev/null || { echo evet; return; }; sleep 4; done; echo hayır; }
+son=0 # son denenen vakit: yeniden başlatınca saat geri döner, aynı vaktin bildirimi bir daha gelmez
 vakit() { # $1: görüntü adı
-  local v; v=$(sonraki); set -- "$1" $v
+  local v; v=$(sonraki); set -- "$1" $v; son=$3
   say "$1: sıradaki vakit $2, uygulama kapandı $(oldur)"
-  adb shell date -u "@$(( $3 - 60 ))" >/dev/null
-  say "$1: bildirim sesi $(dinle 150)"
+  adb shell date -u "@$(( $3 - 60 ))" >/dev/null; sleep 20 # atlanan "10 dk kaldı" bildirimi kısa sesiyle hemen gelir
+  say "$1: bildirim sesi $(dinle 120)"
   adb shell cmd statusbar expand-notifications; sleep 3; shot "$1"; adb shell cmd statusbar collapse
+  say "$1: $(plan)"; kayitlar "$1"
 }
 sleep 60
 python3 - <<'PY'
@@ -70,7 +80,10 @@ SIZE=$(adb shell wm size | grep -oE '[0-9]+x[0-9]+' | tail -1); W=${SIZE%x*}; H=
 adb emu geo fix 39.8262 21.4225 || true
 open bildirimler; sleep 6
 tapText "Ezan yaklaşınca bildir|Notify before adhan" || say "bildirim anahtarı bulunamadı"
-sleep 6; shot 01-acik
+say "açınca: $(sonuc)"; shot 01-acik; say "plan (konumla): $(plan)"
+adb shell dumpsys location | tr -d '\r' | grep -E "last location|Location\[" | head -5 > smoke/konum.txt
+tapText "Mekke|Makkah"; sleep 3; say "Mekke seçince: $(sonuc)"; shot 01b-mekke; say "plan (Mekke): $(plan)"
+kayitlar 01-ayar
 if at=$(seekText "Ezan kaydı seç|Choose adhan recording"); then adb shell input tap $at; else say "kayıt seç düğmesi bulunamadı"; fi
 sleep 6; shot 02-secici
 if ! tapText "ezan-deneme.wav|ezan-deneme"; then
@@ -79,7 +92,7 @@ if ! tapText "ezan-deneme.wav|ezan-deneme"; then
 fi
 sleep 7; shot 03-secildi
 say "kanal: $(kanal)"
-say "kurulu bildirim alarmı: $(adb shell dumpsys alarm | grep -c "$PKG.*[Nn]otif" || true)"
+say "kayıt seçilince: $(plan)"
 # Deneme bildirimi: uygulama arka planda
 open "bildirimler?deneme=1"; sleep 2; adb shell input keyevent KEYCODE_HOME
 say "deneme (arka planda): $(dinle 20)"
@@ -106,7 +119,7 @@ sleep 45; adb root >/dev/null; sleep 4; adb wait-for-device; adb shell settings 
 adb shell input keyevent 82; sleep 2
 vakit 07-yeniden-baslatma
 if adb shell pidof "$PKG" >/dev/null; then say "uygulama süreci: var"; else say "uygulama süreci: yok"; fi
-adb logcat -d -b all > smoke/logcat.txt
+adb logcat -d -b all > smoke/logcat.txt; cp smoke/logcat.txt smoke/logcat-tam.txt; tail -20000 smoke/logcat-tam.txt > smoke/logcat.txt; rm -f smoke/logcat-tam.txt
 grep -E "NotificationPlayer|RingtonePlayer|Replacing content|FileSystemFileProvider|SecurityException" smoke/logcat.txt | head -80 > smoke/ses.txt || true
 [ -s smoke/ses.txt ] || echo "boş" > smoke/ses.txt
 { cat smoke/status.txt; grep -A30 -E "FATAL EXCEPTION|Fatal signal|Abort message" smoke/logcat.txt | grep -E "AndroidRuntime|DEBUG|libc" | head -40; } > smoke/crash.txt

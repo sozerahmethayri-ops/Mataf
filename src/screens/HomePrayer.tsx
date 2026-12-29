@@ -140,15 +140,19 @@ export default function HomePrayer() {
   const skyLabel = `${pick(L.sunWord, lg)}: ${altitudeText(sky.sun.alt, lg)}, ${directionText(sky.sun.az, lg)}. ${pick(L.moonWord, lg)}: ${moonPhaseName(sky.moon.phase, lg)}, ${percent(sky.moon.fraction * 100, lg)}${sky.moon.alt < 0 ? `, ${pick(L.moonDown, lg)}` : ''}.`;
   const hijri = hijriText(now, lg);
   const hijriDay = hijri.slice(0, hijri.indexOf(' '));
+  const [area, region] = placeLabel.split(/[,،] /); // "Sultanahmet, İstanbul": tek satırda tarihi alta itiyordu
   return (
     <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingTop: insets.top + 8, paddingHorizontal: 16, paddingBottom: 28, gap: 14 }}>
       {/* Yer seçimi ve tarih: hicrî gün rozette; sığmazsa tarih alt satıra iner (kesilmez) */}
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
         <InkPressable onPress={() => setPickOpen((v) => !v)} {...a11y('button', { expanded: pickOpen })} line={C.line}
           accessibilityLabel={`${placeLabel}. ${pick(L.change, lg)}`}
-          style={{ minHeight: 44, maxWidth: '100%', paddingHorizontal: 14, borderRadius: 22, flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: C.card }}>
+          style={{ minHeight: 44, maxWidth: '100%', paddingHorizontal: 14, paddingVertical: region ? 5 : 0, borderRadius: 22, flexDirection: 'row', alignItems: 'center', gap: region ? 8 : 6, backgroundColor: C.card }}>
           <Icon name={place === 'auto' ? 'locate' : 'pin'} size={15} color={C.accent} />
-          <Text style={{ ...hs(15), flexShrink: 1, color: C.ink }}>{placeLabel}</Text>
+          <View style={{ flexShrink: 1 }}>
+            <Text style={{ ...hs(15), color: C.ink }}>{area}</Text>
+            {!!region && <Text style={{ fontSize: fs(12), fontWeight: '600', color: C.muted }}>{region}</Text>}
+          </View>
           <Icon name={pickOpen ? 'chevUp' : 'chevDown'} size={14} color={C.ink} />
         </InkPressable>
         <View accessible accessibilityLabel={`${hijri}, ${greg}`} style={{ flexDirection: 'row', alignItems: 'center', gap: 6, maxWidth: '100%' }}>
