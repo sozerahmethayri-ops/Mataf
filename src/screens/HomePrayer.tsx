@@ -17,7 +17,7 @@ import { TesrikNote, tesrikActive } from '@/components/TesrikNote';
 import { InkMark, InkPressable, InkRule, InkView, Medal } from '@/components/ink';
 import { Chip, a11y } from '@/components/ui';
 import { ZikirCard } from '@/components/ZikirCard';
-import { C, fs, fsMax, fsShown, getTextScale, hs } from '@/constants/theme';
+import { C, fs, fsMax, fsShown, getPhoneScale, getTextScale, hs } from '@/constants/theme';
 import { LANDMARK_DRAWINGS } from '@/data/landmarkAssets';
 import { pick, useI18n } from '@/i18n';
 import { capital, count, dateText, inDays, percent } from '@/i18n/format';
@@ -125,6 +125,10 @@ export default function HomePrayer() {
   // Büyük yazıda ve dar ekranda ("görüntü boyutu" büyütülmüş telefon ≈ 320 dp) altı vakit iki satıra (3 + 3) iner;
   // tek satırda saatler kesiliyordu ("02:…")
   const twoRows = getTextScale() > 1.1 || (winW - 62) / 6 - 4 < fsShown(15) * 2.8;
+  // En uzun ad ("Maghrib") hücreye sığmazsa bütün adlar birlikte küçülür; web'de yazı kendiliğinden küçülmüyor
+  const nameHead = hs(13);
+  const nameW = Math.max(...PRAYERS.map((p) => names[p].length)) * nameHead.fontSize * getPhoneScale() * ('fontFamily' in nameHead ? 0.47 : 0.59);
+  const nameFont = nameHead.fontSize * Math.min(1, ((winW - 62) / (twoRows ? 3 : 6) - 1) / nameW);
   // Geri sayıma kalan genişlik: ekran − kenarlar − yandaki saat (çok büyük yazıda "00:33:1 / 0" diye bölünüyordu)
   const countW = winW - 78 - fsShown(26) * 2.9;
   // Üstteki görsel: konum alınırken gösterilmez (önce Mekke, sonra asıl yer gelip görsel iki kez değişmesin)
@@ -193,7 +197,7 @@ export default function HomePrayer() {
             return (
               <View key={p} style={{ width: twoRows ? '33.333%' : '16.666%', paddingVertical: 8, alignItems: 'center', gap: 1 }}>
                 {on && <InkMark out={twoRows ? 0 : 3} />}
-                <Text style={{ ...hs(13), color: past ? C.muted : C.ink }} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>{names[p]}</Text>
+                <Text style={{ ...nameHead, fontSize: nameFont, color: past ? C.muted : C.ink }} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>{names[p]}</Text>
                 <Text style={{ fontSize: fs(15), fontWeight: '700', color: past ? C.muted : C.ink, fontVariant: ['tabular-nums'] }} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>{fmtTime(day.t[p], loc.tz)}</Text>
               </View>
             );
