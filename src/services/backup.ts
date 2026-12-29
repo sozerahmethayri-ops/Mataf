@@ -20,19 +20,38 @@ export async function buildBackup(version: string): Promise<Backup> {
   return { app: 'MATAF', version, at: new Date().toISOString(), data };
 }
 
-/** Yedeği dosya olarak paylaş (telefon) ya da indir (web). Kaç kayıt yazıldığını döner. */
-export async function exportBackup(version: string) {
+/**
+ * Web'de paylaşma penceresi (iPhone: "Dosyalar'a Kaydet", WhatsApp…). Ana ekrana eklenen uygulamada indirme bağlantısı ya
+ * hiçbir şey yapmıyor ya da geri dönüşü olmayan bir ekran açıyor (WebKit 275288, 290847). Bilgisayarda ve dosya
+ * paylaşamayan tarayıcıda null: dosya iner. Kullanıcı vazgeçerse false.
+ */
+async function shareInBrowser(json: string, name: string): Promise<boolean | null> {
+  if (!navigator.canShare || navigator.maxTouchPoints < 2) return null;
+  const files = [new globalThis.File([json], name, { type: 'application/json' })];
+  if (!navigator.canShare({ files })) return null;
+  try {
+    await navigator.share({ files });
+    return true;
+  } catch (e) {
+    return (e as Error).name === 'AbortError' ? false : null;
+  }
+}
+
+/** Yedeği dosya olarak paylaşır; paylaşamayan tarayıcıda indirir (`downloaded`: yazılan kayıt sayısı). `done`: kullanıcı vazgeçmedi. */
+export async function exportBackup(version: string): Promise<{ done: boolean; downloaded?: number }> {
   const b = await buildBackup(version);
   const json = JSON.stringify(b);
   const name = `mataf-yedek-${b.at.slice(0, 10)}.json`;
   if (Platform.OS === 'web') {
+    const shared = await shareInBrowser(json, name);
+    if (shared !== null) return { done: shared };
     const url = URL.createObjectURL(new Blob([json], { type: 'application/json' }));
     const a = document.createElement('a');
     a.href = url;
     a.download = name;
     a.click();
-    URL.revokeObjectURL(url);
-    return Object.keys(b.data).length;
+    setTimeout(() => URL.revokeObjectURL(url), 60e3); // Safari dosyayı tıklamadan sonra okur: hemen silinirse inmiyor (WebKit 211234)
+    return { done: true, downloaded: Object.keys(b.data).length };
   }
   const f = new File(Paths.cache, name);
   if (f.exists) f.delete();
@@ -40,7 +59,7 @@ export async function exportBackup(version: string) {
   f.write(json);
   if (await Sharing.isAvailableAsync()) await Sharing.shareAsync(f.uri, { mimeType: 'application/json', dialogTitle: name, UTI: 'public.json' });
   else await Share.share({ message: json });
-  return Object.keys(b.data).length;
+  return { done: true };
 }
 
 /** Dosya seçtirip geri yükler; seçilmezse null. Var olan aynı adlı kayıtların üzerine yazar. `lost`: yer kalmadığı için yazılamayan kayıt. */

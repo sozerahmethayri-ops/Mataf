@@ -32,7 +32,9 @@ writeFileSync(page, html.replace(/<noscript>[^]*?<\/noscript>/, '<noscript>Taray
   `<link rel="manifest" href="${root}manifest.json">`,
   '<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="MATAF">',
   `<link rel="apple-touch-icon" href="${root}icon-180.png">`,
-  `<script>if('serviceWorker' in navigator)addEventListener('load',function(){navigator.serviceWorker.register('${root}sw.js').catch(function(){})})</script></head>`,
+  `<script>if('serviceWorker' in navigator)addEventListener('load',function(){navigator.serviceWorker.register('${root}sw.js').catch(function(){})})
+// iPhone'da ana ekrandan açılınca: yer azalınca kayıtlar silinmesin
+if(navigator.standalone&&navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(function(){})</script></head>`,
 ].join('')));
 copyFileSync(page, join(dist, '404.html'));
 writeFileSync(join(dist, '.nojekyll'), '');

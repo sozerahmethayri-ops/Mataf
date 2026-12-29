@@ -84,6 +84,7 @@ import { fastWord, isRamadan, marksOn, minutesToIftar, nextDays, ramadanDays } f
 import { haramWait, kerahatNow, kerahatTimes, tawafPrayerWait } from '../src/services/kerahat';
 import { OWN_MAX, addOwn, cleanOwn } from '../src/services/ownItems';
 import { FARD, FUNERAL_DUA, FUNERAL_LINKS, FUNERAL_STEPS, KERAHAT_LINKS, TAWAF_WAIT, TRAVEL_LINKS } from '../src/data/travelPrayer';
+import { HOME_WAY, addHomeWay, hasRecords } from '../src/services/addHome';
 import { SKIP, forThisPhone, parseBackup } from '../src/services/backupFormat';
 import { AREAS, GLYPH_RANGES, fontStacks, lat2tile, lon2tile, resolveMataf, rewriteStyle, spriteRoot, tilesFor } from '../src/services/offlineMath';
 import { daysToFinish, initialKaza, lastDays, markKaza, prayersLeft, remaining, setOwedDays, toDays } from '../src/services/kaza';
@@ -2064,6 +2065,17 @@ function d0() { return new Date(2026, 11, 1, 12); }
   ok(a1.length === 1 && a1[0].text === 'Annemin ilacı' && a2.length === 2 && a2[0].id !== a2[1].id && addOwn(a2, 'SECCADE', 5) === a2 && addOwn(a2, '   ', 5) === a2, 'hazırlık listesi: kendi maddesi eklenir, boş ve tekrar eden eklenmez');
   ok(addOwn(Array.from({ length: OWN_MAX }, (_, i) => ({ id: `${i}`, text: `${i}` })), 'fazla', 1).length === OWN_MAX && JSON.stringify(cleanOwn([{ id: 'a', text: ' x ' }, { id: 'a', text: 'y' }, { id: 3, text: 'z' }, null, { id: 'b', text: '' }])) === '[{"id":"a","text":"x"}]'
     && cleanOwn({}).length === 0, 'hazırlık listesi: sınır ve bozuk kayıt');
+}
+
+// ── 0.30.0: iPhone'da ana ekrana ekleme ──
+{
+  const ios = (version: string) => `Mozilla/5.0 (iPhone; CPU iPhone OS 18_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) ${version} Mobile/15E148 Safari/604.1`;
+  const mac = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.0 Safari/605.1.15';
+  ok(addHomeWay(ios('Version/18.5'), 5) === 'share' && addHomeWay(ios('Version/26.1'), 5) === 'dots' && addHomeWay(ios('Version/27.3'), 5) === 'page' && addHomeWay(ios('CriOS/143.0'), 5) === 'share',
+    'ana ekrana ekleme: tarif Safari sürümüne göre (18: Paylaş, 26: •••, 27: adres çubuğundaki simge)');
+  ok(addHomeWay(mac, 5) === 'share' && addHomeWay(mac, 0) === null && addHomeWay('Mozilla/5.0 (Linux; Android 14; SM-A155F) Chrome/143.0 Mobile Safari/537.36', 5) === 'android'
+    && addHomeWay('Mozilla/5.0 (X11; Linux x86_64) Chrome/143.0 Safari/537.36', 0) === null && HOME_WAY === null, 'ana ekrana ekleme: iPad ayrılır, bilgisayarda ve uygulamada tarif yok');
+  ok(hasRecords(['theme:prefs', 'mataf.hotel.makkah']) && hasRecords(['kaza:state']) && !hasRecords(['theme:prefs', 'mataf.lang', 'cache:quran:1', 'onboard:v1', 'prayer:place']), 'ana ekrana ekleme: uyarı yalnız silinecek kaydı olana');
 }
 
 // ── 0.28.0: sesli rehberde şavt duyurusu kesilmez ──

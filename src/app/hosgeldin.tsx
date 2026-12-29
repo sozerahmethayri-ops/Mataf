@@ -4,22 +4,25 @@ import { Image } from 'expo-image';
 import * as Location from 'expo-location';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, AppState, Linking, Platform, ScrollView, Text, View } from 'react-native';
+import { ActivityIndicator, AppState, Linking, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Path } from 'react-native-svg';
 
+import { addHomeStep } from '@/components/AddHome';
 import { Icon, type IconName } from '@/components/Icon';
 import { InkPressable, InkView, blot } from '@/components/ink';
 import { Btn, Segmented } from '@/components/ui';
 import { C, fs, hs, isDark } from '@/constants/theme';
 import { pick, useI18n } from '@/i18n';
 import { LANGS } from '@/i18n/strings';
+import { FROM_HOME, HOME_WAY } from '@/services/addHome';
 import { askExactAlarm, changeNotif, exactAlarmGranted, notificationsSupported } from '@/services/adhanNotify';
 import { askLocation } from '@/services/askLocation';
 import { cityLabel } from '@/services/cities';
 import { refreshCoarse } from '@/services/location';
 import { setOnboarded } from '@/services/onboarding';
 import { useSavedPlace } from '@/services/prayerPlace';
+import { restoreFromFile } from '@/services/restoreFlow';
 import { APK_URL } from '@/services/shareApp';
 
 /** place: bildirim için konum gerekiyor; exact: kuruldu ama tam vaktinde gelmesi için izin eksik */
@@ -46,8 +49,10 @@ const L = {
   settings: { tr: 'Ayarları aç', en: 'Open settings', ar: 'فتح الإعدادات' },
   done: { tr: 'Açık', en: 'On', ar: 'مفعّل' },
   home: { tr: 'Ana ekrana ekleyin', en: 'Add to your home screen', ar: 'أضفه إلى الشاشة الرئيسية' },
-  homeIos: { tr: 'Safari’de alttaki Paylaş düğmesine (kare ve yukarı ok) dokunun, sonra “Ana Ekrana Ekle”yi seçin. Uygulama gibi açılır.', en: 'In Safari tap the Share button (square with an arrow), then “Add to Home Screen”. It opens like an app.', ar: 'في سفاري اضغط زر المشاركة (مربع وسهم) ثم «إضافة إلى الشاشة الرئيسية». يفتح كتطبيق.' },
   homeAndroid: { tr: 'Android uygulamasını indirip kurabilir ya da Chrome menüsünden (⋮) “Ana ekrana ekle”yi seçebilirsiniz.', en: 'Install the Android app, or choose “Add to Home screen” from the Chrome menu (⋮).', ar: 'ثبّت تطبيق أندرويد أو اختر «إضافة إلى الشاشة الرئيسية» من قائمة كروم (⋮).' },
+  records: { tr: 'Kayıtlarınız', en: 'Your records', ar: 'سجلاتك' },
+  recordsSub: { tr: 'Daha önce kaydettiğiniz bir MATAF dosyası varsa namaz, kaza, zikir ve otel kayıtlarınızı geri yükleyin.', en: 'If you saved a MATAF file before, restore your prayer, make-up, dhikr and hotel records.', ar: 'إذا حفظت ملف MATAF من قبل فاستعد منه سجلات الصلاة والقضاء والذكر والفندق.' },
+  recordsBtn: { tr: 'Dosyayı seç', en: 'Choose the file', ar: 'اختيار الملف' },
   apk: { tr: 'Android uygulamasını indir', en: 'Download the Android app', ar: 'نزّل تطبيق أندرويد' },
   start: { tr: 'Başla', en: 'Start', ar: 'ابدأ' },
 };
@@ -56,6 +61,7 @@ export default function Welcome() {
   const { t, lang: lg, setLang } = useI18n();
   const insets = useSafeAreaInsets();
   const { bitti } = useLocalSearchParams<{ bitti?: string }>();
+  const addHome = addHomeStep(lg);
   const [loc, setLoc] = useState<St>('idle');
   const [notif, setNotif] = useState<St>('idle');
   // Konum yerine elle seçilen yer (/vakit-yeri)
@@ -65,6 +71,8 @@ export default function Welcome() {
   // Yığında birden çok karşılama ekranı olabilir (açılış + derin bağlantı): hepsini kapatıp ana sayfaya dön
   const finish = () => { setOnboarded().then(() => (router.canDismiss() ? router.dismissAll() : router.replace('/'))); };
   useEffect(() => { if (bitti === '1') finish(); }, [bitti]);
+  // Kayıtlar geri gelince uygulama yeniden açılır. Web'de sayfayı yenilemek yine bu ekranı açardı: ana sayfanın adresine gidilir
+  const openHome = () => { setOnboarded().then(() => window.location.replace(window.location.href.replace(/hosgeldin.*$/, ''))); };
   // İzin önceden verilmişse ya da kullanıcı telefonun ayarlarından açıp döndüyse adım "Açık" görünür
   useEffect(() => {
     const check = () => {
@@ -123,8 +131,9 @@ export default function Welcome() {
           onPress={notif === 'no' ? () => { setNotif('idle'); Linking.openSettings().catch(() => undefined); } : notif === 'place' ? askLoc : notif === 'exact' ? allowExact : askNotif} />
       )}
 
-      {webDevice === 'ios' && <Step icon="share" title={pick(L.home, lg)} sub={pick(L.homeIos, lg)} st="ok" doneLabel="" info />}
-      {webDevice === 'android' && (
+      {FROM_HOME && <Step icon="up" title={pick(L.records, lg)} sub={pick(L.recordsSub, lg)} st="idle" btn={pick(L.recordsBtn, lg)} doneLabel="" onPress={() => restoreFromFile(t, lg, openHome)} />}
+      {addHome && <Step icon="share" title={addHome.title} sub={addHome.sub} st="ok" doneLabel="" info />}
+      {HOME_WAY === 'android' && (
         <Step icon="phone" title={pick(L.home, lg)} sub={pick(L.homeAndroid, lg)} st="idle" btn={pick(L.apk, lg)} doneLabel="" onPress={() => Linking.openURL(APK_URL)} />
       )}
 
@@ -156,19 +165,6 @@ function Drawing() {
     </View>
   );
 }
-
-/** Web'de, ana ekrana eklenmemiş bir telefondan açıldıysa: 'ios' | 'android'; aksi halde null. */
-const webDevice: 'ios' | 'android' | null = (() => {
-  if (Platform.OS !== 'web' || typeof navigator === 'undefined' || typeof window === 'undefined') return null;
-  try {
-    const nav = navigator as Navigator & { standalone?: boolean };
-    if (nav.standalone || window.matchMedia?.('(display-mode: standalone)').matches) return null;
-    const ua = nav.userAgent || '';
-    if (/iPad|iPhone|iPod/.test(ua) || (/Macintosh/.test(ua) && nav.maxTouchPoints > 1)) return 'ios';
-    if (/Android/.test(ua)) return 'android';
-  } catch { /* tarayıcı bilgisi okunamadı */ }
-  return null;
-})();
 
 /** `alt`: ikinci yol (ör. konum yerine şehir seçmek) */
 function Step({ icon, title, sub, st, btn = '', doneLabel, onPress, alt, info }: { icon: IconName; title: string; sub: string; st: St; btn?: string; doneLabel: string; onPress?: () => void; alt?: { label: string; onPress: () => void }; info?: boolean }) {

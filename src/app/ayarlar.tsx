@@ -3,6 +3,7 @@ import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Linking, Platform, Pressable, Text, View } from 'react-native';
 
+import { AddHomeRow } from '@/components/AddHome';
 import type { HeroMode } from '@/components/HomeHero';
 import { Icon } from '@/components/Icon';
 import { InkPressable, InkView } from '@/components/ink';
@@ -10,18 +11,18 @@ import { Card, Header, ListRow, Screen, SectionTitle, Segmented, SelectRow, T, T
 import { WidgetPinRow } from '@/components/WidgetPinRow';
 import { C, PALETTES, colorsFor, fs, fsShown, hs, type PaletteId, type ThemeMode } from '@/constants/theme';
 import { pick, useI18n } from '@/i18n';
-import { count, dateText, duration, num } from '@/i18n/format';
+import { count, duration, num } from '@/i18n/format';
 import { LANGS } from '@/i18n/strings';
 import { loadNotifPrefs } from '@/services/adhanNotify';
 import { SOUNDS, type NotifPrefs } from '@/services/adhanPlan';
-import { exportBackup, importBackup } from '@/services/backup';
+import { exportBackup } from '@/services/backup';
+import { restoreFromFile } from '@/services/restoreFlow';
 import { confirm, inform, showDialog } from '@/services/dialog';
 import { clearErrors, errorReport, getErrors } from '@/services/errorLog';
 import { setMethod, useMethod } from '@/services/method';
 import { METHODS, type MethodId } from '@/services/prayer';
 import { useSavedPlace } from '@/services/prayerPlace';
 import { useReports } from '@/services/ReportsContext';
-import { restartApp } from '@/services/restart';
 import { shareText } from '@/services/share';
 import { shareApp } from '@/services/shareApp';
 import { TAB_IDS, normTabs, setSlot, type TabId } from '@/services/tabs';
@@ -118,12 +119,8 @@ const L = {
   restore: { tr: 'Yedekten geri yükle', en: 'Restore from backup', ar: 'استعادة' },
   restoreSub: { tr: 'Yeni telefona geçince yedek dosyasını seçin.', en: 'Pick the backup file on your new phone.', ar: 'اختر ملف النسخة الاحتياطية.' },
   restoreAsk: { tr: 'Yedekteki kayıtlar bu telefondakilerin üzerine yazılacak. Devam edilsin mi?', en: 'Backup entries will overwrite the ones on this phone. Continue?', ar: 'ستُستبدل البيانات الحالية. متابعة؟' },
-  restored: { tr: '{d} tarihli yedekten {n} geri yüklendi. Görünmesi için uygulama yeniden başlayacak.', en: 'Restored {n} from the backup of {d}. The app will restart to show them.', ar: 'تمت استعادة {n} من نسخة {d}. سيُعاد تشغيل التطبيق لعرضها.' },
-  restart: { tr: 'Yeniden başlat', en: 'Restart', ar: 'إعادة التشغيل' },
   backedUp: { tr: '{n} yedeklendi. Dosya indirilenlerde.', en: 'Backed up {n}. The file is in your downloads.', ar: 'تم نسخ {n}. الملف في التنزيلات.' },
   failed: { tr: 'İşlem yapılamadı', en: 'Could not complete', ar: 'تعذّر الإتمام' },
-  noRoom: { tr: 'Telefonda yer kalmadığı için {n} geri yüklenemedi. Yer açıp yeniden deneyin.', en: '{n} could not be restored because the phone is full. Free up some space and try again.', ar: 'تعذّرت استعادة {n} لامتلاء ذاكرة الهاتف. أفرغ بعض المساحة ثم أعد المحاولة.' },
-  badFile: { tr: 'Bu dosya bir MATAF yedeği değil ya da bozuk. “mataf-yedek” ile başlayan dosyayı seçin.', en: 'This file is not a MATAF backup or it is damaged. Pick the file whose name starts with “mataf-yedek”.', ar: 'هذا الملف ليس نسخة MATAF أو أنه تالف. اختر الملف الذي يبدأ اسمه بـ «mataf-yedek».' },
   methodNote: { tr: 'Mekke ve Medine’deyken her zaman Ümmü’l-Kurâ kullanılır.', en: 'In Makkah and Madinah, Umm al-Qura is always used.', ar: 'في مكة والمدينة يُستخدم تقويم أم القرى دائمًا.' },
   about3d: { tr: 'Mescid-i Haram ve Mescid-i Nebevî’nin 3D biçimi, kapı yerleri ve çevredeki binalar OpenStreetMap verisinden (© OpenStreetMap katkıcıları, ODbL); doğruluğu bu veri kadardır. Kâbe ve Yeşil Kubbe kendi modelimizdir.', en: 'The 3D shape of the Haram and the Prophet’s Mosque, gate positions and nearby buildings come from OpenStreetMap (© OpenStreetMap contributors, ODbL) and are as accurate as that data. The Kaaba and the Green Dome are our own models.', ar: 'الشكل ثلاثي الأبعاد للمسجد الحرام والمسجد النبوي ومواقع الأبواب والمباني المحيطة من OpenStreetMap ‏(© المساهمون، ODbL)، ودقتها بقدر دقة هذه البيانات. أما الكعبة والقبة الخضراء فنموذجان من تصميمنا.' },
   osmLic: { tr: 'OpenStreetMap lisansı', en: 'OpenStreetMap licence', ar: 'رخصة OpenStreetMap' },
@@ -143,20 +140,10 @@ export default function Settings() {
   useFocusEffect(useCallback(() => { loadNotifPrefs().then(setNotif); }, []));
   const doExport = () => {
     exportBackup(Constants.expoConfig?.version ?? '')
-      .then((n) => { if (Platform.OS === 'web') inform(t, l('backup'), l('backedUp').replace('{n}', count(n, 'record', lg))); })
+      .then((r) => { if (r.downloaded != null) inform(t, l('backup'), l('backedUp').replace('{n}', count(r.downloaded, 'record', lg))); })
       .catch((e) => inform(t, l('failed'), String(e?.message ?? e)));
   };
-  const load = () => {
-    importBackup()
-      .then((r) => {
-        if (!r) return;
-        const day = dateText(new Date(r.at), lg, { day: 'numeric', month: 'long', year: 'numeric' });
-        const lost = r.lost ? `\n\n${l('noRoom').replace('{n}', count(r.lost, 'record', lg))}` : '';
-        showDialog(l('restore'), l('restored').replace('{n}', count(r.count, 'record', lg)).replace('{d}', day) + lost, [{ text: l('restart'), onPress: restartApp }]);
-      })
-      .catch(() => inform(t, l('failed'), l('badFile')));
-  };
-  const doImport = () => confirm(t, l('restore'), { message: l('restoreAsk'), yes: l('restore'), onYes: load });
+  const doImport = () => confirm(t, l('restore'), { message: l('restoreAsk'), yes: l('restore'), onYes: () => { restoreFromFile(t, lg); } });
   const errTitle = l('errs').replace('{n}', num(errCount, lg));
   const notifSub = !notif ? '' : !notif.enabled ? l('notifOff')
     : [notif.before ? l('before').replace('{t}', duration(notif.before, lg)) : '', notif.atTime ? l('atTime') : '', pick((SOUNDS.find((x) => x.id === notif.sound) ?? SOUNDS[0]).ml, lg)].filter(Boolean).join(' · ');
@@ -237,6 +224,7 @@ export default function Settings() {
       <ToggleRow line title={l('haptics')} sub={l('hapticsSub')} value={theme.haptics} onChange={(v) => setTheme({ haptics: v })} />
 
       <SectionTitle>{l('data')}</SectionTitle>
+      <AddHomeRow />
       <ListRow title={l('offline')} subtitle={l('offlineSub')} onPress={() => router.push('/cevrimdisi')}
         left={<Icon name="data" color={C.accent} />} />
       <ListRow title={l('backup')} subtitle={l('backupSub')} onPress={doExport}

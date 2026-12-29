@@ -7,6 +7,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Linking, Pressable, ScrollView, Text, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { KeepRecords } from '@/components/AddHome';
 import { DailyCard } from '@/components/DailyCard';
 import { FridayCard } from '@/components/FridayCard';
 import { HatimCard } from '@/components/HatimCard';
@@ -185,6 +186,7 @@ export default function HomePrayer() {
       )}
       <PlaceOutdated lang={lg} />
       <NotifBlocked lang={lg} />
+      <KeepRecords />
 
       <HomeHero key={`${hero}-${shot?.key ?? 'sky'}`} mode={hero} lm={lm} shot={shot} lang={lg} now={now} lat={loc.lat} lng={loc.lng} kind={sceneKind(loc.lat, loc.lng)} label={skyLabel} />
       <InkRule />
