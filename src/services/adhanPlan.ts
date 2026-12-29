@@ -42,7 +42,7 @@ export type NotifPrefs = {
   quran: boolean;
   /** Bildirim panelinde kalıcı vakit kutusu (Android): sıradaki vakit, geri sayım, günün vakitleri. */
   ongoing: boolean;
-  /** "Bulunduğum yer" için son bilinen konum. */
+  /** "Konumum" için son bilinen konum. */
   lat?: number;
   lng?: number;
 };

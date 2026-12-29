@@ -413,6 +413,45 @@ done
 adb shell wm size reset; sleep 2
 open "vakitler"; sleep 10; adb shell input keyevent KEYCODE_HOME; sleep 2
 
+# Kendi ezan kaydı (0.30.0): Bildirimler ekranında ezan açılır, telefondaki 45 sn'lik deneme sesi seçilir. Ezan planı sistemde
+# alarm olarak durmalı; uygulama arka plandayken deneme bildirimi kaydı sonuna dek çalmalı, bildirim paneli açılınca susmalı.
+ezanlar() { adb shell dumpsys alarm 2>/dev/null | awk '/Removal history:/{exit} /tag=.*expo.modules.notifications/{n++} END{print n+0}'; }
+calan() { adb shell dumpsys audio | tr -d '\r' | grep 'state:started' | grep -q 'usage=USAGE_NOTIFICATION'; }
+dinle() { # bildirim sesinin kaç saniye çaldığını yazar; başlaması için en çok $1 sn bekler
+  local t0 now ilk= son=
+  t0=$(date +%s)
+  while :; do
+    now=$(( $(date +%s) - t0 ))
+    if calan; then [ -n "$ilk" ] || ilk=$now; son=$now; elif [ -n "$ilk" ]; then break; fi
+    { [ -z "$ilk" ] && [ $now -ge "$1" ]; } && break
+    [ $now -ge $(( $1 + 60 )) ] && break
+    sleep 1
+  done
+  [ -n "$ilk" ] && echo $(( son - ilk )) || echo 0
+}
+python3 -c "
+import math, struct, wave
+w = wave.open('smoke/ezan-deneme.wav', 'wb'); w.setparams((1, 2, 8000, 0, 'NONE', ''))
+w.writeframes(b''.join(struct.pack('<h', int(9000 * math.sin(2 * math.pi * 330 * i / 8000))) for i in range(45 * 8000))); w.close()"
+adb push smoke/ezan-deneme.wav /sdcard/Download/ >/dev/null; rm -f smoke/ezan-deneme.wav
+adb shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file:///sdcard/Download/ezan-deneme.wav >/dev/null
+es=hayır; en=0; ek=hayır
+open bildirimler; sleep 6
+tapText "Ezan yaklaşınca bildir|Notify before adhan"; sleep 20; ep=$(ezanlar)
+# Emülatörün son bilinen konumu silinmiş olabilir; uygulama o zaman plan kurmaz, "Mekke'yi seçin" der
+[ "$ep" -gt 0 ] || { tapText "Mekke|Makkah"; sleep 10; ep=$(ezanlar); }
+shot "80-ezan-acik"
+if at=$(seekText "Ezan kaydı seç|Choose adhan recording"); then
+  adb shell input tap $at; sleep 6
+  tapText "ezan-deneme.wav|ezan-deneme" || { tapText "Show roots|Navigate up"; sleep 2; tapText "Downloads"; sleep 3; tapText "ezan-deneme.wav|ezan-deneme"; }
+  sleep 15; shot "81-ezan-kaydi"
+  adb shell dumpsys notification | grep -q 'ezan-kendi-' && es=evet
+  open "bildirimler?deneme=1"; sleep 2; adb shell input keyevent KEYCODE_HOME; en=$(dinle 20)
+  open "bildirimler?deneme=1"; sleep 2; adb shell input keyevent KEYCODE_HOME; sleep 9
+  if calan; then adb shell cmd statusbar expand-notifications; sleep 3; calan || ek=evet; shot "82-ezan-bildirimi"; adb shell cmd statusbar collapse || true; fi
+fi
+echo "ezan kaydı: plan $ep, seçildi $es, arka planda $en sn, panel açılınca sustu $ek" >> smoke/status.txt
+
 # Uygulama simgesi başlatıcının uygulama listesinde
 adb shell input swipe $(( W / 2 )) $(( H * 85 / 100 )) $(( W / 2 )) $(( H * 25 / 100 )) 300; sleep 3; shot "77-uygulamalar"
 adb shell input keyevent KEYCODE_HOME; sleep 1
@@ -422,7 +461,7 @@ adb logcat -d > smoke/logcat.txt
 # Telefon yeniden başlayınca (0.28.0): sistem vakit alarmlarını ve bildirimleri siler; uygulama açılmadan geri gelmeli.
 # En sonda durur: emülatör geri gelmezse buraya kadarki sonuçlar kaybolmaz.
 bootId() { timeout 10 adb shell cat /proc/sys/kernel/random/boot_id 2>/dev/null | tr -d '\r'; }
-id0=$(bootId); boot=hayır; bn=0; bt=0
+id0=$(bootId); boot=hayır; bn=0; bt=0; be=0
 timeout 30 adb reboot || true
 sleep 20
 for i in $(seq 1 40); do
@@ -433,12 +472,13 @@ done
 if [ $boot = evet ]; then
   sleep 10; adb shell input keyevent 82 || true
   for i in $(seq 1 24); do bn=$(ongoing); [ "${bn:-0}" -ge 1 ] && break; sleep 5; done
-  bt=$(ticks)
+  bt=$(ticks); be=$(ezanlar)
   adb shell cmd statusbar expand-notifications; sleep 3; shot "62-yeniden-baslatma"
   adb shell cmd statusbar collapse || true
   adb logcat -d > smoke/logcat-boot.txt
 fi
 echo "yeniden başlatma: açıldı $boot, kalıcı bildirim $bn, vakit alarmı $bt" >> smoke/status.txt
+echo "yeniden başlatınca ezan alarmı: $be" >> smoke/status.txt
 [ -f smoke/logcat-boot.txt ] || echo "yeniden başlatma günlüğü yok" > smoke/logcat-boot.txt
 grep -iE "expo.?widgets|glance|PrayerWidget|appwidget" smoke/logcat.txt | head -150 > smoke/widget-log.txt || true
 # Yalnız uygulamamızın çökmeleri (Google Play hizmetleri gibi sistem süreçleri hariç) + uygulamanın neden kapatıldığı

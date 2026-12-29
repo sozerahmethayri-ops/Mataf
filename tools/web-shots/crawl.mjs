@@ -15,7 +15,7 @@
 //   KÜÇÜK  dokunma alanı 44 pikselden küçük (haritadaki iğneler sayılmaz)
 //   ALAN   yazı alanının yazısı 16 pikselden küçük: iPhone dokununca sayfayı yakınlaştırır (`inputFs`)
 //   SESSİZ şık, onay kutusu ya da anahtarın durumu ekran okuyucuya gitmiyor (`accessibilityState` yerine `a11y`)
-//   SOLUK  yazının zeminiyle kontrastı WCAG AA'nın altında; ekrandaki piksellerden ölçülür (contrast.mjs), yanında oranı
+//   SOLUK  yazının ya da simgenin zeminiyle kontrastı WCAG AA'nın altında; ekrandaki piksellerden ölçülür (contrast.mjs), yanında oranı
 //   DİL    Arapça arayüzde Latin, İngilizce arayüzde Türkçe harfli yazı (özel adlar olabilir)
 import { createRequire } from 'node:module';
 

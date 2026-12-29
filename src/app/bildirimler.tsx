@@ -31,7 +31,7 @@ const L = {
   ongoingSub: { tr: 'Sürekli duran kutu: sıradaki vakit, geri sayım ve günün vakitleri. Ses çıkarmaz.', en: 'A persistent box: next prayer, countdown and today’s times. Silent.', ar: 'مربع دائم: الصلاة التالية والعد التنازلي وأوقات اليوم. بلا صوت.' },
   enableSub: { tr: 'Telefon kilitliyken de gelir; internet gerekmez.', en: 'Works with the phone locked; no internet needed.', ar: 'يعمل والهاتف مقفل؛ دون حاجة للإنترنت.' },
   place: { tr: 'Vakitler', en: 'Prayer times for', ar: 'المواقيت حسب' },
-  here: { tr: 'Bulunduğum yer', en: 'My location', ar: 'موقعي' },
+  here: { tr: 'Konumum', en: 'My location', ar: 'موقعي' },
   makkah: { tr: 'Mekke', en: 'Makkah', ar: 'مكة' },
   madinah: { tr: 'Medine', en: 'Madinah', ar: 'المدينة' },
   before: { tr: 'Ne kadar önce?', en: 'How early?', ar: 'قبل كم؟' },
@@ -40,7 +40,7 @@ const L = {
   which: { tr: 'Hangi vakitler?', en: 'Which prayers?', ar: 'أي الصلوات؟' },
   sunriseNote: { tr: 'Güneş: sabah namazının vakti çıkmadan önce uyarır.', en: 'Sunrise: warns before Fajr time ends.', ar: 'الشروق: تنبيه قبل خروج وقت الفجر.' },
   sound: { tr: 'Bildirim sesi', en: 'Notification sound', ar: 'صوت الإشعار' },
-  test: { tr: 'Deneme bildirimi gönder (5 sn)', en: 'Send a test notification (5 s)', ar: 'أرسل إشعارًا تجريبيًا (5 ثوانٍ)' },
+  test: { tr: 'Deneme bildirimi gönder (5\u00a0sn)', en: 'Send a test notification (5\u00a0s)', ar: 'أرسل إشعارًا تجريبيًا (5\u00a0ثوانٍ)' },
   testSent: { tr: 'Deneme bildirimi 5 saniye içinde gelecek.', en: 'Test notification arrives in 5 seconds.', ar: 'سيصل الإشعار التجريبي خلال 5 ثوانٍ.' },
   adhan: { tr: 'Ezan sesi', en: 'Adhan recording', ar: 'تسجيل الأذان' },
   adhanInfo: {
@@ -325,11 +325,8 @@ function NotificationSettings() {
                 <InkCheck on={on} />
                 <Text style={[T.body, { flex: 1, fontWeight: on ? '700' : '400' }]}>{pick(s.ml, lg)}</Text>
                 {src != null && (
-                  <InkPressable onPress={() => (preview === s.id ? stopPreview() : playPreview(s.id, src))} hitSlop={8} accessibilityRole="button"
-                    accessibilityLabel={`${preview === s.id ? l('stop') : l('listen')}: ${pick(s.ml, lg)}`}
-                    style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: C.accentTint, alignItems: 'center', justifyContent: 'center' }}>
-                    <Icon name={preview === s.id ? 'stop' : 'play'} color={C.accent} size={16} />
-                  </InkPressable>
+                  <PlayBtn on={preview === s.id} label={`${preview === s.id ? l('stop') : l('listen')}: ${pick(s.ml, lg)}`}
+                    onPress={() => (preview === s.id ? stopPreview() : playPreview(s.id, src))} />
                 )}
               </Pressable>
             );
@@ -345,11 +342,11 @@ function NotificationSettings() {
             <>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
                 <Icon name="speaker" color={C.accent} />
-                <Text style={[T.body, { flex: 1, fontWeight: '600' }]} numberOfLines={1}>{prefs.adhanName}</Text>
-              </View>
-              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-                <Btn title={preview === 'adhan' ? l('stop') : l('listen')} icon={preview === 'adhan' ? 'stop' : 'play'} kind="secondary" style={{ flex: 1 }}
+                <Text style={[T.body, { flex: 1, fontWeight: '600' }]} numberOfLines={2}>{prefs.adhanName}</Text>
+                <PlayBtn on={preview === 'adhan'} label={`${preview === 'adhan' ? l('stop') : l('listen')}: ${prefs.adhanName}`}
                   onPress={() => (preview === 'adhan' ? stopPreview() : playPreview('adhan', { uri: prefs.adhanUri }))} />
+              </View>
+              <View style={{ flexDirection: 'row', gap: 8 }}>
                 <Btn title={l('change')} kind="secondary" style={{ flex: 1 }} onPress={pickAdhan} />
                 <Btn title={l('remove')} kind="secondary" style={{ flex: 1 }} onPress={removeAdhan} />
               </View>
@@ -363,5 +360,15 @@ function NotificationSettings() {
         <Text style={T.small}>{l('notes').replace('{d}', count(PLAN_DAYS, 'day', lg))}</Text>
       </View>
     </Screen>
+  );
+}
+
+/** Sesin yanındaki dinle/durdur düğmesi */
+function PlayBtn({ on, label, onPress }: { on: boolean; label: string; onPress: () => void }) {
+  return (
+    <InkPressable onPress={onPress} hitSlop={8} accessibilityRole="button" accessibilityLabel={label}
+      style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: C.accentTint, alignItems: 'center', justifyContent: 'center' }}>
+      <Icon name={on ? 'stop' : 'play'} color={C.accent} size={16} />
+    </InkPressable>
   );
 }

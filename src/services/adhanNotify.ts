@@ -113,7 +113,7 @@ export async function askExactAlarm(): Promise<boolean> {
   try { return (await Notifications.requestExactAlarmPermissionsAsync()).granted; } catch { return false; }
 }
 
-/** Hangi konumun vakitleri? "Bulunduğum yer" için eldeki yer; `ask` ise gerekirse izin istenir ve konum beklenir. */
+/** Hangi konumun vakitleri? "Konumum" için eldeki yer; `ask` ise gerekirse izin istenir ve konum beklenir. */
 async function resolvePlace(p: NotifPrefs, ask: boolean): Promise<{ lat: number; lng: number; tz?: string; method: MethodId } | null> {
   if (p.place !== 'here') return { ...PLACES[p.place], method: 'UmmAlQura' };
   const fix = (await knownPlace()) ?? (ask ? await refreshCoarse(true) : null) ?? (p.lat != null && p.lng != null ? { lat: p.lat, lng: p.lng } : null);

@@ -58,6 +58,7 @@ Ortak bir parça (ui.tsx, tema, sözlük, gezinme) değişince ekranları tek te
 node tools/web-shots/crawl.mjs /tmp/web tr 390          # dil, genişlik
 node tools/web-shots/crawl.mjs /tmp/web tr 320 1.35     # en dar ekran, en büyük yazı
 node tools/web-shots/crawl.mjs /tmp/web ar 390 1 8781 "" dark:gece   # bağlantı noktası, yalnız, tema[:palet]
+node tools/web-shots/android.mjs /tmp/kopya /tmp/web-android        # yalnız Android'de görünen parçalar açık: bildirim ayarları, kutu satırları, çevrimdışı paket
 node tools/web-shots/phone-font.mjs /tmp/web /tmp/web-buyuk 1.3        # telefonun kendi "büyük yazı" ayarının taklidi: kopyayı tara
 for i in 0 1 2 3; do node tools/web-shots/press.mjs /tmp/web tr $i/4 & done; wait   # her düğmeye basar, hata arar (~80 sn)
 for i in 0 1 2; do node tools/web-shots/webkit.mjs /tmp/web /tmp/wk tr 390 1 light $i/3 & done; wait   # iPhone'un motorunda aynı tarama + görüntüler (~30 sn)

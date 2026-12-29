@@ -5,7 +5,7 @@ description: MATAF'ın Android emülatör duman testini (android-smoke.yml, scri
 
 # Duman testi (Android emülatör)
 
-GitHub Actions'ta API 34 emülatörü kurulur, APK yüklenir, `scripts/smoke.sh` uygulamayı gezer: sekmeler, 25 ekran, beş kutunun eklenmesi, vakit alarmları, mushafta sayfa çevirme, ekran kapalıyken Kur'an dinleme ve tavaf sayacı, Arapça ses, aç/kapat satırı, telefonun büyük yazı ayarı, Arapçaya geçiş, bildirimdeki "Kıldım", kalıcı bildirim geniş ekranda, en sonda telefonu yeniden başlatma. Bir tur yaklaşık 30–35 dakika sürer. Sonuçlar "smoke-latest" sürüm sayfasına yüklenir (`smoke.zip`: bütün görüntüler ve günlükler; ayrıca `status.txt`, `crash.txt`); her tur öncekinin üstüne yazar. O sayfadaki tek tek `screen-*.png` dosyaları 29.12.2026'dan kalma, bayattır.
+GitHub Actions'ta API 34 emülatörü kurulur, APK yüklenir, `scripts/smoke.sh` uygulamayı gezer: sekmeler, 25 ekran, beş kutunun eklenmesi, vakit alarmları, mushafta sayfa çevirme, ekran kapalıyken Kur'an dinleme ve tavaf sayacı, Arapça ses, aç/kapat satırı, telefonun büyük yazı ayarı, Arapçaya geçiş, bildirimdeki "Kıldım", kalıcı bildirim geniş ekranda, kullanıcının ezan kaydı, en sonda telefonu yeniden başlatma. Bir tur yaklaşık 30–35 dakika sürer. Sonuçlar "smoke-latest" sürüm sayfasına yüklenir (`smoke.zip`: bütün görüntüler ve günlükler; ayrıca `status.txt`, `crash.txt`); her tur öncekinin üstüne yazar. O sayfadaki tek tek `screen-*.png` dosyaları 29.12.2026'dan kalma, bayattır.
 
 Gerçek telefon denemesi henüz yok; yerel davranışın tek kanıtı bu test. Bu yüzden kutu, bildirim, alarm, yama, izin ya da derin bağlantı değiştiyse "bitti" demeden önce çalıştır.
 
@@ -43,6 +43,8 @@ curl -sSL -o status.txt https://github.com/sozerahmethayri-ops/Mataf/releases/do
 - `dinleme: PLAYING, ekran kapalı evet, PLAYING, sıradaki âyete geçti evet, hizmet 1, duraklat PAUSED, sürdür PLAYING, durunca hizmet 0`: sûre ekran kapalıyken ve pilde okunmaya devam etti, medya düğmesi durdurup sürdürdü (0.28.0). Bekleme 75 sn; `DINLE_SN` ile uzatılır.
 - `arapça ses: … başka dilde 0`: "Dinlet" Arapça metni telefonun kendi diliyle okutmadı (0.28.0). İstek sayısı 0 ise 49 numaralı görüntüde "Telefonda Arapça ses yok" satırı olmalı; ayrıntı `tts.txt`'te.
 - `sayaç: hizmet 1, ekran kapalı evet, yazı … tamamlandı, dönünce hizmet 0`: yedinci şavt ekran kapalıyken sayıldı, kilit ekranı bittiğini yazdı, uygulamaya dönünce konum hizmeti kapandı (0.30.0). Emülatörde konumu `adb emu geo fix` yürütür. Şavt, çizgi ~40° geçilince tamamlanır (gürültü payı ve beş ölçümün medyanı): yazıyı çizgide okuyan betik bir şavt eksik görür.
+- `ezan kaydı: plan N, seçildi evet, arka planda S sn, panel açılınca sustu evet`: ezan bildirimleri açılınca plan telefona alarm olarak yazıldı (N ≥ 70: 14 gün, günde beş vakit), kullanıcının kaydı (45 sn'lik deneme sesi) uygulama arkadayken sonuna dek okundu (S ≥ 35) ve bildirim paneli açılınca kesildi (0.30.0).
+- `yeniden başlatınca ezan alarmı: N`: telefon yeniden başlayınca plan uygulama açılmadan geri geldi (0.30.0).
 - `aç/kapat satırı: önce true, dokununca false, yeniden true`: Ayarlar'daki Titreşim satırının yazısına dokununca anahtar değişti (0.28.0).
 - `zorla durdurulup açılınca vakit alarmı: 24`: Android'in "Zorla durdur"u alarmları siler; uygulama açılınca hepsi yeniden kuruldu (0.29.0).
 - `yeniden başlatma: açıldı evet, kalıcı bildirim 1, vakit alarmı 24`: telefon yeniden başlayınca bildirim ve alarmlar uygulama açılmadan geri geldi (0.28.0). `açıldı hayır` emülatörün dönmediğini gösterir; testi yeniden çalıştır.
@@ -85,6 +87,7 @@ Emülatör ekranı 320×640 dp; gerçek telefonlar daha geniş olduğu için yaz
 | 62 | yeniden başlatmadan sonra bildirim paneli |
 | 63 | kalıcı bildirim 360 ve 411 dp genişlikte (ekran geçici büyütülür): kapalı görünümde "… vaktine kalan" ve tam sayaç |
 | 78–79 | tavaf sayacı: altı şavt işaretli; ekran kapalıyken bittikten sonra (birleşik `sayac.png`) |
+| 80–82 | Bildirimler: ezan açılınca, kayıt seçilince; ezan okunurken bildirim paneli (birleşik `ezan.png`) |
 | 77 | başlatıcının uygulama listesinde simge (01 ve 13 ile birlikte `ilk.png`) |
 
 `logcat.txt`, `media.txt` (medya oturumu), `tts.txt` (cihaz sesi istekleri), `widget-log.txt` (Glance/kutu günlüğü), `alarm.txt`, `alarm-all.txt`, `alarm-sections.txt` (AlarmManager dökümü) ve `map-log.txt` de `smoke.zip`'te.
