@@ -189,7 +189,8 @@
         }
       ],
       "./plugins/withGradleMemory",
-      "./plugins/withAsyncStorageSize"
+      "./plugins/withAsyncStorageSize",
+      "./plugins/withBackupRules"
     ],
     "experiments": {
       "typedRoutes": true,

@@ -629,6 +629,13 @@ for (const dark of [false, true]) for (const p of Object.keys(PALETTES) as Palet
   ok(/PREFIX = '(\w+)'/.exec(readFileSync('plugins/withPaletteSplash.js', 'utf8'))?.[1] === /"(\w+)\$palette"/.exec(kt)?.[1], 'açılış ekranı: eklentinin ürettiği tema adını yerel kod arıyor');
 }
 
+// ── Telefonun kendi yedeği: internetsiz paket dışarıda kalmazsa 25 MB sınırı aşılır, namaz kayıtları da yedeklenmez ──
+{
+  const pack = /new Directory\(Paths\.document, '(\w+)'\)/.exec(readFileSync('src/services/offline.ts', 'utf8'))?.[1];
+  ok(!!pack && readFileSync('plugins/withBackupRules.js', 'utf8').includes(`<exclude domain="file" path="${pack}"/>`) && readFileSync('app.json', 'utf8').includes('"./plugins/withBackupRules"'),
+    'telefonun yedeği: internetsiz paketin klasörü yedeğe girmiyor');
+}
+
 // ── Harita döndürme: derinlik sırası ekrandaki konumla aynı olmalı, sahne her açıda kurulmalı ──
 {
   const rnd = rng(7);

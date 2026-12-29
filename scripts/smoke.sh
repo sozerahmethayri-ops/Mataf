@@ -502,6 +502,28 @@ fi
 echo "yeniden başlatma: açıldı $boot, kalıcı bildirim $bn, vakit alarmı $bt" >> smoke/status.txt
 echo "yeniden başlatınca ezan alarmı: $be" >> smoke/status.txt
 [ -f smoke/logcat-boot.txt ] || echo "yeniden başlatma günlüğü yok" > smoke/logcat-boot.txt
+
+# Telefonun kendi yedeği (0.30.0): Android, verisi 25 MB'ı aşan uygulamayı hiç yedeklemez. İnternetsiz paketin yerine 40 MB'lık
+# dosya konur, emülatörün yerel yedek hizmetiyle yedek alınır, uygulama silinip yeniden kurulur: dil ve ayarlar gelmeli, paket gelmemeli.
+yd=hayır; yg=hayır; yp=bilinmiyor
+if [ $boot = evet ]; then
+  K=/data/data/$PKG/files
+  adb root >/dev/null; sleep 4; timeout 60 adb wait-for-device
+  adb shell "mkdir -p $K/offline; head -c 40000000 /dev/urandom > $K/offline/deneme; chown -R \$(stat -c %u:%g $K) $K/offline; restorecon -R $K/offline"
+  adb shell "ls -l $K/offline; du -k -d 2 /data/data/$PKG" > smoke/yedek.txt 2>&1
+  adb shell bmgr enable true >> smoke/yedek.txt 2>&1
+  adb shell bmgr transport com.android.localtransport/.LocalTransport >> smoke/yedek.txt 2>&1
+  adb shell settings put secure backup_local_transport_parameters is_encrypted=true
+  timeout 120 adb shell bmgr backupnow "$PKG" >> smoke/yedek.txt 2>&1
+  grep -q "Package $PKG with result: Success" smoke/yedek.txt && yd=evet
+  adb uninstall "$PKG" >> smoke/yedek.txt 2>&1; sleep 2
+  adb install -g "$APK" >> smoke/yedek.txt 2>&1; sleep 5
+  adb shell "ls $K/offline/deneme" >/dev/null 2>&1 && yp=evet || yp=hayır
+  adb shell monkey -p "$PKG" -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1; sleep 15
+  centerOf "Ana sayfa" >/dev/null && yg=evet
+  shot "88-yedekten-sonra"
+fi
+echo "telefonun yedeği: alındı $yd, silip kurunca kayıtlar geldi $yg, internetsiz paket yedekte $yp" >> smoke/status.txt
 grep -iE "expo.?widgets|glance|PrayerWidget|appwidget" smoke/logcat.txt | head -150 > smoke/widget-log.txt || true
 # Yalnız uygulamamızın çökmeleri (Google Play hizmetleri gibi sistem süreçleri hariç) + uygulamanın neden kapatıldığı
 { grep -h -n -B1 -A40 -E "Process: $PKG" smoke/logcat.txt smoke/logcat-boot.txt; grep -n -A20 -E "ReactNativeJS.*(Error|Exception)|JavascriptException" smoke/logcat.txt; grep -n -E "Killing [0-9]+:$PKG|$PKG.*has died|DeadSystemException" smoke/logcat.txt | grep -v -E "due to from pid|kill background" | head -20; } > smoke/crash.txt

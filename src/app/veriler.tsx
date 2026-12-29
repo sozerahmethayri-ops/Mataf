@@ -2,7 +2,7 @@
 // ya da kişisel kayıt eklenince PRIVACY de güncellenir). Kapı durumunun kartı, bildirimlerin canlı mı yoksa yalnız bu telefonda
 // mı olduğunu açıkça yazar. (0.28.0'a kadar buradaki "Şimdi eşitle" kayıtlı Kur'an sayfalarını siliyordu; içerik zaten
 // süresi dolunca kendiliğinden yenilenir, düğme yalnız kapı bildirimlerini tazeler.)
-import { ActivityIndicator, Text, View } from 'react-native';
+import { ActivityIndicator, Platform, Text, View } from 'react-native';
 
 import { Icon, type IconName } from '@/components/Icon';
 import { Btn, Card, Header, Screen, SectionTitle, T, ago } from '@/components/ui';
@@ -33,6 +33,8 @@ const L = {
   rulesLocal: { tr: 'Bildiriminiz 2 saat sonra kendiliğinden kalkar.', en: 'Your report is removed by itself after 2 hours.', ar: 'يُحذف بلاغك تلقائيًا بعد ساعتين.' },
   list: { tr: 'Kaynaklar', en: 'Sources', ar: 'المصادر' },
   privacy: { tr: 'Gizlilik', en: 'Privacy', ar: 'الخصوصية' },
+  // Android'in kendi yedeği uygulamanın kayıtlarını da kapsar (plugins/withBackupRules.js)
+  phoneBackup: { tr: 'Telefonunuzun Google yedeklemesi açıksa Android bu kayıtları da yedekler.', en: 'If your phone’s Google backup is on, Android backs these records up too.', ar: 'وإذا كان النسخ الاحتياطي من Google مفعّلًا في هاتفك فإن أندرويد ينسخ هذه السجلات أيضًا.' },
 };
 
 const PRIVACY: { icon: IconName; live?: boolean; text: { tr: string; en: string; ar: string } }[] = [
@@ -80,7 +82,7 @@ export default function DataSources() {
       {PRIVACY.filter((p) => !p.live || live).map((p) => (
         <View key={p.icon} style={{ flexDirection: 'row', gap: 12, paddingVertical: 6 }}>
           <Icon name={p.icon} color={C.accent} />
-          <Text style={[T.body, { flex: 1 }]}>{pick(p.text, lang)}</Text>
+          <Text style={[T.body, { flex: 1 }]}>{pick(p.text, lang)}{p.icon === 'lock' && Platform.OS === 'android' ? ` ${pick(L.phoneBackup, lang)}` : ''}</Text>
         </View>
       ))}
       <SectionTitle>{pick(L.list, lang)}</SectionTitle>

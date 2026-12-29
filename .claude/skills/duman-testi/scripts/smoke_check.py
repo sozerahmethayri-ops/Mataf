@@ -37,6 +37,7 @@ EZAN = r'^ezan kaydı: plan (\d+), seçildi evet, arka planda (\d+) sn, panel a�
 SAYAC = r'^sayaç: hizmet 1, ekran kapalı evet, yazı .*(tamamlandı|is complete|تمّ طوافك), dönünce hizmet 0$'
 DINLEME = 'dinleme: PLAYING, ekran kapalı evet, PLAYING, sıradaki âyete geçti evet, hizmet 1, duraklat PAUSED, sürdür PLAYING, durunca hizmet 0'
 BOOT = 'yeniden başlatma: açıldı evet, kalıcı bildirim 1, vakit alarmı 24'
+YEDEK = 'telefonun yedeği: alındı evet, silip kurunca kayıtlar geldi evet, internetsiz paket yedekte hayır'
 ZORLA = 'zorla durdurulup açılınca vakit alarmı: 24'
 SHEETS = {
     'gorunum.png': ['screen-69-acilis-koyu', 'screen-01b-ana-kalem', 'screen-01c-ana', 'screen-67-ana-koyu', 'screen-66-tavaf-koyu', 'screen-31-palet-zumrut', 'screen-65-arapca-ana'],
@@ -258,6 +259,8 @@ def main():
     donus = next((x for x in lines if x.startswith('yeniden başlatınca ezan')), 'satır yok')
     n = re.search(r': (\d+)$', donus)
     ok(m and n and int(n.group(1)) >= int(m.group(1)) - 3, 'telefon yeniden başlayınca ezan alarmları da geri geliyor', donus)
+    yedek = next((x for x in lines if x.startswith('telefonun yedeği')), 'satır yok')
+    ok(YEDEK in lines, 'telefonun kendi yedeği kayıtları taşıyor, internetsiz paketi almıyor', yedek)
     dead = [x for x in lines if x.startswith('NOT RUNNING')]
     ok(not dead, 'uygulama tur boyunca açık', '; '.join(dead))
 

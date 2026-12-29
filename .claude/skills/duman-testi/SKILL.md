@@ -49,6 +49,7 @@ curl -sSL -o status.txt https://github.com/sozerahmethayri-ops/Mataf/releases/do
 - `aç/kapat satırı: önce true, dokununca false, yeniden true`: Ayarlar'daki Titreşim satırının yazısına dokununca anahtar değişti (0.28.0).
 - `zorla durdurulup açılınca vakit alarmı: 24`: Android'in "Zorla durdur"u alarmları siler; uygulama açılınca hepsi yeniden kuruldu (0.29.0).
 - `yeniden başlatma: açıldı evet, kalıcı bildirim 1, vakit alarmı 24`: telefon yeniden başlayınca bildirim ve alarmlar uygulama açılmadan geri geldi (0.28.0). `açıldı hayır` emülatörün dönmediğini gösterir; testi yeniden çalıştır.
+- `telefonun yedeği: alındı evet, silip kurunca kayıtlar geldi evet, internetsiz paket yedekte hayır` (0.30.0): paketin yerine 40 MB'lık dosya konup yerel yedek hizmetiyle yedek alınır, uygulama silinip yeniden kurulur. `alındı hayır` ise `yedek.txt`'te hangi klasörün 25 MB'ı aştığına bak.
 - `kıldım: süreç kapatıldı evet, bildirim önce 1, düğme 1, sonra 0, görev 1` (kalıcı vakit bildirimi ve sistemin grup özeti `ranker_group` bu sayıma girmez) — süreç kutu yenilemesi sürerken kapanmayabilir: betik `am kill`'i 15 kez dener
 - `kalıcı bildirim: 1`: bildirim panelindeki vakit kutusu (0.23.0)
 - `dokununca öndeki` satırında `app.mataf.navigator` geçer: kutuya dokununca uygulama açılır.
@@ -86,6 +87,7 @@ Emülatör ekranı 320×640 dp; gerçek telefonlar daha geniş olduğu için yaz
 | 70–75 | telefonun yazı boyutu "en büyük" (1,3): ana sayfa, vakitler, namaz takibi, sûre, ayarlar, harita; hiçbir yazı kesilmemeli |
 | 76 | soğuk açılışta ana sayfa çiziminin kalemle açılması: arka arkaya 16 kare (birleşik `kalem.png`); önce kalemle çekilen mürekkep çizgileri, sonra yayılan boya görünmeli, son kareler tamam |
 | 62 | yeniden başlatmadan sonra bildirim paneli |
+| 88 | yedekten dönen uygulamanın açılışı: Türkçe ana sayfa, seçilen palet; karşılama ekranı çıkmaz |
 | 63 | kalıcı bildirim 360 ve 411 dp genişlikte (ekran geçici büyütülür): kapalı görünümde "… vaktine kalan" ve tam sayaç |
 | 78a–79 | tavaf sayacı: başlayınca (sayaç ekranın başında), altı şavt işaretli, ekran kapalıyken bittikten sonra (birleşik `sayac.png`) |
 | 85–87 | gerçek karolarla sokak haritası: koyu temada cami, Arapça ve Türkçe şehir (birleşik `sokak.png`, 15, 16 ve 25 ile): zemin paletin kâğıdı, yer adları okunur ve uygulamanın dilinde ("Mekke") |
