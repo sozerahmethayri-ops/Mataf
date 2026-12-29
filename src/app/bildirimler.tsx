@@ -96,9 +96,15 @@ const L = {
   feedMakkah: { tr: 'Mekke vakitlerini ekle', en: 'Add Makkah times', ar: 'أضف مواقيت مكة' },
   feedMadinah: { tr: 'Medine vakitlerini ekle', en: 'Add Madinah times', ar: 'أضف مواقيت المدينة' },
   feedHow: {
-    tr: 'Açılan pencerede abone olmayı onaylayın. Uyarı gelmezse Takvim’de bu takvimin etkinlik uyarılarını açın. Artık istemezseniz takvimi silin, hepsi kalkar.',
-    en: 'Confirm the subscription in the window that opens. If no alert comes, turn on event alerts for this calendar in Calendar. When you no longer need it, delete the calendar and everything is gone.',
-    ar: 'أكّد الاشتراك في النافذة التي تظهر. إن لم يصلك تنبيه ففعّل تنبيهات الأحداث لهذا التقويم في تطبيق التقويم. وإذا لم تعد تحتاجه فاحذف التقويم ليزول كل شيء.',
+    tr: 'Açılan pencerede abone olmayı onaylayın. Uyarı gelmezse Takvim’de bu takvimin etkinlik uyarılarını açın.',
+    en: 'Confirm the subscription in the window that opens. If no alert comes, turn on event alerts for this calendar in Calendar.',
+    ar: 'أكّد الاشتراك في النافذة التي تظهر. إن لم يصلك تنبيه ففعّل تنبيهات الأحداث لهذا التقويم في تطبيق التقويم.',
+  },
+  // Takvim yer değiştirmeyi bilmez: eve dönen, Ramazan'da akşam uyarısını Mekke'nin saatinde almasın
+  feedLeave: {
+    tr: 'Oradan ayrılınca takvimi silin, yoksa telefonunuz eski yerin vakitlerinde uyarır.',
+    en: 'When you leave that city, delete the calendar; otherwise your phone keeps alerting you at its times.',
+    ar: 'عند مغادرة ذلك المكان احذف التقويم، وإلا ظل الهاتف ينبّهك حسب مواقيته.',
   },
   feedElse: {
     tr: 'Başka yerde vakitlere bakıp telefonunuzun kendi alarmını kurabilirsiniz.',
@@ -164,6 +170,7 @@ function WebNotice() {
           <Btn title={pick(L.feedMakkah, lang)} icon="bell" onPress={() => subscribe('makkah')} />
           <Btn title={pick(L.feedMadinah, lang)} icon="bell" onPress={() => subscribe('madinah')} />
           <Text style={T.muted}>{pick(L.feedHow, lang)}</Text>
+          <Text style={T.body}>{pick(L.feedLeave, lang)}</Text>
           <Text style={T.muted}>{pick(L.feedElse, lang)}</Text>
         </Card>
       )}
