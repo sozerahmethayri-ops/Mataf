@@ -18,6 +18,10 @@
 - **Hizmet noktaları:** Harem çevresindeki tuvalet, abdest yeri, asansör, sağlık ve yardım noktaları (`src/data/osm/services.ts`,
   28.12.2026, `scripts/services_osm.py`). Kadın/erkek ayrımı OSM etiketinden; sahada tabelayla karşılaştırılmadı. OSM'de
   Mekke için zemzem noktası yok; mescitlerin içindeki zemzem noktaları bilinmediği için uygulamada yer almaz.
+- **Şehir listesi (0.30.0, `src/data/cities.ts`):** vakit yeri olarak elle seçilen 81 il, 922 ilçe ve dünyadan yaklaşık
+  4000 şehir; adlar, nüfus ve yer OSM'den (29.12.2026, sorgular `scripts/osm-3d.md`). Üretim `scripts/cities.mjs`. Ülke
+  adları telefonun kendi listesinden değil, Unicode CLDR'dan (Unicode License v3) gömülü. Saat dilimi üretirken
+  `@photostructure/tz-lookup` paketinden (CC0) alınır; paket uygulamaya girmez. Ekranın altında "© OpenStreetMap katkıcıları" yazar.
 - **Uhud (Seyyidü'ş-Şühedâ Camii):** 24°30′12,66″K 39°36′45,78″D (Vikipedi). Medine'deki diğer ziyaret yerleri OSM'den.
 - **Yürüme rotası:** gerçek dış hatların çevresinden en kısa yol (görünürlük ağı).
 
@@ -87,6 +91,8 @@
 - Tavaf hadisleri sunnah.com ile karşılaştırıldı: Buhârî 1604 (remel), 1609 (iki Yemânî rükün), 1613 (tekbir), 1637 (Zemzem); Ebû Dâvûd 1892 (iki rükün arası dua); Müslim 1218 (Makam, iki rekât, sa'y).
 - Dua kütüphanesindeki hadis numaraları sunnah.com numaralandırmasıdır. Yayından önce bir ilahiyatçıya kontrol ettirin.
 - Günün hadisi (0.30.0, `src/data/hadiths.ts`): Buhârî'den 31, Müslim'den 9 kısa hadis. Arapça metin npm `hadith` 1.3.0 paketinden (MIT, sunnah.com numaraları) aynen; `sahih-al-bukhari` ve `sahih-muslim` paketleriyle karşılaştırıldı, 39'u harfi harfine aynı (Buhârî 12'de yalnız sorunun başı farklı). Uzun hadislerin yalnız ilgili cümlesi alındı. Türkçe ve İngilizce anlamlar bu Arapçadan kendi çevirimiz.
+- Yolculukta namaz, cenaze namazı, kerahat vakitleri (0.30.0, `src/data/travelPrayer.ts`, `src/services/kerahat.ts`): Diyanet Din İşleri Yüksek Kurulu fetvaları ve TDV İslâm Ansiklopedisi (“Vakit”, “Rek‘at”, “Vitir”, “Cenaze”, “Sefer”); bağlantılar kayıtlarda ve ekranın altında. Fetvada güneş doğduktan sonra ve batmadan önce 40–50 dakika yazar, uygulama 45 alır; öğleden önce 10 dakika. Cenaze duası İbn Mâce, 1498 (Arapçası npm `hadith` paketinden aynen). Geç kalanın imamı beklemesi ve ölünün cinsiyeti bilinmeyince niyet ikincil kaynaktan (islamveihsan.com, sorularlaislamiyet.com). **Kaynağı bulunamayan, uygulamaya yazılmayan:** tavaf namazı kerahate denk gelince sa'yin tavaf namazından önce yapılıp yapılamayacağı; hocaya sorulacak.
+- Ravza'da randevusuz izin (0.30.0, `ravza.tsx`): Nusuk'taki “Instant Track” (المسار الفوري), Suudi basınının haberlerinden (el-Vatan, Ukaz, Gulf News, Saudi Gazette); Nusuk'un kendi belgesi görülmedi.
 - Cihaz sesi (metin okuma) bir hafız tilaveti değildir; ayetler her zaman kâri kaydıyla çalınır, bağlantı yoksa cihaz sesine düşer.
 
 ## Uygulamaya gömülü yazı tipleri

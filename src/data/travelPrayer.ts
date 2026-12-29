@@ -109,9 +109,9 @@ export const FUNERAL_STEPS: { title: T3; text: T3; dua?: boolean }[] = [
   {
     title: { tr: 'Dördüncü tekbir ve selam', en: 'Fourth takbir and salam', ar: 'التكبيرة الرابعة والتسليم' },
     text: {
-      tr: 'Bir şey okunmaz; önce sağa, sonra sola selam verilir. Öbür üç mezhepte selam yalnız sağa verilir.',
-      en: 'Recite nothing; give salam to the right, then to the left. In the other three schools salam is given to the right only.',
-      ar: 'لا تقرأ شيئًا، ثم سلّم عن يمينك ثم عن يسارك. وفي المذاهب الثلاثة الأخرى يُسلَّم عن اليمين فقط.',
+      tr: 'Bir şey okunmaz; önce sağa, sonra sola selam verilir. Öbür üç mezhepte yalnız sağa selam vermek vâciptir; imam tek selam verebilir.',
+      en: 'Recite nothing; give salam to the right, then to the left. In the other three schools only the salam to the right is required, so the imam may give just one.',
+      ar: 'لا تقرأ شيئًا، ثم سلّم عن يمينك ثم عن يسارك. وفي المذاهب الثلاثة الأخرى الواجب تسليمة واحدة عن اليمين، فقد يكتفي الإمام بها.',
     },
   },
 ];

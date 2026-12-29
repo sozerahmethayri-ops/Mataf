@@ -102,6 +102,14 @@ export function findCities(query: string, lang: Lang, max = 40): City[] {
   return out.filter((x) => x.r !== 3 || out[0].r > 1).slice(0, max).map((x) => x.city);
 }
 
+/**
+ * Elle seçilen yer yolculukta eskidi mi: telefon, yer seçildiğinden beri başka saat dilimine geçti ve seçilen yer o dilimde
+ * değil. Evde Üsküdar'ı seçip Mekke'ye gidenin vakitleri ve ezanları İstanbul'a göre kalırdı. Uzaktaki bir şehri bilerek
+ * seçene (Almanya'da oturup memleketine bakan) sorulmaz: telefonun dilimi seçimden sonra değişmemiştir.
+ */
+export const placeOutdated = (chosenIn: string | undefined, placeTz: string, phone: string) =>
+  !!chosenIn && !!phone && phone !== chosenIn && phone !== placeTz;
+
 type LatLng = { lat: number; lng: number };
 const far = (a: LatLng, b: LatLng) => {
   const x = (((b.lng - a.lng + 540) % 360) - 180) * Math.cos((((a.lat + b.lat) / 2) * Math.PI) / 180);

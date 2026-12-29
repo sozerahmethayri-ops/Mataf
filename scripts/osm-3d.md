@@ -154,6 +154,37 @@ out center tags;
 alır; kadın/erkek ayrımını etiket varsa yazar. Tabelada adı olan sağlık yerleri OSM kimliğiyle eşlenir (betikteki `AID`),
 adları `src/data/services.ts`'tedir. 28.12.2026'da OSM'de Mekke için zemzem noktası yoktu.
 
+## Vakit yeri: iller, ilçeler, şehirler (src/data/cities.ts, 0.30.0)
+
+Üç sorgu, üç ayrı `out.json` (`osm1`, `osm2`, `osm3`; 29.12.2026).
+
+1. Türkiye'nin il ve ilçeleri, merkez düğümleri, hangi merkez hangi ilde:
+
+```
+[out:json][timeout:280];area["ISO3166-1"="TR"][admin_level=2]->.tr;
+rel(area.tr)[boundary=administrative][admin_level=6]->.d;rel(area.tr)[boundary=administrative][admin_level=4]->.p;
+.d out body center;(node(r.d:"admin_centre");node(r.d:"label");node(r.p:"admin_centre");node(r.p:"label");)->.n;.n out;
+foreach.p->.r(.r out tags center;.r map_to_area->.a;node.n(area.a);out ids;);
+```
+
+2. Dünya şehirleri ve ülkeleri:
+
+```
+[out:json][timeout:290][maxsize:1500000000];
+(node[place=city];node[place=town][population](if:number(t["population"])>=50000);)->.n;
+.n convert c ::id=id(),::geom=geom(),pl=t["place"],n=t["name"],tr=t["name:tr"],en=t["name:en"],ar=t["name:ar"],p=t["population"],cap=t["capital"],wd=t["wikidata"];out geom;
+rel["ISO3166-1"][boundary=administrative][admin_level=2]->.c;
+foreach.c->.r(.r convert k ::id=id(),iso=t["ISO3166-1"],n=t["name"],tr=t["name:tr"],en=t["name:en"],ar=t["name:ar"];out;.r map_to_area->.a;node.n(area.a);out ids;);
+```
+
+3. Merkez düğümü olmayan ilçeler (1. sonuçta `admin_centre` ve `label` taşımayanlar): ilçe ilişkisinin alanındaki
+   `node(area.a)[place~"^(city|town|village|suburb|quarter|neighbourhood)$"][name]`; illerin Arapça adı; Kıbrıs için
+   `node[place~"^(city|town)$"](35.0,32.6,35.72,34.65)`.
+
+Çevirme (npm `@photostructure/tz-lookup` paketini ayrı bir klasöre indir):
+`node scripts/cities.mjs osm1/out.json osm2/out.json osm3/out.json <tz-lookup>/tz.js > src/data/cities.ts`.
+Nüfus sınırları, elle düzeltilen adlar (`NAMES`, `DROP`) ve eski telefonların tanıdığı saat dilimleri (`STABLE`) betikte.
+
 ## Geniş çevre: bina tabanları ve yollar (src/data/osm/context.ts, 0.23.0)
 
 ```

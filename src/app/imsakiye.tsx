@@ -90,6 +90,9 @@ export default function Timetable() {
           const today = key === todayKey;
           const past = !today && d < new Date(todayKey);
           const ink = past ? C.muted : C.ink;
+          // Bugünün fosforlu zemininde soluk ve vurgu rengi okunmuyor
+          const soft = today ? C.ink : C.muted;
+          const strong = today ? C.ink : past ? C.muted : C.accent;
           const hours = PRAYERS.map((p) => fmtTime(tt[p], loc.tz));
           const mark = marks.get(key);
           return (
@@ -102,14 +105,14 @@ export default function Timetable() {
                 if (e.nativeEvent.layout.y + 200 > height) list.current?.scrollTo({ y: Math.max(0, e.nativeEvent.layout.y - 150), animated: false });
               } : undefined}
               style={{ paddingVertical: 9, borderBottomWidth: 1, borderColor: C.lineSoft }}>
-              {today && <InkMark out={6} />}
+              {today && <InkMark out={6} ring={false} />}
               {stacked ? (
                 <View style={{ gap: 6 }}>
-                  <Text style={{ ...hs(15), color: today ? C.ink : past ? C.muted : C.accent }}>{ramadan ? `${toHijri(d).d}. ` : ''}{dateText(d, lang, { weekday: 'long', day: 'numeric', month: 'long' })}</Text>
+                  <Text style={{ ...hs(15), color: strong }}>{ramadan ? `${toHijri(d).d}. ` : ''}{dateText(d, lang, { weekday: 'long', day: 'numeric', month: 'long' })}</Text>
                   <View style={{ flexDirection: 'row', flexWrap: 'wrap', rowGap: 6 }}>
                     {hours.map((h, i) => (
                       <View key={names[i]} style={{ width: '33.333%' }}>
-                        <Text style={{ fontSize: fs(12), color: C.muted }}>{names[i]}</Text>
+                        <Text style={{ fontSize: fs(12), color: soft }}>{names[i]}</Text>
                         <Text style={{ fontSize: fs(15), fontWeight: '700', color: ink, fontVariant: ['tabular-nums'] }}>{h}</Text>
                       </View>
                     ))}
@@ -117,10 +120,10 @@ export default function Timetable() {
                 </View>
               ) : (
                 <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-                  {ramadan && <Text style={{ width: numW, fontSize: fs(13), fontWeight: '700', color: past ? C.muted : C.accent, fontVariant: ['tabular-nums'] }}>{toHijri(d).d}</Text>}
+                  {ramadan && <Text style={{ width: numW, fontSize: fs(13), fontWeight: '700', color: strong, fontVariant: ['tabular-nums'] }}>{toHijri(d).d}</Text>}
                   <View style={{ width: dateW }}>
                     <Text style={{ fontSize: fs(13), fontWeight: '600', color: ink }}>{dateText(d, lang, { day: 'numeric', month: 'short' })}</Text>
-                    <Text style={{ fontSize: fs(12), color: C.muted }}>{dateText(d, lang, { weekday: 'short' })}</Text>
+                    <Text style={{ fontSize: fs(12), color: soft }}>{dateText(d, lang, { weekday: 'short' })}</Text>
                   </View>
                   {hours.map((h, i) => (
                     // İmsakiyede oruç tutanın baktığı iki sütun (imsak ve akşam) koyu yazılır

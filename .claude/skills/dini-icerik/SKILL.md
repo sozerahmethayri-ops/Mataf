@@ -39,6 +39,7 @@ Kullanıcılar bu uygulamayla ibadet ediyor. Yanlış bir dua metni, eksik bir h
 | Sûre adları | `data/surahs.ts` (Türkçesi Diyanet yazımı) | alquran.cloud |
 | Günün duası | `services/daily.ts` | kaynaklı kısa dualardan |
 | Kaza | `app/kaza.tsx` | Diyanet (Hanefî) |
+| Yolculukta namaz, cenaze namazı, kerahat | `data/travelPrayer.ts`, süreler `services/kerahat.ts` | Diyanet Din İşleri Yüksek Kurulu; ikincil kaynaktan gelenler `docs/VERI-KAYNAKLARI.md`'de |
 | Namaz vakti | `services/prayer.ts` | Suudi saat dilimlerinde Ümmü'l-Kurâ (yatsı akşamdan 90 dk, Ramazan'da 120 dk sonra), Türkiye'de Diyanet (`CalculationMethod.Turkey`); kutup bölgelerinde en yakın yer |
 | Hicrî takvim, mübarek günler, hac günleri | `services/hijri.ts` | Ümmü'l-Kurâ takvimi; Regaib Recep'in ilk cumasına göre; kandil, gecesinin başladığı akşamın tarihiyle (Diyanet'in 2027 takvimiyle testli) |
 

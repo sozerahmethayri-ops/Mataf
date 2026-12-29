@@ -71,7 +71,7 @@ import { cleanTafsir } from '../src/services/tafsir';
 import { capital, clockText, coords, count, dateText, distance, distanceWords, duration, fromTo, inDays, latinDigits, ltrText, num, percent, rtlText } from '../src/i18n/format';
 import { HHR_STATIONS } from '../src/data/train';
 import { civilDay, countryMethod, dayStart, fmtTime, methodAt, nextPrayer, shownDay, times as prayerTimes } from '../src/services/prayer';
-import { bigCities, cityFromPlace, cityLabel, findCities, provinces } from '../src/services/cities';
+import { bigCities, cityFromPlace, cityLabel, findCities, placeOutdated, provinces } from '../src/services/cities';
 import { CITY_COUNTRIES, CITY_ZONES, WORLD_CITIES } from '../src/data/cities';
 import { FEED_PLACES, prayerFeed } from '../src/services/prayerFeed';
 import { bodyPos, horizonGlow, sceneKind, scenePalette, textZone } from '../src/services/skyScene';
@@ -1983,6 +1983,9 @@ function d0() { return new Date(2026, 11, 1, 12); }
   const [photon] = parsePhoton({ features: [{ geometry: { coordinates: [8.2275, 49.8988] }, properties: { osm_type: 'N', osm_id: 1, name: 'Nieder-Olm', county: 'Mainz-Bingen', state: 'Rheinland-Pfalz', country: 'Deutschland', countrycode: 'DE' } }] });
   const village = cityFromPlace(photon, 'tr');
   ok(village.tz === 'Europe/Berlin' && village.cc === 'DE' && cityLabel(village, 'tr') === 'Nieder-Olm, Rheinland-Pfalz, Deutschland', 'şehir: listede olmayan yer Photon’dan gelir, saat dilimi aynı ülkenin en yakın şehrinden');
+  ok(first('marakeş') === 'Marakeş, Fas' && first('merakeş') === 'Marakeş, Fas' && first('kaşgar') === 'Kaşgar, Çin' && first('ulan batur') === 'Ulanbator, Moğolistan', 'şehir araması: Türkçede iki türlü yazılan adlar');
+  ok(placeOutdated('Europe/Istanbul', 'Europe/Istanbul', 'Asia/Riyadh') && placeOutdated('Asia/Riyadh', 'Asia/Riyadh', 'Europe/Istanbul') && !placeOutdated('Europe/Istanbul', 'Asia/Riyadh', 'Asia/Riyadh') && !placeOutdated('Europe/Berlin', 'Europe/Istanbul', 'Europe/Berlin') && !placeOutdated(undefined, 'Europe/Istanbul', 'Asia/Riyadh'),
+    'şehir: elle seçilen yer yolculukta eskiyince sorulur; varılan yerse ya da uzaktaki şehir bilerek seçildiyse sorulmaz');
   ok(photonCityUrl('Bad Ems', 'tr') === 'https://photon.komoot.io/api/?q=Bad%20Ems&limit=8&layer=city&layer=district&layer=locality', 'şehir: internet araması yalnız yerleşim yerlerinde, konum gönderilmez');
 }
 
