@@ -14,6 +14,9 @@ shot() { adb exec-out screencap -p > "smoke/screen-$1.png" || true; }
 open() { adb shell "am start -W -a android.intent.action.VIEW -d 'mataf://$1' $PKG" >/dev/null 2>&1; }
 start() { adb shell monkey -p "$PKG" -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1; }
 home() { adb shell input keyevent KEYCODE_HOME; }
+# Başlatıcı kutuyu ilk ya da sonraki sayfaya koyar: ana ekranın ilk iki sayfası
+pages() { home; sleep 3; home; sleep 3; shot "$1-1"; adb shell input swipe $(( W * 85 / 100 )) $(( H / 2 )) $(( W * 15 / 100 )) $(( H / 2 )) 250; sleep 3; shot "$1-2"; }
+widgets() { adb shell dumpsys appwidget | grep -c "provider=.*$PKG"; }
 version() { adb shell dumpsys package "$PKG" | grep -oE 'version(Name=[0-9.]+|Code=[0-9]+)' | head -2 | tr '\n' ' '; }
 ui() { adb exec-out uiautomator dump /dev/tty 2>/dev/null > smoke/ui.xml; }
 nodes() { grep -oE "<node [^>]*(text|content-desc)=\"($1)\"[^>]*>" smoke/ui.xml; }
@@ -44,23 +47,26 @@ adb emu geo fix 39.82625 21.42295 || true
 adb logcat -c
 start; sleep 20; shot "90-eski-acilis"
 open "hosgeldin?bitti=1"; sleep 5
+# Konum gelsin ki kutunun vakitleri yazılsın
+adb emu geo fix 39.82625 21.42295 || true
+open vakitler; sleep 25
 open ayarlar; sleep 6
 tap "Türkçe"; sleep 5
 open ayarlar; sleep 6
 tap "Gül|Rose"; sleep 5; shot "91-eski-ayarlar"
 open "vakitler?widget=1"; sleep 8
-tap "Add to home screen|Add automatically|Add|Ana ekrana ekle"; sleep 5
+tap "Add to home screen|Add automatically|Add|Ana ekrana ekle"; sleep 8
 open namaz-takibi; sleep 8
 seek "$FAJR" 2 >/dev/null; tap "$FAJR" 2; sleep 3
 say "eski sürüm: $(version)| dünün sabahı $(fajr)"
 shot "92-eski-takip"
-home; sleep 6; shot "93-eski-ana-ekran"
+pages "93-eski-ana-ekran"; say "kutu kaydı (eski): $(widgets)"
 adb logcat -d > smoke/logcat-eski.txt
 
 adb logcat -c
 say "güncelleme: $(adb install -r -g "$APK" 2>&1 | tail -1)"
 # Uygulama açılmadan önce ana ekrandaki kutu
-sleep 15; home; sleep 5; shot "94-yeni-ana-ekran"
+sleep 15; pages "94-yeni-ana-ekran"; say "kutu kaydı (yeni, açılmadan): $(widgets)"
 start; sleep 12; shot "95-yeni-acilis"
 ui; if nodes "Hoş geldiniz|Welcome" >/dev/null; then say "karşılama ekranı: yeniden çıktı"; else say "karşılama ekranı: çıkmadı"; fi
 open namaz-takibi; sleep 8
@@ -69,7 +75,7 @@ shot "96-yeni-takip"
 open ayarlar; sleep 6
 if seek "Gül" >/dev/null; then say "dil: Türkçe kaldı"; else say "dil: Türkçe değil"; fi
 shot "97-yeni-ayarlar"
-home; sleep 6; shot "98-acildiktan-sonra-ana-ekran"
+pages "98-acildiktan-sonra"
 if adb shell pidof "$PKG" >/dev/null; then say "uygulama: açık"; else say "uygulama: kapandı"; fi
 adb logcat -d > smoke/logcat.txt
 { cat smoke/status.txt; grep -h -n -A30 -E "Process: $PKG" smoke/logcat-eski.txt smoke/logcat.txt; } > smoke/crash.txt

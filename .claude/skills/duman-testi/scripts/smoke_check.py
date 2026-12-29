@@ -64,7 +64,8 @@ def when(s):
 def start(ref, script='smoke.sh'):
     t0 = datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(seconds=10)
     # Yalnız REST (gh api): bulut oturumunda gh'nin GraphQL kullanan komutları reddedilir
-    gh('api', '-X', 'POST', 'repos/%s/actions/workflows/%s/dispatches' % (REPO, WORKFLOW), '-f', 'ref=' + ref, '-f', 'inputs[betik]=' + script)
+    gh('api', '-X', 'POST', 'repos/%s/actions/workflows/%s/dispatches' % (REPO, WORKFLOW), '-f', 'ref=' + ref,
+       '-f', 'inputs[betik]=' + script, '-f', 'inputs[derle]=' + ('hayir' if script == 'yayindaki.sh' else 'evet'))
     for _ in range(36):
         time.sleep(5)
         runs = json.loads(gh('api', 'repos/%s/actions/workflows/%s/runs?per_page=5&event=workflow_dispatch' % (REPO, WORKFLOW)))
@@ -137,7 +138,7 @@ def sheet(out, name, files):
     ims = [Image.open(f).convert('RGB') for f in files if f]
     if not ims:
         return None
-    w = 320 if len(ims) < 10 else 150
+    w = 320 if len(ims) < 13 else 150
     ims = [im.resize((w, int(im.height * w / im.width))) for im in ims]
     h = max(im.height for im in ims)
     s = Image.new('RGB', (w * len(ims) + 8 * (len(ims) - 1), h), (255, 255, 255))
@@ -152,7 +153,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--start', metavar='REF')
     ap.add_argument('--run', type=int)
-    ap.add_argument('--betik', default='smoke.sh', help='scripts/ altındaki betik (guncelleme.sh: yayındaki sürümün üstüne kurma)')
+    ap.add_argument('--betik', default='smoke.sh', help='scripts/ altındaki betik: guncelleme.sh (yayındaki sürümün üstüne kurma), yayindaki.sh (indirilen APK açılıyor mu)')
     ap.add_argument('--out', default=os.path.join(tempfile.gettempdir(), 'duman-testi'))
     a = ap.parse_args()
     os.makedirs(a.out, exist_ok=True)
