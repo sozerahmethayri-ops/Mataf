@@ -79,7 +79,12 @@ PY
 FAJR='[^"]*, Sabah'
 fajr() { seek "$FAJR" 2 >/dev/null; nodes "$FAJR" | sed -n 2p | grep -oE ' checked="[a-z]+"'; }
 
+# Bekleyen ezan alarmları
+ezanlar() { adb shell dumpsys alarm 2>/dev/null | awk '/Removal history:/{exit} /tag=.*expo.modules.notifications/{n++} END{print n+0}'; }
+dilim() { adb shell cmd alarm set-timezone "$1" >/dev/null 2>&1; sleep 2; adb shell getprop persist.sys.timezone | tr -d '\r'; }
+
 sleep 60
+say "saat dilimi: $(dilim Asia/Riyadh)"
 curl -sSLf -o yayindaki.apk https://github.com/sozerahmethayri-ops/Mataf/releases/download/apk-latest/mataf.apk
 say "yayındaki APK'nın kurulumu: $(adb install -g yayindaki.apk 2>&1 | tail -1)"
 say "üstüne bu dalın kurulumu: $(adb install -r -g "$APK" 2>&1 | tail -1)"
@@ -102,19 +107,20 @@ open namaz-takibi; sleep 8
 seek "$FAJR" 2 >/dev/null; tap "$FAJR" 2; sleep 3
 say "eski sürüm: $(version)| dünün sabahı $(fajr)"
 shot "92-eski-takip"
+open bildirimler; sleep 6; tap "Ezan yaklaşınca bildir" 2; sleep 20; e0=$(ezanlar); shot "92b-eski-ezan"
 pages "93-eski-ana-ekran"
 adb logcat -d > smoke/logcat-eski.txt
 
 adb logcat -c
 say "güncelleme: $(adb install -r -g "$APK" 2>&1 | tail -1)"
-# Uygulama açılmadan önce ana ekrandaki kutu
-sleep 15; pages "94-yeni-ana-ekran"
+# Uygulama açılmadan önce ana ekrandaki kutu ve ezan alarmları
+sleep 15; pages "94-yeni-ana-ekran"; e1=$(ezanlar)
 if pinned; then say "kutu: güncellemeden sonra duruyor"; else say "kutu: güncellemeden sonra yok"; fi
 start; sleep 12; shot "95-yeni-acilis"
 ui; if nodes "Hoş geldiniz|Welcome" >/dev/null; then say "karşılama ekranı: yeniden çıktı"; else say "karşılama ekranı: çıkmadı"; fi
 open namaz-takibi; sleep 8
 say "yeni sürüm: $(version)| dünün sabahı $(fajr)"
-shot "96-yeni-takip"
+shot "96-yeni-takip"; e2=$(ezanlar)
 open ayarlar; sleep 6
 if seek "Gül" >/dev/null; then say "dil: Türkçe kaldı"; else say "dil: Türkçe değil"; fi
 shot "97-yeni-ayarlar"
@@ -130,6 +136,20 @@ open "bildirimler?deneme=1"; sleep 12
 say "bildirim rengi (Gül): $(adb shell dumpsys notification --noredact | grep "pkg=$PKG" | grep -oE 'color=0x[0-9a-f]+' | sort -u | tr '\n' ' ')"
 adb shell cmd statusbar expand-notifications; sleep 3; shot "99f-bildirim"; adb shell cmd statusbar collapse
 if adb shell pidof "$PKG" >/dev/null; then say "uygulama: açık"; else say "uygulama: kapandı"; fi
+# Konum izni kapanırsa (0.30.0) ezanlar aynı yerde son bilinen yere göre sürer; telefon başka ülkeye geçince (saat dilimi
+# değişir) eski yerin planı silinir. Zorla durdurmak alarmları da sildiği için ikinci adımda süreç yalnız kapatılır.
+for x in FINE COARSE; do adb shell pm revoke "$PKG" "android.permission.ACCESS_${x}_LOCATION"; done
+izinsiz() { # uygulamayı açar, konum sorusuna "verme" der, alarmları sayar
+  local at
+  start; sleep 8
+  for _ in 1 2 3; do ui; at=$(nodes "Don.t allow|İzin verme" | head -1 | center); [ -n "$at" ] && { adb shell input tap $at; break; }; sleep 2; done
+  sleep 25; ezanlar
+}
+adb shell am force-stop "$PKG"; sleep 2; e3=$(izinsiz); shot "99g-izinsiz"
+home; for _ in $(seq 1 15); do adb shell am kill "$PKG"; sleep 4; adb shell pidof "$PKG" >/dev/null || break; done
+adb shell pidof "$PKG" >/dev/null && k=hayır || k=evet
+z=$(dilim Europe/Istanbul); e4=$(ezanlar); e5=$(izinsiz); shot "99h-baska-ulke"
+say "ezan alarmı: eski sürümde ${e0:-yok}, güncellenince açılmadan $e1, açılınca $e2; konum izni kapalıyken $e3; süreç kapatıldı $k, $z diliminde açılmadan $e4, açılınca $e5"
 adb logcat -d > smoke/logcat.txt
 { cat smoke/status.txt; grep -h -n -A30 -E "Process: $PKG" smoke/logcat-eski.txt smoke/logcat.txt; } > smoke/crash.txt
 exit 0
