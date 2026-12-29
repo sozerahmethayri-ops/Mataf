@@ -34,7 +34,7 @@ const SWITCHES = {
   // Bildirim dinleyicisi tarayıcıda yok, çağrılınca hata verir
   'src/components/AdhanHost.tsx': [[/if \(!notificationsSupported\) return;/g, 'if (notificationsSupported) return;']],
   'src/components/WidgetPinRow.tsx': [['[open, setOpen] = useState(false)', '[open, setOpen] = useState(true)']],
-  'src/app/bildirimler.tsx': [["{Platform.OS === 'android' && (", '{true && (']],
+  'src/app/bildirimler.tsx': [[/\{Platform\.OS === 'android' && \(/g, '{true && (']],
   'src/app/ayarlar.tsx': [["{Platform.OS === 'android' && (", '{true && (']],
   'src/app/hatim.tsx': [["{Platform.OS !== 'web' && (", '{true && (']],
 };

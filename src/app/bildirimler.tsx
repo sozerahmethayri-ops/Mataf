@@ -69,6 +69,13 @@ const L = {
   working: { tr: 'Bildirimler kuruluyor…', en: 'Setting up the notifications…', ar: 'جارٍ ضبط الإشعارات…' },
   failed: { tr: 'Bildirimler kurulamadı. Anahtarı kapatıp yeniden açın.', en: 'The notifications could not be set up. Turn the switch off and on again.', ar: 'تعذّر ضبط الإشعارات. أوقف المفتاح ثم شغّله من جديد.' },
   allowLoc: { tr: 'Konuma izin ver', en: 'Allow location', ar: 'السماح بالموقع' },
+  late: { tr: 'Ezan geç mi geliyor?', en: 'Is the adhan late?', ar: 'هل يتأخر الأذان؟' },
+  lateHow: {
+    tr: 'Ezan geç geliyor ya da hiç gelmiyorsa telefonun pil tasarrufu uygulamayı durduruyor olabilir. Açılan sayfada “Pil”e girip kısıtlamayı kaldırın (“Kısıtlanmamış”). Xiaomi ve Redmi’de “Otomatik başlatma”yı da açın.',
+    en: 'If the adhan comes late or not at all, the phone’s battery saver may be stopping the app. On the page that opens, go to “Battery” and remove the restriction (“Unrestricted”). On Xiaomi and Redmi, also turn on “Autostart”.',
+    ar: 'إن تأخر الأذان أو لم يصل فقد يكون موفّر الطاقة في الهاتف يوقف التطبيق. في الصفحة التي تُفتح ادخل إلى «البطارية» وأزل القيود («غير مقيّد»). وفي هواتف Xiaomi وRedmi فعّل أيضًا «التشغيل التلقائي».',
+  },
+  phoneSettings: { tr: 'Telefonun MATAF ayarını aç', en: 'Open MATAF in phone settings', ar: 'افتح MATAF في إعدادات الهاتف' },
   allow: { tr: 'Bildirimlere izin ver', en: 'Allow notifications', ar: 'السماح بالإشعارات' },
   exactNote: { tr: 'Bildirimler birkaç dakika gecikebilir. Ezan bildirimi ve ana ekran kutusu tam vaktinde gelsin diye “Alarmlar ve hatırlatıcılar” iznini açın.', en: 'Alerts may arrive a few minutes late. Allow “Alarms & reminders” so the adhan alert and the home screen widget change exactly on time.', ar: 'قد تتأخر التنبيهات بضع دقائق. فعّل إذن «المنبهات والتذكيرات» ليصل تنبيه الأذان وتتغير أداة الشاشة الرئيسية في الوقت تمامًا.' },
   exactBtn: { tr: 'İzni aç', en: 'Allow', ar: 'السماح' },
@@ -97,9 +104,9 @@ const L = {
   },
   apk: { tr: 'Android uygulamasını indir', en: 'Download the Android app', ar: 'نزّل تطبيق أندرويد' },
   notes: {
-    tr: '• Bildirimler {d} için kurulur, uygulamayı her açtığınızda yenilenir.\n• Geç geliyorsa telefonun pil ayarlarında MATAF için kısıtlamayı kaldırın.',
-    en: '• Notifications are set for {d} ahead and renewed every time you open the app.\n• If they arrive late, remove battery restrictions for MATAF in phone settings.',
-    ar: '• تُضبط الإشعارات لمدة {d} وتتجدد كلما فتحت التطبيق.\n• إن تأخرت فأزل قيود البطارية عن MATAF من إعدادات الهاتف.',
+    tr: 'Bildirimler {d} için kurulur, uygulamayı her açtığınızda yenilenir.',
+    en: 'Notifications are set for {d} ahead and renewed every time you open the app.',
+    ar: 'تُضبط الإشعارات لمدة {d} وتتجدد كلما فتحت التطبيق.',
   },
 } satisfies Record<string, { tr: string; en: string; ar: string }>;
 
@@ -368,6 +375,17 @@ function NotificationSettings() {
             <Btn title={l('pick')} icon="plus" onPress={pickAdhan} />
           )}
         </Card>
+
+        {/* Samsung, Xiaomi ve benzerleri uygulamayı pil tasarrufunda durdurur; ayar uygulamanın sistem sayfasında */}
+        {Platform.OS === 'android' && (
+          <>
+            <SectionTitle>{l('late')}</SectionTitle>
+            <Card style={{ gap: 10 }}>
+              <Text style={T.small}>{l('lateHow')}</Text>
+              <Btn title={l('phoneSettings')} kind="secondary" icon="settings" onPress={() => { Linking.openSettings().catch(() => undefined); }} />
+            </Card>
+          </>
+        )}
 
         <Text style={T.small}>{l('notes').replace('{d}', count(PLAN_DAYS, 'day', lg))}</Text>
       </View>
