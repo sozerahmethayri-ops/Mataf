@@ -48,7 +48,7 @@ export function withAlpha(hex: string, opacity: number) {
 }
 
 const pickColors = (c: Colors, clear = DEFAULT_WIDGET_CLEAR): PrayerWidgetColors => ({
-  bg: withAlpha(c.bg, 1 - clear / 100), ink: c.ink, muted: c.muted, accent: c.accent, tint: c.accentTint, fill: c.accent, onFill: c.onAccent,
+  bg: withAlpha(c.bg, 1 - clear / 100), ink: c.ink, muted: c.muted, accent: c.accent, tint: c.accentTint, fill: c.fill, onFill: c.onAccent,
 });
 
 export type WidgetPropsInput = {

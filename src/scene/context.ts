@@ -1,7 +1,7 @@
 // 3B sahnenin zemin katmanı: mescidin 1,3 km çevresindeki bina tabanları ve yollar (OSM, src/data/osm/context.ts).
 // Düz çizilir (yükseltilmez): mescidi ve çekirdek yapıları örtmesin, uzaklaştırınca şehir dokusu görünsün.
 // Aynı sınıftaki bütün öğeler tek SVG yoluna toplanır (binlerce şekil yerine birkaç yol).
-import { C } from '@/constants/theme';
+import { C, mix } from '@/constants/theme';
 import { CONTEXT } from '@/data/osm/context';
 import type { City, Pt } from '@/data/sites';
 import type { Cam, Prim } from './oblique';
@@ -36,10 +36,13 @@ function isDark(hex: string) {
 export function contextPrims(cam: Cam, city: City): Prim[] {
   const l = contextLayer(city);
   const dark = isDark(C.mapGround);
-  const road = dark ? '#3A3128' : '#FDF8EC';
-  const roadEdge = dark ? '#2B241C' : '#D9C8A6';
-  const bld = dark ? ['#2E261E', '#352C22', '#3D3327'] : ['#E3D5BA', '#DACAAA', '#CFBC98'];
-  const bldEdge = dark ? '#574634' : '#AB926A';
+  // Tonlar paletten türer, sahne ışığından geçmez (`keep`): yol yaprak beyazı (koyuda çizgi rengine çalan), binalar
+  // zeminden çizgi rengine doğru koyulaşır
+  const to = (t: number) => mix(C.mapGround, C.lineSoft, t);
+  const road = dark ? to(0.42) : C.card;
+  const roadEdge = dark ? mix(C.mapGround, '#000000', 0.3) : to(0.42);
+  const bld = dark ? [to(0.16), to(0.24), to(0.33)] : [to(0.2), to(0.31), to(0.44)];
+  const bldEdge = dark ? to(0.7) : mix(C.lineSoft, C.line, 0.18);
   const f = (v: number) => v.toFixed(1);
   const line = (pts: Pt[]) => pts.map((p, i) => {
     const [x, y] = cam.P(p[0], p[1]);
@@ -51,13 +54,13 @@ export function contextPrims(cam: Cam, city: City): Prim[] {
     if (!l.r[c].length) continue;
     const d = l.r[c].map(line).join('');
     const w = Math.max(0.8, ROAD_W[c] * cam.k);
-    out.push({ t: 'path', d, stroke: roadEdge, sw: w + Math.max(0.6, 1.2 * cam.k) });
-    out.push({ t: 'path', d, stroke: road, sw: w });
+    out.push({ t: 'path', d, stroke: roadEdge, sw: w + Math.max(0.6, 1.2 * cam.k), keep: true });
+    out.push({ t: 'path', d, stroke: road, sw: w, keep: true });
   }
   // Bina tabanları: yükseklik sınıfına göre koyulaşan ton, ince kenar
   l.b.forEach((items, c) => {
     if (!items.length) return;
-    out.push({ t: 'path', d: items.map((r) => `${line(r)}Z`).join(''), fill: bld[c], stroke: bldEdge, sw: Math.max(0.4, 0.6 * cam.k) });
+    out.push({ t: 'path', d: items.map((r) => `${line(r)}Z`).join(''), fill: bld[c], stroke: bldEdge, sw: Math.max(0.4, 0.6 * cam.k), keep: true });
   });
   return out;
 }

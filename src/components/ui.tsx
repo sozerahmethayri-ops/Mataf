@@ -80,7 +80,7 @@ export function IconBtn({ name, label, onPress, tint = C.card, color = C.ink, si
 
 export function Btn({ title, onPress, kind = 'primary', icon, style, disabled }: { title: string; onPress?: () => void; kind?: 'primary' | 'secondary' | 'green'; icon?: IconName; style?: StyleProp<ViewStyle>; disabled?: boolean }) {
   // Pasif düğme saydamlaşmaz, solar: yazısı çoğu zaman ne yapılacağını söyler ("Ne gördüğünüzü seçin"), okunmalı
-  const bg = disabled ? C.surface : kind === 'primary' ? C.accent : kind === 'green' ? C.green : C.card;
+  const bg = disabled ? C.surface : kind === 'primary' ? C.fill : kind === 'green' ? C.green : C.card;
   const fg = disabled ? C.muted : kind === 'secondary' ? C.ink : kind === 'green' ? '#FFFFFF' : C.onAccent;
   return (
     <InkPressable accessibilityRole="button" onPress={onPress} disabled={disabled} line={disabled ? C.lineSoft : kind === 'secondary' ? C.line : undefined}

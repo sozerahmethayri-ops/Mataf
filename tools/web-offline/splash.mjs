@@ -15,14 +15,14 @@ const TEXT = {
 const SLOW = 7000;
 
 const CSS = `
-body{background:var(--bg,#F8EDD7)}
-#acilis{margin:auto;padding:24px;max-width:320px;display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;font:17px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink,#2C2118)}
+body{background:var(--bg,#FBF0D5)}
+#acilis{margin:auto;padding:24px;max-width:320px;display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;font:17px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink,#2C2018)}
 #acilis i{width:200px;height:200px}
 #acilis img{width:200px;height:200px;display:block}
 .koyu #acilis i{background:url(LEKE) center/contain no-repeat}
 .koyu #acilis img{transform:scale(.86)}
 #acilis b{font:400 44px/1.2 MatafAcilis,system-ui,sans-serif}
-#acilis button{margin-top:10px;min-height:50px;padding:8px 28px;border:0;border-radius:25px;font:600 17px system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--accent,#9A3B26);color:var(--on,#FFF9EE)}
+#acilis button{margin-top:10px;min-height:50px;padding:8px 28px;border:0;border-radius:25px;font:600 17px system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--accent,#AD361B);color:var(--on,#FFFAED)}
 #acilis button[hidden]{display:none}`;
 
 /** Sayfanın içindeki betik: rengi ve dili seçer, uzayan ya da başarısız açılışı yazar */
@@ -56,7 +56,7 @@ function boot(colors, text, slow) {
 export function splash(font) {
   const colors = Object.fromEntries(Object.keys(PALETTES).map((id) => [id, [false, true].map((dark) => {
     const c = colorsFor(dark, id);
-    return [c.bg, c.ink, c.accent, c.onAccent];
+    return [c.bg, c.ink, c.fill, c.onAccent];
   })]));
   const inline = (type, name) => `data:${type};base64,${readFileSync(new URL(name, import.meta.url)).toString('base64')}`;
   return {

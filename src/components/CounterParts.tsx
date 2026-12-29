@@ -75,7 +75,7 @@ export function PreviewBtn({ on, onPress, style }: { on: boolean; onPress: () =>
   const fg = on ? C.onAccent : C.accent;
   return (
     <InkPressable onPress={onPress} accessibilityRole="button"
-      style={[{ minHeight: 44, paddingHorizontal: 14, borderRadius: 22, flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: on ? C.accent : C.bg }, shadow, style]}>
+      style={[{ minHeight: 44, paddingHorizontal: 14, borderRadius: 22, flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: on ? C.fill : C.bg }, shadow, style]}>
       <Icon name={on ? 'stop' : 'play'} size={14} color={fg} fill={fg} />
       <Text style={{ fontSize: fs(13), fontWeight: '700', color: fg }}>{pick(on ? L.previewOff : L.preview, lang)}</Text>
     </InkPressable>

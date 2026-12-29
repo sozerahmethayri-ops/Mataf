@@ -22,7 +22,7 @@ function stripLayout(props: PrayerWidgetProps, env: { colorScheme?: 'light' | 'd
   'widget';
   const dk = props.mode === 'dark' || (props.mode !== 'light' && env.colorScheme === 'dark');
   let c = dk ? props.dark : props.light;
-  if (!c) c = { bg: '#1B151099', ink: '#F5EBDA', muted: '#B8A78E', accent: '#F0916A', tint: '#43231A', fill: '#F0916A', onFill: '#260F06' };
+  if (!c) c = { bg: '#1F130D99', ink: '#F4ECDD', muted: '#B9A68C', accent: '#FC956D', tint: '#55281A', fill: '#FC956D', onFill: '#2E110A' };
   const Countdown = Text as unknown as (p: CountdownProps) => ReactElement;
   const days = props.days || [];
   const names = props.names && props.names.length === 6 ? props.names : ['İmsak', 'Güneş', 'Öğle', 'İkindi', 'Akşam', 'Yatsı'];

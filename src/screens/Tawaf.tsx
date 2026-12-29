@@ -385,7 +385,7 @@ function LapCounter({ laps, started, lang }: { laps: number; started: boolean; l
           const done = i < laps;
           const now = started && i === laps;
           return (
-            <InkView key={i} style={{ flex: 1, minHeight: 34, borderRadius: 8, alignItems: 'center', justifyContent: 'center', backgroundColor: done ? C.accent : now ? C.accentTint : C.surface, borderWidth: now ? 2 : 0, borderColor: C.route }}>
+            <InkView key={i} style={{ flex: 1, minHeight: 34, borderRadius: 8, alignItems: 'center', justifyContent: 'center', backgroundColor: done ? C.fill : now ? C.accentTint : C.surface, borderWidth: now ? 2 : 0, borderColor: C.route }}>
               <Text style={{ fontSize: fs(13), fontWeight: '700', color: done ? C.onAccent : now ? C.accent : C.muted }}>{i + 1}</Text>
             </InkView>
           );

@@ -70,10 +70,15 @@ function arabic(){
     maplibregl.setRTLTextPlugin(url,!el).catch(function(e){post({t:'log',m:'arapça yazı: '+(e&&e.message)})});
   }catch(e){post({t:'log',m:'arapça yazı: '+e.message})}
 }
-// Kâğıt tonu: karo stilinin zemin, su, yol ve bina renkleri parşömenle çarpılır; harita sayfanın devamı gibi durur.
-// Yazılar, iğneler, rota ve konum noktası kendi renginde kalır.
-// Koyu stil neredeyse siyahtır; parşömenin koyu tonuna kaldırılır (toplama), açık stil çarpılır.
-var PAPER=CFG.dark?[1.05,0.98,0.86,17,14,10]:[0.985,0.945,0.865,0,0,0];
+// Kâğıt tonu: karo stilinin zemin, su, yol ve bina renkleri paletin harita zeminine (CFG.halo = C.mapGround) çekilir;
+// harita sayfanın devamı gibi durur. Yazılar, iğneler, rota ve konum noktası kendi renginde kalır.
+// Açık stilin zemini #F8F4F0'dır, çarpılır; koyu stilinki neredeyse siyahtır (12,12,12), toplanarak kaldırılır.
+var PAPER=(function(){
+  var g=[1,3,5].map(function(i){return parseInt(CFG.halo.slice(i,i+2),16)}),base=[248,244,240],mean=(g[0]+g[1]+g[2])/3;
+  if(!CFG.dark)return g.map(function(v,i){return Math.min(1.04,v/base[i])}).concat([0,0,0]);
+  var m=g.map(function(v){return 0.75+0.25*v/mean});
+  return m.concat(g.map(function(v,i){return v-12*m[i]}));
+})();
 function paperColor(s){
   var m,r,g,b,a=1;
   if((m=/^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(s))){var h=m[1].length===3?m[1].replace(/./g,'$&$&'):m[1];r=parseInt(h.slice(0,2),16);g=parseInt(h.slice(2,4),16);b=parseInt(h.slice(4,6),16)}

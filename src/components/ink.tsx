@@ -18,21 +18,26 @@ const decor = { pointerEvents: 'none', 'aria-hidden': true, accessible: false, i
 const under: ViewStyle | null = Platform.OS === 'web' ? { zIndex: -1 } : null;
 
 const PAPER = { light: require('../../assets/ink/paper-light.webp'), dark: require('../../assets/ink/paper-dark.webp') };
+const GOLD = require('../../assets/ink/altin.webp');
 
-/** Ekranın kâğıdı: `C.bg` üstüne yarı saydam leke ve kenar koyulaşması; her palette aynı doku */
+/** Ekranın kâğıdı: `C.bg` üstüne yarı saydam leke ve kenar koyulaşması; doku siyah ve beyazdır, paletin tonunu değiştirmez */
 export function Paper() {
   return <Image source={isDark() ? PAPER.dark : PAPER.light} style={[fill, { width: '100%', height: '100%' }]} resizeMode="stretch" fadeDuration={0} {...decor} />;
 }
 
-/** Yazma eserlerdeki cetvel: sayfanın iki yanında lacivert tel, altın şerit, kırmızı tel. İçerik üstünden geçer. */
+/** Yazma eserlerdeki cetvel: sayfanın iki yanında ince koyu tel, varak parıltılı altın şerit, ince renkli tel. İçerik üstünden geçer. */
 export function EdgeRules() {
+  const dark = isDark();
+  const rim = mix(C.rule, '#3A2608', dark ? 0.7 : 0.5);
   const band = (side: 'start' | 'end') => (
-    <View key={side} style={{ position: 'absolute', top: 0, bottom: 0, [side]: 2, width: 8, flexDirection: side === 'start' ? 'row' : 'row-reverse' }}>
-      <View style={{ width: 1, backgroundColor: C.navy }} />
-      <View style={{ width: 1 }} />
-      <View style={{ width: 3, backgroundColor: C.rule, borderStartWidth: StyleSheet.hairlineWidth, borderEndWidth: StyleSheet.hairlineWidth, borderColor: mix(C.rule, '#3A2608', 0.55) }} />
+    <View key={side} style={{ position: 'absolute', top: 0, bottom: 0, [side]: 3, width: 8, flexDirection: side === 'start' ? 'row' : 'row-reverse', opacity: dark ? 0.8 : 1 }}>
+      <View style={{ width: 0.75, backgroundColor: C.navy }} />
       <View style={{ width: 1.5 }} />
-      <View style={{ width: 0.8, backgroundColor: C.rubric }} />
+      <View style={{ width: 3.25, overflow: 'hidden', backgroundColor: C.rule, borderStartWidth: StyleSheet.hairlineWidth, borderEndWidth: StyleSheet.hairlineWidth, borderColor: rim }}>
+        <Image source={GOLD} style={{ width: '100%', height: '100%' }} resizeMode="stretch" fadeDuration={0} />
+      </View>
+      <View style={{ width: 1.5 }} />
+      <View style={{ width: 0.75, backgroundColor: C.rubric }} />
     </View>
   );
   return <View style={fill} {...decor}>{band('start')}{band('end')}</View>;
@@ -357,7 +362,7 @@ export function InkBar({ value, height = 12, color, label, style }: { /** 0–1 
       {box && box.w > 8 && (
         <Svg width={box.w} height={height}>
           <Path d={washPath(box.w, height, height / 2, seed)} fill={C.card} />
-          {v > 0 && <G transform="translate(2 1.5)"><Path d={markPath(fw, height - 3, seed, height / 2)} fill={color ?? C.accent} /></G>}
+          {v > 0 && <G transform="translate(2 1.5)"><Path d={markPath(fw, height - 3, seed, height / 2)} fill={color ?? C.fill} /></G>}
           <Path d={framePath(box.w, height, height / 2, seed, 1.1)} fill={C.line} />
         </Svg>
       )}

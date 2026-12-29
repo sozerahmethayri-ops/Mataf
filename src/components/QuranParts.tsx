@@ -78,7 +78,7 @@ export function TajweedLegend({ lang, dark }: { lang: Lang; dark: boolean }) {
         </InkView>
       ))}
       <Pressable onPress={() => router.push('/tecvid')} accessibilityRole="button" style={{ minHeight: 44, justifyContent: 'center' }}>
-        <InkView style={{ flexDirection: 'row', alignItems: 'center', gap: 2, minHeight: 30, paddingStart: 12, paddingEnd: 8, borderRadius: 15, backgroundColor: C.accent }}>
+        <InkView style={{ flexDirection: 'row', alignItems: 'center', gap: 2, minHeight: 30, paddingStart: 12, paddingEnd: 8, borderRadius: 15, backgroundColor: C.fill }}>
           <Text style={{ ...hs(13), color: C.onAccent }}>{pick(QL.rules, lang)}</Text>
           <Icon name="chevron" size={14} color={C.onAccent} />
         </InkView>

@@ -33,7 +33,7 @@ export function ErrorScreen({ error, retry }: ErrorBoundaryProps) {
   };
   const btn = (label: string, onPress: () => void, primary = false) => (
     <InkPressable onPress={onPress} accessibilityRole="button"
-      style={({ pressed }) => ({ minHeight: 48, borderRadius: 24, paddingHorizontal: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: primary ? C.accent : C.surface, opacity: pressed ? 0.85 : 1 })}>
+      style={({ pressed }) => ({ minHeight: 48, borderRadius: 24, paddingHorizontal: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: primary ? C.fill : C.surface, opacity: pressed ? 0.85 : 1 })}>
       <Text style={{ ...hs(15), color: primary ? C.onAccent : C.ink }}>{label}</Text>
     </InkPressable>
   );

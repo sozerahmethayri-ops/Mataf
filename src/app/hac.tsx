@@ -108,7 +108,7 @@ export default function HacScreen() {
                   const on = d.dh === curDh;
                   const fg = on ? C.onAccent : C.ink;
                   return (
-                    <InkView key={d.dh} style={{ flex: 1, alignItems: 'center', paddingVertical: 8, paddingHorizontal: 4, borderRadius: 12, backgroundColor: on ? C.accent : C.surface, gap: 2 }}>
+                    <InkView key={d.dh} style={{ flex: 1, alignItems: 'center', paddingVertical: 8, paddingHorizontal: 4, borderRadius: 12, backgroundColor: on ? C.fill : C.surface, gap: 2 }}>
                       <Text style={{ ...hs(13), color: fg, textAlign: 'center' }}>{pick(DAY_NAMES[d.dh], lang)}</Text>
                       <Text style={{ fontSize: fs(14), fontWeight: '800', color: fg, textAlign: 'center' }}>{dateText(d.date, lang, { day: 'numeric', month: 'long' })}</Text>
                       <Text style={{ fontSize: fs(12), color: on ? C.onAccent : C.muted, textAlign: 'center' }}>{dateText(d.date, lang, { weekday: 'long' })}</Text>

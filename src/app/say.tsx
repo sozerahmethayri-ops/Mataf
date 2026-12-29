@@ -254,7 +254,7 @@ export default function SayScreen() {
                   const done = i < st.laps;
                   const isNow = st.started && i === st.laps;
                   return (
-                    <InkView key={i} style={{ flex: 1, minHeight: 40, borderRadius: 8, alignItems: 'center', justifyContent: 'center', gap: 1, backgroundColor: done ? C.accent : isNow ? C.accentTint : C.surface, borderWidth: isNow ? 2 : 0, borderColor: C.route }}>
+                    <InkView key={i} style={{ flex: 1, minHeight: 40, borderRadius: 8, alignItems: 'center', justifyContent: 'center', gap: 1, backgroundColor: done ? C.fill : isNow ? C.accentTint : C.surface, borderWidth: isNow ? 2 : 0, borderColor: C.route }}>
                       <Text style={{ fontSize: fs(13), fontWeight: '700', color: done ? C.onAccent : isNow ? C.accent : C.muted }}>{i + 1}</Text>
                       <Text style={{ fontSize: fs(10), color: done ? C.onAccent : C.muted }}>{i % 2 === 0 ? '→' : '←'}</Text>
                     </InkView>

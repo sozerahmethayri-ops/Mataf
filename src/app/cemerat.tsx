@@ -205,7 +205,7 @@ export default function CemeratScreen() {
             </View>
             <View style={{ flexDirection: 'row', gap: 8, justifyContent: 'center' }}>
               {Array.from({ length: 7 }, (_, i) => (
-                <InkView key={i} style={{ width: 22, height: 22, borderRadius: 11, backgroundColor: i < n ? (full ? C.open : C.accent) : C.surface, borderWidth: 1, borderColor: i < n ? 'transparent' : C.borderStrong }} />
+                <InkView key={i} style={{ width: 22, height: 22, borderRadius: 11, backgroundColor: i < n ? (full ? C.open : C.fill) : C.surface, borderWidth: 1, borderColor: i < n ? 'transparent' : C.borderStrong }} />
               ))}
             </View>
             {full ? (
@@ -215,7 +215,7 @@ export default function CemeratScreen() {
               </View>
             ) : (
               <InkPressable onPress={() => doThrow(id)} accessibilityRole="button" accessibilityLabel={`${pick(NAMES[id], lg)} ${pick(L.throw, lg).replace('{n}', String(n + 1))}`}
-                style={({ pressed }) => ({ minHeight: 64, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: C.accent, opacity: pressed ? 0.75 : 1 })}>
+                style={({ pressed }) => ({ minHeight: 64, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: C.fill, opacity: pressed ? 0.75 : 1 })}>
                 <Text style={{ ...hs(18), color: C.onAccent }}>{pick(L.throw, lg).replace('{n}', String(n + 1))}</Text>
               </InkPressable>
             )}

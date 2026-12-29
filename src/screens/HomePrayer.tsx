@@ -135,7 +135,7 @@ export default function HomePrayer() {
   const hero = theme.hero ?? 'pen';
   const heroReady = hero !== 'art' && !(place === 'auto' && waiting);
   const night = sky.sun.alt < NIGHT_ALT;
-  const lm = useMemo(() => (heroReady ? landmarkFor({ lat: loc.lat, lng: loc.lng }, new Date(dayKey), night, hero === 'pen' ? (k) => k in LANDMARK_DRAWINGS : undefined) : null), [heroReady, hero, loc.lat, loc.lng, dayKey, night]);
+  const lm = useMemo(() => (heroReady ? landmarkFor({ lat: loc.lat, lng: loc.lng }, new Date(dayKey), night, hero === 'pen' ? (id) => id in LANDMARK_DRAWINGS : undefined) : null), [heroReady, hero, loc.lat, loc.lng, dayKey, night]);
   const shot = lm ? shotFor(lm, sky.sun.alt) : null;
   const skyLabel = `${pick(L.sunWord, lg)}: ${altitudeText(sky.sun.alt, lg)}, ${directionText(sky.sun.az, lg)}. ${pick(L.moonWord, lg)}: ${moonPhaseName(sky.moon.phase, lg)}, ${percent(sky.moon.fraction * 100, lg)}${sky.moon.alt < 0 ? `, ${pick(L.moonDown, lg)}` : ''}.`;
   const hijri = hijriText(now, lg);
@@ -168,7 +168,7 @@ export default function HomePrayer() {
       )}
       {place === 'auto' && denied && (
         <InkPressable onPress={allow} disabled={asking} accessibilityRole="button"
-          style={{ alignSelf: 'flex-start', minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 16, paddingVertical: 6, borderRadius: 22, backgroundColor: C.accent }}>
+          style={{ alignSelf: 'flex-start', minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 16, paddingVertical: 6, borderRadius: 22, backgroundColor: C.fill }}>
           <Icon name="locate" size={15} color={C.onAccent} />
           <Text style={{ ...hs(14.5), flexShrink: 1, color: C.onAccent }}>{pick(asking ? L.waiting : off ? L.off : L.noPerm, lg)}</Text>
         </InkPressable>

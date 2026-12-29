@@ -27,9 +27,9 @@ const PrayerNotification = createCustomNotification<PrayerWidgetProps>('PrayerNo
   'widget';
   const dk = env.colorScheme === 'dark';
   const pal = dk ? props.dark : props.light;
-  const ink = dk ? '#F5EBDA' : '#2C2118';
-  const muted = dk ? '#B8A78E' : '#675440';
-  const accent = pal ? pal.accent : dk ? '#F0916A' : '#9A3B26';
+  const ink = dk ? '#F4ECDD' : '#2C2018';
+  const muted = dk ? '#B9A68C' : '#6A513C';
+  const accent = pal ? pal.accent : dk ? '#FC956D' : '#AA351A';
   const fill = pal && pal.fill ? pal.fill : accent;
   const onFill = pal && pal.onFill ? pal.onFill : '#FFFFFF';
   const Countdown = Text as unknown as (p: CountdownProps) => ReactElement;

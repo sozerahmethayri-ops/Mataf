@@ -1,5 +1,6 @@
 // Tavaf asistanı için yakın plan 3D sahne: Kâbe (gerçek ölçü ve yön), Hatîm duvarı, Makam-ı İbrâhîm,
 // başlangıç çizgisi, kullanıcının tavaf halkası ve tamamlanan yay. Kamera kullanıcının tarafından bakar.
+import { C, mix } from '@/constants/theme';
 import type { Pt } from '@/data/sites';
 import {
   CORNERS, DOOR, KAABA, KAABA_POLY, MAQAM, bearingOf, dirOf, hijrBand, pointAt, zoneRange, type ZoneId,
@@ -49,7 +50,7 @@ export function buildTawafView(opts: {
   progress?: number; // bu şavttaki ilerleme (°)
   userR?: number;
   zone?: ZoneId;
-  /** Koyu tema: zemin gece parşömeni (nightColor bu sıcak tonları hardal sarısına çeviriyordu) */
+  /** Koyu tema: zemin paletin çizgi rengine çalan koyu kâğıdı (siyah Kâbe üstünde seçilsin) */
   dark?: boolean;
 }): TawafView {
   const { width, height, viewerBearing, radius } = opts;
@@ -70,7 +71,9 @@ export function buildTawafView(opts: {
   const ur = opts.userR ?? radius;
 
   // Zemin: parşömen üstünde mürekkep mesafe halkaları
-  const [ground, faint, line, arrow] = opts.dark ? ['#6A5B47', '#857457', '#B8A27A', '#E6D3AC'] : ['#FBF4E4', '#D8C49E', '#A88D62', '#6E573A'];
+  const [ground, faint, line, arrow] = opts.dark
+    ? [mix(C.mapGround, C.lineSoft, 0.55), mix(C.lineSoft, C.line, 0.2), mix(C.lineSoft, C.line, 0.6), C.ink]
+    : [C.card, mix(C.card, C.lineSoft, 0.65), mix(C.lineSoft, C.line, 0.3), mix(C.lineSoft, C.line, 0.75)];
   prims.push({ ...flat(cam, ring(R + 30, 0, 360, 96), ground), keep: true });
   for (const rr of [10, 20, 30, 40, 50, 60]) if (rr < R + 25)
     prims.push({ t: 'path', d: pathOf(cam, ring(rr, 0, 360, 96)) + ' Z', stroke: faint, sw: 0.9, fill: 'none', keep: true });
@@ -94,7 +97,7 @@ export function buildTawafView(opts: {
   if (opts.progress && opts.progress > 0.5)
     prims.push(
       { t: 'path', d: pathOf(cam, ring(ur, 0, opts.progress, 180)), stroke: '#FFFFFF', sw: 8, fill: 'none' },
-      { t: 'path', d: pathOf(cam, ring(ur, 0, opts.progress, 180)), stroke: '#F26A1B', sw: 4.5, fill: 'none', keep: true },
+      { t: 'path', d: pathOf(cam, ring(ur, 0, opts.progress, 180)), stroke: C.route, sw: 4.5, fill: 'none', keep: true },
     );
 
   // Başlangıç çizgisi (Hacerü'l-Esved hizası) ve yeşil ışık

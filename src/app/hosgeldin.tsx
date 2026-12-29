@@ -169,7 +169,7 @@ function Step({ icon, title, sub, st, btn = '', doneLabel, onPress, info }: { ic
           </View>
         ) : st === 'busy' ? <ActivityIndicator color={C.accent} style={{ alignSelf: 'flex-start', minHeight: 44 }} /> : (
           <InkPressable onPress={onPress} accessibilityRole="button"
-            style={({ pressed }) => ({ alignSelf: 'flex-start', minHeight: 44, paddingHorizontal: 18, paddingVertical: 8, borderRadius: 22, backgroundColor: C.accent, justifyContent: 'center', opacity: pressed ? 0.85 : 1 })}>
+            style={({ pressed }) => ({ alignSelf: 'flex-start', minHeight: 44, paddingHorizontal: 18, paddingVertical: 8, borderRadius: 22, backgroundColor: C.fill, justifyContent: 'center', opacity: pressed ? 0.85 : 1 })}>
             <Text style={{ ...hs(15), color: C.onAccent }}>{btn}</Text>
           </InkPressable>
         )}

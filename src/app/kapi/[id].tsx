@@ -130,7 +130,7 @@ export default function GateDetail() {
             <InkLine at="top" />
             <InkInput value={draft} onChangeText={setDraft} placeholder={t('detail.write')} accessibilityLabel={t('detail.write')} placeholderTextColor={C.muted} maxLength={500} onSubmitEditing={send} returnKeyType="send"
               style={{ flex: 1, minWidth: 0, minHeight: 48, borderWidth: 1, borderColor: C.borderStrong, borderRadius: 24, paddingHorizontal: 16, paddingVertical: 8, fontSize: inputFs(), color: C.ink, textAlign: textDir(rtl).textAlign }} />
-            <IconBtn name="send" label={pick(L.send, lang)} size={48} tint={C.accent} color={C.onAccent} onPress={send} />
+            <IconBtn name="send" label={pick(L.send, lang)} size={48} tint={C.fill} color={C.onAccent} onPress={send} />
           </View>
         )}
       </KeyboardAvoidingView>

@@ -47,7 +47,7 @@ function logLayout(props: PrayerLogWidgetProps, env: { colorScheme?: 'light' | '
   // Görünüm vakit kutularıyla aynı (PrayerWidget.tsx): paletin koyu ya da açık tonu, zemin şeffaf olabilir
   const dk = props.mode === 'dark' || (props.mode !== 'light' && env.colorScheme === 'dark');
   let c = dk ? props.dark : props.light;
-  if (!c) c = { bg: '#1B151099', ink: '#F5EBDA', muted: '#B8A78E', accent: '#F0916A', tint: '#43231A', fill: '#F0916A', onFill: '#260F06' };
+  if (!c) c = { bg: '#1F130D99', ink: '#F4ECDD', muted: '#B9A68C', accent: '#FC956D', tint: '#55281A', fill: '#FC956D', onFill: '#2E110A' };
   const fill = c.fill || c.accent;
   const onFill = c.onFill || c.bg;
   const root = [fillMaxSize(), background(c.bg), cornerRadius(22), padding(14, 10, 14, 10)];

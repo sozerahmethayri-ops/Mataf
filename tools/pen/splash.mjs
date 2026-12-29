@@ -18,7 +18,7 @@ const side = (u, v) => mix(mix(B, C, u), mix(E, F, u), v);
 
 let seed = 11;
 /** Elde çekilmiş düz çizgi: hafifçe titrer, ucu köşeyi `over` kadar geçer */
-function pen(p, q, w, { over = 5, amp = 1.1, color = '#2C2118', op = 1 } = {}) {
+function pen(p, q, w, { over = 5, amp = 1.1, color = '#2C2018', op = 1 } = {}) {
   const rnd = rng((seed += 7));
   const len = Math.hypot(q[0] - p[0], q[1] - p[1]);
   const dx = (q[0] - p[0]) / len, dy = (q[1] - p[1]) / len;
@@ -55,7 +55,7 @@ const quad = (f, u0, u1, v0, v1) => [f(u0, v0), f(u1, v0), f(u1, v1), f(u0, v1)]
 const band = (f, n) => {
   const [v0, v1] = BAND, m = (v0 + v1) / 2, h = (v1 - v0) * 0.3;
   const gems = Array.from({ length: n }, (_, i) => { const u = (i + 0.5) / n, w = 0.36 / n; return `<path d="M${f(u - w, m)}L${f(u, m - h)}L${f(u + w, m)}L${f(u, m + h)}Z" fill="none" stroke="#5A3A0C" stroke-width="1.5" stroke-linejoin="round"/>`; }).join('');
-  return wash(quad(f, 0.004, 0.996, v0, v1), '#DDA63A', { rough: 1, inset: 0.4 }) + wash(quad(f, 0.05, 0.6, v0 + 0.012, m), '#F3CF72', { op: 0.55, rough: 1.4 }) + gems
+  return wash(quad(f, 0.004, 0.996, v0, v1), '#E8B346', { rough: 1, inset: 0.4 }) + wash(quad(f, 0.05, 0.6, v0 + 0.012, m), '#F3CF72', { op: 0.55, rough: 1.4 }) + gems
     + pen(f(0, v0), f(1, v0), 1.7, { over: 2, amp: 0.6, color: '#5A3A0C' }) + pen(f(0, v1), f(1, v1), 1.7, { over: 2, amp: 0.6, color: '#5A3A0C' });
 };
 const door = () => {
@@ -63,7 +63,7 @@ const door = () => {
   const rows = 4, step = (v1 - v0 - g) / rows;
   const panels = Array.from({ length: rows }, (_, i) => quad(front, u0 + g, u1 - g, v0 + g + step * i, v0 + step * (i + 1))).map((q) => q.map((p, i) => pen(p, q[(i + 1) % 4], 1.2, { over: 0, amp: 0.4, color: '#5A3A0C' })).join('')).join('');
   const q = quad(front, u0, u1, v0, v1);
-  return wash(q, '#DDA63A', { rough: 1, inset: 0 }) + wash(quad(front, u0 + 0.02, u0 + 0.1, v0 + 0.03, v1 - 0.03), '#F3CF72', { op: 0.6, rough: 1.5 }) + panels + q.map((p, i) => pen(p, q[(i + 1) % 4], 2, { over: 2, amp: 0.5 })).join('');
+  return wash(q, '#E8B346', { rough: 1, inset: 0 }) + wash(quad(front, u0 + 0.02, u0 + 0.1, v0 + 0.03, v1 - 0.03), '#F3CF72', { op: 0.6, rough: 1.5 }) + panels + q.map((p, i) => pen(p, q[(i + 1) % 4], 2, { over: 2, amp: 0.5 })).join('');
 };
 // Kâbe'nin dibindeki mermer basamak (şâzervân)
 const low = (p, d) => [p[0], p[1] + d];
@@ -90,7 +90,7 @@ const render = async (body, path) => {
 };
 // Android 12+ açılış simgesini daire biçiminde keser (512'de yarıçap ~245): leke bunun içinde kalır
 const round = (r, squash) => Array.from({ length: 9 }, (_, i) => [258 + r * Math.cos((i / 9) * Math.PI * 2), 262 + r * squash * Math.sin((i / 9) * Math.PI * 2)]);
-const blot = wash(round(240, 0.92), '#D9C08C', { rough: 20, inset: -6, gap: 90 }) + wash(round(232, 0.9), '#F0E0BC', { rough: 22, inset: 2, gap: 90 });
+const blot = wash(round(240, 0.92), '#E3C78A', { rough: 20, inset: -6, gap: 90 }) + wash(round(232, 0.9), '#F9EAC8', { rough: 22, inset: 2, gap: 90 });
 await render(svg.replace(/(<svg[^>]*>)([^]*)(<\/svg>)/, `$1${blot}<g transform="translate(36 38) scale(0.86)">$2</g>$3`), 'assets/images/splash-icon-dark.png');
 const png = await render(svg, 'assets/images/splash-icon.png');
 // Küçük kopya: web'in açılış sayfası (tools/web-offline/splash.mjs) ve karşılama ekranı (src/app/hosgeldin.tsx). Lekesi web içindir

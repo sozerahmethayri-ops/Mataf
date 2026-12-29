@@ -12,15 +12,9 @@ import { C } from '@/constants/theme';
 type Size = { w: number; h: number };
 const fill = StyleSheet.absoluteFill;
 
-/** Üst üste konan saydam resimler (zemin lekesi, çizim, gece boyası); `onLoad` hepsi gelince çağrılır */
-export function PenArt({ w, h, layers, onLoad, onError }: Size & { layers: number[]; onLoad?: () => void; onError?: () => void }) {
-  const came = useRef(0);
-  const one = () => { came.current += 1; if (came.current === layers.length) onLoad?.(); };
-  return (
-    <View style={{ width: w, height: h }}>
-      {layers.map((src, i) => <Image key={i} source={src} style={fill} contentFit="fill" accessible={false} onLoad={one} onError={onError} />)}
-    </View>
-  );
+/** Çizimin kendisi; `tint` verilirse tek renk (koyu temada açık renk çizgiler) */
+export function PenArt({ w, h, src, tint, onLoad, onError }: Size & { src: number; tint?: string; onLoad?: () => void; onError?: () => void }) {
+  return <Image source={src} style={{ width: w, height: h }} tintColor={tint} contentFit="fill" accessible={false} onLoad={onLoad} onError={onError} />;
 }
 
 /** Kalemin çizim alanı: ucu (0, 0), gövdesi sağ üste uzanır, gölgesi sağa düşer */
@@ -75,10 +69,10 @@ const LEN = PASSES + 0.12;
 const PER = STRIPS / PASSES;
 
 /**
- * `sketch` resmin yalnız mürekkep çizgileri, `ground` koyu temadaki kâğıt lekesi, `layers` boyalı resim. Boya geç inerse
- * (zayıf ağ) çizgiler ekranda bekler. Bitince resim yerinde kalır, yeniden yüklenmez.
+ * `ink` resmin yalnız mürekkep çizgileri (`tint` koyu temadaki rengi), `art` boyalı resim. Boya geç inerse (zayıf ağ)
+ * çizgiler ekranda bekler. Bitince resim yerinde kalır, yeniden yüklenmez.
  */
-export function PenDraw({ w, h, sketch, ground, layers, onDone, onError }: Size & { sketch: number; ground?: number; layers: number[]; onDone: () => void; onError?: () => void }) {
+export function PenDraw({ w, h, ink, tint, art, onDone, onError }: Size & { ink: number; tint?: string; art: number; onDone: () => void; onError?: () => void }) {
   const [t] = useState(() => new Animated.Value(0));
   const [away] = useState(() => new Animated.Value(0));
   const [paint] = useState(() => new Animated.Value(0));
@@ -130,11 +124,6 @@ export function PenDraw({ w, h, sketch, ground, layers, onDone, onError }: Size 
   return (
     // Çizim her dilde soldan başlar; `left` sağdan sola düzende yer değiştirmesin
     <View style={{ width: w, height: h, direction: 'ltr' }} pointerEvents="none">
-      {ground !== undefined && (
-        <Animated.View style={[fill, { opacity: t.interpolate({ inputRange: [0, 0.1], outputRange: [0, 1], extrapolate: 'clamp' }) }]}>
-          <PenArt w={w} h={h} layers={[ground]} />
-        </Animated.View>
-      )}
       {!over && (
         <Animated.View style={[fill, { opacity: paint.interpolate({ inputRange: [0, 0.6, 1], outputRange: [1, 1, 0] }) }]}>
           {LAGS.map((_, i) => {
@@ -142,7 +131,7 @@ export function PenDraw({ w, h, sketch, ground, layers, onDone, onError }: Size 
             return (
               <Animated.View key={i} style={{ position: 'absolute', left: 0, top: edge(i), width: w, height: edge(i + 1) - edge(i), overflow: 'hidden', transform: [{ translateX: move(i, side * w) }] }}>
                 <Animated.View style={{ position: 'absolute', left: 0, top: -edge(i), transform: [{ translateX: move(i, -side * w) }] }}>
-                  <PenArt w={w} h={h} layers={[sketch]} onLoad={i ? undefined : () => setInkIn(true)} onError={i ? undefined : () => setLined(true)} />
+                  <PenArt w={w} h={h} src={ink} tint={tint} onLoad={i ? undefined : () => setInkIn(true)} onError={i ? undefined : () => setLined(true)} />
                 </Animated.View>
               </Animated.View>
             );
@@ -150,7 +139,7 @@ export function PenDraw({ w, h, sketch, ground, layers, onDone, onError }: Size 
         </Animated.View>
       )}
       <Animated.View style={[fill, { opacity: paint }]}>
-        <PenArt w={w} h={h} layers={layers} onLoad={() => setPaintIn(true)} onError={onError} />
+        <PenArt w={w} h={h} src={art} onLoad={() => setPaintIn(true)} onError={onError} />
       </Animated.View>
       {!over && (
         <Animated.View style={[fill, { opacity: away.interpolate({ inputRange: [0, 1], outputRange: [1, 0] }), transform: [{ translateX: away.interpolate({ inputRange: [0, 1], outputRange: [0, 60] }) }, { translateY: away.interpolate({ inputRange: [0, 1], outputRange: [0, 50] }) }] }]}>

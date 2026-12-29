@@ -1,8 +1,10 @@
 // İslam eserleri (0.26.0): ana sayfada hangi yapının, hangi fotoğrafının (gündüz/gece) gösterileceği, uzaklığa göre
 // sıralama ve fotoğraf atfı. Yakında (60 km) yapı varsa onlardan biri, yoksa en yakın altı yapıdan biri gösterilir;
 // seçim her gün değişir (aynı gün hep aynı). Güneş ufkun 3° altına inince gece fotoğrafı olanlardan biri seçilir
-// (Mekke'de gece hep Mescid-i Haram); hiçbirinin gece fotoğrafı yoksa gündüz fotoğrafı karartılır.
+// (Mekke'de gece hep Mescid-i Haram); hiçbirinin gece fotoğrafı yoksa gündüz fotoğrafı karartılır. Kalem çizimi
+// görünümünde her çizimin gecesi de vardır: yapı gün boyu aynı kalır.
 // React'sız; scripts/check-logic.ts'te test edilir.
+import { DRAWN_FROM, type DrawingSource } from '../data/landmarkDrawings';
 import { LANDMARKS, type CountryCode, type Landmark, type LandmarkPhoto } from '../data/landmarks';
 import { dailyIndex } from './daily';
 import type { Lang } from '../i18n/strings';
@@ -24,16 +26,15 @@ export function byDistance(p: LatLng): { lm: Landmark; km: number }[] {
 
 /**
  * Ana sayfada bugün gösterilecek yapı; gece ise gece fotoğrafı olanlar arasından (varsa). `drawn` verilirse (kalem
- * çizimi görünümü) önce çizimi olanlar; yakında çizimi olan yoksa yine yakındaki yapı.
+ * çizimi görünümü) geceye bakılmaz, önce çizimi olanlar; yakında çizimi olan yoksa yine yakındaki yapı.
  */
-export function landmarkFor(p: LatLng, day: Date, night = false, drawn?: (key: string) => boolean): Landmark {
+export function landmarkFor(p: LatLng, day: Date, night = false, drawn?: (id: string) => boolean): Landmark {
   const all = byDistance(p);
   const near = all.filter((x) => x.km <= NEAR_KM);
   const zone = near.length ? near : all.slice(0, REGION_COUNT);
-  const inked = drawn ? zone.filter((x) => drawn(`${x.lm.id}-d`)) : [];
-  const pool = inked.length ? inked : zone;
-  const lit = night ? pool.filter((x) => x.lm.night) : [];
-  const from = lit.length ? lit : pool;
+  const inked = drawn ? zone.filter((x) => drawn(x.lm.id)) : [];
+  const lit = night ? zone.filter((x) => x.lm.night) : [];
+  const from = inked.length ? inked : lit.length ? lit : zone;
   return from[dailyIndex(day, from.length)].lm;
 }
 
@@ -57,10 +58,18 @@ export function creditText(p: LandmarkPhoto, lang: Lang): string {
   const word = { tr: 'Foto', en: 'Photo', ar: 'تصوير' }[lang];
   return `${word}: ${p.artist || 'Wikimedia Commons'} · ${licenseText(p, lang)}`;
 }
-const licenseText = (p: LandmarkPhoto, lang: Lang) => (/^public domain/i.test(p.license) ? { tr: 'kamu malı', en: 'public domain', ar: 'ملكية عامة' }[lang] : p.license);
+const licenseText = (p: { license: string }, lang: Lang) => (/^public domain/i.test(p.license) ? { tr: 'kamu malı', en: 'public domain', ar: 'ملكية عامة' }[lang] : p.license);
+
+/** Çizimin uyarlandığı fotoğraf; çizimi olmayan yapıda null */
+export function drawingSource(lm: Landmark): DrawingSource | null {
+  const from = DRAWN_FROM[lm.id];
+  return from === 'day' ? lm.day : from ?? null;
+}
+/** Kaynak fotoğrafın sayfası (Commons ya da Flickr) */
+export const sourcePage = (s: DrawingSource) => s.page ?? commonsPage(s.file!);
 
 /** Çizimin atfı: hangi fotoğraftan uyarlandığı ve lisansı (CC lisansları değişikliğin belirtilmesini ister) */
-export function drawingCredit(p: LandmarkPhoto, lang: Lang): string {
+export function drawingCredit(p: { artist: string; license: string }, lang: Lang): string {
   const word = { tr: 'Çizim · fotoğraf', en: 'Drawing after a photo by', ar: 'رسم عن صورة' }[lang];
   return `${word}${lang === 'en' ? '' : ':'} ${p.artist || 'Wikimedia Commons'} · ${licenseText(p, lang)}`;
 }

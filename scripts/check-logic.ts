@@ -14,11 +14,12 @@ import { normTabs, resolveTabPath, routeFor, setSlot } from '../src/services/tab
 import { bearing, legText, offRoute, progress, spokenText, stepText } from '../src/services/navigation';
 import { COUNTRIES, LANDMARKS } from '../src/data/landmarks';
 import { EMPTY_CAPTION, LOCALE, MAX_LINES, captionText, errorAction, needsTranslation, onResult, setTranslation } from '../src/services/liveCaption';
-import { NEAR_KM, byDistance, creditText, drawingCredit, groupByCountry, landmarkFor, shotFor, thumbUrl } from '../src/services/landmarks';
+import { DRAWN_FROM } from '../src/data/landmarkDrawings';
+import { NEAR_KM, byDistance, creditText, drawingCredit, drawingSource, groupByCountry, landmarkFor, shotFor, sourcePage, thumbUrl } from '../src/services/landmarks';
 import { DUA_LIB, isQuranRef } from '../src/data/duas';
 import { AFTER, COUNT_NOTE, FREE_NOTE, NIYET_NOTE, PREP, TAWAF_DHIKR, TAWAF_TYPES, ZONES, type DuaText } from '../src/data/tawaf';
 import { OVERPASS_ENDPOINTS, bearingDeg, distanceM, findMosques, parseOverpass, parsePhotonMosques, pickMosques, type El, type Fetcher } from '../src/services/mosques';
-import { PALETTES, applyHeadFont, colorsFor, contrast, headFont, hs, type PaletteId } from '../src/constants/theme';
+import { PALETTES, applyHeadFont, applyTheme, colorsFor, contrast, headFont, hs, type PaletteId } from '../src/constants/theme';
 import { CROSS, LINES, TICK, framePath, hash, inkStroke, markPath, parsePath, ringPath, roughPath, samplePath, washPath } from '../src/services/ink';
 import { cleanHadith } from '../src/services/hadith';
 import { WIDGET_DAYS, buildLogWidgetProps, buildWidgetProps, noticeCells, noticeHead, widgetMode, widgetNext, withAlpha, widgetPlace, widgetTicks } from '../src/services/widgetProps';
@@ -400,7 +401,7 @@ function simulate(o: Sim, st0: LapState = initialLap()) {
   const weak: string[] = [];
   for (const dark of [false, true]) for (const pid of Object.keys(PALETTES) as PaletteId[]) {
     const c = colorsFor(dark, pid);
-    if (contrast(c.accent, c.onAccent) < 4.5) weak.push(`${pid}/${dark ? 'koyu' : 'açık'}`);
+    if (contrast(c.fill, c.onAccent) < 4.5) weak.push(`${pid}/${dark ? 'koyu' : 'açık'}`);
   }
   ok(weak.length === 0, `kutu görünümü: her palette dolu hap yazısı AA (zayıf: ${weak.join(', ') || 'yok'})`);
 }
@@ -588,7 +589,7 @@ async function mosqueChecks() {
 for (const dark of [false, true]) for (const p of Object.keys(PALETTES) as PaletteId[]) {
   const c = colorsFor(dark, p);
   const pairs: [string, number][] = [
-    ['onAccent/accent', contrast(c.onAccent, c.accent)], ['accent/bg', contrast(c.accent, c.bg)],
+    ['onAccent/fill', contrast(c.onAccent, c.fill)], ['accent/bg', contrast(c.accent, c.bg)],
     ['accent/accentSoft', contrast(c.accent, c.accentSoft)], ['accent/accentTint', contrast(c.accent, c.accentTint)],
     ['ink/surface', contrast(c.ink, c.surface)], ['muted/bg', contrast(c.muted, c.bg)], ['muted/surface', contrast(c.muted, c.surface)],
     ['accent/surface', contrast(c.accent, c.surface)], ['ink2/surface', contrast(c.ink2, c.surface)],
@@ -603,7 +604,7 @@ for (const dark of [false, true]) for (const p of Object.keys(PALETTES) as Palet
   // Kalem takımı (0.29.0): yazılar kâğıtta (bg), yaprakta (card) ve fosforlu lekede (mark); çizgi ve halkalar ≥ 3
   for (const on of ['bg', 'card', 'surface'] as const) for (const k of ['ink', 'ink2', 'muted', 'accent', 'closed', 'limited', 'open', 'greenText'] as const) pairs.push([`${k}/${on}`, contrast(c[k], c[on])]);
   pairs.push(['ink/mark', contrast(c.ink, c.mark)], ['ink2/mark', contrast(c.ink2, c.mark)]);
-  const lines: [string, number][] = (['bg', 'card'] as const).flatMap((on) => (['line', 'ring', 'gold', 'user'] as const).map((k): [string, number] => [`${k}/${on}`, contrast(c[k], c[on])]));
+  const lines: [string, number][] = (['bg', 'card'] as const).flatMap((on) => (['line', 'ring', 'gold', 'user', ...(dark || p !== 'altin' ? ['fill' as const] : [])] as const).map((k): [string, number] => [`${k}/${on}`, contrast(c[k], c[on])]));
   lines.push(['ring/mark', contrast(c.ring, c.mark)]);
   const bad = [...pairs.filter(([, v]) => v < 4.5), ...lines.filter(([, v]) => v < 3)];
   ok(!bad.length, `kontrast ${dark ? 'koyu' : 'açık'}/${p}${bad.length ? ': ' + bad.map(([k, v]) => `${k}=${v.toFixed(2)}`).join(' ') : ''}`);
@@ -657,12 +658,17 @@ for (const dark of [false, true]) for (const p of Object.keys(PALETTES) as Palet
     const front = v.cam.P(Math.sin((bearing * Math.PI) / 180) * r, -Math.cos((bearing * Math.PI) / 180) * r);
     ok(w / 390 > (r > 30 ? 0.25 : 0.38) && w / 390 < 0.6 && front[1] < 360 && front[1] > 0, `tavaf görünümü r=${r} m: Kâbe %${Math.round((w / 390) * 100)} genişlik, izleyici ekranda (y=${Math.round(front[1])})`);
   }
-  // Zemin parşömen; koyu temada koyu kalır (gece dönüşümü sıcak tonları hardal sarısına çeviriyordu), halka ve oklar seçilir
-  for (const dark of [false, true]) {
+  // Zemin paletin kâğıdı; siyah Kâbe, halka ve yön okları her palette seçilir
+  const poor: string[] = [];
+  for (const dark of [false, true]) for (const pid of Object.keys(PALETTES) as PaletteId[]) {
+    applyTheme(dark, pid);
     const { prims } = buildTawafView({ width: 390, height: 360, viewerBearing: 110, radius: 24, dark });
-    const ground = prims[0].t === 'poly' && prims[0].keep ? prims[0].fill ?? '' : '', ink = dark ? '#E6D3AC' : '#6E573A';
-    ok((dark ? contrast(ground, '#FFFFFF') > 5 : contrast(ground, '#000000') > 15) && prims.filter((x) => x.t === 'path' && x.stroke === ink && x.keep).length === 9 && contrast(ground, ink) > 3, `tavaf görünümü: zemin ${dark ? 'koyu' : 'açık'} temada parşömen, yön okları seçilir`);
+    const ground = prims[0].t === 'poly' && prims[0].keep ? prims[0].fill ?? '#FF0000' : '#FF0000', lines = prims.filter((x) => x.t === 'path' && x.keep && x.sw === 1.8);
+    const arrow = lines[0]?.t === 'path' ? lines[0].stroke ?? ground : ground;
+    if (lines.length !== 9 || contrast(ground, arrow) < 4 || contrast(ground, '#1A1A1A') < 1.6 || (dark ? contrast(ground, '#FFFFFF') < 5 : contrast(ground, '#000000') < 15)) poor.push(`${pid}/${dark}`);
   }
+  applyTheme(false, 'kabe');
+  ok(!poor.length, `tavaf görünümü: zemin paletin kâğıdı, Kâbe ve yön okları seçilir (zayıf: ${poor.join(', ') || 'yok'})`);
 }
 
 // ── Tavaf sahnesinde kullanıcı noktası: üst katta ve kamera başka yandan bakarken de ekranda, Kâbe'ye göre yönü aynı ──
@@ -1745,9 +1751,19 @@ function d0() { return new Date(2026, 11, 1, 12); }
   ok(plain.fontWeight === '700' && !('fontFamily' in plain) && pen.fontWeight === '400' && 'fontFamily' in pen && pen.fontSize > plain.fontSize && pen.lineHeight >= pen.fontSize * 1.35, 'başlık hattı: yüklenene dek sistem yazısı, sonra kalem yazısı');
 
   // Çizimi olan yapı öne geçer; çizim yoksa yine yakındaki yapı
-  const fatih = { lat: 41.0186, lng: 28.9497 }, only = (k: string) => k === 'suleymaniye-d';
+  const fatih = { lat: 41.0186, lng: 28.9497 }, only = (id: string) => id === 'suleymaniye';
   ok(Array.from({ length: 8 }, (_, i) => landmarkFor(fatih, new Date(2026, 11, 1 + i), false, only).id).every((id) => id === 'suleymaniye')
     && landmarkFor(fatih, new Date(2026, 11, 1), false, () => false).id === landmarkFor(fatih, new Date(2026, 11, 1)).id, 'ana sayfa çizimi: çizimi olan yakın yapı seçilir, yoksa yakındaki yapı');
+  ok(Array.from({ length: 12 }, (_, i) => new Date(2026, 11, 1 + i)).every((d) => landmarkFor(fatih, d, true, (id) => id in DRAWN_FROM).id === landmarkFor(fatih, d, false, (id) => id in DRAWN_FROM).id),
+    'ana sayfa çizimi: gece de aynı yapı (her çizimin gecesi var)');
+  const drawnIds = Object.keys(DRAWN_FROM);
+  ok(drawnIds.length === 33 && drawnIds.every((id) => LANDMARKS.some((l) => l.id === id)) && LANDMARKS.filter((l) => !(l.id in DRAWN_FROM)).map((l) => l.id).join() === 'selimiye',
+    `ana sayfa çizimi: ${drawnIds.length} yapının çizimi var (Edirne Selimiye'nin fotoğrafı)`);
+  const assets = readFileSync('src/data/landmarkAssets.ts', 'utf8');
+  ok(drawnIds.every((id) => ['d', 'n', 'cizgi'].every((k) => existsSync(`assets/cizim/${id}-${k}.webp`) && assets.includes(`assets/cizim/${id}-${k}.webp'`))), 'ana sayfa çizimi: her çizimin gündüzü, gecesi ve çizgileri pakette');
+  const sources = LANDMARKS.map(drawingSource).filter((x) => !!x);
+  ok(sources.every((x) => /^(CC BY(-SA)? [234]\.0|CC0|Public domain)$/.test(x.license) && (x.licenseUrl.startsWith('http') || x.license === 'Public domain') && !!x.artist && /^https:\/\/(commons\.wikimedia\.org\/wiki\/File:.+|www\.flickr\.com\/photos\/.+)/.test(sourcePage(x))),
+    'ana sayfa çizimi: her kaynağın çekeni, serbest lisansı ve sayfası yazılı');
   const kb = LANDMARKS.find((l) => l.id === 'kuba')!.day;
   ok((['tr', 'en', 'ar'] as const).every((l) => drawingCredit(kb, l).includes(kb.artist) && drawingCredit(kb, l).includes(kb.license)), 'ana sayfa çizimi: altında fotoğrafı çeken ve lisans yazar');
 
@@ -1756,25 +1772,27 @@ function d0() { return new Date(2026, 11, 1, 12); }
 }
 
 // ── 0.29.0: harita karoları kâğıt tonunda ──
-for (const dark of [false, true]) {
-  const src = onlineMapHtml({ dark, bg: '#F0E7D5', ink: '#2C2118', user: '#1F57D6', building: '#DACAAA' });
+for (const dark of [false, true]) for (const pid of ['kabe', 'gece'] as const) {
+  const tones = colorsFor(dark, pid);
+  const src = onlineMapHtml({ dark, bg: tones.mapGround, ink: tones.ink, user: tones.user, building: '#DACAAA' });
   const from = src.indexOf('var PAPER='), to = src.indexOf('function init(){');
   const make = new Function('CFG', 'post', `${src.slice(from, to)};return onPaper;`) as (cfg: object, post: (m: unknown) => void) => (old: unknown, st: unknown) => { layers: { id: string; paint?: Record<string, unknown> }[] };
   const logs: unknown[] = [];
   const st = { version: 8, layers: [
-    { id: 'bg', type: 'background', paint: { 'background-color': dark ? 'rgb(12,12,12)' : '#fff' } },
+    { id: 'bg', type: 'background', paint: { 'background-color': dark ? 'rgb(12,12,12)' : '#f8f4f0' } },
     { id: 'su', type: 'fill', paint: { 'fill-color': ['interpolate', ['linear'], ['zoom'], 13, 'hsla(210,50%,80%,0.5)', 14, 'rgba(158, 189, 255, 1)'], 'fill-opacity': 0.4 } },
     { id: 'yol', type: 'line', paint: { 'line-color': { stops: [[5, '#aabbcc'], [9, 'red']] }, 'line-width': 2 } },
     { id: 'ad', type: 'symbol', paint: { 'text-color': '#333333' } },
     { id: 'bos', type: 'fill' },
   ] };
   const keep = JSON.stringify(st);
-  const res = make({ dark }, (m) => logs.push(m))(null, st).layers;
+  const res = make({ dark, halo: tones.mapGround }, (m) => logs.push(m))(null, st).layers;
   const rgb = (v: unknown) => (/^rgba\((\d+),(\d+),(\d+),([\d.]+)\)$/.exec(String(v)) ?? []).slice(1).map(Number);
   const bg = rgb(res[0].paint?.['background-color']), su = res[1].paint?.['fill-color'] as unknown[], yol = res[2].paint?.['line-color'] as { stops: [number, string][] };
-  ok(bg.length === 4 && bg[0] > bg[1] && bg[1] > bg[2] && (dark ? bg[0] > 20 && bg[0] < 60 : bg[0] > 240) && rgb(su[4])[3] === 0.5 && su[0] === 'interpolate' && rgb(su[6]).length === 4 && res[1].paint?.['fill-opacity'] === 0.4
+  const ground = [1, 3, 5].map((k) => parseInt(tones.mapGround.slice(k, k + 2), 16));
+  ok(bg.length === 4 && ground.every((v, k) => Math.abs(v - bg[k]) <= 1) && rgb(su[4])[3] === 0.5 && su[0] === 'interpolate' && rgb(su[6]).length === 4 && res[1].paint?.['fill-opacity'] === 0.4
     && rgb(yol.stops[0][1]).length === 4 && yol.stops[1][1] === 'red' && res[2].paint?.['line-width'] === 2 && res[3].paint?.['text-color'] === '#333333' && !res[4].paint && JSON.stringify(st) === keep && !logs.length,
-    `harita kâğıt tonu (${dark ? 'koyu' : 'açık'}): zemin, su ve yol renkleri ısınır; saydamlık, kalınlık ve yazı rengi aynı`);
+    `harita kâğıt tonu (${dark ? 'koyu' : 'açık'}, ${pid}): zemin paletin harita zeminine oturur, su ve yol da kayar; saydamlık, kalınlık ve yazı rengi aynı`);
 }
 
 // ── 0.28.0: sesli rehberde şavt duyurusu kesilmez ──

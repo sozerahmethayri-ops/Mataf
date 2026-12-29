@@ -5,7 +5,7 @@
   "start_url": "/Mataf/",
   "scope": "/Mataf/",
   "display": "standalone",
-  "background_color": "#F8EDD7",
-  "theme_color": "#F8EDD7",
+  "background_color": "#FBF0D5",
+  "theme_color": "#FBF0D5",
   "icons": [{ "src": "/Mataf/icon-512.png", "sizes": "512x512", "type": "image/png" }]
 }

@@ -45,10 +45,10 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#F8EDD7",
+          "backgroundColor": "#FBF0D5",
           "image": "./assets/images/splash-icon.png",
           "dark": {
-            "backgroundColor": "#1B1510",
+            "backgroundColor": "#1F130D",
             "image": "./assets/images/splash-icon-dark.png"
           },
           "imageWidth": 200
@@ -90,7 +90,7 @@
         "expo-notifications",
         {
           "icon": "./assets/images/notification-icon.png",
-          "color": "#9A3B26",
+          "color": "#AA351A",
           "sounds": [
             "./assets/sounds/zil.wav",
             "./assets/sounds/can_sesi.wav",

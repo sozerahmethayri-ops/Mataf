@@ -26,7 +26,7 @@ export function FridayCard({ now, dhuhr, maghrib, tz, lg }: { now: Date; dhuhr: 
       <Text style={{ ...hs(16.5), color: C.accent }}>{pick(L.title, lg)}</Text>
       {now.getTime() < dhuhr.getTime() + HOUR && <Text style={{ fontSize: fs(15), color: C.ink2 }}>{pick(L.time, lg).replace('{t}', fmtTime(dhuhr, tz))}</Text>}
       <InkPressable onPress={() => router.push({ pathname: '/kuran/[sure]', params: { sure: '18' } })} accessibilityRole="button"
-        style={({ pressed }) => ({ alignSelf: 'flex-start', minHeight: 44, paddingHorizontal: 16, borderRadius: 22, backgroundColor: C.accent, flexDirection: 'row', alignItems: 'center', gap: 8, opacity: pressed ? 0.85 : 1 })}>
+        style={({ pressed }) => ({ alignSelf: 'flex-start', minHeight: 44, paddingHorizontal: 16, borderRadius: 22, backgroundColor: C.fill, flexDirection: 'row', alignItems: 'center', gap: 8, opacity: pressed ? 0.85 : 1 })}>
         <Icon name="book" size={16} color={C.onAccent} />
         <Text style={{ ...hs(15), color: C.onAccent }}>{pick(L.kahf, lg)}</Text>
       </InkPressable>

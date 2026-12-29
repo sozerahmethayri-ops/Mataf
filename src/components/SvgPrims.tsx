@@ -2,7 +2,7 @@ import { memo, useId } from 'react';
 import { Platform } from 'react-native';
 import { Circle, Defs, Ellipse, LinearGradient, Path, Polygon, Rect, Stop } from 'react-native-svg';
 
-import { isDark, mix, nightColor } from '@/constants/theme';
+import { isDark, mix, sceneColor } from '@/constants/theme';
 import type { Prim } from '@/scene/oblique';
 
 /** SVG yazısının yazı tipi: tarayıcı belirtilmezse tırnaklı (Times) çiziyor; telefonda sistem yazısı */
@@ -11,13 +11,13 @@ export const SVG_FONT = Platform.OS === 'web' ? 'system-ui, -apple-system, Segoe
 /** 3D planın mürekkebi: açık ve koyu temada */
 const INK = ['#4A3420', '#0E0A06'];
 /**
- * Sahne ilkel şekillerini react-native-svg ile çizer (koyu temada gece tonlarına çevrilir; `keep` olanlar hariç).
+ * Sahne ilkel şekillerini react-native-svg ile çizer (renkler temaya uydurulur: `sceneColor`; `keep` olanlar hariç).
  * `ink`: kendi çizgisi olmayan yüzlerin kenarı ince mürekkeple çizilir (kalemle çizilmiş plan görünümü).
  */
 export const Prims = memo(function Prims({ prims, ink = false }: { prims: Prim[]; ink?: boolean }) {
   // Aynı sayfadaki başka SVG'lerle çakışmasın diye geçiş kimlikleri bileşene özgü
   const uid = `g${useId().replace(/[^a-zA-Z0-9]/g, '')}`;
-  const col = (p: Prim, c?: string) => (p.keep ? c : nightColor(c));
+  const col = (p: Prim, c?: string) => (p.keep ? c : sceneColor(c));
   const dark = isDark();
   const fillOf = (p: Prim, i: number, c?: string) => (p.grad ? `url(#${uid}_${i})` : dark && p.nfill ? p.nfill : col(p, c));
   const defs = prims.flatMap((p, i) => (p.grad ? [

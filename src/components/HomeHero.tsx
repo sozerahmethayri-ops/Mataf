@@ -1,5 +1,6 @@
 // Ana sayfanın üstü: yakındaki İslam eserinin kalem ve suluboya çizimi (0.29.0, proje sahibinin isteği), gerçek
-// fotoğrafı ya da gökyüzü çizimi (Ayarlar → Ana sayfa → Üstteki görsel). Güneş batınca gece çizimi ya da fotoğrafı.
+// fotoğrafı ya da gökyüzü çizimi (Ayarlar → Ana sayfa → Üstteki görsel). Güneş batınca gece çizimi ya da fotoğrafı;
+// koyu temada hep gece çizimi (gündüz çizimi saydamdır, koyu kâğıtta görünmez).
 // Çizimler ve Mekke, Medine fotoğrafları uygulamaya gömülü (data/landmarkAssets.ts); çizimi olmayan yapının fotoğrafı
 // ağdan gelir ve cihazda saklanır. Görsel gelmezse (web'de çizim de ağdan iner) gökyüzü çizimi görünür. Dokununca
 // yapının hikâyesi açılır (/yapi/[id]); altta adı ve atıf (lisans şartı, kaldırılmaz). Görsel değişince bileşen
@@ -13,11 +14,11 @@ import { Icon } from '@/components/Icon';
 import { GoldFrame, PenArt, PenDraw } from '@/components/PenDraw';
 import { SkyScene } from '@/components/SkyScene';
 import { C, fs, getTextScale, hs, isDark } from '@/constants/theme';
-import { DRAWING_GROUND, DRAWING_NIGHT, LANDMARK_ASSETS, LANDMARK_DRAWINGS, LANDMARK_SKETCHES } from '@/data/landmarkAssets';
+import { LANDMARK_ASSETS, LANDMARK_DRAWINGS } from '@/data/landmarkAssets';
 import type { Landmark } from '@/data/landmarks';
 import { pick } from '@/i18n';
 import type { Lang } from '@/i18n/strings';
-import { creditText, drawingCredit, type Shot } from '@/services/landmarks';
+import { creditText, drawingCredit, drawingSource, type Shot } from '@/services/landmarks';
 import type { SceneKind } from '@/services/skyScene';
 import { useTheme } from '@/services/ThemeContext';
 import { uaHeaders } from '@/services/ua';
@@ -54,9 +55,12 @@ export function HomeHero({ mode, lm, shot, lang, now, lat, lng, kind, label }: P
   // Alçak ekranda ve büyük yazıda resim küçülür: sıradaki vakit ilk bakışta görünsün
   const w = Math.round(Math.min(width - 32, (height * 0.36 * RATIO) / getTextScale()));
   const h = Math.round(w / RATIO);
-  const art = mode === 'pen' && shot ? LANDMARK_DRAWINGS[shot.key] : undefined;
+  const art = mode === 'pen' && lm ? LANDMARK_DRAWINGS[lm.id] : undefined;
+  const dark = isDark();
+  const night = dark || !!shot?.night;
+  const key = art ? `${lm?.id}-${night ? 'n' : 'd'}` : '';
   const [failed, setFailed] = useState(false);
-  const [again] = useState(() => !shot || drawn.has(shot.key));
+  const [again] = useState(() => drawn.has(key));
 
   if (mode !== 'art' && (!lm || !shot)) {
     return (
@@ -75,13 +79,13 @@ export function HomeHero({ mode, lm, shot, lang, now, lat, lng, kind, label }: P
 
   const name = pick(lm.name, lang), city = pick(lm.city, lang);
   const open = () => router.push({ pathname: '/yapi/[id]', params: { id: lm.id } });
-  const ground = isDark() ? DRAWING_GROUND : undefined;
-  const layers = art ? [art, ...(shot.dim ? [DRAWING_NIGHT] : [])] : [];
+  const from = drawingSource(lm);
+  const picture = art && (night ? art.night : art.day);
   return (
     <Pressable onPress={open} accessibilityRole="button" accessibilityLabel={`${name}, ${city}. ${pick(L.open, lang)}`} style={{ alignItems: 'center' }}>
-      {art ? (
-        still || again ? <PenArt w={w} h={h} layers={ground === undefined ? layers : [ground, ...layers]} onError={() => setFailed(true)} />
-          : <PenDraw w={w} h={h} sketch={LANDMARK_SKETCHES[shot.key]} ground={ground} layers={layers} onDone={() => { drawn.add(shot.key); }} onError={() => setFailed(true)} />
+      {art && picture ? (
+        still || again ? <PenArt w={w} h={h} src={picture} onError={() => setFailed(true)} />
+          : <PenDraw w={w} h={h} ink={art.ink} tint={dark ? C.ink : undefined} art={picture} onDone={() => { drawn.add(key); }} onError={() => setFailed(true)} />
       ) : (
         <GoldFrame w={w} h={h}>
           <Image source={LANDMARK_ASSETS[shot.key] ?? { uri: shot.photo.url, headers: uaHeaders() }} style={fill} contentFit="cover" cachePolicy="disk" transition={350}
@@ -93,7 +97,7 @@ export function HomeHero({ mode, lm, shot, lang, now, lat, lng, kind, label }: P
         <Text style={{ ...hs(18), flexShrink: 1, color: C.ink, textAlign: 'center' }}>{name} <Text style={{ color: C.accent }}>{`· ${city}`}</Text></Text>
         <Icon name="chevron" size={15} color={C.accent} />
       </View>
-      <Text style={{ fontSize: fs(11), color: C.muted, textAlign: 'center' }}>{art ? drawingCredit(shot.photo, lang) : creditText(shot.photo, lang)}</Text>
+      <Text style={{ fontSize: fs(11), color: C.muted, textAlign: 'center' }}>{art && from ? drawingCredit(from, lang) : creditText(shot.photo, lang)}</Text>
     </Pressable>
   );
 }

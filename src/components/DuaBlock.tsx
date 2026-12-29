@@ -39,7 +39,7 @@ export function DuaBlock({ d, tint = C.accentSoft, compact, right }: { d: DuaTex
       <Text style={T.small}>{source}</Text>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
         <InkPressable onPress={() => toggle(duaSpeech(d))} accessibilityRole="button" accessibilityLabel={pick(playing ? L.stop : L.listen, lang)}
-          style={{ flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44, paddingHorizontal: 14, borderRadius: 22, backgroundColor: playing ? C.accent : C.bg }}>
+          style={{ flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44, paddingHorizontal: 14, borderRadius: 22, backgroundColor: playing ? C.fill : C.bg }}>
           <Icon name={playing ? 'stop' : 'play'} size={14} color={fg} fill={fg} />
           <Text style={{ ...hs(14), color: fg }}>{pick(playing ? L.stop : L.listen, lang)}</Text>
         </InkPressable>

@@ -70,7 +70,7 @@ export function HatimCard({ now, lg }: { now: Date; lg: Lang }) {
       <InkBar value={pct / 100} label={percent(pct, lg)} />
       {!s.finished && (
         <InkPressable onPress={open} accessibilityRole="button"
-          style={({ pressed }) => ({ alignSelf: 'flex-start', minHeight: 44, paddingHorizontal: 16, borderRadius: 22, backgroundColor: C.accent, flexDirection: 'row', alignItems: 'center', gap: 8, opacity: pressed ? 0.85 : 1 })}>
+          style={({ pressed }) => ({ alignSelf: 'flex-start', minHeight: 44, paddingHorizontal: 16, borderRadius: 22, backgroundColor: C.fill, flexDirection: 'row', alignItems: 'center', gap: 8, opacity: pressed ? 0.85 : 1 })}>
           <Icon name="book" size={16} color={C.onAccent} />
           <Text style={{ ...hs(15), color: C.onAccent }}>{pick(HL.read, lg)}</Text>
         </InkPressable>

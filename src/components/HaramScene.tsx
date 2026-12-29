@@ -297,7 +297,7 @@ export function HaramScene(props: SceneProps) {
           if (x < -20 || x > width + 20 || y < -10 || y > height + 50) return null;
           const s = shownStatus(summaries[g.id]);
           // İşaret renkleri temadan bağımsız (koyu haritada da doygun kalsın); rota kapısı palet rengini alır
-          const [bg, fg] = g.id === routeGateId ? [C.accent, C.onAccent] : pinTone(s);
+          const [bg, fg] = g.id === routeGateId ? [C.fill, C.onAccent] : pinTone(s);
           return (
             <Pressable key={g.id} accessibilityRole="button" accessibilityLabel={gateA11y(g, s)} onPress={() => onGatePress?.(g.id)} hitSlop={6}
               style={{ position: 'absolute', left: x - PIN / 2, top: y - PIN - STEM, width: PIN, height: PIN + STEM, alignItems: 'center' }}>
@@ -316,10 +316,10 @@ export function HaramScene(props: SceneProps) {
 
         {destXY && (
           <>
-            {destStem && <View pointerEvents="none" style={{ position: 'absolute', left: destXY[0] - 1, top: destBox!.y + destBox!.h, width: 2, height: destXY[1] - 6 - destBox!.y - destBox!.h, backgroundColor: C.accent }} />}
-            <View pointerEvents="none" style={{ position: 'absolute', left: destXY[0] - 6, top: destXY[1] - 6, width: 12, height: 12, borderRadius: 6, backgroundColor: C.accent, borderWidth: 2, borderColor: '#FFFFFF' }} />
+            {destStem && <View pointerEvents="none" style={{ position: 'absolute', left: destXY[0] - 1, top: destBox!.y + destBox!.h, width: 2, height: destXY[1] - 6 - destBox!.y - destBox!.h, backgroundColor: C.fill }} />}
+            <View pointerEvents="none" style={{ position: 'absolute', left: destXY[0] - 6, top: destXY[1] - 6, width: 12, height: 12, borderRadius: 6, backgroundColor: C.fill, borderWidth: 2, borderColor: '#FFFFFF' }} />
             {destBox && destLabel ? (
-              <View pointerEvents="none" style={{ position: 'absolute', left: destBox.x, top: destBox.y, width: destBox.w, height: destH, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4, borderRadius: destH / 2, backgroundColor: C.accent, borderWidth: 2, borderColor: '#FFFFFF' }}>
+              <View pointerEvents="none" style={{ position: 'absolute', left: destBox.x, top: destBox.y, width: destBox.w, height: destH, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4, borderRadius: destH / 2, backgroundColor: C.fill, borderWidth: 2, borderColor: '#FFFFFF' }}>
                 <Icon name="flag" size={12} color={C.onAccent} width={2.4} />
                 <Text numberOfLines={1} allowFontScaling={false} style={{ fontSize: fs(11), fontWeight: '700', color: C.onAccent }}>{destLabel}</Text>
               </View>

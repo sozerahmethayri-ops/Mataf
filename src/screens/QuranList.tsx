@@ -82,7 +82,7 @@ function ContinueCard({ lang }: { lang: Lang }) {
   }
   const btn = (label: string, primary: boolean, onPress: () => void) => (
     <InkPressable onPress={onPress} accessibilityRole="button"
-      style={({ pressed }) => ({ flex: 1, minHeight: 46, paddingHorizontal: 8, paddingVertical: 6, borderRadius: 23, alignItems: 'center', justifyContent: 'center', backgroundColor: primary ? C.accent : C.bg, borderWidth: primary ? 0 : 1, borderColor: C.borderStrong, opacity: pressed ? 0.85 : 1 })}>
+      style={({ pressed }) => ({ flex: 1, minHeight: 46, paddingHorizontal: 8, paddingVertical: 6, borderRadius: 23, alignItems: 'center', justifyContent: 'center', backgroundColor: primary ? C.fill : C.bg, borderWidth: primary ? 0 : 1, borderColor: C.borderStrong, opacity: pressed ? 0.85 : 1 })}>
       <Text style={{ ...hs(15), textAlign: 'center', color: primary ? C.onAccent : C.ink }}>{label}</Text>
     </InkPressable>
   );
@@ -167,7 +167,7 @@ export default function QuranList({ back = false }: { back?: boolean } = {}) {
     <View style={{ gap: 12, paddingBottom: 8 }}>
       {target && (
         <InkPressable onPress={() => openTarget(target)} accessibilityRole="button"
-          style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 10, padding: 14, borderRadius: 16, backgroundColor: C.accent, opacity: pressed ? 0.85 : 1 })}>
+          style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 10, padding: 14, borderRadius: 16, backgroundColor: C.fill, opacity: pressed ? 0.85 : 1 })}>
           <Icon name="book" size={18} color={C.onAccent} />
           <Text style={{ ...hs(15), flex: 1, color: C.onAccent }}>{targetLabel}</Text>
           <Icon name="chevron" size={16} color={C.onAccent} />

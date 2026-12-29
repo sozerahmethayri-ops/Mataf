@@ -195,7 +195,7 @@ export default function Zikir({ back = true }: { back?: boolean } = {}) {
             const past = finished || i < tes.step;
             const on = !finished && i === tes.step;
             return (
-              <InkView key={i} style={{ flex: 1, minHeight: 34, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: past ? C.openTint : on ? C.accent : C.surface }}>
+              <InkView key={i} style={{ flex: 1, minHeight: 34, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: past ? C.openTint : on ? C.fill : C.surface }}>
                 {past ? <Icon name="check" size={16} color={C.open} width={3} /> : <Text style={{ fontSize: fs(14), fontWeight: '700', color: on ? C.onAccent : C.muted }}>{n}</Text>}
               </InkView>
             );
@@ -227,7 +227,7 @@ export default function Zikir({ back = true }: { back?: boolean } = {}) {
         <Svg width={size} height={size} viewBox="0 0 300 300" style={{ position: 'absolute' }}>
           <Rosette />
           <Circle cx={150} cy={150} r={R} fill="none" stroke={C.accentTint} strokeWidth={11} />
-          {target > 0 && inRound > 0 && <Circle cx={150} cy={150} r={R} fill="none" stroke={C.accent} strokeWidth={11} strokeLinecap="round"
+          {target > 0 && inRound > 0 && <Circle cx={150} cy={150} r={R} fill="none" stroke={C.fill} strokeWidth={11} strokeLinecap="round"
             strokeDasharray={`${circ * Math.min(1, inRound / target)} ${circ}`} rotation={-90} origin="150, 150" />}
           <Path d={INNER} fill="none" stroke={C.line} strokeWidth={1.1} />
         </Svg>
@@ -286,7 +286,7 @@ export default function Zikir({ back = true }: { back?: boolean } = {}) {
           {stats.top.map((x) => (
             <View key={x.name} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
               <Text style={[T.body, { flex: 1 }]}>{x.name}</Text>
-              <View style={{ width: `${Math.max(4, (x.count / stats.top[0].count) * 35)}%`, height: 8, borderRadius: 4, backgroundColor: C.accent, opacity: 0.7 }} />
+              <View style={{ width: `${Math.max(4, (x.count / stats.top[0].count) * 35)}%`, height: 8, borderRadius: 4, backgroundColor: C.fill }} />
               <Text style={{ fontSize: fs(14), fontWeight: '700', color: C.ink, minWidth: 56, textAlign: 'center' }}>{num(x.count, lang)}</Text>
             </View>
           ))}
