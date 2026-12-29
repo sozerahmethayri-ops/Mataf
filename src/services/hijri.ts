@@ -26,7 +26,15 @@ export function hijriTabular(date: Date): Hijri {
 }
 
 let fmt: Intl.DateTimeFormat | null | undefined;
+const seen = new Map<number, Hijri>();
+/** Telefonun günü hicrî takvimde. Gün başına bir kez hesaplanır: ekranlar aynı günleri defalarca sorar, Android'de her soru Java'ya gider */
 export function toHijri(date: Date): Hijri {
+  const noon = new Date(date.getFullYear(), date.getMonth(), date.getDate(), 12);
+  let h = seen.get(noon.getTime());
+  if (!h) seen.set(noon.getTime(), (h = ummAlQura(noon)));
+  return h;
+}
+function ummAlQura(date: Date): Hijri {
   if (fmt === undefined) {
     try {
       fmt = new Intl.DateTimeFormat('en-u-ca-islamic-umalqura-nu-latn', { day: 'numeric', month: 'numeric', year: 'numeric' });

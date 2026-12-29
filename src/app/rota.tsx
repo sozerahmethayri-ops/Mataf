@@ -97,7 +97,7 @@ function Guide({ dest, destName, mode, itin, byCar, other }: {
 }) {
   useAwake();
   const { lang } = useI18n();
-  const clock = (iso: string) => clockText(new Date(iso), lang);
+  const clock = (iso: string) => clockText(new Date(iso));
   const { fix, denied } = useLocation();
 
   // ── Yürüme / araç rotası (OSRM, adımlarıyla); rotadan çıkınca yeniden, alınamadıysa yarım dakikada bir yeniden ──
@@ -234,7 +234,7 @@ function Guide({ dest, destName, mode, itin, byCar, other }: {
               {tooFar ? distance(prog.leftM, lang) : prog ? `${route?.approximate ? '≈\u00a0' : ''}${duration(Math.max(1, prog.leftS / 60), lang)}` : itin ? `${itin.approx ? '≈\u00a0' : ''}${duration(itin.minutes, lang)}` : '—'}
             </Text>
             <Text style={T.muted}>
-              {tooFar ? pick(L.tooFar, lang) : [prog ? `${pick(L.left, lang)} ${distance(prog.leftM, lang)}` : '', eta ? `${pick(L.eta, lang)} ${clockText(eta, lang)}` : ''].filter(Boolean).join(' · ')}
+              {tooFar ? pick(L.tooFar, lang) : [prog ? `${pick(L.left, lang)} ${distance(prog.leftM, lang)}` : '', eta ? `${pick(L.eta, lang)} ${clockText(eta)}` : ''].filter(Boolean).join(' · ')}
             </Text>
           </View>
           {mode !== 'transit' && !tooFar && (

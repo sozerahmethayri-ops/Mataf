@@ -7,15 +7,25 @@ import { surahLength } from './quranIndex';
 
 export type QuranTarget = { kind: 'ayah'; s: number; a: number } | { kind: 'page'; p: number } | { kind: 'juz'; j: number };
 
-/**
- * Karşılaştırma için sadeleştirme: küçük harf, şapkasız, kesme ve tire yok (İ/ı Türkçe kuralıyla). Arapçada harekesiz;
- * hemzeli elif, te-i merbûta ve elif-i maksûre yazılış farkı sayılmaz, Arap rakamları 0–9 olur ("البقره ٢٥٥").
- */
-export function fold(s: string) {
-  return latinDigits(s.toLocaleLowerCase('tr').normalize('NFD').replace(/[\u0300-\u036f\u064b-\u065f\u0670\u0640\u200e\u200f]/g, '')
-    .replace(/[’‘'`ʿʾ\-.]/g, '').replace(/ı/g, 'i')
-    .replace(/[أإآٱ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي')).trim();
+// Harfin sade hâli bir kez hesaplanır: Android'de normalize ve büyük-küçük harf çevirimi her çağrıda Java'ya gider;
+// 5000 şehrin adı yazı yazı çevrilince ilk arama emülatörde 12 saniye donuyordu (0.30.0)
+const PLAIN = new Map<string, string>();
+function plainChar(c: string) {
+  let v = PLAIN.get(c);
+  if (v === undefined) {
+    v = latinDigits(c.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f\u064b-\u065f\u0670\u0640\u200e\u200f]/g, '')
+      .replace(/[’‘'`ʿʾ\-.]/g, '').replace(/ı/g, 'i')
+      .replace(/[أإآٱ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي'));
+    PLAIN.set(c, v);
+  }
+  return v;
 }
+/**
+ * Karşılaştırma için sadeleştirme: küçük harf, şapkasız, kesme ve tire yok (İ, I ve ı hepsi "i"). Arapçada harekesiz;
+ * hemzeli elif, te-i merbûta ve elif-i maksûre yazılış farkı sayılmaz, Arap rakamları 0–9 olur ("البقره ٢٥٥"). Düzenli
+ * ifadedeki harfler zaten sade, atlanır.
+ */
+export const fold = (s: string) => s.replace(/[^a-z0-9 ;\n\u0621\u0627\u0628\u062a-\u063a\u0641-\u0648\u064a\ud800-\udfff]/g, plainChar).trim();
 /** Sûre adının başındaki tanım eki ve "sûre" sözü aramada atlanır: "el-Bakara", "Al-Kahf", "سورة البقرة" */
 const bare = (s: string) => fold(s).replace(/^(?:sure|surah|سوره)\s+/, '').replace(/^(?:(?:el|al|an|ar|as|at|az|ad|ash)\s*|ال)/, '');
 

@@ -36,47 +36,65 @@ export function provinces(): Province[] {
   return (turkish = out);
 }
 
-let abroad: { city: City; native: string }[] | null = null;
+let abroad: City[] | null = null;
 function world() {
   if (abroad) return abroad;
   const zones = CITY_ZONES.split('|');
   const countries = new Map(CITY_COUNTRIES.split('\n').map((l) => { const [cc, tr, en, ar] = l.split(';'); return [cc, ml(tr, en, ar)]; }));
   return (abroad = WORLD_CITIES.split('\n').map((l) => {
-    const [cc, zone, lat, lng, tr, en, ar, native = ''] = l.split(';');
-    return { city: { name: ml(tr, en, ar), region: countries.get(cc), lat: Number(lat), lng: Number(lng), tz: zones[Number(zone)], cc }, native };
+    const [cc, zone, lat, lng, tr, en, ar] = l.split(';'); // sonuncusu yerel ad, yalnız aramada
+    return { name: ml(tr, en, ar), region: countries.get(cc), lat: Number(lat), lng: Number(lng), tz: zones[Number(zone)], cc };
   }));
 }
 
 /** Telefonun saat dilimindeki en kalabalık şehirler (en büyüğünün ülkesinden): arama yazılmadan gösterilir. Türkiye'de boş (iller listelenir) */
 export function bigCities(tz: string, max = 12): City[] {
   if (tz === TR_ZONE) return [];
-  const here = world().filter((e) => e.city.tz === tz);
-  return here.filter((e) => e.city.cc === here[0].city.cc).slice(0, max).map((e) => e.city);
+  const here = world().filter((c) => c.tz === tz);
+  return here.filter((c) => c.cc === here[0].cc).slice(0, max);
 }
 
 const plain = (s: string) => fold(s).replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
-type Entry = { city: City; keys: string[]; region: string };
+/** Bütün listenin sade hâli, satır ve sütunları asıl listeyle aynı. Adları tek tek çevirmek Android'de saniyeler sürüyor */
+const plainRows = (list: string) => fold(list).replace(/[ /(),–&،\u200c]+/g, ' ').replace(/ (?=[;\n])/g, '').split('\n').map((l) => l.split(';'));
+/** `names`: bütün dillerdeki adları, ";ankara;أنقره;"; `region`: ilin ya da ülkenin adları, " almanya germany ألمانيا" */
+type Entry = { city: City; names: string; region: string };
 let index: { il: Entry[]; ilce: Entry[]; world: Entry[] } | null = null;
-/** Arama kayıtları ilk aramada bir kez kurulur (~5000 yer) */
-function entries() {
+/** Arama kayıtları bir kez kurulur (~5000 yer); ekran, ilk harf beklemesin diye açılınca çağırır */
+export function cityIndex() {
   if (index) return index;
-  const entry = (city: City, native = ''): Entry => ({
-    city,
-    keys: [...new Set([city.name.tr, city.name.en, city.name.ar, native].filter(Boolean).map(plain))],
-    region: city.region ? ` ${plain(`${city.region.tr} ${city.region.en} ${city.region.ar}`)}` : '',
-  });
-  const all = provinces();
-  return (index = { il: all.map((p) => entry(p.city)), ilce: all.flatMap((p) => p.towns.map((c) => entry(c))), world: world().map((e) => entry(e.city, e.native)) });
+  const il: Entry[] = [];
+  const ilce: Entry[] = [];
+  const rows = plainRows(TR_CITIES);
+  let n = 0;
+  for (const p of provinces()) {
+    const [name, , , ar = ''] = rows[n++];
+    il.push({ city: p.city, names: `;${name};${ar};`, region: '' });
+    const region = ` ${name} ${ar}`;
+    for (const city of p.towns) { const [tr, , , arab = ''] = rows[n++]; ilce.push({ city, names: `;${tr};${arab};`, region }); }
+  }
+  const countries = new Map(plainRows(CITY_COUNTRIES).map(([cc, ...names]) => [cc, ` ${names.join(' ')}`]));
+  const abroadRows = plainRows(WORLD_CITIES);
+  return (index = { il, ilce, world: world().map((city, i) => {
+    const [cc, , , , ...names] = abroadRows[i];
+    return { city, names: `;${names.join(';')};`, region: countries.get(cc) ?? '' };
+  }) });
 }
 
-/** 0 tam ad, 1 adın başı, 2 sözcük başı, 3 adın içinde, 4 ilin ya da ülkenin adı ("almanya"); -1 yok */
-function rank(e: Entry, q: string) {
-  let best = -1;
-  for (const k of e.keys) {
-    const r = k === q ? 0 : k.startsWith(q) ? 1 : k.includes(` ${q}`) ? 2 : q.length > 2 && k.includes(q) ? 3 : -1;
-    if (r >= 0 && (best < 0 || r < best)) best = r;
-  }
-  return best < 0 && q.length > 2 && e.region.includes(` ${q}`) ? 4 : best;
+/** Sorguya uygunluk: 0 tam ad, 1 adın başı, 2 sözcük başı, 3 adın içinde, 4 ilin ya da ülkenin adı ("almanya"); -1 yok */
+function ranker(q: string) {
+  const start = `;${q}`;
+  const full = `;${q};`;
+  const word = ` ${q}`;
+  const long = q.length > 2;
+  return ({ names, region }: Entry) => {
+    if (names.includes(q)) {
+      if (names.includes(start)) return names.includes(full) ? 0 : 1;
+      if (names.includes(word)) return 2;
+      if (long) return 3;
+    }
+    return long && region.includes(word) ? 4 : -1;
+  };
 }
 
 /**
@@ -87,15 +105,18 @@ function rank(e: Entry, q: string) {
 export function findCities(query: string, lang: Lang, max = 40): City[] {
   const q = plain(query);
   if (!q) return [];
-  const e = entries();
+  const e = cityIndex();
   const words = q.split(' ');
+  const rank = ranker(q);
+  // Sondaki 1, 2… sözcük ilin ya da ülkenin adı sayılınca kalan ad
+  const splits = words.slice(1).map((_, i) => ({ rank: ranker(words.slice(0, -1 - i).join(' ')), rest: words.slice(-1 - i).map((w) => ` ${w}`) }));
   const out: { city: City; r: number }[] = [];
-  for (const x of lang === 'tr' ? [...e.il, ...e.ilce, ...e.world] : [...e.il, ...e.world, ...e.ilce]) {
-    let r = rank(x, q);
-    for (let n = words.length - 1; r < 0 && n > 0; n--) {
-      if (words.slice(n).every((w) => x.region.includes(` ${w}`))) r = rank(x, words.slice(0, n).join(' '));
+  for (const list of lang === 'tr' ? [e.il, e.ilce, e.world] : [e.il, e.world, e.ilce]) {
+    for (const x of list) {
+      let r = rank(x);
+      for (let i = 0; r < 0 && i < splits.length; i++) if (splits[i].rest.every((w) => x.region.includes(w))) r = splits[i].rank(x);
+      if (r >= 0) out.push({ city: x.city, r });
     }
-    if (r >= 0) out.push({ city: x.city, r });
   }
   out.sort((a, b) => a.r - b.r);
   // Ad tutunca içinde geçenler gürültü: "ankara" yazana Lenkeran çıkıyordu
@@ -119,8 +140,8 @@ const far = (a: LatLng, b: LatLng) => {
 export function cityFromPlace(p: Place, lang: Lang): City {
   const cc = p.cc ?? '';
   const all = world();
-  const same = all.filter((e) => e.city.cc === cc);
-  const near = cc === 'TR' ? null : (same.length ? same : all).reduce((a, b) => (far(b.city, p) < far(a.city, p) ? b : a)).city;
+  const same = all.filter((c) => c.cc === cc);
+  const near = cc === 'TR' ? null : (same.length ? same : all).reduce((a, b) => (far(b, p) < far(a, p) ? b : a));
   const one = (s: string): ML => ({ tr: s, en: s, ar: s });
   const region = p.sub.split(', ').slice(-2).join(lang === 'ar' ? '، ' : ', ');
   return { name: one(p.name), ...(region ? { region: one(region) } : null), lat: p.lat, lng: p.lng, tz: near?.tz ?? TR_ZONE, cc: cc || (near?.cc ?? '') };

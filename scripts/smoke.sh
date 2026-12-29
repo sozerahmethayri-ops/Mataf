@@ -59,6 +59,15 @@ seekText() { # ekranda yoksa sayfayı önce aşağı, sonra yukarı kaydırarak 
   return 1
 }
 
+panel() { # bildirim panelini açar; emülatörde ilk istek ara sıra yarıda kalıyor (29.12.2026), en çok üç kez denenir
+  local i
+  for i in 1 2 3; do
+    adb shell cmd statusbar expand-notifications; sleep 3
+    adb shell dumpsys window 2>/dev/null | grep -q 'mCurrentFocus=.*NotificationShade' && return 0
+  done
+  return 1
+}
+
 # "Sistem" teması telefonun koyu temasını izlemeli (0.29.0): ekranın ortalama parlaklığı (0–255). Koyu açılış ekranı da burada
 bright() {
   adb exec-out screencap > smoke/ham.bin 2>/dev/null
@@ -233,7 +242,7 @@ if tapText "Sûreyi dinle|Play surah|استمع إلى السورة"; then
   adb shell dumpsys power | grep -qE 'mWakefulness=(Asleep|Dozing)' && off=evet
   v1=$(verse); s1=$(playing); fg=$(listening); media > smoke/media.txt
   adb shell input keyevent KEYCODE_WAKEUP; sleep 1; adb shell wm dismiss-keyguard; sleep 2; adb shell dumpsys battery reset
-  adb shell cmd statusbar expand-notifications; sleep 3; shot "59-kuran-bildirim"; adb shell cmd statusbar collapse; sleep 1
+  panel; shot "59-kuran-bildirim"; adb shell cmd statusbar collapse; sleep 1
   midVerse; adb shell input keyevent KEYCODE_MEDIA_PAUSE; sleep 2; s2=$(playState)
   adb shell input keyevent KEYCODE_MEDIA_PLAY; sleep 3; s3=$(playing)
   tapText "Durdur|Stop|إيقاف"; sleep 3
@@ -412,7 +421,7 @@ killed=hayır
 for i in $(seq 1 15); do adb shell am kill "$PKG"; sleep 1; if ! alive; then killed=evet; break; fi; sleep 4; done
 k1=0
 for s in 1 2 3 4 5 6; do k1=$(notifs); [ "$k1" -ge 1 ] && break; sleep 5; done
-adb shell cmd statusbar expand-notifications; sleep 3; shot "60-kildim-bildirim"
+panel; shot "60-kildim-bildirim"
 kt=0; tapText "Kıldım|I prayed|صلّيت" && kt=1
 # Android uygulamanın iki bildirimini (ezan + kalıcı vakit) "MATAF 2" diye toplayabilir: grubu açıp yeniden dene
 if [ $kt = 0 ]; then tapText "MATAF" && sleep 2 && tapText "Kıldım|I prayed|صلّيت" && kt=1; fi
@@ -428,7 +437,7 @@ for g in 360x720 411x823; do
   adb shell wm size "$g"; sleep 3
   open "vakitler"; sleep 10
   adb shell input keyevent KEYCODE_HOME; sleep 2
-  adb shell cmd statusbar expand-notifications; sleep 3; shot "63-bildirim-${g%x*}"
+  panel; shot "63-bildirim-${g%x*}"
   adb shell cmd statusbar collapse || true; sleep 1
 done
 # Eski ene dönünce bildirim yeniden yazılsın: aşağıdaki yeniden başlatma görüntüsü dar düzeni göstersin
@@ -470,7 +479,7 @@ if at=$(seekText "Ezan kaydı seç|Choose adhan recording"); then
   adb shell dumpsys notification | grep -q 'ezan-kendi-' && es=evet
   open "bildirimler?deneme=1"; sleep 2; adb shell input keyevent KEYCODE_HOME; en=$(dinle 20)
   open "bildirimler?deneme=1"; sleep 2; adb shell input keyevent KEYCODE_HOME; sleep 9
-  if calan; then adb shell cmd statusbar expand-notifications; sleep 3; calan || ek=evet; shot "82-ezan-bildirimi"; adb shell cmd statusbar collapse || true; fi
+  if calan; then panel; calan || ek=evet; shot "82-ezan-bildirimi"; adb shell cmd statusbar collapse || true; fi
 fi
 echo "ezan kaydı: plan $ep, seçildi $es, arka planda $en sn, panel açılınca sustu $ek" >> smoke/status.txt
 
@@ -510,27 +519,34 @@ echo "bildirim izni: açıkken $a0 ezan; kapatılınca $a1 ezan, uyarı $i0, kut
 adb shell pm grant "$PKG" android.permission.POST_NOTIFICATIONS || true
 
 # Yer elle seçilince (0.30.0): ezan alarmları seçilen şehre göre yeniden kurulmalı, vakit kutusu ve ana ekran kutusu şehrin adını
-# yazmalı. Sonra telefon başka saat dilimine geçer (yolculuk): ana sayfa "Konumuma geç" diye sormalı, dokununca eski plan dönmeli.
+# yazmalı. Sonra telefon başka saat dilimine geçer (yolculuk): açık kalan uygulama kendini bir kez yeniden açmalı (Hermes eski
+# dilimin saatini saklar, services/restart.ts), ana sayfa "Konumuma geç" diye sormalı, dokununca eski plan dönmeli.
 anlar() { # bekleyen ezan alarmlarının anları (ms), sıralı
   adb shell dumpsys alarm 2>/dev/null | tr -d '\r' | awk '/Removal history:/{exit} index($0, "Alarm{") && match($0, /origWhen [0-9]+/){w = substr($0, RSTART + 9, RLENGTH - 9)} /tag=.*expo.modules.notifications/{print w}' | sort -u
 }
 ayni() { comm -12 "$1" "$2" | wc -l | tr -d ' '; }
 satir() { wc -l < "$1" | tr -d ' '; }
 dilim() { adb shell cmd alarm set-timezone "$1" >/dev/null 2>&1; sleep 2; adb shell getprop persist.sys.timezone | tr -d '\r'; }
-z0=$(adb shell getprop persist.sys.timezone | tr -d '\r'); as=hayır; soru=yok
+acilis() { adb logcat -d -s ReactNativeJS:I | grep -c 'Running "main"'; }
+z0=$(adb shell getprop persist.sys.timezone | tr -d '\r'); as=hayır; an=yok; soru=yok
 anlar > smoke/ezan-mekke.txt
 open "vakit-yeri?bildirim=1"; sleep 6
-tapText "İl, ilçe ya da şehir|City or town"; sleep 1; adb shell input text "uskudar"; sleep 3; shot "90a-sehir-ara"
-tapText "Üsküdar" && as=evet; sleep 25
+# İlk harfte arama listesi kuruluyor: sonucun kaç saniyede geldiği de yazılır (bir ekran okuması ~3 sn)
+tapText "İl, ilçe ya da şehir|City or town"; sleep 1; adb shell input text "uskudar"; t0=$(date +%s)
+for i in 1 2 3 4 5 6 7 8; do at=$(centerOf "Üsküdar[^\"]*") && { an=$(( $(date +%s) - t0 )); break; }; sleep 1; done
+shot "90a-sehir-ara"
+[ -n "$at" ] && adb shell input tap $at && as=evet
+sleep 25
 anlar > smoke/ezan-uskudar.txt
-adb shell cmd statusbar expand-notifications; sleep 3; shot "90b-sehir-bildirim"; adb shell cmd statusbar collapse || true
+panel; shot "90b-sehir-bildirim"; adb shell cmd statusbar collapse || true
 open "/"; sleep 8; shot "90c-sehir-ana"
 adb shell input keyevent KEYCODE_HOME; sleep 4; shot "90d-sehir-kutu"
-z1=$(dilim Asia/Riyadh); open "/"; sleep 10; shot "90e-saat-dilimi"
+j0=$(acilis); z1=$(dilim Asia/Riyadh); open "/"; sleep 20; shot "90e-saat-dilimi"; j1=$(acilis)
 # "Konumuma geç" düğmesi renginden bulunur: turda Zümrüt seçili, düğmenin zemini paletin `fill`i (constants/theme.ts)
 if at=$(renkte 006D42 25) && [ -n "$at" ]; then soru=var; adb shell input tap $at; sleep 25; fi
 shot "90f-konumuma-gec"; anlar > smoke/ezan-donus.txt
-echo "şehir: seçildi $as, ezan $(satir smoke/ezan-mekke.txt), şehre göre $(satir smoke/ezan-uskudar.txt) (aynı anda $(ayni smoke/ezan-mekke.txt smoke/ezan-uskudar.txt)), saat dilimi $z1 olunca soru $soru, konuma dönünce $(satir smoke/ezan-donus.txt) (aynı anda $(ayni smoke/ezan-mekke.txt smoke/ezan-donus.txt))" >> smoke/status.txt
+echo "saat dilimi: açık uygulama $((j1 - j0)) kez yeniden açıldı" >> smoke/status.txt
+echo "şehir: seçildi $as ($an sn), ezan $(satir smoke/ezan-mekke.txt), şehre göre $(satir smoke/ezan-uskudar.txt) (aynı anda $(ayni smoke/ezan-mekke.txt smoke/ezan-uskudar.txt)), saat dilimi $z1 olunca soru $soru, konuma dönünce $(satir smoke/ezan-donus.txt) (aynı anda $(ayni smoke/ezan-mekke.txt smoke/ezan-donus.txt))" >> smoke/status.txt
 dilim "${z0:-GMT}" >/dev/null
 
 # Uygulama simgesi başlatıcının uygulama listesinde
@@ -558,7 +574,7 @@ if [ $boot = evet ]; then
   bt=$(ticks); bc1=$(tone)
   # Ezan alarmlarını expo-notifications kurar; sistem açılış haberini uygulamalara sırayla dağıttığı için birkaç on saniye sürebilir
   for i in $(seq 1 24); do be=$(ezanlar); [ "${be:-0}" -ge $(( ${ep:-0} > 4 ? ep - 3 : 1 )) ] && break; sleep 5; done
-  adb shell cmd statusbar expand-notifications; sleep 3; shot "62-yeniden-baslatma"
+  panel; shot "62-yeniden-baslatma"
   adb shell cmd statusbar collapse || true
   adb logcat -d > smoke/logcat-boot.txt
 fi
@@ -598,8 +614,12 @@ r0=0; r1=0; rt=
 if [ $boot = evet ]; then
   adb shell settings put global auto_time 0; adb shell date -u 021015002027.00 >/dev/null 2>&1; sleep 5
   rt=$(adb shell date -u +%Y-%m-%d | tr -d '\r')
-  adb shell am force-stop "$PKG"; open "/"; sleep 25; shot "91a-ramazan-ana"
+  adb shell am force-stop "$PKG"
+  for x in ACCESS_FINE_LOCATION ACCESS_COARSE_LOCATION POST_NOTIFICATIONS; do adb shell pm grant "$PKG" "android.permission.$x"; done
+  open "/"; sleep 25; shot "91a-ramazan-ana"
   open imsakiye; sleep 8; r0=$(ezanlar); shot "91b-imsakiye"
+  # Çizelge bugünün satırıyla açılır, anahtar en üstte
+  for i in 1 2 3; do adb shell input swipe $(( W / 2 )) $(( H * 45 / 100 )) $(( W / 2 )) $(( H * 92 / 100 )) 200; sleep 1; done
   if at=$(centerOf "Sahura uyandır[^\"]*|Wake me for suhoor[^\"]*"); then adb shell input tap $(( W * 30 / 100 )) "${at#* }"; sleep 25; fi
   r1=$(ezanlar); shot "91c-sahur"
 fi

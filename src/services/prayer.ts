@@ -159,17 +159,22 @@ function dayFormat(tz: string) {
   return f;
 }
 
-/** "05:12": her dilde 24 saat ve Batı rakamı. Biçimleyici saklanır (her çizimde yeniden kurmak yavaştı). */
+/** "05:12": her dilde 24 saat ve Batı rakamı. Dilim yoksa telefonun saati; Android'de Intl'in her çağrısı Java'ya gider, yalnız başka dilimde kullanılır */
 export function fmtTime(d: Date, tz?: string) {
   if (Number.isNaN(d.getTime())) return '--:--';
-  try {
-    let f = timeFormats.get(tz ?? '');
-    if (!f) {
-      f = new Intl.DateTimeFormat('tr-TR', { hour: '2-digit', minute: '2-digit', timeZone: tz });
-      timeFormats.set(tz ?? '', f);
-    }
-    return f.format(d);
-  } catch {
-    return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+  if (tz) {
+    try {
+      let f = timeFormats.get(tz);
+      if (!f) {
+        f = new Intl.DateTimeFormat('tr-TR', { hour: '2-digit', minute: '2-digit', timeZone: tz });
+        timeFormats.set(tz, f);
+      }
+      return f.format(d);
+    } catch { /* dilim desteklenmiyor */ }
   }
+  return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
 }
+
+/** Uygulamanın saati telefonunkini tutmuyor: dilim uygulama açıkken değişmiş (`zone`: telefonun şimdiki dilimi, bkz. restart.ts) */
+export const clockStale = (now: Date, zone: string) =>
+  !!zone && (fmtTime(now, zone) !== fmtTime(now) || civilDay(now, zone) !== civilDay(now));

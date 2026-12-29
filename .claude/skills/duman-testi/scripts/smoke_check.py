@@ -38,7 +38,8 @@ SAYAC = r'^sayaç: hizmet 1, ekran kapalı evet, yazı .*(tamamlandı|is complet
 DINLEME = 'dinleme: PLAYING, ekran kapalı evet, PLAYING, sıradaki âyete geçti evet, hizmet 1, duraklat PAUSED, sürdür PLAYING, durunca hizmet 0'
 BOOT = 'yeniden başlatma: açıldı evet, kalıcı bildirim 1, vakit alarmı 24'
 IZIN = r'açıkken (\d+) ezan; kapatılınca 0 ezan, uyarı var, kutu 0; izin verince (\d+) ezan, uyarı yok, kutu 1$'
-SEHIR = r'^şehir: seçildi evet, ezan (\d+), şehre göre (\d+) \(aynı anda (\d+)\), saat dilimi Asia/Riyadh olunca soru var, konuma dönünce (\d+) \(aynı anda (\d+)\)$'
+SEHIR = r'^şehir: seçildi evet \((\d+) sn\), ezan (\d+), şehre göre (\d+) \(aynı anda (\d+)\), saat dilimi Asia/Riyadh olunca soru var, konuma dönünce (\d+) \(aynı anda (\d+)\)$'
+DILIM = 'saat dilimi: açık uygulama 1 kez yeniden açıldı'
 RAMAZAN = r'^ramazan: telefonun günü 2027-02-10, sahur açılmadan (\d+) alarm, açılınca (\d+)$'
 YEDEK = 'telefonun yedeği: alındı evet, silip kurunca kayıtlar geldi evet, internetsiz paket yedekte hayır'
 ZORLA = 'zorla durdurulup açılınca vakit alarmı: 24'
@@ -266,7 +267,8 @@ def main():
         print('      emülatör yeniden başlatmadan dönmedi (ortam aksaklığı olabilir); testi yeniden çalıştır')
     donus = next((x for x in lines if x.startswith('yeniden başlatınca ezan')), 'satır yok')
     n = re.search(r': (\d+)$', donus)
-    ok(m and n and int(n.group(1)) >= int(m.group(1)) - 3, 'telefon yeniden başlayınca ezan alarmları da geri geliyor', donus)
+    plan = re.search(r'plan (\d+)', ezan)
+    ok(plan and n and int(n.group(1)) >= max(70, int(plan.group(1)) - 3), 'telefon yeniden başlayınca ezan alarmları da geri geliyor', donus)
     renk = next((x for x in lines if x.startswith('yeniden başlatınca bildirim rengi')), 'satır yok')
     ok(re.search(r'önce (color=0x[0-9a-f]+), sonra \1$', renk), 'yeniden başlayınca vakit kutusunun simgesi seçilen renkte kalıyor', renk)
     yedek = next((x for x in lines if x.startswith('telefonun yedeği')), 'satır yok')
@@ -275,7 +277,10 @@ def main():
     v = re.search(SEHIR, sehir)
     n = [int(x) for x in v.groups()] if v else []
     # Mübarek gün gibi birkaç hatırlatma yere bağlı değildir; tur sürerken bir iki vakit de geçebilir
-    ok(n and n[1] >= 70 and n[2] < n[1] * 0.2 and n[4] >= n[0] - 5, 'seçilen şehir ezanları değiştiriyor; saat dilimi değişince ana sayfa soruyor, konuma dönünce eski plan geliyor', sehir)
+    ok(n and n[2] >= 70 and n[3] < n[2] * 0.2 and n[5] >= n[1] - 5, 'seçilen şehir ezanları değiştiriyor; saat dilimi değişince ana sayfa soruyor, konuma dönünce eski plan geliyor', sehir)
+    ok(n and n[0] <= 8, 'şehir araması ilk harfte takılmıyor', sehir)
+    dilim = next((x for x in lines if x.startswith('saat dilimi:')), 'satır yok')
+    ok(DILIM in lines, 'saat dilimi değişince açık uygulama kendini bir kez yeniden açıyor', dilim)
     ramazan = next((x for x in lines if x.startswith('ramazan:')), 'satır yok')
     v = re.search(RAMAZAN, ramazan)
     ok(v and int(v.group(2)) - int(v.group(1)) >= 20, 'sahur bildirimi Ramazan\'ın kalan her günü için kuruluyor', ramazan)

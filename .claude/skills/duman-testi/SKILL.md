@@ -50,7 +50,8 @@ curl -sSL -o status.txt https://github.com/sozerahmethayri-ops/Mataf/releases/do
 - `aç/kapat satırı: önce true, dokununca false, yeniden true`: Ayarlar'daki Titreşim satırının yazısına dokununca anahtar değişti (0.28.0).
 - `zorla durdurulup açılınca vakit alarmı: 24`: Android'in "Zorla durdur"u alarmları siler; uygulama açılınca hepsi yeniden kuruldu (0.29.0).
 - `yeniden başlatma: açıldı evet, kalıcı bildirim 1, vakit alarmı 24`: telefon yeniden başlayınca bildirim ve alarmlar uygulama açılmadan geri geldi (0.28.0). `açıldı hayır` emülatörün dönmediğini gösterir; testi yeniden çalıştır.
-- `şehir: seçildi evet, ezan N, şehre göre N (aynı anda az), saat dilimi Asia/Riyadh olunca soru var, konuma dönünce N (aynı anda ≈ N)` (0.30.0): Üsküdar elle seçilince ezan alarmları o şehre göre yeniden kuruldu; telefon başka saat dilimine geçince ana sayfa sordu, "Konumuma geç" eski planı geri getirdi.
+- `şehir: seçildi evet (S sn), ezan N, şehre göre N (aynı anda az), saat dilimi Asia/Riyadh olunca soru var, konuma dönünce N (aynı anda ≈ N)` (0.30.0): arama sonucu birkaç saniyede geldi (S ≤ 8; betiğin ekranı okuması dahil), Üsküdar elle seçilince ezan alarmları o şehre göre yeniden kuruldu; telefon başka saat dilimine geçince ana sayfa sordu, "Konumuma geç" eski planı geri getirdi.
+- `saat dilimi: açık uygulama 1 kez yeniden açıldı` (0.30.0): telefonun saat dilimi değişince açık kalan uygulama vakitleri yeni saatle yazmak için kendini yeniden açtı; 90e görüntüsünde vakitler telefonun yeni saatine uymalı. 2 ve üstü döngü demektir.
 - `telefonun yedeği: alındı evet, silip kurunca kayıtlar geldi evet, internetsiz paket yedekte hayır` (0.30.0): paketin yerine 40 MB'lık dosya konup yerel yedek hizmetiyle yedek alınır, uygulama silinip yeniden kurulur. `alındı hayır` ise `yedek.txt`'te hangi klasörün 25 MB'ı aştığına bak.
 - `ramazan: telefonun günü 2027-02-10, sahur açılmadan N alarm, açılınca N + 20'den çok` (0.30.0): telefonun saati Ramazan'a alınır; "Sahura uyandır" ayın kalan her günü için alarm kurdu.
 - `kıldım: süreç kapatıldı evet, bildirim önce 1, düğme 1, sonra 0, görev 1` (kalıcı vakit bildirimi ve sistemin grup özeti `ranker_group` bu sayıma girmez) — süreç kutu yenilemesi sürerken kapanmayabilir: betik `am kill`'i 15 kez dener
@@ -118,6 +119,7 @@ Temiz turdan sonra CLAUDE.md "Şu anki durum → Doğrulandı" satırına bu tur
 
 Adımlar `scripts/smoke.sh`'te:
 - Yardımcılar: `open "rota?param"` (derin bağlantı `mataf://…`), `step "NN-ad" bekleme_sn` (görüntü alır, uygulama ölmüşse `NOT RUNNING` yazar), `shot "ad"`, `tap x y` (binde birlik konum), `tapText "Metin|Diğer"` (uiautomator ile bul, dokun; metin düğmenin erişilebilirlik adı da olabilir), `centerOf "Metin"` (ortasının konumunu yazar), `seekText "Metin"` (sayfayı aşağı, sonra yukarı kaydırarak arar).
+- Bildirim panelini `panel` ile aç: emülatörde ilk istek yarıda kalabiliyor.
 - Yeni ekran görüntüsüne boş bir numara ver. `status.txt`'e yazdığın yeni ölçütü bu skilldeki listeye ve `smoke_check.py`'ye de ekle.
 - Tek bir davranışı denemek için bütün turu bekleme: `scripts/` altına kısa bir betik yaz, dala gönder, `gh api -X POST …/dispatches -f ref=<dal> -f 'inputs[betik]=<betik>.sh'` ile çalıştır (~15 dk, çoğu APK derlemesi); iş bitince betiği sil.
 - Her saniye değişen ekranda (ana sayfa, vakitler: geri sayım) uiautomator hiç okuyamaz ("could not get idle state"): orada yazı arama. Binde birlik konumla dokun ya da öğeyi renginden bul (`smoke.sh` → `uyari`).

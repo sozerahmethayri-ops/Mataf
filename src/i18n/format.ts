@@ -17,7 +17,7 @@ export function dateText(d: Date | number, lang: Lang, o: Intl.DateTimeFormatOpt
 }
 
 /** Saat: "14:05" (her dilde 24 saat, namaz vakitleriyle aynı) */
-export const clockText = (d: Date | number, lang: Lang) => dateText(d, lang, { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+export const clockText = (d: Date | number) => { const x = new Date(d); return `${String(x.getHours()).padStart(2, '0')}:${String(x.getMinutes()).padStart(2, '0')}`; };
 
 /** Binlik ayırıcılı sayı: "1.240" / "1,240" */
 export function num(n: number, lang: Lang): string {

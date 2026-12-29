@@ -14,7 +14,7 @@ import { pick, useI18n } from '@/i18n';
 import { NOTIF_KEY } from '@/services/adhanNotify';
 import { DEFAULT_NOTIF, type NotifPrefs } from '@/services/adhanPlan';
 import { getJson } from '@/services/cache';
-import { bigCities, cityFromPlace, findCities, provinces, sameCity, type City } from '@/services/cities';
+import { bigCities, cityFromPlace, cityIndex, findCities, provinces, sameCity, type City } from '@/services/cities';
 import { deviceZone } from '@/services/country';
 import { goBack } from '@/services/goBack';
 import { cityNear } from '@/services/location';
@@ -52,6 +52,11 @@ export default function ChooseCity() {
   const waiting = ask && online.q !== query;
 
   useEffect(() => {
+    const id = setTimeout(cityIndex, 300);
+    return () => clearTimeout(id);
+  }, []);
+
+  useEffect(() => {
     if (!waiting) return;
     let alive = true;
     const id = setTimeout(() => {
@@ -63,6 +68,10 @@ export default function ChooseCity() {
     return () => { alive = false; clearTimeout(id); };
   }, [waiting, query, lang]);
 
+  // Sıralama yalnız dil değişince: Android'de her karşılaştırma Java'ya gider
+  const byName = useMemo(() => { const { compare } = new Intl.Collator(lang); return (a: City, b: City) => compare(a.name[lang], b.name[lang]); }, [lang]);
+  const il = useMemo(() => [...provinces()].sort((a, b) => byName(a.city, b.city)), [byName]);
+
   const rows = useMemo((): Row[] => {
     const row = (c: City, i: number): Row => ({ key: `${i}:${c.lat},${c.lng}`, title: c.name[lang], sub: c.region?.[lang], city: c });
     if (query) {
@@ -71,12 +80,11 @@ export default function ChooseCity() {
     }
     const zone = deviceZone();
     const big = bigCities(zone);
-    const il = zone === 'Europe/Istanbul' || lang === 'tr' ? provinces() : [];
-    const byName = (a: City, b: City) => a.name[lang].localeCompare(b.name[lang], lang);
+    const turkish = zone === 'Europe/Istanbul' || lang === 'tr' ? il : [];
     return [
       ...(big.length ? [{ key: 'near', title: pick(L.near, lang), head: true }, ...big.map(row)] : []),
-      ...(il.length ? [{ key: 'il', title: pick(L.provinces, lang), head: true }] : []),
-      ...[...il].sort((a, b) => byName(a.city, b.city)).flatMap((p) => {
+      ...(turkish.length ? [{ key: 'il', title: pick(L.provinces, lang), head: true }] : []),
+      ...turkish.flatMap((p) => {
         const key = p.city.name.tr;
         const on = key === open;
         return [
@@ -86,7 +94,7 @@ export default function ChooseCity() {
         ];
       }),
     ];
-  }, [query, found, ask, online, lang, open]);
+  }, [query, found, ask, online, lang, open, il, byName]);
 
   const choose = (c: City) => {
     const holy = cityNear(c); // Mekke ve Medine'nin kendi seçeneği var

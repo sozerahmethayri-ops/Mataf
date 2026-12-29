@@ -118,7 +118,7 @@ const TRANSIT_ON = !!CONTACT && (Platform.OS !== 'web' || process.env.EXPO_PUBLI
 const remoteFor = (a?: LatLng | null, b?: LatLng | null) =>
   TRANSIT_ON && !(a && b && (['makkah', 'madinah'] as const).some((c) => kmTo(c, a) < 90 && kmTo(c, b) < 90));
 const VERSION = Constants.expoConfig?.version ?? '0';
-const hhmm = (iso: string, lang: Lang) => clockText(new Date(iso), lang);
+const hhmm = (iso: string) => clockText(new Date(iso));
 
 async function reverseAddress(p: LatLng, lang: Lang): Promise<string> {
   if (Platform.OS !== 'web') {
@@ -498,7 +498,7 @@ function ItinCard({ it, lang, active, onPress, l, names }: { it: Itinerary; lang
       style={{ borderWidth: active ? 2 : 1, borderColor: active ? C.accent : C.border, borderRadius: R.lg, padding: 12, gap: 10, backgroundColor: C.bg }}>
       <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 8 }}>
         <Text style={{ fontSize: fs(20), fontWeight: '800', color: C.ink }}>{it.approx ? '≈\u00a0' : ''}{duration(it.minutes, lang)}</Text>
-        <Text style={[T.muted, { flexShrink: 1 }]}>{it.approx ? l('approxTime') : `${hhmm(it.start, lang)} → ${hhmm(it.end, lang)}`} · {it.transfers ? count(it.transfers, 'transfer', lang) : l('direct')}</Text>
+        <Text style={[T.muted, { flexShrink: 1 }]}>{it.approx ? l('approxTime') : `${hhmm(it.start)} → ${hhmm(it.end)}`} · {it.transfers ? count(it.transfers, 'transfer', lang) : l('direct')}</Text>
       </View>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 4 }}>
         {it.legs.map((g, i) => (
@@ -519,7 +519,7 @@ function ItinCard({ it, lang, active, onPress, l, names }: { it: Itinerary; lang
             const b = g.kind === 'walk' ? null : boardText(g, lang);
             return (
               <View key={i} style={{ flexDirection: 'row', gap: 10 }}>
-                {!it.approx && <Text style={[T.small, { width: 46 }]}>{hhmm(g.from.time, lang)}</Text>}
+                {!it.approx && <Text style={[T.small, { width: 46 }]}>{hhmm(g.from.time)}</Text>}
                 <View style={{ width: 4, borderRadius: 2, backgroundColor: g.kind === 'walk' ? C.border : g.color ?? KIND[g.kind].color }} />
                 <View style={{ flex: 1, gap: 2 }}>
                   {g.kind === 'walk' ? (

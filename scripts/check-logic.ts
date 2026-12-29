@@ -70,7 +70,7 @@ import { reading } from '../src/i18n/reading';
 import { cleanTafsir } from '../src/services/tafsir';
 import { capital, clockText, coords, count, dateText, distance, distanceWords, duration, fromTo, inDays, latinDigits, ltrText, num, percent, rtlText } from '../src/i18n/format';
 import { HHR_STATIONS } from '../src/data/train';
-import { civilDay, countryMethod, dayStart, fmtTime, methodAt, nextPrayer, shownDay, times as prayerTimes } from '../src/services/prayer';
+import { civilDay, clockStale, countryMethod, dayStart, fmtTime, methodAt, nextPrayer, shownDay, times as prayerTimes } from '../src/services/prayer';
 import { bigCities, cityFromPlace, cityLabel, findCities, placeOutdated, provinces } from '../src/services/cities';
 import { CITY_COUNTRIES, CITY_ZONES, WORLD_CITIES } from '../src/data/cities';
 import { FEED_PLACES, prayerFeed } from '../src/services/prayerFeed';
@@ -1545,7 +1545,7 @@ mosqueChecks().then(transitChecks).then(addressChecks).then(storageChecks).then(
   ok(inDays(0, 'tr') === 'bugün' && inDays(1, 'ar') === 'غدًا' && inDays(2, 'ar') === 'بعد يومين' && inDays(5, 'en') === 'in 5 days', 'yazım: kaç gün sonra');
   const d = new Date(2026, 11, 8, 14, 5);
   const day = dateText(d, 'ar', { day: 'numeric', month: 'long', year: 'numeric' });
-  ok(clockText(d, 'tr') === '14:05' && clockText(d, 'en') === '14:05' && clockText(d, 'ar') === '14:05' && /2026/.test(day) && /8/.test(day) && !/[٠-٩]/.test(day), `yazım: saat her dilde 24'lük; Arapça tarih miladî ve Batı rakamlı (${day})`);
+  ok(clockText(d) === '14:05' && /2026/.test(day) && /8/.test(day) && !/[٠-٩]/.test(day), `yazım: saat her dilde 24'lük; Arapça tarih miladî ve Batı rakamlı (${day})`);
   ok(rtlText('GPS جيد') === '\u200FGPS جيد' && rtlText('OpenStreetMap') === 'OpenStreetMap' && rtlText('جيد GPS') === 'جيد GPS' && rtlText('28 ديسمبر') === '28 ديسمبر' && rtlText('') === '',
     'yazım: Latin harfle başlayan Arapça satır sağdan sola dizilir');
   ok(ltrText('−1') === '\u2066−1\u2069' && coords({ lat: 21.4225, lng: 39.8262 }) === '\u206621.42250, 39.82620\u2069' && fold(rtlText('GPS جيد')) === fold('GPS جيد'),
@@ -1621,6 +1621,11 @@ async function storageChecks() {
   }
   // Yaz saati geçiş günü (Berlin, 28.03.2027): gece yarısı kaymaz
   if (fmtTime(new Date(dayStart(new Date(2027, 2, 28), 'Europe/Berlin')), 'Europe/Berlin') !== '00:00' || fmtTime(new Date(dayStart(new Date(2027, 2, 29), 'Europe/Berlin')), 'Europe/Berlin') !== '00:00') far.push('yaz saati');
+  // Uygulama açıkken telefonun dilimi değişmiş: saat tutmuyorsa yeniden açılır, aynı saatli dilimde (İstanbul, Riyad) açılmaz
+  const noon = new Date(Date.UTC(2026, 11, 29, 9));
+  const stale = (app: string, phone: string) => { process.env.TZ = app; return clockStale(noon, phone); };
+  ok(stale('Europe/Berlin', 'Asia/Riyadh') && stale('Asia/Tokyo', 'America/Los_Angeles') && !stale('Europe/Istanbul', 'Asia/Riyadh') && !stale('Europe/Berlin', 'Europe/Berlin') && !stale('Europe/Berlin', ''),
+    'vakit: açık uygulama yolculukta eskiyen saatini fark eder; Türkiye ile Suudi Arabistan arasında yeniden açılmaz');
   if (home === undefined) delete process.env.TZ; else process.env.TZ = home;
   ok(far.length === 0, `vakit: telefon hangi saat diliminde olursa olsun Mekke’nin sıradaki vakti ve günü doğru${far.length ? ` (yanlış: ${far.slice(0, 4).join(', ')})` : ''}`);
 }
@@ -1971,11 +1976,20 @@ function d0() { return new Date(2026, 11, 1, 12); }
     'şehir: bütün saat dilimleri telefonun tanıdığı adlar, ülke kodları tabloda');
   ok(rows.length > 3500 && rows.every((r) => r[4] && !/[_|`']/.test(r.join('')) && Math.abs(Number(r[2])) <= 90 && Math.abs(Number(r[3])) <= 180), `şehir: ${rows.length} dünya şehri, adı boş ya da bozuk olan yok`);
   const first = (q: string, l: 'tr' | 'en' | 'ar' = 'tr') => { const c = findCities(q, l)[0]; return c ? cityLabel(c, l) : ''; };
-  ok(first('istanbul') === 'İstanbul' && first('kadıköy') === 'Kadıköy, İstanbul' && first('KADIKOY') === 'Kadıköy, İstanbul' && first('edremit van') === 'Edremit, Van' && first('hatay') === 'Hatay',
+  ok(first('istanbul') === 'İstanbul' && first('kadıköy') === 'Kadıköy, İstanbul' && first('KADIKOY') === 'Kadıköy, İstanbul' && first('uskudar') === 'Üsküdar, İstanbul' && first('edremit van') === 'Edremit, Van' && first('hatay') === 'Hatay',
     'şehir araması: il ve ilçe, büyük harf ve Türkçe harfsiz yazınca da; aynı adlı ilçe iliyle ayrılır');
   ok(first('köln') === 'Köln, Almanya' && first('cologne') === 'Köln, Almanya' && first('cologne', 'en') === 'Cologne, Germany' && first('makkah', 'en') === 'Makkah, Saudi Arabia' && first('mecca', 'en') === 'Makkah, Saudi Arabia' && first('مكة', 'ar').startsWith('مكة'),
     'şehir araması: üç dilde ve yerel adıyla');
   ok(findCities('istanbul', 'tr', 60).length === 40 && findCities('almanya', 'tr').every((c) => c.cc === 'DE') && findCities('zzqx', 'tr').length === 0 && findCities('  ', 'tr').length === 0, 'şehir araması: il ya da ülke yazınca içindekiler, bulunmayanda boş');
+  // Android'de bu çağrı Java'ya gider: ad başına yapılınca ilk arama 12 sn donuyordu, harf başına bir kez yapılır
+  const { normalize } = String.prototype;
+  let calls = 0;
+  // eslint-disable-next-line no-extend-native
+  String.prototype.normalize = function count(this: string, form?: string) { calls++; return normalize.call(this, form); };
+  WORLD_CITIES.split('\n').forEach(fold);
+  // eslint-disable-next-line no-extend-native
+  String.prototype.normalize = normalize;
+  ok(calls < 300, `şehir araması: ${rows.length} satır sadeleştirilirken ${calls} harf çevrildi`);
   ok(countryMethod('TR') === 'Turkey' && countryMethod('CY') === 'Turkey' && countryMethod('SA') === 'UmmAlQura' && countryMethod('US') === 'NorthAmerica' && countryMethod('DE') === 'MuslimWorldLeague', 'şehir: hesap yöntemi ülkesinden');
   const berlin = findCities('berlin', 'tr')[0];
   const riyad = bigCities('Asia/Riyadh');
