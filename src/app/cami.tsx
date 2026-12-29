@@ -193,12 +193,12 @@ export default function NearestMosque() {
                   <Arrow deg={rel(sel)} size={68} color="#FFFFFF" bg="rgba(255,255,255,0.16)" />
                   <View style={{ flex: 1, gap: 2 }}>
                     <Text style={{ ...hs(19), color: '#FFFFFF' }}>{nameOf(sel)}</Text>
-                    <Text style={{ color: '#D8F0E0', fontSize: fs(13) }}>{kindLabel(sel)}</Text>
+                    <Text style={{ color: '#FFFFFF', fontSize: fs(13) }}>{kindLabel(sel)}</Text>
                     <Text style={{ color: '#FFFFFF', fontSize: fs(28), fontWeight: '800', marginTop: 4 }}>{distance(sel.dist, lang)}</Text>
-                    <Text style={{ color: '#D8F0E0', fontSize: fs(13) }}>{walk(sel)}</Text>
+                    <Text style={{ color: '#FFFFFF', fontSize: fs(13) }}>{walk(sel)}</Text>
                   </View>
                 </View>
-                {heading == null && <Text style={{ color: '#D8F0E0', fontSize: fs(11.5) }}>{pick(L.noHeading, lang)}</Text>}
+                {heading == null && <Text style={{ color: '#FFFFFF', fontSize: fs(11.5) }}>{pick(L.noHeading, lang)}</Text>}
                 {(sel.wheelchair || sel.hours) && (
                   <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
                     {sel.wheelchair ? <Pill text={pick(L.wheelchair, lang)} /> : null}

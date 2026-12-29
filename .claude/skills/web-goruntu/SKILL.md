@@ -57,15 +57,17 @@ Ortak bir parça (ui.tsx, tema, sözlük, gezinme) değişince ekranları tek te
 ```bash
 node tools/web-shots/crawl.mjs /tmp/web tr 390          # dil, genişlik
 node tools/web-shots/crawl.mjs /tmp/web tr 320 1.35     # en dar ekran, en büyük yazı
+node tools/web-shots/crawl.mjs /tmp/web ar 390 1 8781 "" dark:gece   # bağlantı noktası, yalnız, tema[:palet]
 ```
 
-Her ekran için JS hatasını, boş ekranı, taşan ve kesilen yazıyı, küçük dokunma alanını, iPhone'da sayfayı yakınlaştıran küçük yazı alanını, ekran okuyucuya gitmeyen durumu ve yanlış dildeki yazıyı yazar (anlamları dosyanın başında). Dört ayar aynı anda çalışabilir; her birine ayrı bağlantı noktası ver. Beklenen bulgular: Arapçada dil adları, "© OpenStreetMap", kaynak adları; 320 px ve en büyük yazıda `/namaz-takibi` tablosunun kutuları (yedi gün × beş vakit sığmıyor, 38 px).
+Her ekran için JS hatasını, boş ekranı, taşan, kesilen ve kelimesi ortadan bölünen yazıyı, küçük dokunma alanını, iPhone'da sayfayı yakınlaştıran küçük yazı alanını, ekran okuyucuya gitmeyen durumu, zemininde soluk kalan yazıyı (ekrandaki piksellerden) ve yanlış dildeki yazıyı yazar (anlamları dosyanın başında). Tarama ekranların açılıştaki hâlini görür; pencereleri ve sayaçların ilerlemiş hâlini `shoot.py` ile iki temada aç. Dört ayar aynı anda çalışabilir; her birine ayrı bağlantı noktası ver. Beklenen bulgular: Arapçada dil adları, "© OpenStreetMap", kaynak adları; 320 px ve en büyük yazıda `/namaz-takibi` tablosunun kutuları (yedi gün × beş vakit sığmıyor, 38 px).
 
 ## Taklitler ve sınırlar
 
 - **Photon (yer arama):** Taklit edilir. Arama kutusuna `bagc` yazılırsa Bağcılar Meydan, `harem` yazılırsa Mescid-i Haram, `aise` yazılırsa Ayşe Camii döner.
 - **Kur'an:** Sûre listesi taklit edilir, sûre içeriği kapalıdır. Kur'an okuma ve mushaf ekranlarında âyet metni görünmez. Hattın ve âyet işaretlerinin çizimini emülatörde gör (`duman-testi`, görüntü 11 ve 38–39).
 - **Overpass:** Kapalıdır. Harita karoları ağa bağlıdır; bulut oturumunda gelmeyebilir.
+- **Android'de başka çizilenler:** web'de doğru görünüp telefonda bozulan üç şey: yazının satır kutusundan taşan kuyruğu kesilir (`overflow: 'visible'` ister, `hs` verir); sarılan satırda (`flexWrap`) esneyen tek çocuğun `flexBasis`i 0 sayılır, satır bölünmez (`flex: 1` + `minWidth` ver); listede genişlik içerikten sonra ölçülebilir. Yazı ya da satır düzeni değişince emülatör görüntüsüne de bak.
 - **İlk açılış:** Hoş geldiniz ekranı çıkmaz; kayıtlı bir ayraçla başlanır.
 - **Arapça:** Web'de sayfa hemen sağdan sola döner. Telefonda uygulama kendini yeniden açınca döner; telefondaki ters düzen ayrıca emülatörde görülür (`duman-testi`, görüntü 53–56).
 - **Açılış sayfası ve internetsiz açılış:** `public/sw.js` ve kodlar inerken görünen sayfa (`tools/web-offline/splash.mjs`) yalnız yayında vardır (`/Mataf/` altında): dışa aktarmadan sonra `npx tsx tools/web-offline/build.mjs <klasör> /Mataf` yazar (`web-pages.yml`); bu görüntülerde çalışmaz.

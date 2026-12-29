@@ -173,7 +173,7 @@ export default function Settings() {
           return (
             <InkPressable key={id} onPress={() => setTheme({ palette: id })} {...a11y('radio', { selected: on })}
               accessibilityLabel={pick(PALETTES[id].name, lg)}
-              style={({ pressed }) => ({ width: '31%', minWidth: 84, padding: 8, gap: 6, borderRadius: 14, borderWidth: on ? 2 : 1, borderColor: on ? C.accent : C.border, backgroundColor: c.bg, opacity: pressed ? 0.8 : 1 })}>
+              style={({ pressed }) => ({ width: '31%', minWidth: fs(90), padding: 8, gap: 6, borderRadius: 14, borderWidth: on ? 2 : 1, borderColor: on ? C.accent : C.border, backgroundColor: c.bg, opacity: pressed ? 0.8 : 1 })}>
               <View style={{ flexDirection: 'row', gap: 4 }}>
                 <InkView style={{ flex: 2, height: 22, borderRadius: 6, backgroundColor: c.accent, alignItems: 'center', justifyContent: 'center' }}>
                   {on && <Icon name="check" color={c.onAccent} size={14} width={3} />}

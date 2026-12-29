@@ -1,4 +1,4 @@
-import { Stack } from 'expo-router';
+import { Stack, useTheme as useNavTheme } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { Platform } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
@@ -7,7 +7,6 @@ import { AdhanHost } from '@/components/AdhanHost';
 import { DialogHost } from '@/components/DialogHost';
 import { ErrorScreen } from '@/components/ErrorScreen';
 import { WidgetSyncHost } from '@/components/WidgetSyncHost';
-import { C } from '@/constants/theme';
 import { I18nProvider } from '@/i18n';
 import { AppProvider } from '@/services/AppContext';
 import { GroupProvider } from '@/services/GroupContext';
@@ -46,10 +45,12 @@ export default function RootLayout() {
 
 function AppStack() {
   const { dark } = useTheme();
+  // Kök yeniden kurulmaz: `C.bg` burada eski temada kalırdı (bkz. ScreenRemount)
+  const { colors } = useNavTheme();
   return (
     <>
       <StatusBar style={dark ? 'light' : 'dark'} />
-      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: C.bg } }}
+      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.background } }}
         screenLayout={({ children }) => <ScreenRemount>{children}</ScreenRemount>}>
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="bildir" options={{ presentation: 'modal' }} />

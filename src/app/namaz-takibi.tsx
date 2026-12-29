@@ -88,12 +88,12 @@ export default function PrayerLogScreen() {
           return (
             <Pressable key={p} disabled={!due} onPress={() => flip(today, p)} {...a11y('checkbox', { checked: on, disabled: !due })}
               accessibilityLabel={`${pick(LOG_NAMES[p], lg)}, ${fmtTime(tt[p], loc.tz)}${due ? '' : `, ${pick(L.notYet, lg)}`}`}
-              style={({ pressed }) => ({ minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: 12, opacity: !due ? 0.55 : pressed ? 0.7 : 1 })}>
+              style={({ pressed }) => ({ minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: 12, opacity: pressed ? 0.7 : 1 })}>
               {i > 0 && <InkLine at="top" />}
-              <InkCheck on={on} size={30} />
-              <Text style={{ ...hs(16), flex: 1, color: C.ink }}>{pick(LOG_NAMES[p], lg)}</Text>
+              <View style={{ opacity: due ? 1 : 0.45 }}><InkCheck on={on} size={30} /></View>
+              <Text style={{ ...hs(16), flex: 1, color: due ? C.ink : C.muted }}>{pick(LOG_NAMES[p], lg)}</Text>
               <View style={{ alignItems: 'flex-end' }}>
-                <Text style={{ fontSize: fs(16), color: C.ink2, fontVariant: ['tabular-nums'] }}>{fmtTime(tt[p], loc.tz)}</Text>
+                <Text style={{ fontSize: fs(16), color: due ? C.ink2 : C.muted, fontVariant: ['tabular-nums'] }}>{fmtTime(tt[p], loc.tz)}</Text>
                 {!due && <Text style={T.small}>{pick(L.notYet, lg)}</Text>}
               </View>
             </Pressable>

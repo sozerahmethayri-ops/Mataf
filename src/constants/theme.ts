@@ -169,6 +169,8 @@ export type HeadFont = {
   k: number;
   /** Satır yüksekliği (boyun katı): kuyruklar ve uzun harfler kesilmesin */
   lh: number;
+  /** Kuyruklar yazının kutusundan taşar; Android taşanı keser (g, j, y, p yarım kalıyordu), web'de gerekmez */
+  overflow?: 'visible';
 };
 let head: HeadFont | null = null;
 export const headFont = () => head;
@@ -182,7 +184,7 @@ export function applyHeadFont(f: HeadFont | null) {
  * kalınlıktadır: üstüne `fontWeight` verme, telefon yapay kalınlaştırır.
  */
 export const hs = (n: number) => (head
-  ? { fontFamily: head.family, fontSize: fs(n * head.k), lineHeight: Math.round(fs(n * head.k) * head.lh), fontWeight: '400' as const, letterSpacing: 0 }
+  ? { fontFamily: head.family, fontSize: fs(n * head.k), lineHeight: Math.round(fs(n * head.k) * head.lh), fontWeight: '400' as const, letterSpacing: 0, ...(head.overflow && { overflow: head.overflow }) }
   : { fontSize: fs(n), lineHeight: Math.round(fs(n) * 1.3), fontWeight: '700' as const, letterSpacing: 0 });
 
 let darkNow = false;

@@ -50,9 +50,9 @@ export function PrayerLogCard({ times, now, lg }: { times: Record<PrayerKey, Dat
           return (
             <Pressable key={p} disabled={!due} onPress={() => flip(day, p)} {...a11y('checkbox', { checked: on, disabled: !due })} accessibilityLabel={due ? name : `${name}, ${pick(L.notYet, lg)}`}
               // Eşit değil içeriğe göre sütun: dar ekranda ve büyük yazıda "Akşam" kesilmesin, boş yer yine eşit paylaşılır
-              style={({ pressed }) => ({ flexGrow: 1, flexShrink: 1, flexBasis: 'auto', minHeight: 64, alignItems: 'center', justifyContent: 'center', gap: 4, opacity: !due ? 0.4 : pressed ? 0.7 : 1 })}>
-              <InkCheck on={on} size={40} />
-              <Text style={{ fontSize: fs(12), fontWeight: '600', color: on ? C.ink : C.muted }} numberOfLines={1}>{name}</Text>
+              style={({ pressed }) => ({ flexGrow: 1, flexShrink: 1, flexBasis: 'auto', minHeight: 64, alignItems: 'center', justifyContent: 'center', gap: 4, opacity: pressed ? 0.7 : 1 })}>
+              <View style={{ opacity: due ? 1 : 0.4 }}><InkCheck on={on} size={40} /></View>
+              <Text style={{ fontSize: fs(12), fontWeight: due ? '600' : '400', color: on ? C.ink : due ? C.ink2 : C.muted }} numberOfLines={1}>{name}</Text>
             </Pressable>
           );
         })}

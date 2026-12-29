@@ -6,7 +6,7 @@ import * as SystemUI from 'expo-system-ui';
 import { createContext, useContext, useEffect, useMemo, type ReactNode } from 'react';
 import { Appearance, Platform, useColorScheme, View } from 'react-native';
 
-import { EdgeRules, Paper } from '@/components/ink';
+import { PaperView } from '@/components/ink';
 import { C, applyHeadFont, applyMotion, applyTextScale, applyTheme, type PaletteId, type ThemeMode } from '@/constants/theme';
 import { useI18n } from '@/i18n';
 import { useHeadFont } from './headFont';
@@ -77,7 +77,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   return (
     <ThemeCtx.Provider value={value}>
       <NavThemeProvider value={nav}>
-        <View style={{ flex: 1, backgroundColor: C.bg }}>{children}</View>
+        <View style={{ flex: 1, backgroundColor: nav.colors.background }}>{children}</View>
       </NavThemeProvider>
     </ThemeCtx.Provider>
   );
@@ -86,16 +86,12 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
 /**
  * Ekran içeriğini tema/yazı ölçeği değişince yeniden kurar (yığın ve geçmiş korunur). Kâğıt ve cetvel burada, içeriğin
  * altında durur: ekranın kök kabına `backgroundColor` verme, kâğıdı örter.
+ * Anahtar bir bileşene verilir, `C`'yi burada okuyan bir `View`'a değil: React Compiler `C.x`'i sabit sayıp saklar, renk
+ * ancak yeni kurulan bileşende yeniden okunur (koyu temaya geçince zemin açık kalıyordu).
  */
 export function ScreenRemount({ children }: { children: ReactNode }) {
   const { key } = useTheme();
-  return (
-    <View key={key} style={{ flex: 1, backgroundColor: C.bg }}>
-      <Paper />
-      <EdgeRules />
-      {children}
-    </View>
-  );
+  return <PaperView key={key}>{children}</PaperView>;
 }
 
 export function useTheme() {

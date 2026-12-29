@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { Modal, Pressable, ScrollView, Text, View } from 'react-native';
 
 import { Icon, type IconName } from '@/components/Icon';
-import { InkPressable, InkView } from '@/components/ink';
+import { InkPressable, InkView, PaperView } from '@/components/ink';
 import { Header, Screen, SectionTitle, T } from '@/components/ui';
 import { VoiceNote } from '@/components/VoiceNote';
 import { C, fs, fsAr, hs } from '@/constants/theme';
@@ -37,14 +37,16 @@ export default function Arapca() {
       ))}
       <Text style={T.muted}>{pick(L.note, lang)}</Text>
       <Modal visible={!!show} animationType="fade" onRequestClose={() => setShow(null)}>
-        <ScrollView contentContainerStyle={{ flexGrow: 1 }}>
-          <Pressable onPress={() => setShow(null)} accessibilityRole="button" accessibilityLabel={pick(L.close, lang)}
-            style={{ flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 24, paddingVertical: 48, gap: 24 }}>
-            <Text style={{ fontSize: fsAr(46), lineHeight: fsAr(74), color: C.ink, textAlign: 'center', writingDirection: 'rtl' }}>{show?.ar}</Text>
-            {lang !== 'ar' && show ? <Text style={{ fontSize: fs(19), color: C.ink2, textAlign: 'center' }}>{pick(show.mean, lang)}</Text> : null}
-            <Text style={T.muted}>{pick(L.close, lang)}</Text>
-          </Pressable>
-        </ScrollView>
+        <PaperView>
+          <ScrollView contentContainerStyle={{ flexGrow: 1 }}>
+            <Pressable onPress={() => setShow(null)} accessibilityRole="button" accessibilityLabel={pick(L.close, lang)}
+              style={{ flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 24, paddingVertical: 48, gap: 24 }}>
+              <Text style={{ fontSize: fsAr(46), lineHeight: fsAr(74), color: C.ink, textAlign: 'center', writingDirection: 'rtl' }}>{show?.ar}</Text>
+              {lang !== 'ar' && show ? <Text style={{ fontSize: fs(19), color: C.ink2, textAlign: 'center' }}>{pick(show.mean, lang)}</Text> : null}
+              <Text style={T.muted}>{pick(L.close, lang)}</Text>
+            </Pressable>
+          </ScrollView>
+        </PaperView>
       </Modal>
     </Screen>
   );

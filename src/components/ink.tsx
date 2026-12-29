@@ -100,6 +100,7 @@ function split(style: StyleProp<ViewStyle>, own?: string | false): { layout: Vie
   return { layout, paint, plain };
 }
 
+/** Web'de ölçü yalnız kutunun iç genişliği değişince yenilenir: seçilen öğede dolgu ile eksi kenar boşluğunu birlikte değiştirme, çerçeve eski boyda kalır */
 function useBox(onLayout?: ((e: LayoutChangeEvent) => void) | null) {
   const [box, setBox] = useState<Box | null>(null);
   const measure = (e: LayoutChangeEvent) => {

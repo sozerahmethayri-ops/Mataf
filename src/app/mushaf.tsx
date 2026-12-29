@@ -8,7 +8,7 @@
 import { useIsFocused, useLocalSearchParams } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { memo, useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, FlatList, I18nManager, Platform, Pressable, ScrollView, Text, View, useWindowDimensions } from 'react-native';
+import { ActivityIndicator, FlatList, I18nManager, Platform, Pressable, ScrollView, Text, View, useWindowDimensions, type LayoutChangeEvent } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { GoToSheet } from '@/components/QuranGoTo';
@@ -80,6 +80,21 @@ export default function MushafScreen() {
     const t = clampPage(n);
     setPage(t);
     try { listRef.current?.scrollToIndex({ index: t - 1, animated }); } catch { /* yok say */ }
+  };
+  // Listenin genişliği ölçülünce ve değişince (telefon döndü, ekran bölündü) bulunulan sayfaya yeniden gidilir. Sağdan
+  // sola düzende liste ilk konumunu genişliğini bilmeden hesaplayıp ara sıra bir sayfa geride açılıyordu; genişlik
+  // değişince de aynı uzaklık başka sayfaya denk geliyordu.
+  const pageRef = useRef(start);
+  useEffect(() => { pageRef.current = page; });
+  const laid = useRef(0);
+  const settle = (e: LayoutChangeEvent) => {
+    const w = e.nativeEvent.layout.width;
+    if (Math.abs(w - laid.current) < 1) return;
+    laid.current = w;
+    const at = pageRef.current;
+    const go = () => { try { listRef.current?.scrollToIndex({ index: at - 1, animated: false }); } catch { /* yok say */ } };
+    go();
+    setTimeout(go, 60); // sayfalar yeni genişlikle çizildikten sonra bir kez daha
   };
 
   // ── Sade okuma: üst çubuk (chrome) boşta, uzun basınca ya da boş yere dokununca gizlenir; dokununca gelir ──
@@ -206,6 +221,7 @@ export default function MushafScreen() {
         initialNumToRender={1}
         maxToRenderPerBatch={2}
         windowSize={3}
+        onLayout={settle}
         onViewableItemsChanged={onViewable}
         viewabilityConfig={viewCfg}
         style={Platform.OS === 'web' ? { flex: 1, direction: 'ltr' } : { flex: 1 }}

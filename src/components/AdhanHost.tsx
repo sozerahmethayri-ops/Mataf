@@ -54,7 +54,6 @@ type AdhanData = { kind?: string; type?: string; test?: boolean; url?: string; p
 
 export function AdhanHost() {
   const { lang } = useI18n();
-  const insets = useSafeAreaInsets();
   const [on, setOn] = useState(false);
   const lastRefresh = useRef(0);
 
@@ -125,7 +124,13 @@ export function AdhanHost() {
     return () => { recv.remove(); resp.remove(); };
   }, []);
 
-  if (!on) return null;
+  return on ? <AdhanBar /> : null;
+}
+
+/** Ezan okunurken üstte duran çubuk; her seferinde yeniden kurulur ki renkler o andaki temadan okunsun */
+function AdhanBar() {
+  const { lang } = useI18n();
+  const insets = useSafeAreaInsets();
   const label = { tr: 'Ezan okunuyor', en: 'Adhan is playing', ar: 'يُرفع الأذان' }[lang];
   const stop = { tr: 'Durdur', en: 'Stop', ar: 'إيقاف' }[lang];
   return (

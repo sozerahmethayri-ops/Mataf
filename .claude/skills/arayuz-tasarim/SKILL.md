@@ -21,7 +21,7 @@ Uygulama eski bir el yazması defter gibi durur: parşömen üstünde mürekkep,
 
 ## Renkler (`src/constants/theme.ts`)
 
-Renkleri `C` nesnesinden çizim anında oku. Tema değişince `applyTheme` aynı nesneyi günceller ve ekranlar yeniden kurulur. Modül düzeyinde renkten türeyen stil varsa `onThemeChange` ile yenile. Kod içine sabit renk yazma. Değerler dosyada, yanlarında açıklamasıyla; hangisinin ne için olduğu:
+Renkleri `C` nesnesinden çizim anında oku. Tema değişince `applyTheme` aynı nesneyi günceller ve ekranlar yeniden kurulur. Modül düzeyinde renkten türeyen stil varsa `onThemeChange` ile yenile. React Compiler `C.x`'i sabit sayıp saklar: temayla yeniden kurulmayan bileşende (kök, `_layout`, ekranların dışındaki pencere) renk eskide kalır; orada `key={useTheme().key}` ver, gezginin `colors`'unu oku ya da içeriği her açılışta kurulan alt bileşene koy (`DialogHost`). Kod içine sabit renk yazma. Değerler dosyada, yanlarında açıklamasıyla; hangisinin ne için olduğu:
 
 | Belirteç | Ne için |
 |---|---|

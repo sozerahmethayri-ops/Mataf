@@ -8,8 +8,10 @@ import { Platform } from 'react-native';
 import type { HeadFont } from '@/constants/theme';
 import type { Lang } from '@/i18n/strings';
 
-const LATIN: HeadFont = { family: 'MatafKalem', k: 1.24, lh: 1.32 };
-const ARABIC: HeadFont = { family: 'MatafRika', k: 1.16, lh: 1.5 };
+// Web'de verilmez: orada `numberOfLines`ın kırpmasını bozar, taşan kuyruk zaten görünür
+const over = Platform.OS === 'web' ? undefined : 'visible';
+const LATIN: HeadFont = { family: 'MatafKalem', k: 1.24, lh: 1.32, overflow: over };
+const ARABIC: HeadFont = { family: 'MatafRika', k: 1.16, lh: 1.5, overflow: over };
 export const headFor = (lang: Lang) => (lang === 'ar' ? ARABIC : LATIN);
 // Web'de hatta olmayan harf (ör. Türkçe başlıkta Arapça ad) tarayıcının tırnaklı yazısına düşmesin
 const WEB = Object.fromEntries([LATIN, ARABIC].map((f) => [f.family, { ...f, family: `${f.family}, system-ui, -apple-system, Segoe UI, Roboto, sans-serif` }]));

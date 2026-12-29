@@ -193,7 +193,11 @@ def main():
     ok(ARAPCA in lines, 'Arapçaya geçince uygulama kendini yeniden başlatıyor, düzen sağdan sola', arab)
     sistem = next((x for x in lines if x.startswith('sistem teması')), 'satır yok')
     n = [int(x) for x in re.findall(r'\d+', sistem)]
-    ok(len(n) == 3 and min(n[0], n[2]) - n[1] > 60, 'telefon koyu temaya geçince uygulama da geçiyor', sistem)
+    # Üçüncü sayı birinciye yakın olmalı: kâğıt eski temada kalınca 109'da kalıyordu (218, 39, 109)
+    ok(len(n) == 3 and n[0] - n[1] > 60 and n[2] > n[0] * 0.75, 'telefon koyu temaya geçince uygulama da geçiyor', sistem)
+    ayar = next((x for x in lines if x.startswith('ayarlar teması')), 'satır yok')
+    n = [int(x) for x in re.findall(r'\d+', ayar)]
+    ok(len(n) == 3 and n[1] < n[0] * 0.4 and n[2] > n[0] * 0.85, "Ayarlar'dan koyu ve açık seçilince zemin de değişiyor", ayar)
     satir = next((x for x in lines if x.startswith('aç/kapat satırı')), 'satır yok')
     ok(SATIR in lines, 'aç/kapat satırı yazıya dokununca değişiyor', satir)
     for m in MUSHAF:

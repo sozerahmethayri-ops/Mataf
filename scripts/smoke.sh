@@ -141,9 +141,15 @@ fi
 echo "widget eklendi: $added" >> smoke/status.txt
 sleep 3
 adb shell input keyevent KEYCODE_HOME; sleep 6; shot "41-widget-ana-ekran"
-# Dokununca uygulama açılıyor mu? (orta boy kutu sayfanın üst yarısında)
-tap 500 300; sleep 5
-top=$(adb shell dumpsys activity activities | grep -E "mResumedActivity|topResumedActivity" | head -2 | tr -d '\r')
+# Dokununca uygulama açılıyor mu? (orta boy kutu sayfanın üst yarısında) Başlatıcı kutuyu ara sıra ilk sayfaya değil
+# sonrakine koyuyor: sayfa sayfa denenir
+for p in 0 1 2; do
+  adb shell input keyevent KEYCODE_HOME; sleep 2
+  for k in $(seq 1 $p); do adb shell input swipe $(( W * 85 / 100 )) $(( H / 2 )) $(( W * 15 / 100 )) $(( H / 2 )) 250; sleep 2; done
+  tap 500 300; sleep 5
+  top=$(adb shell dumpsys activity activities | grep -E "mResumedActivity|topResumedActivity" | head -2 | tr -d '\r')
+  case "$top" in *"$PKG"*) break ;; esac
+done
 echo "dokununca öndeki: $top" >> smoke/status.txt
 shot "43-widget-dokun"
 # Diğer boylar: küçük (2×2), liste (2×3), şerit (4×1). Başlatıcı her birini yer bulduğu sayfaya koyar
@@ -213,18 +219,21 @@ step "39-mushaf-cevir" 1
 media() { adb shell dumpsys media_session | grep -A40 "package=$PKG" | tr -d '\r'; }
 verse() { media | grep -oE 'description=[^,]*' | head -1 | grep -oE '[0-9]+$'; }
 playState() { media | grep -oE 'state=([A-Z]{4,}|[0-9])' | head -1 | cut -d= -f2 | sed 's/^3$/PLAYING/; s/^2$/PAUSED/'; }
+# İki âyet arasında çalar yarım saniye durur: tek ölçüm o ana denk gelip STOPPED okuyor, düğme de boşa gidiyordu
+playing() { local s k; for k in 1 2 3 4 5 6; do s=$(playState); [ "$s" = PLAYING ] && break; sleep 0.7; done; echo "$s"; }
+midVerse() { local a k; a=$(verse); for k in $(seq 1 40); do [ "$(verse)" != "$a" ] && break; sleep 0.5; done; sleep 1.5; }
 listening() { adb shell dumpsys activity services "$PKG" | grep -A25 AudioControlsService | grep -c 'isForeground=true' || true; }
 open "kuran/18"; sleep 8
 v0=yok; v1=yok; s0=yok; s1=yok; s2=yok; s3=yok; fg=0; off=hayır
 if tapText "Sûreyi dinle|Play surah|استمع إلى السورة"; then
-  sleep 8; v0=$(verse); s0=$(playState); shot "58-kuran-dinle"
+  sleep 8; v0=$(verse); s0=$(playing); shot "58-kuran-dinle"
   adb shell dumpsys battery unplug; adb shell input keyevent KEYCODE_SLEEP; sleep "${DINLE_SN:-75}"
   adb shell dumpsys power | grep -qE 'mWakefulness=(Asleep|Dozing)' && off=evet
-  v1=$(verse); s1=$(playState); fg=$(listening); media > smoke/media.txt
+  v1=$(verse); s1=$(playing); fg=$(listening); media > smoke/media.txt
   adb shell input keyevent KEYCODE_WAKEUP; sleep 1; adb shell wm dismiss-keyguard; sleep 2; adb shell dumpsys battery reset
   adb shell cmd statusbar expand-notifications; sleep 3; shot "59-kuran-bildirim"; adb shell cmd statusbar collapse; sleep 1
-  adb shell input keyevent KEYCODE_MEDIA_PAUSE; sleep 2; s2=$(playState)
-  adb shell input keyevent KEYCODE_MEDIA_PLAY; sleep 3; s3=$(playState)
+  midVerse; adb shell input keyevent KEYCODE_MEDIA_PAUSE; sleep 2; s2=$(playState)
+  adb shell input keyevent KEYCODE_MEDIA_PLAY; sleep 3; s3=$(playing)
   tapText "Durdur|Stop|إيقاف"; sleep 3
 fi
 ileri=hayır; [ "${v1:-0}" -gt "${v0:-0}" ] 2>/dev/null && ileri=evet
@@ -249,11 +258,12 @@ if tapText "Dinlemeye başla|Start listening|ابدأ الاستماع"; then st
 open "kuran/18"; sleep 8
 if tapText "Görünüm ve yazı boyu|View and text size|طريقة العرض وحجم الخط"; then step "52-kuran-gorunum" 3; adb shell input keyevent KEYCODE_BACK; sleep 2; fi
 
-# Tema değiştirme (koyu/açık) sonrası uygulama açık kalmalı: Ayarlar'da adıyla bulunup dokunulur
-open ayarlar; sleep 5
-tapText "Koyu|Dark" || tap 500 230; step "30-tema-koyu" 4
+# Tema değiştirme (koyu/açık) sonrası uygulama açık kalmalı, kâğıt zemin de değişmeli: Ayarlar'da adıyla bulunup dokunulur
+open ayarlar; sleep 5; t0=$(bright)
+tapText "Koyu|Dark" || tap 500 230; step "30-tema-koyu" 4; t1=$(bright)
 tapText "Zümrüt|Emerald" || tap 545 380; step "31-palet-zumrut" 4
-tapText "Açık|Light" || tap 200 230; step "32-tema-acik" 4
+tapText "Açık|Light" || tap 200 230; step "32-tema-acik" 4; t2=$(bright)
+echo "ayarlar teması: parlaklık $t0, koyu seçilince $t1, yeniden açıkta $t2" >> smoke/status.txt
 open harita; step "33-harita-tema" 8
 open ayarlar; sleep 5
 tapText "Koyu|Dark" || tap 500 230; sleep 3
@@ -267,7 +277,9 @@ tapText "Açık|Light" || tap 200 230; sleep 3
 for r in kuran menu ayarlar tecvid mushaf; do
   open "$r"; sleep 6
   adb shell dumpsys gfxinfo "$PKG" reset >/dev/null 2>&1
-  for k in 1 2 3; do adb shell input swipe $(( W / 2 )) $(( H * 75 / 100 )) $(( W / 2 )) $(( H * 25 / 100 )) 400; sleep 1; done
+  for k in 1 2 3; do
+    if [ "$r" = mushaf ]; then turn ileri; else adb shell input swipe $(( W / 2 )) $(( H * 75 / 100 )) $(( W / 2 )) $(( H * 25 / 100 )) 400; sleep 1; fi
+  done
   echo "akıcılık $r: $(adb shell dumpsys gfxinfo "$PKG" | grep -E 'Total frames|Janky frames:|50th percentile|90th percentile' | head -4 | sed 's/^ *//' | tr -d '\r' | tr '\n' ' ')" >> smoke/status.txt
 done
 

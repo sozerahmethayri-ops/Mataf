@@ -3,11 +3,11 @@
 import { useState } from 'react';
 import { FlatList, Pressable, ScrollView, Text, View } from 'react-native';
 
-import { InkLine, InkPressable, InkView } from './ink';
+import { InkLine, InkPressable } from './ink';
 import { Icon } from '@/components/Icon';
 import { AR_DIGITS } from '@/components/QuranParts';
 import { Sheet } from '@/components/Sheet';
-import { Btn, InkInput, NO_OUTLINE, Segmented, T, inputFs, textDir } from '@/components/ui';
+import { Btn, InkInput, SearchBox, Segmented, T } from '@/components/ui';
 import { C, fs, hs } from '@/constants/theme';
 import { AYAH_COUNTS } from '@/data/quranEditions';
 import { PAGE_COUNT, pageOf } from '@/data/quranPages';
@@ -58,12 +58,7 @@ export function GoToSheet({ visible, lang, bookmarks, onGo, onClose }: {
 
       {tab === 'surah' && (
         <>
-          <InkView style={{ flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 48, paddingHorizontal: 12, borderRadius: 14, backgroundColor: C.surface }}>
-            <Icon name="search" size={18} color={C.muted} />
-            <InkInput value={q} onChangeText={setQ} placeholder={pick(L.find, lang)} placeholderTextColor={C.muted} autoCorrect={false}
-              onSubmitEditing={() => { if (direct) go(direct); }} returnKeyType="go"
-              style={[{ flex: 1, minWidth: 0, minHeight: 44, fontSize: inputFs(), color: C.ink }, textDir(lang === 'ar'), NO_OUTLINE]} />
-          </InkView>
+          <SearchBox value={q} onChange={setQ} placeholder={pick(L.find, lang)} onSubmit={() => { if (direct) go(direct); }} />
           {direct && direct.kind !== 'ayah' ? (
             <Btn title={`${pick(L.go, lang)} · ${direct.kind === 'page' ? `${pick(L.page, lang)} ${d(direct.p)}` : `${pick(L.juz, lang)} ${d(direct.j)}`}`} onPress={() => go(direct)} />
           ) : direct && direct.a > 1 ? (

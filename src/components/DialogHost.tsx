@@ -12,8 +12,11 @@ export function DialogHost() {
     setDialogHost(setD);
     return () => setDialogHost(null);
   }, []);
-  if (!d) return null;
-  const close = () => setD(null);
+  return d ? <DialogCard d={d} close={() => setD(null)} /> : null;
+}
+
+/** Her açılışta yeniden kurulur: bu dosya ekranların dışında durur, renkler açıldığı andaki temadan okunsun */
+function DialogCard({ d, close }: { d: DialogRequest; close: () => void }) {
   return (
     <Modal visible transparent animationType="fade" onRequestClose={close}>
       <Pressable onPress={close} style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.45)', alignItems: 'center', justifyContent: 'center', padding: 24 }}>

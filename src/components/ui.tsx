@@ -44,14 +44,19 @@ export function Header({ title, subtitle, back, right }: { title: string; subtit
   const { t, rtl } = useI18n();
   // Arapça bir ad (ör. "الروضة الشريفة") Türkçe başlığın altında öbür kenara kaçmasın: ikisi de arayüzün yönüne yaslanır
   const { textAlign } = textDir(rtl);
+  // En uzun kelime satıra sığmıyorsa (çok büyük yazı, dar ekran: "Mümtehine") başlık küçülür; kelime ortadan bölünmesin
+  const [room, setRoom] = useState(0);
+  const head = hs(back ? 20 : 25);
+  const longest = Math.max(...title.split(/[\s-]+/).map((x) => x.length));
+  const k = room ? Math.min(1, room / (longest * head.fontSize * 0.56)) : 1;
   return (
     <View style={{ gap: S.sm, paddingTop: S.sm }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: S.md }}>
         {back && (
           <IconBtn name="back" label={t('common.back')} onPress={goBack} />
         )}
-        <View style={{ flex: 1 }}>
-          <Text style={[T.h1, { textAlign }, back && hs(20)]} accessibilityRole="header">{title}</Text>
+        <View style={{ flex: 1 }} onLayout={(e) => setRoom(e.nativeEvent.layout.width)}>
+          <Text style={[T.h1, { textAlign }, head, k < 1 && { fontSize: head.fontSize * k, lineHeight: head.lineHeight * k }]} accessibilityRole="header">{title}</Text>
           {subtitle ? <Text style={[T.muted, { textAlign }]}>{subtitle}</Text> : null}
         </View>
         {right}
@@ -72,11 +77,12 @@ export function IconBtn({ name, label, onPress, tint = C.card, color = C.ink, si
 }
 
 export function Btn({ title, onPress, kind = 'primary', icon, style, disabled }: { title: string; onPress?: () => void; kind?: 'primary' | 'secondary' | 'green'; icon?: IconName; style?: StyleProp<ViewStyle>; disabled?: boolean }) {
-  const bg = kind === 'primary' ? C.accent : kind === 'green' ? C.green : C.card;
-  const fg = kind === 'secondary' ? C.ink : kind === 'green' ? '#FFFFFF' : C.onAccent;
+  // Pasif düğme saydamlaşmaz, solar: yazısı çoğu zaman ne yapılacağını söyler ("Ne gördüğünüzü seçin"), okunmalı
+  const bg = disabled ? C.surface : kind === 'primary' ? C.accent : kind === 'green' ? C.green : C.card;
+  const fg = disabled ? C.muted : kind === 'secondary' ? C.ink : kind === 'green' ? '#FFFFFF' : C.onAccent;
   return (
-    <InkPressable accessibilityRole="button" onPress={onPress} disabled={disabled} line={kind === 'secondary' ? C.line : undefined}
-      style={({ pressed }) => [{ minHeight: 50, borderRadius: 24, paddingHorizontal: 18, paddingVertical: 8, backgroundColor: bg, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, opacity: disabled ? 0.5 : pressed ? 0.8 : 1 }, style]}>
+    <InkPressable accessibilityRole="button" onPress={onPress} disabled={disabled} line={disabled ? C.lineSoft : kind === 'secondary' ? C.line : undefined}
+      style={({ pressed }) => [{ minHeight: 50, borderRadius: 24, paddingHorizontal: 18, paddingVertical: 8, backgroundColor: bg, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, opacity: pressed ? 0.8 : 1 }, style]}>
       {icon && <Icon name={icon} color={fg} size={19} />}
       <Text style={[hs(15.5), { flexShrink: 1, color: fg, textAlign: 'center' }]}>{title}</Text>
     </InkPressable>

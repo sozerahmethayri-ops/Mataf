@@ -263,9 +263,10 @@ function Reader({ n, startAyah, b }: { n: number; startAyah: number; b?: string 
       )}
 
       {(now || audioErr) && (
-        <InkView style={[{ position: 'absolute', left: 12, right: 12, bottom: 16, borderRadius: 20, backgroundColor: C.ink, padding: 10, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center' }, shadow]}>
-          {/* Dar ekranda ve büyük yazıda düğmeler alt satıra iner: okunan âyetin adı kesilmesin */}
-          <View style={{ flexGrow: 1, flexShrink: 1, flexBasis: 44 + fs(108), flexDirection: 'row', alignItems: 'center' }}>
+        <InkView style={[{ position: 'absolute', left: 8, right: 8, bottom: 16, borderRadius: 20, backgroundColor: C.ink, padding: 8, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center' }, shadow]}>
+          {/* Dar ekranda ve büyük yazıda düğmeler alt satıra iner: okunan âyetin adı kesilmesin. `flexBasis` ile olmaz:
+              telefonda (Yoga) satırın esneyen tek çocuğunda 0 sayılır, satır hiç bölünmez */}
+          <View style={{ flex: 1, minWidth: 44 + fs(108), flexDirection: 'row', alignItems: 'center' }}>
             <InkPressable onPress={toggle} accessibilityRole="button" accessibilityLabel={pick(L.toggle, lang)} style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: C.route, alignItems: 'center', justifyContent: 'center' }}>
               <Icon name={audio.paused || audioErr ? 'play' : 'pause'} size={18} color="#FFFFFF" fill="#FFFFFF" />
             </InkPressable>
@@ -276,24 +277,24 @@ function Reader({ n, startAyah, b }: { n: number; startAyah: number; b?: string 
                     <Text style={{ ...hs(14.5), flexShrink: 1, color: C.onInk }}>{surahName(n, lang)}</Text>
                     <Text style={{ color: C.onInk, fontSize: fs(14), fontWeight: '700' }}>{now ? d(now.idx + 1) : ''}</Text>
                   </View>
-                  <Text style={{ color: C.onInk, opacity: 0.75, fontSize: fs(12) }} numberOfLines={1}>{now?.phase === 'meal' ? `${pick(L.meal, lang)} · ${mealName ?? ''}` : reciter ? pick(reciter.name, lang) : ''}</Text>
+                  <Text style={{ color: C.onInk, opacity: 0.75, fontSize: fs(12) }} numberOfLines={2}>{now?.phase === 'meal' ? `${pick(L.meal, lang)} · ${mealName ?? ''}` : reciter ? pick(reciter.name, lang) : ''}</Text>
                 </>
               )}
             </View>
           </View>
-          <View style={{ marginStart: 'auto', flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+          <View style={{ marginStart: 'auto', flexDirection: 'row', alignItems: 'center' }}>
             {!audioErr && (
               <>
                 <BarChip label={pick(L.repeat, lang)} text={repeat === 0 ? '∞' : `×${repeat}`} on={repeat !== 1} onPress={() => setRepeat((x) => REPEATS[(REPEATS.indexOf(x) + 1) % REPEATS.length])} />
                 <BarChip label={pick(L.speed, lang)} text={`${rate}x`.replace('.', lang === 'tr' ? ',' : '.')} on={rate !== 1}
                   onPress={() => { const x = RATES[(RATES.indexOf(rate) + 1) % RATES.length]; setRate(x); audio.setRate(x); }} />
                 <Pressable onPress={() => { if (now && queue.current) playAt(now.idx + 1 < total ? trackAt(now.idx + 1, queue.current.mode) : null); }}
-                  accessibilityRole="button" accessibilityLabel={pick(L.next, lang)} style={{ width: 36, height: 44, alignItems: 'center', justifyContent: 'center' }}>
+                  accessibilityRole="button" accessibilityLabel={pick(L.next, lang)} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
                   <Icon name="next" size={18} color={C.onInk} fill={C.onInk} />
                 </Pressable>
               </>
             )}
-            <Pressable onPress={() => { stop(); setAudioErr(false); }} accessibilityRole="button" accessibilityLabel={pick(L.stop, lang)} style={{ width: 36, height: 44, alignItems: 'center', justifyContent: 'center' }}>
+            <Pressable onPress={() => { stop(); setAudioErr(false); }} accessibilityRole="button" accessibilityLabel={pick(L.stop, lang)} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
               <Icon name="close" size={18} color={C.onInk} />
             </Pressable>
           </View>
@@ -321,8 +322,9 @@ function Reader({ n, startAyah, b }: { n: number; startAyah: number; b?: string 
 /** Çalma çubuğundaki küçük seçenek (tekrar, hız); dokunma alanı 44 px */
 function BarChip({ label, text, on, onPress }: { label: string; text: string; on: boolean; onPress: () => void }) {
   return (
-    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={`${label}: ${text}`} style={{ minWidth: 40, height: 44, alignItems: 'center', justifyContent: 'center' }}>
-      <InkView style={{ minWidth: 40, height: 32, paddingHorizontal: 7, borderRadius: 16, borderWidth: 1, borderColor: on ? C.route : C.muted, alignItems: 'center', justifyContent: 'center' }}>
+    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={`${label}: ${text}`} style={{ minWidth: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
+      {/* Zemini verilmeyen kutu kâğıtla dolar, açık yazı kaybolurdu */}
+      <InkView style={{ minWidth: 40, height: 32, paddingHorizontal: 7, borderRadius: 16, borderWidth: 1, borderColor: on ? C.route : C.muted, backgroundColor: C.ink, alignItems: 'center', justifyContent: 'center' }}>
         <Text style={{ color: C.onInk, fontSize: fs(12), fontWeight: '700' }}>{text}</Text>
       </InkView>
     </Pressable>
@@ -332,7 +334,7 @@ function BarChip({ label, text, on, onPress }: { label: string; text: string; on
 /** Âyetin altındaki düğme: görünen hap 34, dokunma alanı 44 px */
 function Chipish({ icon, label, hint, onPress }: { icon: IconName; label?: string; hint?: string; onPress: () => void }) {
   return (
-    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={label ?? hint} style={{ minHeight: 44, justifyContent: 'center' }}>
+    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={label ?? hint} style={{ minHeight: 44, minWidth: 44, justifyContent: 'center', alignItems: 'flex-start' }}>
       <InkView style={{ flexDirection: 'row', alignItems: 'center', gap: 5, minHeight: 34, paddingHorizontal: 8, borderRadius: 17, backgroundColor: C.surface }}>
         <Icon name={icon} size={15} color={C.accent} fill={icon === 'play' ? C.accent : 'none'} />
         {label ? <Text style={{ fontSize: fs(13), fontWeight: '600', color: C.ink }}>{label}</Text> : null}
@@ -356,8 +358,8 @@ const AyahRow = memo(function AyahRow({ a, first, n, view, tafsirId, lang, activ
   return (
     <>
       {newPage && <PageMark page={pageOf(n, a.n)} juz={juzOf(n, a.n)} lang={lang} />}
-      <InkView line={active ? C.ring : false} style={{ paddingVertical: 14, paddingHorizontal: active ? 10 : 0, marginHorizontal: active ? -10 : 0, borderRadius: 14, backgroundColor: active ? C.accentSoft : undefined, gap: 8 }}>
-        {!active && <InkLine at="bottom" />}
+      <InkView line={active ? C.ring : false} style={{ paddingVertical: 14, paddingHorizontal: 8, marginHorizontal: -8, borderRadius: 14, backgroundColor: active ? C.accentSoft : undefined, gap: 8 }}>
+        {!active && <InkLine at="bottom" style={{ start: 8, end: 8 }} />}
         <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 12 }}>
           <Medal label={no} size={40} color={sj ? C.greenText : undefined} />
           {view === 'meal' && a.meal ? <Text style={[T.body, { flex: 1, fontSize: fs(17) * z, lineHeight: fs(26) * z, color: C.ink }]}>{a.meal}</Text> : <Text style={[T.arabic, { flex: 1, fontFamily: arFont, fontSize: arSize, lineHeight: arLine }]}>{stripSajdahSign(a.ar)}</Text>}

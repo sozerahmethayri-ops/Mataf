@@ -45,7 +45,8 @@ curl -sSL -o status.txt https://github.com/sozerahmethayri-ops/Mataf/releases/do
 - `kıldım: süreç kapatıldı evet, bildirim önce 1, düğme 1, sonra 0, görev 1` (kalıcı vakit bildirimi ve sistemin grup özeti `ranker_group` bu sayıma girmez) — süreç kutu yenilemesi sürerken kapanmayabilir: betik `am kill`'i 15 kez dener
 - `kalıcı bildirim: 1`: bildirim panelindeki vakit kutusu (0.23.0)
 - `dokununca öndeki` satırında `app.mataf.navigator` geçer: kutuya dokununca uygulama açılır.
-- `sistem teması: parlaklık A, telefon koyuyken B, yeniden açıkken C`: "Sistem" seçiliyken uygulama telefonun koyu temasını izledi; B, A ve C'den en az 60 düşük (0.29.0).
+- `sistem teması: parlaklık A, telefon koyuyken B, yeniden açıkken C`: "Sistem" seçiliyken uygulama telefonun koyu temasını izledi; B, A'dan en az 60 düşük, C yeniden A'ya yakın (0.29.0).
+- `ayarlar teması: parlaklık A, koyu seçilince B, yeniden açıkta C`: uygulama açıkken tema değişince kâğıt zemin de değişti; B, A'nın %40'ından az, C, A'ya yakın (0.29.0).
 - `akıcılık <ekran>: …` (kuran, menu, ayarlar, tecvid, mushaf; 0.29.0): ölçüt değil, bilgi. Üç kaydırmada çizilen kare, takılan kare ve kare süreleri; emülatör ekran kartını yazılımla taklit ettiği için yalnız önceki turla karşılaştır.
 - Hiçbir satırda `NOT RUNNING after …` yok.
 - Değişen ekranın görüntüsü gözle doğru. Ölçütler geçse de görüntülere mutlaka bak: kutu düzeni, kesilen yazı ve boş çizim yalnız görüntüde görünür.
