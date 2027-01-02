@@ -32,9 +32,9 @@ export const AGAIN_POINTS: ML[] = [
     ar: 'يجوز لك أن تعتمر مرة أخرى وأنت في مكة، غير أن طواف النافلة أفضل.',
   },
   {
-    tr: 'Önce umrenizi tıraşla bitirin. Yenisi için mîkata dönmezsiniz: Harem sınırının dışına çıkar, orada niyet edip telbiye getirirsiniz.',
-    en: 'First finish your umrah by shaving or shortening. You do not go back to the miqat for a new one: go outside the Haram boundary, make the intention there and say the talbiyah.',
-    ar: 'أتمَّ عمرتك أولًا بالحلق أو التقصير. ولا ترجع إلى الميقات لعمرة جديدة، بل اخرج إلى خارج حدود الحرم وانوِ هناك ولبِّ.',
+    tr: 'Önce umrenizi tıraşla bitirin. Yenisi için mîkata dönmeniz gerekmez: Harem sınırının dışına çıkar, orada niyet edip telbiye getirirsiniz.',
+    en: 'First finish your umrah by shaving or shortening. You do not need to go back to the miqat for a new one: go outside the Haram boundary, make the intention there and say the talbiyah.',
+    ar: 'أتمَّ عمرتك أولًا بالحلق أو التقصير. ولا يلزمك الرجوع إلى الميقات لعمرة جديدة، بل اخرج إلى خارج حدود الحرم وانوِ هناك ولبِّ.',
   },
   {
     tr: 'En çok bilinen ve daha faziletli sayılan yer Ten’îm’deki Hz. Âişe Mescidi’dir. Şâfiîlere göre Ci’râne daha faziletlidir.',
