@@ -1,4 +1,4 @@
-// Hac ve umre bölümü (0.25.0): umre ve hac rehberi, tavaf, sa'y, cemerat, hac yerleri, kapılar, hazırlık ve erişim
+// Hac ve umre bölümü (0.25.0): umre ve hac rehberi, tavaf, sa'y, cemerat, hac yerleri, şehir rehberleri, kapılar, hazırlık ve erişim
 // tek sayfada büyük düğmelerle. Alt sekmeye konabilir (Ayarlar → Alt sekmeler) ya da /hac-umre ile açılır.
 import { router } from 'expo-router';
 import { ScrollView, Text, View } from 'react-native';
@@ -24,6 +24,8 @@ const ITEMS: { icon: IconName; title: ML; sub: ML; to: string }[] = [
   { icon: 'walk', title: { tr: 'Sa’y sayacı', en: 'Sa‘y counter', ar: 'عدّاد السعي' }, sub: { tr: 'Safâ ile Merve arası 7 şavt', en: '7 trips between Safa and Marwah', ar: 'سبعة أشواط بين الصفا والمروة' }, to: '/say' },
   { icon: 'flag', title: { tr: 'Şeytan taşlama', en: 'Jamarat', ar: 'رمي الجمرات' }, sub: { tr: 'Taş sayacı ve atış vakti', en: 'Pebble counter and throwing times', ar: 'عدّاد الحصى وأوقات الرمي' }, to: '/cemerat' },
   { icon: 'map', title: { tr: 'Hac yerleri', en: 'Hajj sites', ar: 'المشاعر' }, sub: { tr: 'Arafat, Müzdelife, Mina; sınırın içinde misiniz', en: 'Arafat, Muzdalifah, Mina; are you inside', ar: 'عرفات ومزدلفة ومنى' }, to: '/hac-harita' },
+  { icon: 'pin', title: { tr: 'Mekke rehberi', en: 'Makkah guide', ar: 'دليل مكة' }, sub: { tr: 'Ziyaret yerleri ve yeniden umre', en: 'Places to visit and another umrah', ar: 'أماكن الزيارة وعمرة أخرى' }, to: '/mekke-rehber' },
+  { icon: 'pin', title: { tr: 'Medine rehberi', en: 'Madinah guide', ar: 'دليل المدينة' }, sub: { tr: 'Mescid-i Nebevî, Kuba, Uhud ve diğer yerler', en: 'The Prophet’s Mosque, Quba, Uhud and more', ar: 'المسجد النبوي وقباء وأحد وغيرها' }, to: '/medine-rehber' },
   { icon: 'sujud', title: { tr: 'Yolculukta namaz', en: 'Prayer on the journey', ar: 'الصلاة في السفر' }, sub: { tr: 'Kaç rekât kılınır, cenaze namazı, kerahat vakitleri', en: 'How many rak‘ahs, funeral prayer, disliked times', ar: 'عدد الركعات وصلاة الجنازة وأوقات الكراهة' }, to: '/yolda-namaz' },
   { icon: 'gate', title: { tr: 'Kapılar', en: 'Gates', ar: 'الأبواب' }, sub: { tr: 'Mescid-i Haram ve Mescid-i Nebevî', en: 'Masjid al-Haram and the Prophet’s Mosque', ar: 'المسجد الحرام والمسجد النبوي' }, to: '/kapilar' },
   { icon: 'check', title: { tr: 'Hazırlık listesi', en: 'Packing list', ar: 'قائمة التجهيز' }, sub: { tr: 'Yola çıkmadan', en: 'Before you travel', ar: 'قبل السفر' }, to: '/hazirlik' },

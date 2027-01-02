@@ -60,6 +60,7 @@ const GROUPS: { title: { tr: string; en: string; ar: string }; items: Item[] }[]
       { icon: 'gate', title: { tr: 'Kapılar', en: 'Gates', ar: 'الأبواب' }, to: '/kapilar' },
       { icon: 'search', title: { tr: 'Mescitte ara', en: 'Find in the mosque', ar: 'ابحث في المسجد' }, to: '/arama' },
       { icon: 'star', title: { tr: 'Ravza', en: 'Rawdah', ar: 'الروضة' }, to: '/ravza' },
+      { icon: 'list', title: { tr: 'Mekke rehberi', en: 'Makkah guide', ar: 'دليل مكة' }, to: '/mekke-rehber' },
       { icon: 'list', title: { tr: 'Medine rehberi', en: 'Madinah guide', ar: 'دليل المدينة' }, to: '/medine-rehber' },
       { icon: 'hospital', title: { tr: 'Çevredeki yerler', en: 'Places nearby', ar: 'الأماكن القريبة' }, to: '/sehir' },
     ],
@@ -81,6 +82,9 @@ const GROUPS: { title: { tr: string; en: string; ar: string }; items: Item[] }[]
 
 // Yalnız aramada görünenler (ek anahtar sözcüklerle)
 const EXTRA: Item[] = [
+  { icon: 'kaaba', title: { tr: 'Yeniden umre (Ten’îm, Hz. Âişe Mescidi)', en: 'Another umrah (Tan‘im, Aisha Mosque)', ar: 'عمرة أخرى (التنعيم، مسجد السيدة عائشة)' }, to: '/mekke-rehber?bolum=umre' },
+  { icon: 'pin', title: { tr: 'Mekke’de ziyaret yerleri (Hira, Sevr, Cennetü’l-Muallâ)', en: 'Places to visit in Makkah (Hira, Thawr, al-Mu‘alla)', ar: 'أماكن الزيارة في مكة (حراء، ثور، المعلاة)' }, to: '/mekke-rehber' },
+  { icon: 'pin', title: { tr: 'Medine’de ziyaret yerleri (Kuba, Uhud, Yedi Mescitler)', en: 'Places to visit in Madinah (Quba, Uhud, Seven Mosques)', ar: 'أماكن الزيارة في المدينة (قباء، أحد، المساجد السبعة)' }, to: '/medine-rehber' },
   { icon: 'sujud', title: { tr: 'Cenaze namazı', en: 'Funeral prayer (janazah)', ar: 'صلاة الجنازة' }, to: '/yolda-namaz?bolum=cenaze' },
   { icon: 'sujud', title: { tr: 'Seferîlik (kaç rekât kılınır)', en: 'Shortening prayers (qasr)', ar: 'قصر الصلاة' }, to: '/yolda-namaz' },
   { icon: 'clock', title: { tr: 'Kerahat vakitleri', en: 'Disliked times for prayer', ar: 'أوقات الكراهة' }, to: '/yolda-namaz?bolum=kerahat' },

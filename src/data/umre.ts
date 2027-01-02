@@ -355,6 +355,16 @@ export const SPECIAL_CASES: { title: T3; text: T3; to?: string; link?: T3 }[] = 
     link: { tr: 'Sandalye ve araba nereden alınır?', en: 'Where to get a wheelchair or cart', ar: 'من أين تُؤخذ الكراسي والعربات؟' },
   },
   {
+    title: { tr: 'Yeniden umre yapmak', en: 'Performing another umrah', ar: 'أداء عمرة أخرى' },
+    text: {
+      tr: 'Mekke’deyken yeni bir umre için Harem sınırının dışına çıkılır; en yakın yer Ten’îm’deki Hz. Âişe Mescidi’dir.',
+      en: 'For another umrah while in Makkah, go outside the Haram boundary; the nearest place is the Aisha Mosque at Tan‘im.',
+      ar: 'لأداء عمرة أخرى وأنت في مكة تخرج إلى خارج حدود الحرم؛ وأقرب موضع مسجد السيدة عائشة في التنعيم.',
+    },
+    to: '/mekke-rehber?bolum=umre',
+    link: { tr: 'Yol tarifi ve bilmeniz gerekenler', en: 'Directions and what to know', ar: 'الاتجاهات وما ينبغي معرفته' },
+  },
+  {
     title: { tr: 'Çocuklar', en: 'Children', ar: 'الأطفال' },
     text: {
       tr: 'Çocuğun umresi geçerlidir ama farz olan haccın yerine geçmez; küçük çocuk adına niyeti velisi yapar.',

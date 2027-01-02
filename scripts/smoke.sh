@@ -542,8 +542,9 @@ panel; shot "90b-sehir-bildirim"; adb shell cmd statusbar collapse || true
 open "/"; sleep 8; shot "90c-sehir-ana"
 adb shell input keyevent KEYCODE_HOME; sleep 4; shot "90d-sehir-kutu"
 j0=$(acilis); z1=$(dilim Asia/Riyadh); open "/"; sleep 20; shot "90e-saat-dilimi"; j1=$(acilis)
-# "Konumuma geç" düğmesi renginden bulunur: turda Zümrüt seçili, düğmenin zemini paletin `fill`i (constants/theme.ts)
-if at=$(renkte 006D42 25) && [ -n "$at" ]; then soru=var; adb shell input tap $at; sleep 25; fi
+# "Konumuma geç" düğmesi renginden bulunur: turda Zümrüt seçili, düğmenin zemini paletin `fill`i (constants/theme.ts). Düğme
+# satırın yarısı; yazının geçtiği sıralarda renk satırın beşte birine iniyor
+if at=$(renkte 006D42 12) && [ -n "$at" ]; then soru=var; adb shell input tap $at; sleep 25; fi
 shot "90f-konumuma-gec"; anlar > smoke/ezan-donus.txt
 echo "saat dilimi: açık uygulama $((j1 - j0)) kez yeniden açıldı" >> smoke/status.txt
 echo "şehir: seçildi $as ($an sn), ezan $(satir smoke/ezan-mekke.txt), şehre göre $(satir smoke/ezan-uskudar.txt) (aynı anda $(ayni smoke/ezan-mekke.txt smoke/ezan-uskudar.txt)), saat dilimi $z1 olunca soru $soru, konuma dönünce $(satir smoke/ezan-donus.txt) (aynı anda $(ayni smoke/ezan-mekke.txt smoke/ezan-donus.txt))" >> smoke/status.txt

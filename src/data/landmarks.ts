@@ -45,6 +45,8 @@ export type Landmark = {
   country: CountryCode;
   lat: number;
   lng: number;
+  /** Yol tarifinin götürdüğü yer, yapının kendisi değilse (dağın eteği) */
+  start?: { lat: number; lng: number };
   name: ML;
   city: ML;
   /** Yapım yılı ya da aralığı */
@@ -73,6 +75,7 @@ export const LANDMARKS: Landmark[] = [
   },
   {
     id: 'nur', qid: 'Q1033157', country: 'SA', lat: 21.4581, lng: 39.8614,
+    start: { lat: 21.4575, lng: 39.868725 }, // Hira'ya çıkan yolun başı (OSM)
     name: { tr: 'Nur Dağı ve Hira Mağarası', en: 'Jabal al-Nour and the Cave of Hira', ar: 'جبل النور وغار حراء' },
     city: { tr: 'Mekke', en: 'Makkah', ar: 'مكة المكرمة' },
     story: {

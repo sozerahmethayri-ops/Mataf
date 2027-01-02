@@ -2,18 +2,18 @@
 // ?bolum=cenaze ya da kerahat o bölümle açılır. İçerik ve Diyanet kaynakları data/travelPrayer.ts'te.
 import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Linking, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 
 import { DuaBlock } from '@/components/DuaBlock';
-import { NotReviewed } from '@/components/GuideParts';
+import { FatwaSources, GuidePoints, NotReviewed } from '@/components/GuideParts';
 import { Icon } from '@/components/Icon';
 import { KerahatTimes } from '@/components/KerahatTimes';
-import { InkLine, InkView, Medal } from '@/components/ink';
-import { Header, ListRow, Screen, SectionTitle, Segmented, T } from '@/components/ui';
+import { InkView, Medal } from '@/components/ink';
+import { Header, Screen, SectionTitle, Segmented, T } from '@/components/ui';
 import { C, fs } from '@/constants/theme';
 import {
   FARD, FUNERAL_DUA, FUNERAL_INTRO, FUNERAL_LATE, FUNERAL_LINKS, FUNERAL_STEPS, KERAHAT_LINKS, KERAHAT_POINTS, KERAHAT_RULE, TRAVEL_LINKS,
-  TRAVEL_POINTS, TRAVEL_WHERE, type FatwaLink,
+  TRAVEL_POINTS, TRAVEL_WHERE,
 } from '@/data/travelPrayer';
 import type { T3 } from '@/data/umre';
 import { pick, useI18n } from '@/i18n';
@@ -38,7 +38,6 @@ const L = {
   at: { tr: 'Yer: {p}', en: 'Place: {p}', ar: 'المكان: {p}' },
   makkah: { tr: 'Mekke', en: 'Makkah', ar: 'مكة' },
   madinah: { tr: 'Medine', en: 'Madinah', ar: 'المدينة' },
-  source: { tr: 'Kaynak: Diyanet Din İşleri Yüksek Kurulu (Hanefî)', en: 'Source: Diyanet High Board of Religious Affairs (Hanafi)', ar: 'المصدر: المجلس الأعلى للشؤون الدينية في تركيا (المذهب الحنفي)' },
 } satisfies Record<string, T3>;
 
 type Part = 'rekat' | 'cenaze' | 'kerahat';
@@ -82,8 +81,8 @@ function Rakahs() {
       </View>
       <Text style={T.muted}>{pick(L.same, lang)}</Text>
       <SectionTitle>{pick(L.who, lang)}</SectionTitle>
-      <Points items={TRAVEL_POINTS} />
-      <Sources links={TRAVEL_LINKS} />
+      <GuidePoints items={TRAVEL_POINTS} />
+      <FatwaSources links={TRAVEL_LINKS} />
     </>
   );
 }
@@ -108,7 +107,7 @@ function Funeral() {
       ))}
       <SectionTitle>{pick(L.late, lang)}</SectionTitle>
       <Text style={T.body}>{pick(FUNERAL_LATE, lang)}</Text>
-      <Sources links={FUNERAL_LINKS} />
+      <FatwaSources links={FUNERAL_LINKS} />
     </>
   );
 }
@@ -126,34 +125,8 @@ function Disliked() {
       {!!place && <Text style={T.small}>{pick(L.at, lang).replace('{p}', place)}</Text>}
       <Text style={T.body}>{pick(KERAHAT_RULE, lang)}</Text>
       <SectionTitle>{pick(L.who, lang)}</SectionTitle>
-      <Points items={KERAHAT_POINTS} />
-      <Sources links={KERAHAT_LINKS} />
+      <GuidePoints items={KERAHAT_POINTS} />
+      <FatwaSources links={KERAHAT_LINKS} />
     </>
-  );
-}
-
-function Points({ items }: { items: T3[] }) {
-  const { lang } = useI18n();
-  return (
-    <InkView style={{ borderWidth: 1, borderColor: C.border, borderRadius: 18, paddingHorizontal: 14 }}>
-      {items.map((p, i) => (
-        <View key={p.tr} accessible style={{ paddingVertical: 12 }}>
-          {i > 0 && <InkLine at="top" />}
-          <Text style={T.body}>{pick(p, lang)}</Text>
-        </View>
-      ))}
-    </InkView>
-  );
-}
-
-function Sources({ links }: { links: FatwaLink[] }) {
-  const { lang } = useI18n();
-  return (
-    <View>
-      <Text style={T.small}>{pick(L.source, lang)}</Text>
-      {links.map((x) => (
-        <ListRow key={x.url} title={pick(x.title, lang)} onPress={() => Linking.openURL(x.url)} right={<Icon name="external" size={16} color={C.muted} />} />
-      ))}
-    </View>
   );
 }

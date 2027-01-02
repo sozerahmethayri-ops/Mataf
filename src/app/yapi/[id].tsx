@@ -92,7 +92,7 @@ export default function YapiScreen() {
       </Card>
 
       <Btn title={pick(L.route, lg)} icon="nav"
-        onPress={() => goTo({ lat: lm.lat, lng: lm.lng, name: pick(lm.name, lg), local: lm.name.ar }, loc)} />
+        onPress={() => goTo({ ...(lm.start ?? { lat: lm.lat, lng: lm.lng }), name: pick(lm.name, lg), local: lm.name.ar }, loc)} />
 
       <Card>
         <Text style={T.section}>{pick(L.photo, lg)}</Text>

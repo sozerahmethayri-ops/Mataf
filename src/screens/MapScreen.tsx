@@ -194,7 +194,7 @@ export default function MapScreen({ back = false }: { back?: boolean } = {}) {
           {city === 'makkah' && <Chip label={pick(L.tawaf, lang)} onPress={() => router.push('/tavaf')} />}
           {city === 'madinah' && <Chip label={pick(L.rawdah, lang)} onPress={() => router.push('/ravza')} />}
           <Chip label={t('city.title')} onPress={() => router.push('/sehir')} />
-          {city === 'madinah' && <Chip label={t('guide.title')} onPress={() => router.push('/medine-rehber')} />}
+          <Chip label={t(city === 'makkah' ? 'guide.makkah' : 'guide.title')} onPress={() => router.push(city === 'makkah' ? '/mekke-rehber' : '/medine-rehber')} />
           </>}
         </ChipRow>
       </View>

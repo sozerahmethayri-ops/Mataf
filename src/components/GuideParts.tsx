@@ -1,19 +1,22 @@
 // Umre ve hac rehberlerinin ortak parçaları: ilerleme kartı, açılır başlık, ihram yasakları ve cezaları, hoca kontrolü notu.
 import { useState, type ReactNode } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Linking, Pressable, Text, View } from 'react-native';
 
 import { C, hs } from '@/constants/theme';
+import type { FatwaLink } from '@/data/travelPrayer';
 import { IHRAM_RULES, RULES_NOTE, type T3 } from '@/data/umre';
 import { pick, useI18n } from '@/i18n';
 import { confirm } from '@/services/dialog';
 import { InkLine, InkPressable, InkView } from './ink';
 import { Icon, type IconName } from './Icon';
-import { Card, T, a11y } from './ui';
+import { Card, ListRow, T, a11y } from './ui';
 
 const L = {
   rules: { tr: 'İhram yasakları ve cezaları', en: 'Ihram restrictions and penalties', ar: 'محظورات الإحرام وكفاراتها' },
   resetMsg: { tr: 'Tamamlanan adımların işareti kalkar.', en: 'The marks on completed steps are removed.', ar: 'ستُزال علامات الخطوات المكتملة.' },
   checked: { tr: 'Bu içerik henüz bir ilahiyatçı kontrolünden geçmedi; kendi durumunuz için kafilenizin din görevlisine danışın.', en: 'This content has not yet been reviewed by a scholar; ask your group’s religious guide about your own situation.', ar: 'لم يُراجع هذا المحتوى من عالم بعد؛ فاسأل المرشد الديني لمجموعتك عن حالتك.' },
+  source: { tr: 'Kaynak: Diyanet Din İşleri Yüksek Kurulu (Hanefî)', en: 'Source: Diyanet High Board of Religious Affairs (Hanafi)', ar: 'المصدر: المجلس الأعلى للشؤون الدينية في تركيا (المذهب الحنفي)' },
+  visits: { tr: 'Kaynak: Diyanet, hac ve umre eğitimi; TDV İslâm Ansiklopedisi', en: 'Source: Diyanet, Hajj and Umrah training; TDV Encyclopaedia of Islam', ar: 'المصدر: رئاسة الشؤون الدينية التركية، تعليم الحج والعمرة؛ موسوعة الإسلام لوقف الديانة التركي' },
 } satisfies Record<string, T3>;
 
 /** "Umrem · 3/7 adım", adım çizgileri, bitince kutlama ve sıfırlama (onayla) */
@@ -71,6 +74,45 @@ export function IhramRules() {
         <Text style={T.muted}>{pick(RULES_NOTE, lang)}</Text>
       </View>
     </Collapse>
+  );
+}
+
+/** Kısa maddeler, tek kutuda */
+export function GuidePoints({ items }: { items: T3[] }) {
+  const { lang } = useI18n();
+  return (
+    <InkView style={{ borderWidth: 1, borderColor: C.border, borderRadius: 18, paddingHorizontal: 14 }}>
+      {items.map((p, i) => (
+        <View key={p.tr} accessible style={{ paddingVertical: 12 }}>
+          {i > 0 && <InkLine at="top" />}
+          <Text style={T.body}>{pick(p, lang)}</Text>
+        </View>
+      ))}
+    </InkView>
+  );
+}
+
+/** Dayanılan Diyanet cevapları; dokununca sayfası açılır */
+export function FatwaSources({ links }: { links: FatwaLink[] }) {
+  const { lang } = useI18n();
+  return (
+    <View>
+      <Text style={T.small}>{pick(L.source, lang)}</Text>
+      {links.map((x) => (
+        <ListRow key={x.url} title={pick(x.title, lang)} onPress={() => Linking.openURL(x.url)} right={<Icon name="external" size={16} color={C.muted} />} />
+      ))}
+    </View>
+  );
+}
+
+/** Mekke ve Medine'deki ziyaret yerlerinin kaynağı */
+export function SourceLink({ url }: { url: string }) {
+  const { lang } = useI18n();
+  return (
+    <Pressable onPress={() => Linking.openURL(url)} accessibilityRole="link" style={{ flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 44 }}>
+      <Text style={[T.small, { flex: 1 }]}>{pick(L.visits, lang)}</Text>
+      <Icon name="external" size={16} color={C.muted} />
+    </Pressable>
   );
 }
 

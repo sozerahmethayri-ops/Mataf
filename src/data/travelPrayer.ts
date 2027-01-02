@@ -14,7 +14,7 @@ export const FARD: { key: 'fajr' | 'dhuhr' | 'asr' | 'maghrib' | 'isha'; n: numb
 
 /** Kaynak satırı: dokununca Diyanet'in cevabı açılır */
 export type FatwaLink = { title: T3; url: string };
-const K = 'https://kurul.diyanet.gov.tr/tr/fetva/';
+export const FATWA = 'https://kurul.diyanet.gov.tr/tr/fetva/';
 
 /** En çok sorulan iki durum: imamın arkasında ve kendi başına */
 export const TRAVEL_WHERE: { icon: 'kaaba' | 'hotel'; title: T3; text: T3 }[] = [
@@ -62,8 +62,8 @@ export const TRAVEL_POINTS: T3[] = [
   },
 ];
 export const TRAVEL_LINKS: FatwaLink[] = [
-  { title: { tr: 'Umrede seferîlik', en: 'Travel rulings during Umrah', ar: 'أحكام السفر في العمرة' }, url: `${K}umreye-gidenler-seferilik-hukumleri-acisindan-mekke-ve-medinede-namazlarini-nasil-kilarlar/009d3a5e-4dc0-4a27-090b-08dd1c135351` },
-  { title: { tr: 'Seferî imam', en: 'An imam who is a traveller', ar: 'إمامة المسافر' }, url: `${K}seferi-olan-kisi-namaz-kildirabilir-mi/0193c42d-5c40-77be-1060-5355d8ff859b` },
+  { title: { tr: 'Umrede seferîlik', en: 'Travel rulings during Umrah', ar: 'أحكام السفر في العمرة' }, url: `${FATWA}umreye-gidenler-seferilik-hukumleri-acisindan-mekke-ve-medinede-namazlarini-nasil-kilarlar/009d3a5e-4dc0-4a27-090b-08dd1c135351` },
+  { title: { tr: 'Seferî imam', en: 'An imam who is a traveller', ar: 'إمامة المسافر' }, url: `${FATWA}seferi-olan-kisi-namaz-kildirabilir-mi/0193c42d-5c40-77be-1060-5355d8ff859b` },
 ];
 
 export const FUNERAL_INTRO: T3 = {
@@ -133,7 +133,7 @@ export const FUNERAL_DUA: DuaText = {
   ref: 'İbn Mâce, 1498',
 };
 export const FUNERAL_LINKS: FatwaLink[] = [
-  { title: { tr: 'Cenaze namazı nasıl kılınır?', en: 'How the funeral prayer is performed', ar: 'كيفية صلاة الجنازة' }, url: `${K}cenaze-namazi-nasil-kilinir/0193c42d-5ff0-7a8b-b744-96f510e9362a` },
+  { title: { tr: 'Cenaze namazı nasıl kılınır?', en: 'How the funeral prayer is performed', ar: 'كيفية صلاة الجنازة' }, url: `${FATWA}cenaze-namazi-nasil-kilinir/0193c42d-5ff0-7a8b-b744-96f510e9362a` },
 ];
 
 export const KERAHAT_NAMES: Record<'sunrise' | 'noon' | 'sunset', T3> = {
@@ -159,8 +159,8 @@ export const KERAHAT_POINTS: T3[] = [
   },
 ];
 export const KERAHAT_LINKS: FatwaLink[] = [
-  { title: { tr: 'Mekruh vakitler', en: 'Disliked times', ar: 'أوقات الكراهة' }, url: `${K}mekruh-vakitler-hangileridir-hangi-vakitlerde-kaza-ve-hangi/0193c42d-52b7-7186-d5b4-f1d3c950ad73` },
-  { title: { tr: 'Mekruh vakitlerde tavaf namazı', en: 'The prayer of tawaf at disliked times', ar: 'ركعتا الطواف في أوقات الكراهة' }, url: `${K}namaz-kilinmasi-mekruh-olan-vakitlerde-tavaf-namazi-kilinabilir-mi-/0193c42d-79dd-76e9-8045-dba549289721` },
+  { title: { tr: 'Mekruh vakitler', en: 'Disliked times', ar: 'أوقات الكراهة' }, url: `${FATWA}mekruh-vakitler-hangileridir-hangi-vakitlerde-kaza-ve-hangi/0193c42d-52b7-7186-d5b4-f1d3c950ad73` },
+  { title: { tr: 'Mekruh vakitlerde tavaf namazı', en: 'The prayer of tawaf at disliked times', ar: 'ركعتا الطواف في أوقات الكراهة' }, url: `${FATWA}namaz-kilinmasi-mekruh-olan-vakitlerde-tavaf-namazi-kilinabilir-mi-/0193c42d-79dd-76e9-8045-dba549289721` },
 ];
 /** Tavaf bitince: Hanefîlere göre namaz şimdi kılınmıyorsa ne zaman kılınacağı ({t}: saat) */
 export const TAWAF_WAIT: Record<'morning' | 'noon' | 'afternoon', T3> = {

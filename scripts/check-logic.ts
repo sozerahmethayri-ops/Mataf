@@ -27,7 +27,7 @@ import { DAILY_HADITHS } from '../src/data/hadiths';
 import { WIDGET_DAYS, buildLogWidgetProps, buildWidgetProps, noticeCells, noticeHead, widgetMode, widgetNext, withAlpha, widgetPlace, widgetTicks } from '../src/services/widgetProps';
 import { ariaState } from '../src/services/ariaState';
 import { hijriText } from '../src/services/hijri';
-import { ARAFAT_AREA, HAC_PLACES, NAMIRA_MOSQUE } from '../src/data/osm/hacSites';
+import { ARAFAT_AREA, HAC_PLACES, HARAM_BOUNDARY, NAMIRA_MOSQUE } from '../src/data/osm/hacSites';
 import { MEMBER_COLORS, colorFor, freshness, inviteText, isValidCode, makeCode, normalizeCode, shouldSend, sortMembers, type GroupMember } from '../src/services/groupLogic';
 import { AREFE_DUA, CEMRE_TEKBIR, HAC_NOTE, HAC_PILLARS, HAC_SOURCES, HAC_STEPS, HAC_TYPES, MESAR_AYAH, TESRIK_TEKBIR } from '../src/data/hac';
 import { CEMRE_IDS, arafatCheck, dayThrown, eidDayAt, emptyCount, hajjCalendar, hajjPhase, hajjSoon, haramCheck, insidePoly, pebblesTotal, throwPebble, throwWindow, undoPebble, windowState, type ThrowResult } from '../src/services/hac';
@@ -84,6 +84,7 @@ import { fastWord, isRamadan, marksOn, minutesToIftar, nextDays, ramadanDays } f
 import { haramWait, kerahatNow, kerahatTimes, tawafPrayerWait } from '../src/services/kerahat';
 import { OWN_MAX, addOwn, cleanOwn } from '../src/services/ownItems';
 import { FARD, FUNERAL_DUA, FUNERAL_LINKS, FUNERAL_STEPS, KERAHAT_LINKS, TAWAF_WAIT, TRAVEL_LINKS } from '../src/data/travelPrayer';
+import { AGAIN_LINKS, AGAIN_POINTS, IHRAM_PLACES, MADINAH_FACTS, MADINAH_MOSQUE, MADINAH_VISITS, MAKKAH_VISITS, TRIP_POINTS } from '../src/data/cityGuides';
 import { HOME_WAY, addHomeWay, hasRecords } from '../src/services/addHome';
 import { SKIP, forThisPhone, parseBackup } from '../src/services/backupFormat';
 import { AREAS, GLYPH_RANGES, fontStacks, lat2tile, lon2tile, resolveMataf, rewriteStyle, spriteRoot, tilesFor } from '../src/services/offlineMath';
@@ -1682,7 +1683,7 @@ function d0() { return new Date(2026, 11, 1, 12); }
     if (typeof o.tr === 'string' && typeof o.en === 'string' && typeof o.ar === 'string') { found.push([name, o as ML]); return; }
     for (const [k, x] of Object.entries(o)) walk(`${name}.${k}`, x);
   };
-  const data = { UMRE_STEPS, IHRAM_RULES, RULES_NOTE, SPECIAL_CASES, HAC_STEPS, HAC_TYPES, HAC_PILLARS, HAC_NOTE, ZONES, AFTER, PREP, COUNT_NOTE, FREE_NOTE, NIYET_NOTE, TAWAF_TYPES, ACCESS_CARDS, ACCESS_NOTE, CHECKLIST, SAJDAH_NOTE, TAJWEED_RULES, OTHER_RULES, NUZUL_EPISODES, RAWDAH, SOURCES, SERVICES, MODES, HHR_STATIONS, BUKHARI_BOOKS, LANDMARKS, RECITERS, GATES, DESTINATIONS };
+  const data = { UMRE_STEPS, IHRAM_RULES, RULES_NOTE, SPECIAL_CASES, HAC_STEPS, HAC_TYPES, HAC_PILLARS, HAC_NOTE, ZONES, AFTER, PREP, COUNT_NOTE, FREE_NOTE, NIYET_NOTE, TAWAF_TYPES, ACCESS_CARDS, ACCESS_NOTE, CHECKLIST, SAJDAH_NOTE, TAJWEED_RULES, OTHER_RULES, NUZUL_EPISODES, RAWDAH, SOURCES, SERVICES, MODES, HHR_STATIONS, BUKHARI_BOOKS, LANDMARKS, RECITERS, GATES, DESTINATIONS, MAKKAH_VISITS, IHRAM_PLACES, AGAIN_POINTS, TRIP_POINTS, AGAIN_LINKS, MADINAH_MOSQUE, MADINAH_FACTS, MADINAH_VISITS };
   for (const [k, v] of Object.entries(data)) walk(k, v);
   const NAMES = /MATAF|Charm|Cadson Demak|SIL Open Font License|GPS|PDF|Word|sunnah\.com|OpenStreetMap|OpenFreeMap|OpenMapTiles|Photon|OSRM|Transitous|alquran\.cloud|Tanzil|spa5k\/tafsir_api|fawazahmed0\/hadith-api|Wikimedia Commons|Wikidata|CC0|Nusuk|Uber|Careem|Wi-?Fi|SIM|eSIM|WhatsApp|SOS|USB/g;
   const latin = found.filter(([, m]) => /[A-Za-zğışçöüĞİŞÇÖÜ]/.test(m.ar.replace(NAMES, ''))).map(([k, m]) => `${k}: ${m.ar.slice(0, 40)}`);
@@ -2076,6 +2077,22 @@ function d0() { return new Date(2026, 11, 1, 12); }
   ok(addHomeWay(mac, 5) === 'share' && addHomeWay(mac, 0) === null && addHomeWay('Mozilla/5.0 (Linux; Android 14; SM-A155F) Chrome/143.0 Mobile Safari/537.36', 5) === 'android'
     && addHomeWay('Mozilla/5.0 (X11; Linux x86_64) Chrome/143.0 Safari/537.36', 0) === null && HOME_WAY === null, 'ana ekrana ekleme: iPad ayrılır, bilgisayarda ve uygulamada tarif yok');
   ok(hasRecords(['theme:prefs', 'mataf.hotel.makkah']) && hasRecords(['kaza:state']) && !hasRecords(['theme:prefs', 'mataf.lang', 'cache:quran:1', 'onboard:v1', 'prayer:place']), 'ana ekrana ekleme: uyarı yalnız silinecek kaydı olana');
+}
+
+// ── 0.30.0: Mekke ve Medine rehberleri ──
+{
+  const kaaba = { lat: 21.4225165, lng: 39.826182 }, nabawi = { lat: 24.4675, lng: 39.6114 };
+  const km = (a: { lat: number; lng: number }, b: { lat: number; lng: number }) => meters(a, b) / 1000;
+  const out = IHRAM_PLACES.filter((x) => x.at && !insidePoly(x.at, HARAM_BOUNDARY));
+  ok(out.length === 3 && IHRAM_PLACES.length === 3 && km(kaaba, IHRAM_PLACES[0].at!) < Math.min(...IHRAM_PLACES.slice(1).map((x) => km(kaaba, x.at!))), 'Mekke rehberi: ihrama girilen üç yer de Harem sınırının dışında, Ten’îm en yakını');
+  const visits = MAKKAH_VISITS.filter((x) => x.at);
+  ok(visits.length === 4 && visits.every((x) => insidePoly(x.at!, HARAM_BOUNDARY) && km(kaaba, x.at!) < 6) && MADINAH_VISITS.filter((x) => x.at).every((x) => km(nabawi, x.at!) < 5), 'şehir rehberleri: ziyaret yerlerinin konumu şehrin içinde');
+  const all = [...MAKKAH_VISITS, ...IHRAM_PLACES, ...MADINAH_MOSQUE, ...MADINAH_VISITS];
+  ok(all.every((x) => [x.gate, x.landmark, x.at, x.to].filter(Boolean).length === 1 && (!x.gate || GATES.some((g) => g.id === x.gate)) && (!x.landmark || LANDMARKS.some((l) => l.id === x.landmark))) && MADINAH_FACTS.every((x) => !x.gate && !x.landmark && !x.at && !x.to),
+    `şehir rehberleri: ${all.length} satırın her biri tek bir yeri açar, kapı ve yapı kimlikleri geçerli`);
+  ok(AGAIN_LINKS.every((x) => /^https:\/\/(kurul\.diyanet\.gov\.tr\/tr\/fetva\/[a-z0-9-]+\/[0-9a-f-]{36}|islamansiklopedisi\.org\.tr\/[a-z-]+|sorularlaislamiyet\.com\/node\/\d+)$/.test(x.url)) && new Set(AGAIN_LINKS.map((x) => x.url)).size === AGAIN_LINKS.length, 'Mekke rehberi: her kaynağın bağlantısı var, tekil');
+  const nur = LANDMARKS.find((l) => l.id === 'nur')!;
+  ok(!!nur.start && km(nur.start, nur) < 1.5 && LANDMARKS.every((l) => !l.start || km(l.start, l) < 3), 'İslam eserleri: dağda yol tarifi eteğine, çıkış yolunun başına götürür');
 }
 
 // ── 0.28.0: sesli rehberde şavt duyurusu kesilmez ──
